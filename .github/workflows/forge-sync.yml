@@ -1,0 +1,182 @@
+# Keeps forge-lam in line with main.
+#   push to main      -> publish changed web resources, redeploy the integration service and/or rebuild the reset pack,
+#                        depending on which files changed; then run the drift check
+#   Run workflow      -> same, with switches to force each part
+#   weekdays 06:00 ET -> drift check only (fails, and GitHub emails the repo owner, if forge and main disagree)
+# Signs in to Azure and Dataverse as the managed identity id-lamdemo-github-deploy (OIDC, no stored secret). That identity
+# only trusts this repository's main branch, so branches and pull requests never deploy.
+name: Sync forge-lam
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "webresources/**"
+      - "integration/**"
+      - "agents/**"
+      - "infra/main.bicep"
+      - "infra/deploy.ps1"
+      - "infra/pack_code.py"
+      - "provision/**"
+      - "data/**"
+  workflow_dispatch:
+    inputs:
+      web_resources:
+        description: Republish ALL web resources
+        type: boolean
+        default: false
+      integration:
+        description: Redeploy the integration service
+        type: boolean
+        default: false
+      reset_pack:
+        description: Rebuild the reset pack
+        type: boolean
+        default: false
+  schedule:
+    - cron: "0 11 * * 1-5"
+
+permissions:
+  id-token: write
+  contents: read
+
+# One forge deployment at a time; a newer push waits for the running one instead of cancelling it
+concurrency:
+  group: forge-lam
+  cancel-in-progress: false
+
+env:
+  FORGE_URL: https://forge-lam.crm.dynamics.com
+  AZURE_CLIENT_ID: c7980efe-194d-4925-9dc0-b51555697676 # id-lamdemo-github-deploy (rg-lamdemo-integration)
+  AZURE_TENANT_ID: d2a857ff-6cf1-4889-978d-db5ef44bf6fb
+  AZURE_SUBSCRIPTION_ID: 01d3d379-0e92-403b-a98c-b1504b4fbe9d
+  PYTHONIOENCODING: utf-8
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      web: ${{ steps.p.outputs.web }}
+      web_all: ${{ steps.p.outputs.web_all }}
+      app: ${{ steps.p.outputs.app }}
+      pack: ${{ steps.p.outputs.pack }}
+      base: ${{ steps.p.outputs.base }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: p
+        shell: bash
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            base="${{ github.event.before }}"
+            git cat-file -e "$base^{commit}" 2>/dev/null || base="$GITHUB_SHA~1"
+            files=$(git diff --name-only "$base" "$GITHUB_SHA")
+            echo "Changed files:"; echo "$files"
+            has() { echo "$files" | grep -Eq "$1" && echo true || echo false; }
+            echo "base=$base" >> "$GITHUB_OUTPUT"
+            echo "web=$(has '^webresources/')" >> "$GITHUB_OUTPUT"
+            echo "web_all=false" >> "$GITHUB_OUTPUT"
+            echo "app=$(has '^(integration/|agents/|infra/(main\.bicep|deploy\.ps1|pack_code\.py)$)')" >> "$GITHUB_OUTPUT"
+            echo "pack=$(has '^(provision/(load_seed|provision_schema|provision_processes|build_reset_pack)\.py|provision/seed_ext/|data/(seed|seed_ext|notices|po)/|agents/A07-change-assessment/tests\.jsonl)')" >> "$GITHUB_OUTPUT"
+          else
+            echo "web=${{ inputs.web_resources == true }}" >> "$GITHUB_OUTPUT"
+            echo "web_all=${{ inputs.web_resources == true }}" >> "$GITHUB_OUTPUT"
+            echo "app=${{ inputs.integration == true }}" >> "$GITHUB_OUTPUT"
+            echo "pack=${{ inputs.reset_pack == true }}" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Windows runners throughout: laptops publish CRLF working copies, so this keeps forge byte-identical whoever deploys
+  web-resources:
+    needs: plan
+    if: needs.plan.outputs.web == 'true'
+    runs-on: windows-latest
+    steps:
+      - run: git config --global core.autocrlf true
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+      - name: Publish web resources
+        shell: pwsh
+        run: |
+          if ('${{ needs.plan.outputs.web_all }}' -eq 'true') {
+            python provision/publish_changed.py --org $env:FORGE_URL --all
+          } else {
+            python provision/publish_changed.py --org $env:FORGE_URL --base '${{ needs.plan.outputs.base }}' --head $env:GITHUB_SHA
+          }
+          exit $LASTEXITCODE
+
+  integration:
+    needs: plan
+    if: needs.plan.outputs.app == 'true'
+    runs-on: windows-latest
+    steps:
+      - run: git config --global core.autocrlf true
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy integration service
+        shell: pwsh
+        run: |
+          ./infra/deploy.ps1 -DataverseUrl $env:FORGE_URL -Location eastus2 -OutputFile deploy-output.forge.json
+          exit 0
+      - name: Health check
+        shell: pwsh
+        run: |
+          $base = (Get-Content infra/deploy-output.forge.json -Raw | ConvertFrom-Json).baseUrl
+          for ($i = 1; $i -le 20; $i++) {
+            try { Invoke-RestMethod "$base/health" -TimeoutSec 20 | Out-Null; Write-Host "$base/health OK"; exit 0 }
+            catch { Write-Host "waiting for the new revision ($i)"; Start-Sleep 15 }
+          }
+          throw "$base/health did not answer"
+
+  reset-pack:
+    needs: plan
+    if: needs.plan.outputs.pack == 'true'
+    runs-on: windows-latest
+    steps:
+      - run: git config --global core.autocrlf true
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install reportlab
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+      - name: Build and upload reset pack
+        run: python provision/build_reset_pack.py --org ${{ env.FORGE_URL }}
+
+  drift-check:
+    needs: [plan, web-resources, integration, reset-pack]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: windows-latest
+    steps:
+      - run: git config --global core.autocrlf true
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+      - name: Compare forge with main
+        run: python provision/check_drift.py --org ${{ env.FORGE_URL }}
