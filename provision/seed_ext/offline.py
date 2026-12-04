@@ -10,11 +10,14 @@ import datetime as dt
 WO = "34590"
 SRC_WO = "34536"
 OFF_TAG = "[Offline]"
-SUMMARY = ("Install follow-up on 54645 (Kiyo GX): RF match check and software configuration per KB-2001 rev 7, step 6. "
-           "Fab 1 cleanroom bay has no Wi-Fi - work package downloaded before entry. (synthetic WO for the offline demo)")
+SUMMARY = ("Follow-up verification visit after release of 54645 (Kiyo GX): RF match check and software configuration per KB-2001 rev 7, "
+           "step 6.2. Fab 1 cleanroom bay has no Wi-Fi - work package downloaded before entry.")
+INSTRUCTIONS = ("Work offline in the cleanroom bay: complete the three tasks, record parts used from the trunk, capture a photo and the customer "
+                "signature, and leave procedure feedback. Procedures KB-2001 and KB-2003 are attached as PDFs.")
 TASKS = [("10 Verify RF match network per KB-2001 step 6.2", 60), ("20 Load tool software configuration, record version", 45),
          ("30 Customer walk-down and sign-off", 30)]
 PART = "716-98900-001"
+TRUNK_PARTS = (PART, "716-23455-021")  # the engineer uses both offline; keep >=2 of each in the trunk
 WAREHOUSE = "TW-FSL Taipei - ENG-JA trunk"
 KB3 = "KB-2003"
 KB3_DESC = "KB-2003 v2 | source Contentful"
@@ -43,7 +46,7 @@ def load(L, ctx):
         return {f"{nav}@odata.bind": f"/{es}({v})"} if v else {}
 
     body = {"msdyn_name": WO, "msdyn_systemstatus": 690970001, "msdyn_workordersummary": SUMMARY,
-            "msdyn_instructions": "(synthetic WO for the offline demo) Designated offline record for scenes 5.14 / 5.15.",
+            "msdyn_instructions": INSTRUCTIONS,
             "lam_procedureref": "KB-2001", "lam_signoffrequired": True, "lam_customersignoff": 520000001, "lam_otherexpenses": 0,
             "lam_billingbasis": s.get("lam_billingbasis"), "msdyn_address1": s.get("msdyn_address1"), "msdyn_city": s.get("msdyn_city"),
             "msdyn_country": s.get("msdyn_country"), "msdyn_latitude": s.get("msdyn_latitude"), "msdyn_longitude": s.get("msdyn_longitude")}
@@ -59,7 +62,8 @@ def load(L, ctx):
         for es, pk, flt in [("msdyn_workorderproducts", "msdyn_workorderproductid", f"_msdyn_workorder_value eq {wid}"),
                             ("msdyn_workorderservicetasks", "msdyn_workorderservicetaskid", f"_msdyn_workorder_value eq {wid}"),
                             ("msdyn_timeentries", "msdyn_timeentryid", f"_msdyn_workorder_value eq {wid}"),
-                            ("annotations", "annotationid", f"_objectid_value eq {wid}"),
+                            ("annotations", "annotationid", f"_objectid_value eq {wid} and not startswith(subject,'Procedure:')"),
+                            ("feedback", "feedbackid", f"_lam_workorder_value eq {wid}"),
                             ("lam_integrationlogs", "lam_integrationlogid", f"_lam_workorder_value eq {wid}")]:
             for x in L.q(f"{es}?$select={pk}&$filter={flt}"):
                 delete(es, x[pk], f"34590 {es}")
@@ -114,20 +118,23 @@ def load(L, ctx):
                 "msdyn_workorder@odata.bind": f"/msdyn_workorders({wid})"}, solution=False)
         except RuntimeError as ex:
             L._failed("34590 estimated product", ex)
-    # Keep >=2 on hand in the trunk warehouse so marking the part Used on the mobile app raises no stock warning.
-    if p and wh:
-        inv = L.q(f"msdyn_productinventories?$select=msdyn_qtyonhand&$filter=_msdyn_warehouse_value eq {wh} and _msdyn_product_value eq {p[0]['productid']}")
+    # Keep >=2 on hand in the trunk warehouse so marking parts Used on the mobile app raises no stock warning.
+    for pn in TRUNK_PARTS if wh else ():
+        tp = p if pn == PART else L.q(f"products?$select=productid,_defaultuomid_value&$filter=productnumber eq '{pn}'&$top=1")
+        if not tp:
+            continue
+        inv = L.q(f"msdyn_productinventories?$select=msdyn_qtyonhand&$filter=_msdyn_warehouse_value eq {wh} and _msdyn_product_value eq {tp[0]['productid']}")
         need = 2 - ((inv[0]["msdyn_qtyonhand"] if inv else 0) or 0)
         if need > 0:
             try:
-                api.call("POST", "msdyn_inventoryadjustments", {"msdyn_description": "Synthetic demo stock top-up (ENG-JA trunk)",
+                api.call("POST", "msdyn_inventoryadjustments", {"msdyn_description": f"Demo stock top-up (ENG-JA trunk) {pn}",
                              "msdyn_warehouse@odata.bind": f"/msdyn_warehouses({wh})"}, solution=False)
                 adj = L.q(f"msdyn_inventoryadjustments?$select=msdyn_inventoryadjustmentid&$filter=_msdyn_warehouse_value eq {wh}&$orderby=createdon desc&$top=1")[0]["msdyn_inventoryadjustmentid"]
                 api.call("POST", "msdyn_inventoryadjustmentproducts", {"msdyn_quantity": need,
                          "msdyn_inventoryadjustment@odata.bind": f"/msdyn_inventoryadjustments({adj})",
-                         "msdyn_product@odata.bind": f"/products({p[0]['productid']})", "msdyn_unit@odata.bind": f"/uoms({p[0]['_defaultuomid_value']})"}, solution=False)
+                         "msdyn_product@odata.bind": f"/products({tp[0]['productid']})", "msdyn_unit@odata.bind": f"/uoms({tp[0]['_defaultuomid_value']})"}, solution=False)
             except RuntimeError as ex:
-                L._failed("34590 trunk stock top-up", ex)
+                L._failed(f"34590 trunk stock top-up {pn}", ex)
     # booking: Joseph Aurore, today 08:00-18:00 Taipei (00:00-10:00 UTC), Scheduled
     res = L.find("bookableresources", "bookableresourceid", "name", "Joseph Aurore")
     sched = L.find("bookingstatuses", "bookingstatusid", "name", "Scheduled")
@@ -162,8 +169,8 @@ def load(L, ctx):
                            {"name": f"{WO} Native ENG-JA", "starttime": f"{day}T13:00:00Z", "endtime": f"{day}T23:00:00Z", "bookingtype": 1,
                             "msdyn_actualarrivaltime": None, "Resource@odata.bind": f"/bookableresources({nrid})",
                             "BookingStatus@odata.bind": f"/bookingstatuses({sched})", "msdyn_workorder@odata.bind": f"/msdyn_workorders({wid})"})
-    L.soft_patch("34590 fields", "msdyn_workorders", wid, {"msdyn_workordersummary": SUMMARY, "lam_customersignoff": 520000001,
-                                                          "lam_otherexpenses": 0, "msdyn_systemstatus": 690970001})
+    L.soft_patch("34590 fields", "msdyn_workorders", wid, {"msdyn_workordersummary": SUMMARY, "msdyn_instructions": INSTRUCTIONS,
+                                                          "lam_customersignoff": 520000001, "lam_otherexpenses": 0, "msdyn_systemstatus": 690970001})
     kb = L.q(f"knowledgearticles?$select=knowledgearticleid,description&$filter=lam_articleid eq '{KB3}' and statecode eq 3&$top=1")
     if kb and kb[0].get("description") != KB3_DESC:
         L.soft_patch("KB-2003 back to v2", "knowledgearticles", kb[0]["knowledgearticleid"], {"description": KB3_DESC})

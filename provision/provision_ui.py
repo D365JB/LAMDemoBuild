@@ -381,7 +381,10 @@ def build_generic_tab(t, types, views, wrids):
 
 def patch_generic(xml, lib, handler_fn, tabs_xml, form_key, hero_xml="", extra_libs=()):
     from provision_story import keep_story  # lazy: provision_story imports this module
-    return keep_story(xml, _patch_generic(xml, lib, handler_fn, tabs_xml, form_key, hero_xml, extra_libs), form_key)
+    from mobile_wo import is_mobile_wo, mobile_wo_extras
+    xml = keep_story(xml, _patch_generic(xml, lib, handler_fn, tabs_xml, form_key, hero_xml, extra_libs), form_key)
+    # the lam_* tabs were just rebuilt: put back the phone flags and procedure feedback section made live on the mobile WO form
+    return mobile_wo_extras(xml) if is_mobile_wo(form_key) else xml
 
 
 def _patch_generic(xml, lib, handler_fn, tabs_xml, form_key, hero_xml="", extra_libs=()):

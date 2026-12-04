@@ -5,13 +5,13 @@ Idempotent. Run:  python provision/gap_offline.py --org https://forge-lam.crm.dy
 1. account.lam_mobiledevicepolicy (Offline package allowed / Online only / No device allowed at the tool).
 2. Offline-enable the Lam tables the engineer needs (lam_fieldchange, lam_warrantyclaim) and KB feedback.
 3. "Lam Field Engineer - Offline Profile": clone of the managed FS mobile profile, rescoped for Lam:
-   - forge bookable resources are generic (no user link), so "my bookings" = bookings of the named engineer;
+   - "my bookings" = bookings of the signed-in user (userid eq-userid); the presenter's user-type resource carries the WO 34590 booking;
    - work orders at customers whose device policy is "No device allowed" are excluded from the package;
    - KB = published Lam articles only, refreshed every 60 min (freshness), sync interval 5 min on WO data;
    - + Lam field changes, warranty claims, KB feedback.
    Assigned to the demo user and added to the Field Service Mobile app.
 4. Org: conflict detection for mobile offline on (server wins + conflict surfaced to the user).
-5. "Work Order - Mobile" form: an On-site debrief section (sign-off, expenses, summary) that works offline.
+5. "Work Order - Mobile" form: an On-site debrief section (sign-off, expenses, summary) that works offline, plus mobile_wo_extras().
 """
 import argparse
 import json
@@ -20,13 +20,16 @@ import urllib.request
 
 import provision_schema as ps
 from gaplock import lock
+from mobile_wo import WO_MOBILE_FORM, mobile_wo_extras
 
 PROFILE = "Lam Field Engineer - Offline Profile"
 SOURCE_PROFILE = "b3fd54cf-42ae-e911-a836-000d3a315bf6"
 FS_MOBILE_APP = "b57c46bf-afbc-f111-a05a-7ced8d717195"
-WO_MOBILE_FORM = "f25cecf6-2f00-4eab-aeef-d773af32e027"
-ENGINEER = "Joseph Aurore"
 DEMO_USER = "jbowen@HSOUSCloud.com"
+MY_BOOKINGS = '<condition attribute="userid" operator="eq-userid"/>'
+# earlier versions widened "my bookings" to the generic resource by name, which put WO 34590 on the phone twice; undo it
+OLD_EITHER = ('<filter type="or"><condition attribute="name" operator="eq" value="Joseph Aurore"/>'
+              '<condition attribute="userid" operator="eq-userid"/></filter>')
 POLICY = ["Offline package allowed", "Online only (no offline storage)", "No device allowed at the tool"]
 NO_DEVICE = 520000002
 ACCOUNT_POLICY = {"100245": 520000000, "100247": NO_DEVICE}
@@ -155,11 +158,7 @@ class Offline:
         for i in items:
             ent, f = i["selectedentitytypecode"], i.get("profileitementityfilter") or ""
             body = {}
-            either = (f'<filter type="or"><condition attribute="name" operator="eq" value="{ENGINEER}"/>'
-                      '<condition attribute="userid" operator="eq-userid"/></filter>')
-            nf = f.replace('<condition attribute="userid" operator="eq-userid"/>', either) if either not in f else f
-            if either not in nf:
-                nf = nf.replace(f'<condition attribute="name" operator="eq" value="{ENGINEER}"/>', either)
+            nf = f.replace(OLD_EITHER, MY_BOOKINGS)
             if ent == "msdyn_workorder" and "lam_mobiledevicepolicy" not in nf:
                 nf = nf.replace('<condition attribute="statecode" operator="eq" value="0"/>',
                                 '<condition attribute="statecode" operator="eq" value="0"/>'
@@ -185,6 +184,8 @@ class Offline:
         pub = self.q(f"mobileofflineprofiles?$select=name,isvalidated&$filter=mobileofflineprofileid eq {pid}")
         if changed or not pub or pub[0]["name"] != PROFILE:
             self.publish(f"<mobileofflineprofiles><mobileofflineprofile>{pid}</mobileofflineprofile></mobileofflineprofiles>")
+            print("  profile items changed: check the profile shows as published (Power Platform admin center -> environment -> "
+                  "Settings -> Mobile offline profiles -> Publish); unpublished edits do not reach the phone")
         print("  profile:", self.q(f"mobileofflineprofiles?$select=name,isvalidated,publishedon&$filter=mobileofflineprofileid eq {pid}"))
         return pid
 
@@ -214,20 +215,23 @@ class Offline:
     # ------------------------------------------------------------------ 5. mobile WO form
     def form(self):
         with lock("form-msdyn_workorder"):
-            x = self.api.call("GET", f"systemforms({WO_MOBILE_FORM})?$select=formxml", solution=False)["formxml"]
-            if 'name="lam_wosec_offline"' in x:
+            x0 = x = self.api.call("GET", f"systemforms({WO_MOBILE_FORM})?$select=formxml", solution=False)["formxml"]
+            if 'name="lam_wosec_offline"' not in x:
+                rows = "".join(f'<row><cell id="{{{ps_guid(c)}}}" showlabel="true" locklevel="0"><labels><label description="{lbl}" languagecode="1033" />'
+                               f'</labels><control id="{c}" classid="{cls}" datafieldname="{c}" disabled="false" /></cell></row>'
+                               for c, lbl, cls in DEBRIEF_FIELDS if f'datafieldname="{c}"' not in x)
+                sec = (f'<section name="lam_wosec_offline" showlabel="true" showbar="false" id="{{{ps_guid("lam_wosec_offline")}}}" IsUserDefined="0" '
+                       'columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0"><labels>'
+                       '<label description="On-site Debrief (works offline)" languagecode="1033" /></labels><rows>' + rows + '</rows></section>')
+                anchor = re.search(r'(<section name="lam_wosec_plan".*?</section>)', x, re.S)
+                x = x[:anchor.end()] + sec + x[anchor.end():]
+                print("  Work Order - Mobile: On-site Debrief section added")
+            x = mobile_wo_extras(x)
+            if x == x0:
                 return
-            rows = "".join(f'<row><cell id="{{{ps_guid(c)}}}" showlabel="true" locklevel="0"><labels><label description="{lbl}" languagecode="1033" />'
-                           f'</labels><control id="{c}" classid="{cls}" datafieldname="{c}" disabled="false" /></cell></row>'
-                           for c, lbl, cls in DEBRIEF_FIELDS if f'datafieldname="{c}"' not in x)
-            sec = (f'<section name="lam_wosec_offline" showlabel="true" showbar="false" id="{{{ps_guid("lam_wosec_offline")}}}" IsUserDefined="0" '
-                   'columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0"><labels>'
-                   '<label description="On-site Debrief (works offline)" languagecode="1033" /></labels><rows>' + rows + '</rows></section>')
-            anchor = re.search(r'(<section name="lam_wosec_plan".*?</section>)', x, re.S)
-            x = x[:anchor.end()] + sec + x[anchor.end():]
             self.api.call("PATCH", f"systemforms({WO_MOBILE_FORM})", {"formxml": x})
             self.publish("<entities><entity>msdyn_workorder</entity></entities>")
-            print("  Work Order - Mobile: On-site Debrief section added")
+            print("  Work Order - Mobile: updated")
 
 
 def ps_guid(seed):

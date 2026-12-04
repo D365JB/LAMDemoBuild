@@ -414,7 +414,7 @@ function serviceView(d) {
       LK.esc(tr ? tr.slot.replace(/^.*?(\d{4}-\d\d-\d\d)/, "$1") : "Scheduling agent books on accept"))
   ].join("");
 
-  var left = billable ? calcCard(d, est, limit) : entitledCard(d, est);
+  var left = billable ? calcCard(d, est, limit) : review ? reviewCard(d, est) : entitledCard(d, est);
   var right = crewCard(tr);
   var h = '<div class="lk-grid c2" style="margin-top:12px">' + left + right + '</div>';
   h += '<div class="lk-grid c2" style="margin-top:12px">' + planCard(d) + activityCard(d) + '</div>';
@@ -482,6 +482,14 @@ function entitledCard(d, est) {
     '</div><div class="lk-small lk-faint">list value absorbed</div></div></div><dl class="lk-kv" style="margin-top:14px">' +
     (lk(w, "_msdyn_agreement_value") ? '<dt>Contract</dt><dd>' + LK.esc(lk(w, "_msdyn_agreement_value")) + '</dd>' : "") +
     (lk(w, "_lam_entitlement_value") ? '<dt>Entitlement</dt><dd>' + LK.esc(lk(w, "_lam_entitlement_value")) + '</dd>' : "") +
+    '<dt>Labor</dt><dd>' + est.hours + ' h \u00b7 ' + money(est.labor) + '</dd><dt>Parts</dt><dd>' +
+    (est.parts.map(function (p) { return LK.esc(p.pn) + " " + money(p.amt); }).join(", ") || "None") + '</dd></dl></div>';
+}
+function reviewCard(d, est) {
+  var w = d.w;
+  return '<div class="lk-card"><div class="lk-row" style="margin-bottom:10px">' + LK.icon("clock", { size: 16 }) + '<b class="lk-grow">Coverage unresolved: entitlement review</b>' +
+    pill("Review", "warn") + '</div><div class="lk-small lk-muted">' + LK.esc(w.lam_customerauth || "Contract link missing: the coordinator resolves it") + '</div>' +
+    '<dl class="lk-kv" style="margin-top:14px"><dt>List value</dt><dd>' + money(est.total) + '</dd><dt>Who pays</dt><dd>Decided when the review is resolved</dd>' +
     '<dt>Labor</dt><dd>' + est.hours + ' h \u00b7 ' + money(est.labor) + '</dd><dt>Parts</dt><dd>' +
     (est.parts.map(function (p) { return LK.esc(p.pn) + " " + money(p.amt); }).join(", ") || "None") + '</dd></dl></div>';
 }

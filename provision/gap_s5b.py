@@ -15,6 +15,7 @@ import provision_schema as ps  # noqa: E402
 from provision_schema import Api, ensure_column, ensure_table  # noqa: E402
 from provision_ui import gid, webres_cell, esc  # noqa: E402
 from gaplock import lock  # noqa: E402
+from mobile_wo import is_mobile_wo, mobile_wo_extras  # noqa: E402
 
 ps.SOLUTION = "LamSales"
 
@@ -108,6 +109,8 @@ def add_tab(api, entity, tab, label, wr, after_tabs):
                 print(f"  skip form {f['name']}: no anchor tab")
                 continue
             xml = xml[:pos] + tab_xml(tab, label, wr, wrid) + xml[pos:]
+            if is_mobile_wo(f["formid"]):
+                xml = mobile_wo_extras(xml)
             api.call("PATCH", f"systemforms({f['formid']})", {"formxml": xml}, solution=False)
             ids.append(f["formid"])
             print(f"  {entity} form {f['name']}: tab {tab}")

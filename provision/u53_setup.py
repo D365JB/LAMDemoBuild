@@ -35,12 +35,17 @@ def main():
                 api.call("POST", f"teams({tid})/teamroles_association/$ref", {"@odata.id": f"{api.base}roles({rid})"}, solution=False)
         print(f"team {name}: {tid}")
     r = g(f"msdyn_bookingrules?$select=msdyn_bookingruleid&$filter=msdyn_name eq '{RULE[0]}'")
-    body = {"msdyn_name": RULE[0], "msdyn_webresource": RULE[1], "msdyn_methodname": RULE[2]}
+    wr = g(f"webresourceset?$select=webresourceid&$filter=name eq '{RULE[1]}'")
+    if not wr:
+        raise SystemExit(f"web resource {RULE[1]} not found: upload it first with upload_wr.py")
+    # URS reads the web resource id from chars 1-36 and the name from char 39; a bare name makes every evaluation skip the rule
+    body = {"msdyn_name": RULE[0], "msdyn_webresource": "{" + wr[0]["webresourceid"].upper() + "}," + RULE[1],
+            "msdyn_methodname": RULE[2]}
     if r:
         api.call("PATCH", f"msdyn_bookingrules({r[0]['msdyn_bookingruleid']})", body, solution=False)
     else:
         api.call("POST", "msdyn_bookingrules", body, solution=False)
-    print(f"booking rule {RULE[0]} -> {RULE[1]} {RULE[2]}")
+    print(f"booking rule {RULE[0]} -> {body['msdyn_webresource']} {RULE[2]}")
 
 
 if __name__ == "__main__":

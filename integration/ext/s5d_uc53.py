@@ -502,6 +502,39 @@ def u53_signoff(log_id, log):
     _done(log_id, base[0] + " SAP billing block released.", base[1])
 
 
+# ---- P11: agent decisions written while a 5.3 review WO is still being proposed say "Review", not "Not Covered".
+# fs_proposewo writes them before the missing contract link is found and the agent pane draws each row once.
+_u53_prev_agent_action = agent_action
+_U53_REVIEW_AGENTS = (AGENT_ENTITLEMENT, AGENT_TROUBLE, AGENT_WOGEN)
+
+
+def _u53_review_text(name, agent, out, case_id, wo_id):
+    if agent not in _U53_REVIEW_AGENTS or "Not Covered" not in f"{name} {out if isinstance(out, str) else ''}":
+        return name, out
+    aid, when = None, dt.date.today()
+    if case_id:
+        c = dv("GET", f"incidents({case_id})?$select=_lam_asset_value,createdon")
+        aid, when = c.get("_lam_asset_value"), _dtp(c["createdon"]).date()
+    if not aid and wo_id:
+        aid = dv("GET", f"msdyn_workorders({wo_id})?$select=_msdyn_customerasset_value").get("_msdyn_customerasset_value")
+    if _u53_eq_of_asset(aid) != U53_REVIEW or not _s5_link_gap(aid, when):
+        return name, out
+    name = name.replace("-> Not Covered", "-> Review")
+    if isinstance(out, str):
+        out = out.replace("Not Covered / Billable", "Coverage unresolved / entitlement review")
+        out = out.replace("Not Covered -> Billable", "coverage unresolved -> entitlement review")
+        out = re.sub(r"(?:Coverage )?Not Covered(?: \([^)]*\))?", "coverage unresolved: entitlement review (contract link missing)", out)
+    return name, out
+
+
+def agent_action(name, agent, inp, out, conf, case_id=None, wo_id=None, *a, **k):
+    try:
+        name, out = _u53_review_text(name, agent, out, case_id, wo_id)
+    except Exception:
+        logging.exception("u53 review wording skipped for %s", name)
+    return _u53_prev_agent_action(name, agent, inp, out, conf, case_id, wo_id, *a, **k)
+
+
 # ---- P11: resolve the entitlement review with a typed reason
 _u53_prev_resolve = INTERNAL["fsagent.resolveentitlement"]
 
