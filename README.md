@@ -27,7 +27,8 @@ Every push to `main` deploys what changed:
 A drift check runs after every deploy and every weekday at 06:00 ET. It compares every web resource and the running
 service's code with `main`, and fails (GitHub emails the owner) if they disagree. Run it yourself with
 `python provision\check_drift.py --org https://forge-lam.crm.dynamics.com`. **Actions → Sync forge-lam → Run workflow**
-can also force a full republish, a redeploy or a reset-pack rebuild.
+can also force a full republish, a redeploy or a reset-pack rebuild. To force a redeploy of the integration service from a
+push instead, put `[deploy integration]` in the commit message.
 
 The workflow signs in as the managed identity `id-lamdemo-github-deploy` (rg-lamdemo-integration; Dataverse application
 user with System Customizer). It trusts only this repository's `main` branch, so branches and pull requests never deploy.

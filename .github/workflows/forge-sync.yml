@@ -19,6 +19,7 @@ on:
       - "infra/pack_code.py"
       - "provision/**"
       - "data/**"
+      - ".github/workflows/forge-sync.yml"
   workflow_dispatch:
     inputs:
       web_resources:
@@ -67,6 +68,8 @@ jobs:
           fetch-depth: 0
       - id: p
         shell: bash
+        env:
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "push" ]; then
             base="${{ github.event.before }}"
@@ -77,7 +80,10 @@ jobs:
             echo "base=$base" >> "$GITHUB_OUTPUT"
             echo "web=$(has '^webresources/')" >> "$GITHUB_OUTPUT"
             echo "web_all=false" >> "$GITHUB_OUTPUT"
-            echo "app=$(has '^(integration/|agents/|infra/(main\.bicep|deploy\.ps1|pack_code\.py)$)')" >> "$GITHUB_OUTPUT"
+            app=$(has '^(integration/|agents/|infra/(main\.bicep|deploy\.ps1|pack_code\.py)$)')
+            # Force tags in the commit message, for when "Run workflow" isn't handy
+            case "$COMMIT_MSG" in *"[deploy integration]"*) app=true;; esac
+            echo "app=$app" >> "$GITHUB_OUTPUT"
             echo "pack=$(has '^(provision/(load_seed|provision_schema|provision_processes|build_reset_pack)\.py|provision/seed_ext/|data/(seed|seed_ext|notices|po)/|agents/A07-change-assessment/tests\.jsonl)')" >> "$GITHUB_OUTPUT"
           else
             echo "web=${{ inputs.web_resources == true }}" >> "$GITHUB_OUTPUT"
