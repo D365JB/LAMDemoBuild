@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>As-maintained 3D</title>
+<!-- Lam Research demo - "As-maintained 3D" tab on the Customer Asset form (solution LamSales).
+     Left: the tool's BOM from Teamcenter (synthetic fixture below, same data as the SAP VC / Teamcenter mocks in integration/mocks.json).
+     Right: an illustrative 3D layout generated in code (not Lam CAD) coloured by what changed in the field, proposed upgrades and open
+     work orders. Live from Dataverse: the asset record (D365 installed-base BOM revision) and open work orders on the tool. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  .hero { padding: 16px 20px; display: flex; gap: 16px; align-items: flex-start; }
+  .ttl { font-size: 21px; font-weight: 600; letter-spacing: -.02em; }
+  .meta { color: var(--ink2); margin-top: 3px; }
+  .pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .src { color: var(--ink3); font-size: 11.5px; margin-top: 8px; }
+  .gap { margin-top: 10px; border-radius: var(--r-sm); padding: 9px 12px; font-size: 12.5px; display: flex; gap: 8px; align-items: flex-start; }
+  .gap.warn { background: var(--warn-tint); color: #7a3306; } .gap.ok { background: var(--ok-tint); color: #0b5a0b; }
+  .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0 10px; }
+  .bar .lk-grow { flex: 1; }
+  .main { display: grid; grid-template-columns: 300px 1fr; gap: 12px; }
+  @media (max-width: 900px) { .main { grid-template-columns: 1fr; } }
+  .tree { padding: 8px 6px; max-height: 640px; overflow: auto; }
+  .mh { width: 100%; text-align: left; background: none; border: 0; font: inherit; font-weight: 600; padding: 7px 8px; border-radius: 8px;
+        cursor: pointer; display: flex; align-items: center; gap: 8px; color: var(--ink); }
+  .mh:hover { background: #f2f3f5; } .mh .car { width: 10px; color: var(--ink3); transition: transform .15s; }
+  .mod.open .mh .car { transform: rotate(90deg); } .mh .lk-grow { flex: 1; }
+  .kids { display: none; padding-left: 18px; } .mod.open .kids { display: block; }
+  .it { display: grid; grid-template-columns: 10px 1fr; gap: 8px; padding: 6px 8px; border-radius: 8px; cursor: pointer; align-items: start; }
+  .it:hover { background: #f2f3f5; } .it.sel { background: var(--brand-tint); }
+  .it .n { font-size: 12.5px; font-weight: 600; } .it .p { font-size: 11.5px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: #c9ccd1; margin-top: 4px; }
+  .dot.chg { background: #00a3a8; } .dot.alarm { background: var(--warn); } .dot.ok { background: var(--ok); } .dot.lock { background: var(--bad); }
+  .viewwrap { position: relative; padding: 0; overflow: hidden; }
+  #view { height: 560px; width: 100%; display: block; cursor: grab; }
+  #view.drag { cursor: grabbing; }
+  .lbl { position: absolute; transform: translate(-50%, -100%); font-size: 11px; font-weight: 700; color: var(--ink2); background: rgba(255,255,255,.85);
+         padding: 1px 6px; border-radius: 6px; pointer-events: none; white-space: nowrap; }
+  .legend { position: absolute; left: 12px; bottom: 10px; display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--ink2);
+            background: rgba(255,255,255,.9); padding: 6px 10px; border-radius: 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .hint { position: absolute; right: 12px; top: 10px; font-size: 11px; color: var(--ink3); background: rgba(255,255,255,.85); padding: 3px 8px; border-radius: 6px; }
+  .detail { position: absolute; right: 12px; top: 40px; width: 330px; max-height: calc(100% - 52px); overflow: auto; padding: 14px 16px; display: none; }
+  .detail.on { display: block; animation: lk-in .25s ease both; }
+  .detail .dn { font-weight: 600; font-size: 15px; } .detail .dm { color: var(--ink3); font-size: 12px; margin-top: 2px; }
+  .kv { display: grid; grid-template-columns: 100px 1fr; gap: 5px 10px; font-size: 12.5px; margin-top: 10px; }
+  .kv .k { color: var(--ink3); } .kv .v { font-variant-numeric: tabular-nums; }
+  .note { margin-top: 10px; font-size: 12.5px; border-radius: 8px; padding: 8px 10px; }
+  .note.chg { background: #e5f6f6; color: #00585b; } .note.alarm { background: var(--warn-tint); color: #7a3306; }
+  .note.ok { background: var(--ok-tint); color: #0b5a0b; } .note.lock { background: var(--bad-tint); color: #8a0a16; }
+  .x { position: absolute; right: 8px; top: 6px; border: 0; background: none; font-size: 18px; color: var(--ink3); cursor: pointer; }
+</style>
+</head>
+<body class="lk-embed">
+<div class="lk-card hero" id="hero"><div class="lk-shimmer" style="flex:1"></div></div>
+<div class="bar">
+  <div class="lk-seg" id="mode"><button data-m="shipped">As shipped</button><button data-m="maintained" class="on">As maintained</button></div>
+  <button class="lk-btn sm" id="prop">Show proposed upgrades</button>
+  <div class="lk-grow"></div>
+  <button class="lk-btn sm ghost" id="reset">Reset view</button>
+</div>
+<div class="main">
+  <div class="lk-card tree" id="tree"></div>
+  <div class="lk-card viewwrap" id="wrap">
+    <canvas id="view"></canvas>
+    <div id="labels"></div>
+    <div class="hint">Drag to rotate · scroll to zoom · click a part</div>
+    <div class="legend" id="legend"></div>
+    <div class="lk-card detail" id="detail"></div>
+  </div>
+</div>
+<script src="lamkit.js"></script>
+<script src="three.min.js"></script>
+<script>
+/* Teamcenter as-maintained BOM (synthetic fixture). Part numbers other than 853-55120-001 and the UPG kits are invented for the demo. */
+var TC = {
+  "21345": {
+    revShipped: "C", revMaintained: "D", alarmModule: "PM2",
+    changes: [{ part: "liner", fco: "FCO-2026-114", date: "2026-08-14", kit: "UPG-KGX-LINER", title: "Chamber liner kit",
+                from: "(synthetic) 715-KGX-LNR-C", to: "(synthetic) 715-KGX-LNR-D" }],
+    proposed: [{ part: "rf", upg: "UPG-KGX-RF2", name: "Kiyo GX RF upgrade kit", ok: true, why: "Fits 21345 as maintained (L6, 6 PMs). Kit procedure KB-2001." },
+               { part: "esc", upg: "UPG-KGX-HTESC", name: "High-temperature ESC upgrade", ok: false,
+                 why: "Locked: needs a Kiyo GX_4. Not compatible with 21345 as maintained (L6, 6 PMs)." }]
+  }
+};
+var PARTS = {
+  chamber: { name: "Process chamber", pn: "(synthetic) 715-KGX-CHB-01" },
+  liner: { name: "Chamber liner", pn: "(synthetic) 715-KGX-LNR-C" },
+  esc: { name: "Electrostatic chuck (ESC)", pn: "(synthetic) 839-KGX-ESC-02" },
+  rf: { name: "RF generator", pn: "(synthetic) 660-KGX-RFG-01" },
+  turbo: { name: "Turbo pump", pn: "853-55120-001" },
+  vtm: { name: "Vacuum transfer module", pn: "(synthetic) 715-VTM-L6-01" },
+  vtmrobot: { name: "Vacuum robot", pn: "(synthetic) 810-VTM-RBT-01" },
+  airlock: { name: "Airlock", pn: "(synthetic) 715-ALK-01" },
+  efem: { name: "EFEM enclosure", pn: "(synthetic) 715-EFM-01" },
+  efemrobot: { name: "Atmospheric robot", pn: "(synthetic) 810-ATM-RBT-01" },
+  lp: { name: "Load port", pn: "(synthetic) 715-LPT-01" }
+};
+var COL = { base: 0xc4c9d0, dark: 0x8d939b, chg: 0x00a3a8, alarm: 0xe8743b, ok: 0x107c10, lock: 0xc50f1f, sel: 0x0f6cbd };
+
+var id = LK.recordId(), asset = null, tc = null, wos = [], parts = {}, modules = [], mode = "maintained", showProp = !!(LK.data() || {}).prop, sel = null;
+var scene, camera, renderer, root, ray = new THREE.Raycaster(), picks = [], labels = [];
+var orbit = { theta: 0.55, phi: 1.02, r: 11.5, target: new THREE.Vector3(0, 0.9, 0.7), auto: true };
+
+function q(e, s) { return LK.get(e, s).catch(function () { return []; }); }
+function pill(t, tone) { return '<span class="lk-pill ' + (tone || "") + '">' + LK.esc(t) + '</span>'; }
+function rev(s) { var m = /revision\s+([A-Z])/i.exec(s || ""); return m ? m[1].toUpperCase() : null; }
+
+function load() {
+  if (!id) { LK.$("#hero").innerHTML = '<div class="lk-empty">Save the tool to see its BOM.</div>'; return; }
+  LK.X().WebApi.retrieveRecord("msdyn_customerasset", id, "?$select=msdyn_name,lam_equipmentid,lam_serial,lam_configasshipped,lam_configasmaintained," +
+    "lam_asmaintainedbom,lam_installedupgrades,lam_toolstatus,lam_installdate,_msdyn_functionallocation_value,_msdyn_account_value").then(function (a) {
+    asset = a;
+    return q("msdyn_workorder", "?$select=msdyn_workorderid,msdyn_name,msdyn_systemstatus,msdyn_workordersummary&$filter=_msdyn_customerasset_value eq " + id +
+             " and msdyn_systemstatus lt 690970003&$orderby=createdon desc");
+  }).then(function (w) { wos = w || []; build(); }).catch(function (e) { LK.$("#hero").innerHTML = '<div class="lk-empty">' + LK.esc(e.message) + '</div>'; });
+}
+
+function build() {
+  var eq = asset.lam_equipmentid || "", cfg = asset.lam_configasmaintained || asset.lam_configasshipped || "";
+  var n = Math.max(1, Math.min(6, Number((/(\d+)\s*PMs?/.exec(cfg) || [0, 6])[1])));
+  var d365 = rev(asset.lam_asmaintainedbom);
+  tc = TC[eq] || { revShipped: d365 || "-", revMaintained: d365 || "-", changes: [], proposed: [] };
+  var turboWo = wos.filter(function (w) { return /turbo|vibration|TMP/i.test((w.msdyn_workordersummary || "") + " " + (w.msdyn_name || "")); })[0] || null;
+
+  modules = [{ id: "EFEM", name: "EFEM", kids: [["efem", "EFEM"], ["efemrobot", "EFEM"], ["lp", "LP1"], ["lp", "LP2"], ["lp", "LP3"]] },
+             { id: "AL", name: "Airlocks", kids: [["airlock", "AL-A"], ["airlock", "AL-B"]] },
+             { id: "VTM", name: "Vacuum transfer module", kids: [["vtm", "VTM"], ["vtmrobot", "VTM"]] }];
+  for (var i = 1; i <= n; i++) { modules.push({ id: "PM" + i, name: "Process module PM" + i, kids: [["chamber"], ["liner"], ["esc"], ["rf"], ["turbo"]].map(function (k) { return [k[0], "PM" + i]; }) }); }
+  modules.forEach(function (m) {
+    m.kids = m.kids.map(function (k) {
+      var pid = k[1] + "." + k[0];
+      var p = parts[pid] = { pid: pid, type: k[0], mod: k[1], name: PARTS[k[0]].name + (k[0] === "lp" ? " " + k[1].slice(2) : k[0] === "airlock" ? " " + k[1].slice(3) : ""),
+                             pn: PARTS[k[0]].pn, serial: serialOf(eq, k[1], k[0]), meshes: [] };
+      p.change = tc.changes.filter(function (c) { return c.part === k[0]; })[0] || null;
+      p.prop = tc.proposed.filter(function (c) { return c.part === k[0]; })[0] || null;
+      p.wo = (k[0] === "turbo" && turboWo && k[1] === (tc.alarmModule || "PM1")) ? turboWo : null;
+      return pid;
+    });
+  });
+  hero(eq, cfg, d365);
+  initScene(n);
+  tree();
+  paint();
+}
+
+function serialOf(eq, mod, type) {
+  var h = 0, s = eq + mod + type; for (var i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) % 99991; }
+  return ({ turbo: "TP", esc: "ESC", rf: "RFG", liner: "LNR", chamber: "CHB" }[type] || "SN") + "-" + eq + "-" + ("0000" + h).slice(-5);
+}
+
+function hero(eq, cfg, d365) {
+  var a = asset, mismatch = d365 && tc.revMaintained !== "-" && d365 !== tc.revMaintained;
+  var ch = tc.changes[0];
+  LK.$("#hero").innerHTML = '<div style="flex:1;min-width:0">' +
+    '<div class="ttl">' + LK.esc(a.msdyn_name) + ' · as-maintained BOM</div>' +
+    '<div class="meta">Serial ' + LK.esc(a.lam_serial || "-") + ' · ' + LK.esc(LK.fv(a, "_msdyn_functionallocation_value") || "-") + ' · ' + LK.esc(LK.fv(a, "_msdyn_account_value") || "") + '</div>' +
+    '<div class="pills">' + pill(cfg || "Configuration -", "info") + pill("Teamcenter BOM rev " + tc.revMaintained, "ok") +
+    (ch ? pill(ch.fco + " fitted " + ch.date, "") : "") + pill(LK.fv(a, "lam_toolstatus") || "Status -", /down/i.test(LK.fv(a, "lam_toolstatus")) ? "bad" : "") +
+    (wos.length ? pill(wos.length + " open work order" + (wos.length > 1 ? "s" : ""), "warn") : "") + '</div>' +
+    (mismatch
+      ? '<div class="gap warn">' + LK.icon("alert-triangle", { size: 14 }) + '<div><b>D365 installed base is out of date.</b> The tool record says BOM revision ' + d365 +
+        '; Teamcenter says revision ' + tc.revMaintained + (ch ? ' (' + LK.esc(ch.title.toLowerCase()) + ' fitted by ' + ch.fco + ')' : '') +
+        '. Teamcenter is the system of record: the IB data steward updates the tool record.</div></div>'
+      : '<div class="gap ok">' + LK.icon("check", { size: 14 }) + '<div>D365 installed base matches Teamcenter (BOM revision ' + LK.esc(tc.revMaintained) + ').</div></div>') +
+    '<div class="src">Source: Teamcenter as-maintained BOM (synthetic fixture for the demo) · 3D layout is illustrative, generated in the page, not Lam CAD.</div></div>';
+}
+
+/* ---------- 3D ---------- */
+function M(c, o) { o = o || {}; return new THREE.MeshStandardMaterial({ color: c, metalness: o.metal == null ? 0.45 : o.metal, roughness: o.rough || 0.45,
+  transparent: !!o.alpha, opacity: o.alpha || 1, depthWrite: !o.alpha, side: o.side || THREE.FrontSide }); }
+function add(parent, geo, pid, opts, pos, rot) {
+  var p = pid && parts[pid], base = (opts && opts.color) || COL.base;
+  var mesh = new THREE.Mesh(geo, M(base, opts));
+  mesh.position.set(pos[0], pos[1], pos[2]); if (rot) { mesh.rotation.set(rot[0], rot[1], rot[2]); }
+  mesh.userData = { pid: pid || null, base: base };
+  parent.add(mesh);
+  if (p) { p.meshes.push(mesh); picks.push(mesh); }
+  return mesh;
+}
+function label(text, obj, y) { var el = document.createElement("div"); el.className = "lbl"; el.textContent = text; LK.$("#labels").appendChild(el); labels.push({ el: el, obj: obj, y: y }); }
+
+function initScene(n) {
+  var cv = LK.$("#view");
+  renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  scene = new THREE.Scene(); scene.background = new THREE.Color(0xf7f8fa);
+  camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb8bcc4, 0.85));
+  var sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(5, 9, 6); scene.add(sun);
+  var fill = new THREE.DirectionalLight(0xffffff, 0.3); fill.position.set(-6, 4, -5); scene.add(fill);
+  var grid = new THREE.GridHelper(16, 32, 0xd5d8dd, 0xe6e8eb); scene.add(grid);
+  root = new THREE.Group(); scene.add(root);
+
+  // Vacuum transfer module: octagon, faces at 22.5 + 45k degrees
+  add(root, new THREE.CylinderGeometry(1.35, 1.35, 0.55, 8), "VTM.vtm", { color: COL.dark }, [0, 1.05, 0]);
+  add(root, new THREE.CylinderGeometry(0.22, 0.22, 0.2, 24), "VTM.vtmrobot", {}, [0, 1.42, 0]);
+  add(root, new THREE.BoxGeometry(1.1, 0.07, 0.16), "VTM.vtmrobot", {}, [0.35, 1.5, 0.2], [0, 0.6, 0]);
+  add(root, new THREE.CylinderGeometry(1.0, 1.1, 0.75, 8), null, { color: 0xa3a8b0 }, [0, 0.38, 0]);
+  label("VTM", root, 1.9);
+
+  // Airlocks on the two front faces
+  [["AL-A", 22.5], ["AL-B", -22.5]].forEach(function (al) {
+    var t = al[1] * Math.PI / 180, g = new THREE.Group(); g.position.set(Math.sin(t) * 1.75, 0, Math.cos(t) * 1.75); g.rotation.y = t; root.add(g);
+    add(g, new THREE.BoxGeometry(0.75, 0.55, 0.7), al[0] + ".airlock", {}, [0, 1.05, 0]);
+    add(g, new THREE.BoxGeometry(0.6, 0.75, 0.55), null, { color: 0xa3a8b0 }, [0, 0.4, 0]);
+  });
+
+  // EFEM with robot and three load ports
+  var ez = 2.75;
+  add(root, new THREE.BoxGeometry(3.4, 1.9, 1.1), "EFEM.efem", { alpha: 0.28, metal: 0.1, rough: 0.2 }, [0, 0.95, ez]);
+  add(root, new THREE.CylinderGeometry(0.18, 0.22, 0.9, 20), "EFEM.efemrobot", {}, [0, 0.75, ez]);
+  add(root, new THREE.BoxGeometry(0.75, 0.06, 0.14), "EFEM.efemrobot", {}, [0.25, 1.22, ez], [0, -0.5, 0]);
+  [-1.1, 0, 1.1].forEach(function (x, i) {
+    add(root, new THREE.BoxGeometry(0.62, 0.08, 0.5), "LP" + (i + 1) + ".lp", { color: COL.dark }, [x, 0.92, ez + 0.8]);
+    add(root, new THREE.BoxGeometry(0.5, 0.48, 0.44), "LP" + (i + 1) + ".lp", { metal: 0.05, rough: 0.7, color: 0xd9dce1 }, [x, 1.2, ez + 0.8]);
+    add(root, new THREE.BoxGeometry(0.1, 0.92, 0.1), null, { color: 0xa3a8b0 }, [x, 0.46, ez + 0.8]);
+  });
+  label("EFEM", { position: new THREE.Vector3(0, 0, ez), isAbs: true }, 2.1);
+
+  // Process modules on the six remaining faces
+  for (var i = 1; i <= n; i++) {
+    var t = (22.5 + 45 * i) * Math.PI / 180, g = new THREE.Group(), pm = "PM" + i;
+    g.position.set(Math.sin(t) * 2.55, 0, Math.cos(t) * 2.55); g.rotation.y = t; root.add(g);
+    add(g, new THREE.BoxGeometry(0.55, 0.34, 0.6), null, { color: COL.dark }, [0, 1.05, -1.0]);              // slit valve / port to VTM
+    add(g, new THREE.BoxGeometry(1.5, 0.06, 1.5), null, { color: 0xa3a8b0 }, [0, 0.62, 0]);                   // frame top
+    [[-0.68, -0.68], [0.68, -0.68], [-0.68, 0.68], [0.68, 0.68]].forEach(function (l) {
+      add(g, new THREE.BoxGeometry(0.07, 0.62, 0.07), null, { color: 0xa3a8b0 }, [l[0], 0.31, l[1]]); });
+    add(g, new THREE.CylinderGeometry(0.72, 0.72, 0.8, 48, 1, true), pm + ".chamber", { alpha: 0.32, metal: 0.3, rough: 0.25, side: THREE.DoubleSide }, [0, 1.05, 0]);
+    add(g, new THREE.CylinderGeometry(0.78, 0.78, 0.1, 48), pm + ".chamber", {}, [0, 1.5, 0]);                 // lid
+    add(g, new THREE.CylinderGeometry(0.76, 0.76, 0.08, 48), pm + ".chamber", { color: COL.dark }, [0, 0.66, 0]); // floor
+    add(g, new THREE.CylinderGeometry(0.64, 0.64, 0.55, 48, 1, true), pm + ".liner", { side: THREE.DoubleSide, metal: 0.2, rough: 0.6 }, [0, 1.08, 0]);
+    add(g, new THREE.CylinderGeometry(0.46, 0.5, 0.14, 48), pm + ".esc", { metal: 0.3, color: 0xb7bcc4 }, [0, 0.82, 0]);
+    add(g, new THREE.BoxGeometry(0.58, 0.34, 0.46), pm + ".rf", {}, [0, 1.73, 0]);
+    add(g, new THREE.CylinderGeometry(0.2, 0.2, 0.46, 32), pm + ".turbo", {}, [0.3, 0.3, 0.15]);
+    add(g, new THREE.CylinderGeometry(0.07, 0.07, 0.2, 16), null, { color: COL.dark }, [0.3, 0.6, 0.15]);
+    label(pm, g, 2.15);
+  }
+
+  var cvw = LK.$("#view");
+  var down = null;
+  cvw.addEventListener("pointerdown", function (e) { down = { x: e.clientX, y: e.clientY, t: orbit.theta, p: orbit.phi, moved: false }; orbit.auto = false; cvw.setPointerCapture(e.pointerId); cvw.classList.add("drag"); });
+  cvw.addEventListener("pointermove", function (e) {
+    if (!down) { return; }
+    var dx = e.clientX - down.x, dy = e.clientY - down.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) { down.moved = true; }
+    orbit.theta = down.t - dx * 0.008; orbit.phi = Math.max(0.25, Math.min(1.45, down.p - dy * 0.006));
+  });
+  cvw.addEventListener("pointerup", function (e) { cvw.classList.remove("drag"); if (down && !down.moved) { pick(e); } down = null; });
+  cvw.addEventListener("wheel", function (e) { e.preventDefault(); orbit.auto = false; orbit.r = Math.max(4, Math.min(22, orbit.r * (1 + e.deltaY * 0.001))); }, { passive: false });
+  new ResizeObserver(resize).observe(LK.$("#wrap"));
+  resize();
+  requestAnimationFrame(frame);
+}
+
+function resize() {
+  var w = LK.$("#wrap").clientWidth, h = LK.$("#view").clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+
+var goal = null;
+function frame(ts) {
+  if (orbit.auto) { orbit.theta += 0.0016; }
+  if (goal) {
+    orbit.target.lerp(goal.t, 0.08); orbit.r += (goal.r - orbit.r) * 0.08;
+    if (goal.theta != null) { orbit.theta += (goal.theta - orbit.theta) * 0.08; orbit.phi += (goal.phi - orbit.phi) * 0.08; }
+    if (orbit.target.distanceTo(goal.t) < 0.01 && (goal.theta == null || Math.abs(goal.theta - orbit.theta) < 0.005)) { goal = null; }
+  }
+  var s = Math.sin(orbit.phi);
+  camera.position.set(orbit.target.x + orbit.r * s * Math.sin(orbit.theta), orbit.target.y + orbit.r * Math.cos(orbit.phi), orbit.target.z + orbit.r * s * Math.cos(orbit.theta));
+  camera.lookAt(orbit.target);
+  var pulse = 0.35 + 0.35 * Math.sin(ts / 260);
+  Object.keys(parts).forEach(function (k) { var p = parts[k]; if (p.state === "alarm" && p !== sel) { p.meshes.forEach(function (m) { m.material.emissive.setHex(COL.alarm); m.material.emissiveIntensity = pulse; }); } });
+  renderer.render(scene, camera);
+  var w = LK.$("#view").clientWidth, h = LK.$("#view").clientHeight, v = new THREE.Vector3();
+  labels.forEach(function (l) {
+    if (l.obj.isAbs) { v.copy(l.obj.position); } else { l.obj.getWorldPosition(v); }
+    v.y = l.y; v.project(camera);
+    l.el.style.left = ((v.x + 1) / 2 * w) + "px"; l.el.style.top = ((1 - v.y) / 2 * h) + "px"; l.el.style.display = v.z < 1 ? "" : "none";
+  });
+  requestAnimationFrame(frame);
+}
+
+function pick(e) {
+  var r = LK.$("#view").getBoundingClientRect();
+  ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+  var hit = ray.intersectObjects(picks, false).filter(function (h) { return h.object.material.opacity > 0.01; });
+  // Prefer a solid part over the see-through chamber shell / EFEM enclosure in front of it
+  var solid = hit.filter(function (h) { return !h.object.material.transparent; })[0];
+  var h0 = solid && hit[0] && hit[0].object.material.transparent && solid.distance - hit[0].distance < 1.6 ? solid : hit[0];
+  select(h0 ? parts[h0.object.userData.pid] : null, false);
+}
+
+/* ---------- state + colours ---------- */
+function stateOf(p) {
+  if (showProp && p.prop) { return p.prop.ok ? "ok" : "lock"; }
+  if (p.wo) { return "alarm"; }
+  if (mode === "maintained" && p.change) { return "chg"; }
+  return "";
+}
+function paint() {
+  Object.keys(parts).forEach(function (k) {
+    var p = parts[k]; p.state = stateOf(p);
+    var c = { chg: COL.chg, ok: COL.ok, lock: COL.lock, alarm: COL.alarm }[p.state];
+    p.meshes.forEach(function (m) {
+      m.material.color.setHex(c || m.userData.base);
+      m.material.emissive.setHex(p === sel ? COL.sel : 0x000000); m.material.emissiveIntensity = p === sel ? 0.55 : 0;
+      // ESC and turbo sit inside the housing; draw them on top when highlighted so they are visible
+      var xray = /\.(esc|turbo)$/.test(k) && (p === sel || p.state === "lock" || p.state === "alarm");
+      m.material.depthTest = !xray; m.renderOrder = xray ? 10 : 0;
+    });
+  });
+  document.querySelectorAll(".it").forEach(function (el) {
+    var p = parts[el.getAttribute("data-pid")]; el.querySelector(".dot").className = "dot " + (p.state || ""); el.classList.toggle("sel", p === sel);
+    el.querySelector(".p").textContent = pnOf(p);
+  });
+  var lg = [];
+  if (mode === "maintained" && tc.changes.length) { lg.push(["chg", "Changed in the field (" + tc.changes.map(function (c) { return c.fco; }).join(", ") + ")"]); }
+  if (Object.keys(parts).some(function (k) { return parts[k].wo; })) { lg.push(["alarm", "Open work order"]); }
+  if (showProp) { lg.push(["ok", "Proposed upgrade fits"], ["lock", "Proposed upgrade locked"]); }
+  if (!lg.length) { lg.push(["", mode === "shipped" ? "As shipped: BOM revision " + tc.revShipped : "No field changes recorded"]); }
+  LK.$("#legend").innerHTML = lg.map(function (l) { return '<span><i class="dot ' + l[0] + '" style="margin:0"></i>' + LK.esc(l[1]) + '</span>'; }).join("");
+  LK.$("#prop").classList.toggle("primary", showProp);
+  if (sel) { detail(sel); }
+}
+function pnOf(p) { return p.change ? (mode === "maintained" ? p.change.to : p.change.from) : p.pn; }
+
+function tree() {
+  LK.$("#tree").innerHTML = '<div style="font-weight:600;padding:4px 8px 8px">' + LK.esc(asset.lam_equipmentid) + ' · BOM rev <span id="trev"></span></div>' +
+    modules.map(function (m) {
+      return '<div class="mod' + (m.id === (tc.alarmModule || "") || m.id === "PM1" ? " open" : "") + '" data-mod="' + m.id + '"><button class="mh"><span class="car">&#9656;</span>' +
+        '<span class="lk-grow">' + LK.esc(m.name) + '</span></button><div class="kids">' +
+        m.kids.map(function (pid) { var p = parts[pid]; return '<div class="it" data-pid="' + pid + '"><i class="dot"></i><div><div class="n">' + LK.esc(p.name) + '</div><div class="p"></div></div></div>'; }).join("") +
+        '</div></div>';
+    }).join("");
+  document.querySelectorAll(".mh").forEach(function (b) { b.onclick = function () { b.parentNode.classList.toggle("open"); }; });
+  document.querySelectorAll(".it").forEach(function (el) { el.onclick = function () { select(parts[el.getAttribute("data-pid")], true); }; });
+  trev();
+}
+function trev() { var r = LK.$("#trev"); if (r) { r.textContent = mode === "maintained" ? tc.revMaintained + " (as maintained)" : tc.revShipped + " (as shipped)"; } }
+
+function select(p, focus) {
+  sel = p; paint();
+  if (!p) { LK.$("#detail").classList.remove("on"); return; }
+  var it = document.querySelector('.it[data-pid="' + p.pid + '"]');
+  if (it) { it.parentNode.parentNode.classList.add("open"); it.scrollIntoView({ block: "nearest" }); }
+  if (focus && p.meshes[0]) {
+    var v = new THREE.Vector3(); p.meshes[0].getWorldPosition(v);
+    goal = { t: v, r: 6.5 };
+    if (v.y < 0.62 && Math.abs(v.x) + Math.abs(v.z) > 1.5) {  // under the module frame: look from outside at a low angle
+      var th = Math.atan2(v.x, v.z), d = th - orbit.theta;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      goal = { t: v, r: 5, theta: orbit.theta + d, phi: 1.32 };
+    }
+    orbit.auto = false;
+  }
+}
+
+function detail(p) {
+  var rows = [["Part number", pnOf(p)], ["Serial", p.serial], ["Module", p.mod]];
+  var notes = [];
+  if (p.change) {
+    rows.push(["As shipped", p.change.from + " (rev " + tc.revShipped + ")"], ["As maintained", p.change.to + " (rev " + tc.revMaintained + ")"]);
+    notes.push(["chg", p.change.title + " fitted " + p.change.date + " by field change " + p.change.fco + " (kit " + p.change.kit + ")." +
+                (mode === "shipped" ? " Switch to As maintained to see it." : "")]);
+  }
+  if (p.wo) {
+    var ws = (p.wo.msdyn_workordersummary || "").split("\n")[0].split(/\.\s+Problem:/)[0];
+    notes.push(["alarm", "Open work order " + p.wo.msdyn_name + " (" + LK.fv(p.wo, "msdyn_systemstatus") + "): " + (ws.length > 160 ? ws.slice(0, 157) + "..." : ws)]);
+  }
+  if (p.prop) { notes.push([p.prop.ok ? "ok" : "lock", "Proposed " + p.prop.upg + " (" + p.prop.name + "): " + p.prop.why]); }
+  var d = LK.$("#detail");
+  d.innerHTML = '<button class="x" title="Close">&times;</button><div class="dn">' + LK.esc(p.name) + '</div><div class="dm">' + LK.esc(asset.lam_equipmentid + " · " + p.mod) + '</div>' +
+    '<div class="kv">' + rows.map(function (r) { return '<div class="k">' + LK.esc(r[0]) + '</div><div class="v">' + LK.esc(r[1]) + '</div>'; }).join("") + '</div>' +
+    notes.map(function (n) { return '<div class="note ' + n[0] + '">' + LK.esc(n[1]) + '</div>'; }).join("") +
+    (p.wo ? '<div style="margin-top:10px"><button class="lk-btn sm primary" id="openwo">Open work order ' + LK.esc(p.wo.msdyn_name) + '</button></div>' : "");
+  d.classList.add("on");
+  d.querySelector(".x").onclick = function () { select(null); };
+  var ow = d.querySelector("#openwo"); if (ow) { ow.onclick = function () { LK.open("msdyn_workorder", p.wo.msdyn_workorderid); }; }
+}
+
+document.querySelectorAll("#mode button").forEach(function (b) {
+  b.onclick = function () { mode = b.getAttribute("data-m"); document.querySelectorAll("#mode button").forEach(function (x) { x.classList.toggle("on", x === b); }); trev(); paint(); };
+});
+LK.$("#prop").onclick = function () { showProp = !showProp; paint(); };
+LK.$("#reset").onclick = function () { goal = { t: new THREE.Vector3(0, 0.9, 0.7), r: 11.5 }; orbit.theta = 0.55; orbit.phi = 1.02; select(null); };
+load();
+</script>
+</body>
+</html>

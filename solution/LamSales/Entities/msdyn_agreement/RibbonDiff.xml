@@ -1,0 +1,80 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<RibbonDiffXml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <CustomActions>
+    <CustomAction Id="lam.msdyn_agreement.ActivateContract.CustomAction" Location="Mscrm.Form.msdyn_agreement.MainTab.Save.Controls._children" Sequence="5">
+      <CommandUIDefinition>
+        <Button Id="lam.msdyn_agreement.ActivateContract.Button" Command="lam.msdyn_agreement.ActivateContract.Command" LabelText="$LocLabels:lam.msdyn_agreement.ActivateContract.Label" ToolTipTitle="$LocLabels:lam.msdyn_agreement.ActivateContract.Label" ToolTipDescription="$LocLabels:lam.msdyn_agreement.ActivateContract.Tip" ModernImage="Accept" TemplateAlias="o1" Sequence="5" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.msdyn_agreement.GenerateRenewal.CustomAction" Location="Mscrm.Form.msdyn_agreement.MainTab.Save.Controls._children" Sequence="6">
+      <CommandUIDefinition>
+        <Button Id="lam.msdyn_agreement.GenerateRenewal.Button" Command="lam.msdyn_agreement.GenerateRenewal.Command" LabelText="$LocLabels:lam.msdyn_agreement.GenerateRenewal.Label" ToolTipTitle="$LocLabels:lam.msdyn_agreement.GenerateRenewal.Label" ToolTipDescription="$LocLabels:lam.msdyn_agreement.GenerateRenewal.Tip" ModernImage="Refresh" TemplateAlias="o1" Sequence="6" />
+      </CommandUIDefinition>
+    </CustomAction>
+  </CustomActions>
+  <Templates>
+    <RibbonTemplates Id="Mscrm.Templates"></RibbonTemplates>
+  </Templates>
+  <CommandDefinitions>
+    <CommandDefinition Id="lam.msdyn_agreement.ActivateContract.Command">
+      <EnableRules>
+        <EnableRule Id="lam.msdyn_agreement.ActivateContract.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.activateContract">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.msdyn_agreement.GenerateRenewal.Command">
+      <EnableRules>
+        <EnableRule Id="lam.msdyn_agreement.GenerateRenewal.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.generateRenewal">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+  </CommandDefinitions>
+  <RuleDefinitions>
+    <TabDisplayRules />
+    <DisplayRules />
+    <EnableRules>
+      <EnableRule Id="lam.msdyn_agreement.ActivateContract.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.canActivateContract" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="lam.msdyn_agreement.GenerateRenewal.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.canGenerateRenewal" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+    </EnableRules>
+  </RuleDefinitions>
+  <LocLabels>
+    <LocLabel Id="lam.msdyn_agreement.ActivateContract.Label">
+      <Titles>
+        <Title description="Activate Contract" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.msdyn_agreement.ActivateContract.Tip">
+      <Titles>
+        <Title description="Activate this contract: create entitlements per tool and mark the installed tools as covered." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.msdyn_agreement.GenerateRenewal.Label">
+      <Titles>
+        <Title description="Generate Renewal" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.msdyn_agreement.GenerateRenewal.Tip">
+      <Titles>
+        <Title description="Renewal window is open: size the renewal from tool health and usage, price it from the customer price list with the escalator, and create the renewal deal, CID and quote with an approval price band." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+  </LocLabels>
+</RibbonDiffXml>

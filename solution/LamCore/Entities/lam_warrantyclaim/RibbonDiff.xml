@@ -1,0 +1,49 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<RibbonDiffXml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <CustomActions>
+    <CustomAction Id="lam.lam_warrantyclaim.ValidateClaim.CustomAction" Location="Mscrm.Form.lam_warrantyclaim.MainTab.Save.Controls._children" Sequence="5">
+      <CommandUIDefinition>
+        <Button Id="lam.lam_warrantyclaim.ValidateClaim.Button" Command="lam.lam_warrantyclaim.ValidateClaim.Command" LabelText="$LocLabels:lam.lam_warrantyclaim.ValidateClaim.Label" ToolTipTitle="$LocLabels:lam.lam_warrantyclaim.ValidateClaim.Label" ToolTipDescription="$LocLabels:lam.lam_warrantyclaim.ValidateClaim.Tip" ModernImage="CheckList" TemplateAlias="o1" Sequence="5" />
+      </CommandUIDefinition>
+    </CustomAction>
+  </CustomActions>
+  <Templates>
+    <RibbonTemplates Id="Mscrm.Templates"></RibbonTemplates>
+  </Templates>
+  <CommandDefinitions>
+    <CommandDefinition Id="lam.lam_warrantyclaim.ValidateClaim.Command">
+      <EnableRules>
+        <EnableRule Id="lam.lam_warrantyclaim.ValidateClaim.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.validateClaim">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+  </CommandDefinitions>
+  <RuleDefinitions>
+    <TabDisplayRules />
+    <DisplayRules />
+    <EnableRules>
+      <EnableRule Id="lam.lam_warrantyclaim.ValidateClaim.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.canValidateClaim" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+    </EnableRules>
+  </RuleDefinitions>
+  <LocLabels>
+    <LocLabel Id="lam.lam_warrantyclaim.ValidateClaim.Label">
+      <Titles>
+        <Title description="Validate Claim" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.lam_warrantyclaim.ValidateClaim.Tip">
+      <Titles>
+        <Title description="Field Service Agent: validate the claim against the WO, parts life and entitlement; raise the ComplianceQuest NCR." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+  </LocLabels>
+</RibbonDiffXml>

@@ -1,0 +1,14 @@
+<environmentvariabledefinition schemaname="lam_S3AsOfDate">
+  <defaultvalue>2026-12-17</defaultvalue>
+  <description default="Business date for Scenario 3 (coverage, terms, contracts, activation, renewal). Blank = today. A request 'asOf' overrides it.">
+    <label description="Business date for Scenario 3 (coverage, terms, contracts, activation, renewal). Blank = today. A request 'asOf' overrides it." languagecode="1033" />
+  </description>
+  <displayname default="Scenario 3 demo as-of date">
+    <label description="Scenario 3 demo as-of date" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

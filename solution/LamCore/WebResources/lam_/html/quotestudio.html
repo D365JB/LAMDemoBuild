@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Quote studio</title>
+<!-- Lam Research demo - Quote "Studio" tab (Scenes 1.2, 2.5, 3.1-3.3, solution LamSales). The whole quote on one canvas: every version of
+     this opportunity's quote on a rail, what changed against the previous version, each line as a price ladder (list -> target -> offered
+     rounds -> final), margin against the deal guardrail, and ONE primary action for the state the quote is in. quote.js hands in the form
+     context through setContext(). Each line expands into its detailed price waterfall (list -> offer rounds -> final -> credits -> net
+     against cost); "Detailed waterfall" in the Lines header expands or collapses them all. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  .head { padding: 18px 20px; }
+  .vid { font-size: 26px; font-weight: 600; letter-spacing: -.025em; }
+  .tot { text-align: right; }
+  .tot .v { font-size: 30px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; }
+  .delta { font-size: 12.5px; font-weight: 600; margin-top: 3px; }
+  .delta.dn { color: var(--ok); } .delta.up { color: var(--bad); }
+  .rail { display: flex; align-items: center; gap: 0; margin-top: 16px; overflow-x: auto; padding-bottom: 2px; }
+  .ver { flex: none; border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 8px 12px; cursor: pointer; min-width: 128px;
+    transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease; }
+  .ver:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(0,0,0,.08); }
+  .ver.cur { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(15,108,189,.15); cursor: default; }
+  .ver .n { font-weight: 700; font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .ver .a { font-size: 15px; font-weight: 600; margin-top: 2px; letter-spacing: -.01em; }
+  .ver .t { font-size: 11px; color: var(--ink3); margin-top: 1px; }
+  .link { flex: none; width: 26px; height: 2px; background: var(--line); }
+  .star { color: #e3a008; }
+  .acts { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; margin-top: 12px; }
+  .kpis { margin-top: 12px; }
+  .kpi { padding: 14px 16px; }
+  .kpi .v { font-size: 22px; font-weight: 600; letter-spacing: -.02em; margin-top: 4px; }
+  .gauge { position: relative; height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--bad-tint) 0 var(--f, 50%), var(--ok-tint) var(--f, 50%) 100%); margin-top: 10px; }
+  .gauge i { position: absolute; top: -3px; width: 14px; height: 14px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); transform: translateX(-50%); transition: left .6s cubic-bezier(.2,.8,.2,1); }
+  .gauge u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); border-radius: 1px; }
+  .sect { display: flex; align-items: baseline; justify-content: space-between; margin: 18px 2px 8px; }
+  .line { padding: 14px 16px; cursor: pointer; transition: transform .14s ease, box-shadow .14s ease; }
+  .line + .line { margin-top: 10px; }
+  .line:hover { transform: translateY(-1px); box-shadow: 0 2px 4px rgba(0,0,0,.06), 0 10px 24px rgba(0,0,0,.08); }
+  .line .nm { font-weight: 600; font-size: 14px; }
+  .line .fin { font-size: 17px; font-weight: 600; letter-spacing: -.01em; text-align: right; }
+  .ladder { position: relative; height: 34px; margin-top: 10px; }
+  .ladder .trk { position: absolute; left: 0; right: 0; top: 14px; height: 6px; border-radius: 3px; background: #eceef1; }
+  .ladder .fill { position: absolute; left: 0; top: 14px; height: 6px; border-radius: 3px; background: var(--brand); transition: width .7s cubic-bezier(.2,.8,.2,1); }
+  .ladder .mk { position: absolute; top: 0; transform: translateX(-50%); font-size: 10.5px; color: var(--ink3); white-space: nowrap; text-align: center; }
+  .ladder .mk::after { content: ""; display: block; margin: 2px auto 0; width: 2px; height: 14px; background: currentColor; border-radius: 1px; }
+  .ladder .mk.tgt { color: var(--ai); } .ladder .mk.lst { color: var(--ink2); }
+  .ladder .mk.end { transform: translateX(calc(-100% + 1px)); text-align: right; } .ladder .mk.end::after { margin-right: 0; }
+  .ladder .mk.beg { transform: translateX(-1px); text-align: left; } .ladder .mk.beg::after { margin-left: 0; }
+  .ladder .rd { position: absolute; top: 12px; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2px solid var(--warn); transform: translateX(-50%); }
+  .ladder .fd { position: absolute; top: 10px; width: 14px; height: 14px; border-radius: 50%; background: var(--brand); border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); transform: translateX(-50%); }
+  .facts { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--ink2); margin-top: 6px; }
+  .facts b { color: var(--ink); font-weight: 600; }
+  .notes { padding: 14px 16px; margin-top: 12px; }
+  .notes pre { white-space: pre-wrap; font: inherit; margin: 6px 0 0; color: var(--ink2); font-size: 12.5px; }
+  .cfg { display: inline-flex; align-items: center; gap: 6px; }
+  .wfbtn { margin-left: auto; color: var(--brand); font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; user-select: none; }
+  .wfbtn:hover { text-decoration: underline; }
+  .wfbtn .chev { display: inline-block; transition: transform .2s ease; }
+  .line.open .wfbtn .chev { transform: rotate(90deg); }
+  .wf { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); cursor: default; }
+  .line.open .wf { display: block; animation: wfin .25s ease; }
+  @keyframes wfin { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+  .wr { display: grid; grid-template-columns: 210px 1fr 110px 96px; align-items: center; gap: 12px; min-height: 26px; font-size: 12.5px; }
+  .wr .lb { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink2); }
+  .wr.sum .lb { color: var(--ink); font-weight: 600; }
+  .wr .tk { position: relative; height: 14px; background: #f3f4f6; border-radius: 3px; }
+  .wr .b { position: absolute; top: 0; height: 14px; border-radius: 3px; min-width: 3px; }
+  .wr .a { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .wr .d { text-align: right; font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--ink3); }
+  .wr .d.neg { color: var(--bad); } .wr .d.pos { color: var(--ok); }
+  .b.list { background: #8a9099; } .b.tgt { background: transparent; border: 2px dashed var(--ai); box-sizing: border-box; }
+  .b.rd { background: #f2a65a; } .b.adj { background: #f2a65a; } .b.fin { background: var(--brand); }
+  .b.cr { background: var(--bad); } .b.net { background: #0b3d6b; } .b.cost { background: repeating-linear-gradient(45deg, #c9ccd1 0 4px, #e3e5e8 4px 8px); }
+  .b.up { background: var(--ok); }
+  .wm { margin-top: 10px; padding: 8px 12px; border-radius: 8px; font-size: 12.5px; }
+  .wm.ok { background: var(--ok-tint); } .wm.warn { background: var(--warn-tint); } .wm.bad { background: var(--bad-tint); }
+  .wnote { font-size: 12px; color: var(--ink3); margin-top: 6px; }
+  .wt { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .wt th { text-align: right; font-weight: 600; color: var(--ink3); font-size: 11px; text-transform: uppercase; letter-spacing: .03em; padding: 4px 6px; }
+  .wt td { text-align: right; padding: 5px 6px; border-top: 1px solid var(--line); }
+  .wt th:first-child, .wt td:first-child { text-align: left; }
+  .wsub { font-weight: 600; font-size: 12.5px; margin: 12px 0 4px; }
+</style>
+</head>
+<body class="lk-embed">
+<div class="lk-card head" id="head"><div class="lk-shimmer"></div></div>
+<div class="lk-grid c4 kpis" id="kpis"></div>
+<div id="notes"></div>
+<div class="sect"><span class="lk-h2" style="font-weight:600">Lines</span><span class="lk-link lk-small" id="wf">Detailed waterfall &rsaquo;</span></div>
+<div id="lines"></div>
+<script src="lamkit.js"></script>
+<script>
+var fc = null, Lam = null;
+/* called by Lam.Quote.onLoad with the form context and the Lam script namespace */
+function setContext(formContext, lam) {
+  var first = !fc;
+  fc = formContext; Lam = lam;
+  if (first) { fc.data.addOnLoad(function h() { if (LK.X()) { load(); } else { try { fc.data.removeOnLoad(h); } catch (e) { } } }); }
+  load();
+}
+var VT = { Configured: 520000000, Customer: 520000001, Accepted: 520000002 }, CFG = { NotChecked: 520000000, Valid: 520000001, Invalid: 520000002 };
+var qid = LK.recordId(), esc = LK.esc, money = LK.money;
+function umoney(v) { return v && Math.abs(v) < 100 && v % 1 ? "$" + v.toFixed(2) : money(v); }
+
+function load() {
+  if (!LK.X() || !qid) { LK.$("#head").innerHTML = '<div class="lk-empty">Save the quote to open the studio.</div>'; return; }
+  LK.X().WebApi.retrieveRecord("quote", qid, "?$select=name,quotenumber,lam_quoteversionid,totalamount,totallineitemamount,lam_versiontype,lam_isprimary,lam_configstatus," +
+    "lam_configresult,lam_changesfromprevious,lam_configuration,statecode,description,lam_serviceconfig,_lam_agreement_value,lam_icertisresult,_opportunityid_value,createdon,effectivefrom,effectiveto")
+    .then(function (q) {
+      var base = (q.lam_quoteversionid || q.quotenumber || "").split("_v")[0].split("-")[0];
+      var vf = q._opportunityid_value ? "_opportunityid_value eq " + q._opportunityid_value : "startswith(lam_quoteversionid,'" + base + "_v')";
+      return Promise.all([
+        q,
+        LK.get("quote", "?$select=lam_quoteversionid,name,totalamount,lam_versiontype,lam_isprimary,createdon&$filter=" + vf + "&$orderby=createdon asc"),
+        LK.get("quotedetail", "?$select=lineitemnumber,quantity,priceperunit,extendedamount,baseamount,lam_listprice,lam_targetprice,lam_targetpricesource,lam_offeredprice,lam_finalprice," +
+          "lam_pricemethod,lam_pricerounds,lam_discountpct,lam_creditamount,lam_credittype,lam_pricereason,lam_waterfall,lam_equipmentids,productdescription,lam_overrideapprover" +
+          "&$expand=productid($select=name,standardcost,productnumber)&$filter=_quoteid_value eq " + qid + "&$orderby=lineitemnumber asc"),
+        q._opportunityid_value ? LK.X().WebApi.retrieveRecord("opportunity", q._opportunityid_value, "?$select=name,lam_margintarget,lam_marginlow,lam_marginhigh,lam_discountmin,lam_discountmax,lam_dealstatus,_lam_parentopportunity_value")
+          .catch(function () { return null; }) : null
+      ]);
+    }).then(function (r) { render(r[0], r[1], r[2], r[3]); })
+    .catch(function (e) { LK.$("#head").innerHTML = '<div class="lk-empty">' + esc(e.message) + "</div>"; });
+}
+
+function rounds(text) { var r = [], re = /Round (\d+):\s*\$([\d,.]+)/g, m; while ((m = re.exec(text || ""))) { r.push(parseFloat(m[2].replace(/,/g, ""))); } return r; }
+
+function lineModel(l) {
+  var qty = l.quantity || 1, list = l.lam_listprice || l.priceperunit || 0, fin = l.lam_finalprice || l.lam_offeredprice || l.priceperunit || list;
+  var net = l.extendedamount != null ? l.extendedamount : fin * qty - (l.lam_creditamount || 0), cost = null, wf = null;
+  if (l.lam_waterfall) { try { wf = JSON.parse(l.lam_waterfall); } catch (e) { wf = null; } }
+  var ml = wf && wf.scenarios ? wf.scenarios.filter(function (s) { return s.volumePct == 100; })[0] : null;
+  if (wf && wf.cost != null) { cost = wf.cost; } else if (wf && wf.totals && wf.totals.cost != null) { cost = wf.totals.cost; }
+  else if (ml && ml.cost != null) { cost = ml.cost; }
+  else if (l.productid && l.productid.standardcost) { cost = l.productid.standardcost * qty; }
+  return { qty: qty, list: list, fin: fin, net: net, cost: cost, tgt: l.lam_targetprice, rounds: rounds(l.lam_pricerounds), wf: wf,
+    name: (l.productid && l.productid.name) || l.productdescription || "Line " + l.lineitemnumber };
+}
+
+function render(q, vers, lines, opp) {
+  var M = lines.map(lineModel), listT = 0, netT = 0, costT = 0, costKnown = true;
+  M.forEach(function (m) { listT += m.list * m.qty; netT += m.net; if (m.cost == null) { costKnown = false; } else { costT += m.cost; } });
+  var total = q.totalamount != null ? q.totalamount : netT, disc = listT ? (1 - netT / listT) * 100 : 0;
+  var margin = costKnown && netT ? (netT - costT) / netT * 100 : null, target = opp && opp.lam_margintarget;
+
+  /* ---- head: version, state, total, version rail ---- */
+  var idx = -1; vers.forEach(function (v, i) { if (v.quoteid === qid) { idx = i; } });
+  var prev = idx > 0 ? vers[idx - 1] : null, d = prev && prev.totalamount ? total - prev.totalamount : null;
+  var vt = LK.fv(q, "lam_versiontype"), cs = q.lam_configstatus, service = /^Created from Account 360/.test(q.description || "");
+  var pills = (q.lam_isprimary ? '<span class="lk-pill info"><span class="star">' + LK.icon("star", { size: 12, fill: true }) + '</span> Primary</span>' : "") +
+    (vt ? '<span class="lk-pill ' + (q.lam_versiontype === VT.Accepted ? "ok" : q.lam_versiontype === VT.Customer ? "info" : "") + '">' + esc(vt) + "</span>" : "") +
+    (cs === CFG.Valid ? '<span class="lk-pill ok cfg">' + LK.icon("check", { size: 12 }) + 'SAP VC valid</span>' : cs === CFG.Invalid ? '<span class="lk-pill bad cfg">' + LK.icon("x", { size: 12 }) + 'SAP VC invalid</span>' :
+      service ? '<span class="lk-pill ai">Service quote</span>' : '<span class="lk-pill warn cfg">Config not checked</span>') +
+    (q.statecode === 1 ? '<span class="lk-pill info">Active</span>' : q.statecode === 2 ? '<span class="lk-pill ok">Won</span>' : q.statecode === 3 ? '<span class="lk-pill">Closed</span>' : "");
+  var rail = vers.length > 1 ? '<div class="rail">' + vers.map(function (v, i) {
+    return (i ? '<span class="link"></span>' : "") + '<div class="ver' + (v.quoteid === qid ? " cur" : "") + '" data-q="' + v.quoteid + '"><div class="n">' +
+      esc((v.lam_quoteversionid || v.name).replace(/^Quote /, "")) + (v.lam_isprimary ? ' <span class="star">' + LK.icon("star", { size: 12, fill: true }) + '</span>' : "") + '</div><div class="a">' + money(v.totalamount) +
+      '</div><div class="t">' + esc(LK.fv(v, "lam_versiontype") || "Draft") + " &middot; " + esc(LK.day(v.createdon)) + "</div></div>";
+  }).join("") + "</div>" : "";
+  LK.$("#head").innerHTML = '<div class="lk-row" style="align-items:flex-start"><div class="lk-grow"><div class="lk-eyebrow">Quote studio' +
+    (opp ? " &middot; " + esc(opp.name) : "") + '</div><div class="vid">' + esc(q.lam_quoteversionid || q.name) + '</div><div class="lk-row wrap" style="margin-top:8px;gap:6px">' + pills +
+    '</div></div><div class="tot"><div class="lk-eyebrow">Quote total</div><div class="v">' + money(total) + "</div>" +
+    (d != null && Math.abs(d) > 0.5 ? '<div class="delta ' + (d < 0 ? "dn" : "up") + '">' + (LK.icon(d < 0 ? "arrow-down" : "arrow-up", { size: 12 }) + " ") + money(Math.abs(d)) + " (" + (d / prev.totalamount * 100).toFixed(1) +
+      "%) vs " + esc((prev.lam_quoteversionid || "").replace(/^.*_/, "")) + "</div>" : "") + '<div class="acts" id="acts"></div></div></div>' + rail;
+  Array.prototype.forEach.call(document.querySelectorAll(".ver[data-q]"), function (el) {
+    if (el.getAttribute("data-q") !== qid) { el.onclick = function () { LK.open("quote", el.getAttribute("data-q")); }; }
+  });
+  actions(q, service);
+
+  /* ---- KPIs ---- */
+  var mtone = margin == null ? "" : target == null ? (margin >= 30 ? "ok" : "warn") : margin >= target ? "ok" : "bad";
+  var lo = 0, hi = Math.max(60, (target || 0) + 20, (margin || 0) + 10), pos = function (v) { return Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100)); };
+  var disTone = opp && opp.lam_discountmax != null && disc > opp.lam_discountmax ? "bad" : "";
+  LK.$("#kpis").innerHTML =
+    '<div class="lk-card kpi"><div class="lk-eyebrow">List value</div><div class="v">' + money(listT) + '</div><div class="lk-small lk-muted">' + M.length + " line" + (M.length === 1 ? "" : "s") + "</div></div>" +
+    '<div class="lk-card kpi"><div class="lk-eyebrow">Discount vs list</div><div class="v" style="color:' + (disTone ? "var(--bad)" : "inherit") + '">' + (listT ? disc.toFixed(1) + "%" : "&ndash;") +
+      '</div><div class="lk-small lk-muted">' + (opp && opp.lam_discountmax != null ? "guardrail " + (opp.lam_discountmin || 0) + "&ndash;" + opp.lam_discountmax + "%" : money(listT - netT) + " off list") + "</div></div>" +
+    '<div class="lk-card kpi"><div class="lk-eyebrow">Margin</div><div class="v" style="color:var(--' + (mtone || "ink") + ')">' + (margin == null ? "&ndash;" : margin.toFixed(1) + "%") + "</div>" +
+      (margin != null ? '<div class="gauge" style="--f:' + (target != null ? pos(target) : 0) + '%">' + (target != null ? '<u style="left:' + pos(target) + '%"></u>' : "") +
+        '<i style="left:' + pos(margin) + "%;background:var(--" + (mtone || "brand") + ')"></i></div><div class="lk-small lk-muted" style="margin-top:6px">' +
+        (target != null ? "target " + target + "% &middot; " + (margin >= target ? "inside guardrail" : "below target: approval needed") : "no deal guardrail on this opportunity") + "</div>"
+        : '<div class="lk-small lk-muted">cost not available</div>') + "</div>" +
+    '<div class="lk-card kpi"><div class="lk-eyebrow">Net value</div><div class="v">' + money(netT) + '</div><div class="lk-small lk-muted">' +
+      (costKnown && netT ? "cost " + money(costT) : q.effectivefrom ? LK.day(q.effectivefrom) + " &ndash; " + LK.day(q.effectiveto) : "after credits") + "</div></div>";
+
+  /* ---- what changed / SAP VC / Icertis ---- */
+  var n = "";
+  if (q.lam_changesfromprevious) { n += '<div class="lk-card notes"><div class="lk-eyebrow">What changed in this version</div><pre>' + esc(q.lam_changesfromprevious) + "</pre></div>"; }
+  if (q.lam_configresult) { n += '<div class="lk-card notes ' + (cs === CFG.Invalid ? "hl-bad" : "hl-ok") + '"><div class="lk-eyebrow">SAP Variant Configuration</div><pre>' + esc(q.lam_configresult) + "</pre></div>"; }
+  if (q.lam_icertisresult) { n += '<div class="lk-card notes hl-ok"><div class="lk-eyebrow">Icertis terms check</div><pre>' + esc(q.lam_icertisresult) + "</pre></div>"; }
+  LK.$("#notes").innerHTML = n;
+
+  /* ---- lines as price ladders ---- */
+  LK.$("#lines").innerHTML = M.length ? M.map(function (m, i) {
+    var l = lines[i], top = Math.max(m.list, m.fin, m.tgt || 0, Math.max.apply(null, m.rounds.concat([0]))) || 1, p = function (v) { return (v / top * 100).toFixed(2); };
+    var ed = function (v) { var x = v / top * 100; return x > 90 ? " end" : x < 10 ? " beg" : ""; };
+    var off = m.list ? (1 - m.fin / m.list) * 100 : 0, lm = m.cost != null && m.net ? (m.net - m.cost) / m.net * 100 : null;
+    var kind = m.wf && m.wf.kind === "results" ? "Results-based" : m.wf && m.wf.kind === "spares" ? "Spares forecast" : m.wf ? "Service" : "";
+    var ladder = '<div class="ladder"><div class="trk"></div><div class="fill" style="width:' + p(m.fin) + '%"></div>' +
+      '<span class="mk lst' + ed(m.list) + '" style="left:' + p(m.list) +       '%">List ' + umoney(m.list) + "</span>" +
+            (m.tgt ? '<span class="mk tgt' + ed(m.tgt) + '" style="left:' + p(m.tgt) + '%">Target ' + umoney(m.tgt) + "</span>" : "") +
+            m.rounds.map(function (r) { return '<span class="rd" style="left:' + p(r) + '%" title="Offered ' + umoney(r) + '"></span>'; }).join("") +
+            '<span class="fd" style="left:' + p(m.fin) + '%" title="Final ' + umoney(m.fin) + '"></span></div>';
+    return '<div class="lk-card line" data-l="' + l.quotedetailid + '"><div class="lk-row" style="align-items:flex-start"><div class="lk-grow"><div class="nm">' + esc((l.lineitemnumber || i + 1) + ". " + m.name) +
+      (m.qty !== 1 ? ' <span class="lk-faint">&times; ' + m.qty.toLocaleString("en-US") + "</span>" : "") + (kind ? ' <span class="lk-pill ai" style="margin-left:4px">' + kind + "</span>" : "") + "</div>" +
+      (l.lam_equipmentids ? '<div class="lk-small lk-faint">Tools ' + esc(l.lam_equipmentids) + "</div>" : "") + '</div><div class="fin">' + money(m.net) +
+      '<div class="lk-small lk-muted" style="font-weight:400">' +       (m.qty !== 1 ? umoney(m.fin) + (kind === "Results-based" && m.wf.unit ? " per " + esc(m.wf.unit) : " each") : "net") + "</div></div></div>" + ladder +
+            '<div class="facts"><span>Final <b>' + umoney(m.fin) + "</b></span>" + (m.list ? "<span><b>" + off.toFixed(1) + "%</b> off list</span>" : "") +
+      (m.rounds.length ? "<span><b>" + m.rounds.length + "</b> offer round" + (m.rounds.length > 1 ? "s" : "") + "</span>" : "") +
+      (l.lam_pricemethod != null ? "<span>" + esc(LK.fv(l, "lam_pricemethod")) + (l.lam_overrideapprover ? " by " + esc(l.lam_overrideapprover) : "") + "</span>" : "") +
+      (lm != null ? '<span>Margin <b style="color:var(--' + (target != null && lm < target ? "bad" : "ok") + ')">' + lm.toFixed(1) + "%</b></span>" : "") +
+      '<span class="wfbtn" data-wf="1">Waterfall <span class="chev">&rsaquo;</span></span></div>' +
+      '<div class="wf">' + waterfall(l, m, target) + "</div></div>";
+  }).join("") : '<div class="lk-card lk-empty">No lines yet &mdash; add products on the Summary tab' + (service ? " or Configure service" : "") + ".</div>";
+  Array.prototype.forEach.call(document.querySelectorAll("[data-l]"), function (el) {
+    if (openLines[el.getAttribute("data-l")]) { el.classList.add("open"); }
+    el.onclick = function (e) {
+      if (e.target.closest(".wf")) { return; }
+      if (e.target.closest("[data-wf]")) {
+        var o = el.classList.toggle("open"); openLines[el.getAttribute("data-l")] = o; syncWfLink(); return;
+      }
+      LK.open("quotedetail", el.getAttribute("data-l"));
+    };
+  });
+  syncWfLink();
+}
+
+/* ---- detailed waterfall (same rules as the "Lam Version & Pricing" tab, drawn as floating steps) ---- */
+var openLines = {};
+function wrow(label, cls, from, to, scale, amount, delta, total) {
+  var l = Math.min(from, to) / scale * 100, w = Math.abs(to - from) / scale * 100;
+  return '<div class="wr' + (total ? " sum" : "") + '"><div class="lb" title="' + esc(label) + '">' + esc(label) + '</div><div class="tk"><div class="b ' + cls +
+    '" style="left:' + l.toFixed(2) + "%;width:" + w.toFixed(2) + '%"></div></div><div class="a">' + money(amount) + '</div><div class="d' +
+    (typeof delta === "string" ? " neg" : delta ? (delta < 0 ? " neg" : " pos") : "") + '">' + (typeof delta === "string" ? delta : delta ? (delta > 0 ? "+" : "&minus;") + money(Math.abs(delta)) : "") + "</div></div>";
+}
+function marginBox(mg, cost, floor, label) {
+  var cls = floor == null ? "ok" : mg >= floor ? "ok" : mg >= floor - 5 ? "warn" : "bad";
+  return '<div class="wm ' + cls + '"><b>Margin ' + mg.toFixed(1) + "%</b> &middot; cost " + money(cost) + (floor != null ? " vs " + label + " " + floor + "% &middot; " +
+    (mg >= floor ? "within guidance" : "below " + label + ": approval required") : "") + "</div>";
+}
+function waterfall(l, m, target) {
+  var wf = m.wf;
+  if (wf && wf.kind === "results") { return wfResults(wf); }
+  if (wf && wf.kind === "spares") { return wfSpares(wf); }
+  if (wf && wf.steps) { return wfService(l, wf); }
+  var q = m.qty, list = m.list * q, fin = m.fin * q, credit = l.lam_creditamount || 0, net = fin - credit, cost = m.cost;
+  var scale = Math.max(list, fin, (m.tgt || 0) * q, Math.max.apply(null, m.rounds.concat([0])) * q, cost || 0) || 1, h = "", prev = list;
+  h += wrow("List price" + (q !== 1 ? " (" + q + " \u00d7 " + money(m.list) + ")" : ""), "list", 0, list, scale, list, 0, true);
+  if (m.tgt) { h += wrow("Target (" + (l.lam_targetpricesource ? "last accepted" : "PLM") + ")", "tgt", 0, m.tgt * q, scale, m.tgt * q, m.tgt * q - list); }
+  m.rounds.forEach(function (r, i) {
+    var v = r * q; h += wrow("Offer round " + (i + 1), v > prev ? "up" : "rd", prev, v, scale, v, v - prev); prev = v;
+  });
+  if (Math.abs(fin - prev) > 0.5) {
+    var meth = LK.fv(l, "lam_pricemethod");
+    h += wrow((meth ? meth : "Final adjustment") + (l.lam_discountpct ? " (" + l.lam_discountpct + "% off)" : ""), fin > prev ? "up" : "adj", prev, fin, scale, fin, fin - prev);
+  }
+  h += wrow("Final price", "fin", 0, fin, scale, fin, list && fin < list ? "&minus;" + ((1 - fin / list) * 100).toFixed(1) + "% vs list" : 0, true);
+  if (credit) { h += wrow("Credits (" + (l.lam_credittype || "credit") + ")", "cr", net, fin, scale, net, -credit); }
+  h += wrow("Net", "net", 0, net, scale, net, 0, true);
+  if (cost != null) { h += wrow("Cost", "cost", 0, cost, scale, cost, 0); }
+  if (cost != null && net) { h += marginBox((net - cost) / net * 100, cost, target, "target"); }
+  if (l.lam_overrideapprover || l.lam_pricereason) {
+    h += '<div class="wnote">Approved by <b>' + esc(l.lam_overrideapprover || "-") + "</b>" + (l.lam_pricereason ? ": " + esc(l.lam_pricereason) : "") + "</div>";
+  }
+  return h;
+}
+function wfService(l, wf) {
+  var steps = wf.steps || [], run = 0, scale = 1, h = "";
+  steps.forEach(function (s) { run = s.total ? s.amount : run + s.amount; scale = Math.max(scale, run, s.amount, wf.cost || 0); });
+  h += '<div class="wnote" style="margin:0 0 6px">Service ' + esc(wf.start || "") + " to " + esc(wf.end || "") + (wf.startReason ? " &middot; starts " + esc(wf.startReason) : "") + "</div>";
+  run = 0;
+  steps.forEach(function (s, i) {
+    if (s.total || i === 0) { h += wrow(s.label, s.total ? "net" : "list", 0, s.amount, scale, s.amount, 0, true); run = s.amount; }
+    else { h += wrow(s.label, s.amount < 0 ? "cr" : "up", run, run + s.amount, scale, run + s.amount, s.amount); run += s.amount; }
+  });
+  if (wf.cost != null) { h += wrow("Cost", "cost", 0, wf.cost, scale, wf.cost, 0); }
+  if (wf.margin != null) { h += marginBox(Number(wf.margin), wf.cost || 0, wf.floor, "floor"); }
+  return h;
+}
+function wfResults(m) {
+  var h = '<div class="wnote" style="margin:0 0 4px">' + Number(m.volume).toLocaleString("en-US") + " RF-min/yr &times; $" + m.rate + " &middot; tools " + esc((m.tools || []).join(" ")) +
+    " &middot; " + m.pms + " PMs</div><table class=\"wt\"><tr><th>Feature</th><th>Qty/yr</th><th>Price</th><th>Unit cost (low&ndash;high)</th><th>Revenue</th><th>Cost</th><th>Margin</th></tr>";
+  (m.features || []).forEach(function (f) {
+    h += '<tr><td title="Cost model: ' + esc(f.costModel || "") + "&#10;Value model: " + esc(f.valueModel || "") + '">' + esc(f.name) + (f.kind === "Optional" ? ' <span class="lk-faint">(optional)</span>' : "") +
+      "</td><td>" + f.qty + "</td><td>" + money(f.price) + "</td><td>" + money(f.unitCost) + " (" + money(f.costLow) + "&ndash;" + money(f.costHigh) + ")</td><td>" + money(f.revenue) +
+      "</td><td>" + money(f.cost) + "</td><td>" + Number(f.margin).toFixed(1) + "%</td></tr>";
+  });
+  h += '</table><div class="wsub">Margin sensitivity</div>';
+  var scale = 1; (m.scenarios || []).forEach(function (s) { scale = Math.max(scale, s.revenue, s.cost); });
+  (m.scenarios || []).forEach(function (s) {
+    h += wrow(s.name + " (" + s.volumePct + "% volume)", s.name === "Most likely" ? "fin" : "list", 0, s.revenue, scale, s.revenue, 0, true) +
+      wrow("Cost", "cost", 0, s.cost, scale, s.cost, 0) + marginBox(Number(s.margin), s.cost, m.floor, "floor");
+  });
+  return h + '<div class="wnote">Hover a feature for its cost and value model. Low case = low volume with high costs.</div>';
+}
+function wfSpares(m) {
+  var t = m.totals || {}, h = '<div class="wnote" style="margin:0 0 4px">' + m.months + " months of SAP consumption &middot; +" + m.upliftPct + "% forecast &middot; contract price &minus;" +
+    m.contractDiscountPct + '%</div><table class="wt"><tr><th>Part</th><th>History/yr</th><th>Forecast/yr</th><th>Current</th><th>Contract</th><th>Value</th><th>Margin</th><th>Consignment</th></tr>';
+  (m.lines || []).forEach(function (p) {
+    var by = Object.keys(p.byTool || {}).map(function (k) { return k + ": " + p.byTool[k]; }).join(", ");
+    h += '<tr><td title="' + esc(p.name + "\nBy tool: " + by) + '">' + esc(p.part) + "</td><td>" + p.history + "</td><td>" + p.forecast + "</td><td>" + money(p.currentPrice) +
+      "</td><td>" + money(p.contractPrice) + "</td><td>" + money(p.value) + "</td><td>" + Number(p.margin).toFixed(1) + "%</td><td>" + (p.consignment ? "Yes" : "No") + "</td></tr>";
+  });
+  h += "</table>";
+  if (t.value != null) {
+    var scale = Math.max(t.value, t.cost || 0, (t.value || 0) + (t.saving || 0)) || 1;
+    h += '<div class="wsub">Contract value</div>' + (t.saving ? wrow("Transactional price", "list", 0, t.value + t.saving, scale, t.value + t.saving, 0, true) +
+      wrow("Contract discount", "cr", t.value, t.value + t.saving, scale, t.value, -t.saving) : "") + wrow("Contract value / yr", "net", 0, t.value, scale, t.value, 0, true) +
+      (t.cost != null ? wrow("Cost", "cost", 0, t.cost, scale, t.cost, 0) : "") + (t.margin != null ? marginBox(Number(t.margin), t.cost || 0, m.floor, "floor") : "");
+  }
+  if ((m.notes || []).length) { h += '<div class="wm warn">Flagged: ' + m.notes.map(esc).join("<br/>Flagged: ") + "</div>"; }
+  return h + '<div class="wnote">Hover a part for its consumption by tool.</div>';
+}
+function syncWfLink() {
+  var all = document.querySelectorAll(".line[data-l]"), open = document.querySelectorAll(".line.open[data-l]");
+  LK.$("#wf").innerHTML = all.length && open.length === all.length ? "Hide waterfall &lsaquo;" : "Detailed waterfall &rsaquo;";
+  LK.$("#wf").style.display = all.length ? "" : "none";
+}
+
+/* One primary action for the state the quote is in; the rest are quiet. Uses the same commands as the ribbon. */
+function actions(q, service) {
+  var box = LK.$("#acts"), I = Lam && Lam.Integration, Q = Lam && Lam.Quote, list = [];
+  if (!fc || !I || !Q) { box.innerHTML = ""; return; }
+  function add(label, cls, fn) { list.push({ label: label, cls: cls, fn: fn }); }
+  Promise.resolve(I.canConfigureService ? I.canConfigureService(fc) : false).then(function (canCfg) {
+    if (service || canCfg) {
+      if (canCfg) { add(LK.icon("sliders", { size: 14 }) + " Configure service", q.lam_serviceconfig ? "" : "ai", function () { I.configureService(fc); }); }
+      if (I.canAcceptService && I.canAcceptService(fc)) { add(LK.icon("check", { size: 14 }) + " Customer accepted", "primary", function () { I.acceptService(fc); }); }
+      if (I.canGenerateProposal && I.canGenerateProposal(fc)) { add(LK.icon("sparkles", { size: 14 }) + " Generate proposal", "ai", function () { I.generateProposal(fc); }); }
+    } else {
+      if (q.lam_configstatus !== CFG.Valid) { add(LK.icon("check", { size: 14 }) + " Validate configuration", "ai", function () { I.validateConfig(fc); }); }
+      if (I.canSubmitRevision && I.canSubmitRevision(fc)) { add(LK.icon("send", { size: 14 }) + " Submit revision", list.length ? "" : "primary", function () { I.submitRevision(fc); }); }
+    }
+    if (Q.canSetPrimary && Q.canSetPrimary(fc)) { add(LK.icon("star", { size: 14 }) + " Set primary", "", function () { Q.setPrimary(fc); }); }
+    add(LK.icon("plus", { size: 14 }) + " New version", "ghost", function () { Q.newVersion(fc); });
+    box.innerHTML = list.map(function (a, i) { return '<button class="lk-btn ' + a.cls + '" data-i="' + i + '">' + a.label + "</button>"; }).join("");
+    Array.prototype.forEach.call(box.querySelectorAll("button"), function (b) { b.onclick = function () { list[+b.getAttribute("data-i")].fn(); }; });
+  });
+}
+
+LK.$("#wf").onclick = function () {
+  var all = document.querySelectorAll(".line[data-l]"), open = document.querySelectorAll(".line.open[data-l]"), show = open.length < all.length;
+  Array.prototype.forEach.call(all, function (el) { el.classList.toggle("open", show); openLines[el.getAttribute("data-l")] = show; });
+  syncWfLink();
+  if (show && all.length) { all[0].scrollIntoView({ behavior: "smooth", block: "start" }); }
+};
+load();
+</script>
+</body>
+</html>

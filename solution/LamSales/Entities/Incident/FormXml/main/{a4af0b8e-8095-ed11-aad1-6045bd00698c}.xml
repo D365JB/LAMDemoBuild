@@ -1,0 +1,459 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{a4af0b8e-8095-ed11-aad1-6045bd00698c}</formid>
+    <IntroducedVersion>1.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form headerdensity="HighWithControls" showinformselector="false">
+      <tabs>
+        <tab name="general" verticallayout="true" id="{a7cf9164-8e2c-4a75-a539-94ed1b96f391}" IsUserDefined="0" ordinalvalue="1" solutionaction="Modified">
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="general_section_6" id="fa7406b1-4a31-4274-b401-93570e17b4db" IsUserDefined="0" locklevel="0" showlabel="false" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115" ordinalvalue="0">
+                  <rows>
+                    <row>
+                      <cell locklevel="0" id="{13a8bf76-e3d7-47cf-b743-3bb98e16b37f}" colspan="1" rowspan="1" ordinalvalue="10000">
+                        <control id="ticketnumber" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" isunbound="true" isrequired="false" datafieldname="title" uniqueid="{3D7F1684-3EE3-4909-8211-FE1AA8DF826F}" solutionaction="Modified" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="lam_ctab_story" verticallayout="true" id="{6b171c7b-a0cd-5633-8ff5-09277c12206f}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="0" solutionaction="Added">
+          <labels>
+            <label description="Story" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="lam_csec_story" showlabel="false" showbar="false" id="{4347402e-f226-5f28-94d5-245a00677090}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Story" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{4b30d114-a1db-5c9f-ab39-bf5609476296}" showlabel="false" colspan="1" rowspan="30" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Story" languagecode="1033" />
+                        </labels>
+                        <control id="WebResource_lam_csec_story" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>lam_/html/alarmfix.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <WebResourceId>{3bb8275e-82e7-f111-84ea-70a8a5b246f4}</WebResourceId>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="gaps4_fulfil" verticallayout="true" id="{225e73f5-668e-5c6c-a537-e9dd93485114}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="2" solutionaction="Added">
+          <labels>
+            <label description="Spares Fulfilment" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="gaps4_console_sec" showlabel="true" showbar="false" id="{b6edfdf2-625b-59b0-beac-ba4348724e20}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Spares console" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{eea07343-8ca7-5b20-a796-0d16eb06981a}" showlabel="false" colspan="1" rowspan="40" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Spares console" languagecode="1033" />
+                        </labels>
+                        <control id="WebResource_gaps4_console" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>lam_/html/gap_s4_console.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <WebResourceId>{3e93333c-f9e8-f111-84ea-7ced8d6f7afa}</WebResourceId>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+                <section name="gaps4_fulfil_sec" showlabel="true" showbar="false" id="{8e23443c-b62a-5f98-a8e3-9013637d826c}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="1">
+                  <labels>
+                    <label description="Entitlement, validation, fulfilment and closure" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{6943649f-4020-5af6-b8da-808596287176}" showlabel="true" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Entitlement applied" languagecode="1033" />
+                        </labels>
+                        <control id="gaps4_lam_entitlementapplied" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_entitlementapplied" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{33f5f673-7865-58cd-a8ed-9a163832b26a}" showlabel="true" locklevel="0" ordinalvalue="10001">
+                        <labels>
+                          <label description="Validation results" languagecode="1033" />
+                        </labels>
+                        <control id="gaps4_lam_validationresults" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_validationresults" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{a0d48385-b4ec-5bf3-b051-6d82f55c2fc6}" showlabel="true" locklevel="0" ordinalvalue="10002">
+                        <labels>
+                          <label description="Fulfilment &amp; notifications" languagecode="1033" />
+                        </labels>
+                        <control id="gaps4_lam_fulfilmenthistory" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_fulfilmenthistory" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8f6fd385-eb66-56d1-9196-885080ce534f}" showlabel="true" locklevel="0" ordinalvalue="10003">
+                        <labels>
+                          <label description="Closure" languagecode="1033" />
+                        </labels>
+                        <control id="gaps4_lam_closurecriteria" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_closurecriteria" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{c4342c0e-68d1-58f0-97ca-e3d7f1bddc52}" showlabel="true" locklevel="0" ordinalvalue="10004">
+                        <labels>
+                          <label description="Supply request" languagecode="1033" />
+                        </labels>
+                        <control id="gaps4_lam_supplyrequest" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="lam_supplyrequest" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{18a67ac3-e66f-5a0c-bacb-31faf305f9d1}" showlabel="true" locklevel="0" ordinalvalue="10005">
+                        <labels>
+                          <label description="Commit date" languagecode="1033" />
+                        </labels>
+                        <control id="gaps4_lam_commitdate" classid="{5B773807-9FB2-42db-97C3-7A91EFF8ADFF}" datafieldname="lam_commitdate" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{e822bc6f-3ab9-5260-a057-f194a2d848b9}" showlabel="true" locklevel="0" ordinalvalue="10006">
+                        <labels>
+                          <label description="SAP order" languagecode="1033" />
+                        </labels>
+                        <control id="gaps4_lam_sapsoid" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_sapsoid" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="lam_ctab_lam" verticallayout="true" id="{9625bf07-b905-5b23-bb4b-f4eccc727080}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="3" solutionaction="Added">
+          <labels>
+            <label description="Lam Case" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="33%" id="0">
+              <sections>
+                <section name="lam_csec_case" showlabel="true" showbar="false" id="{a58e3a4f-703b-5286-af63-ff4a34a3ba5c}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Lam Case &amp; Alarm" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{9e34541b-53a2-54b6-815c-f0adcd264731}" showlabel="true" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Lam Case ID" languagecode="1033" />
+                        </labels>
+                        <control id="lam_caseid" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_caseid" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{c5260667-0361-5e18-8d72-a33642c15708}" showlabel="true" locklevel="0" ordinalvalue="10001">
+                        <labels>
+                          <label description="Lam Case Type" languagecode="1033" />
+                        </labels>
+                        <control id="lam_casetype" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_casetype" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{353879ab-ffc4-5550-908c-94644d0c3777}" showlabel="true" locklevel="0" ordinalvalue="10002">
+                        <labels>
+                          <label description="Priority (Lam)" languagecode="1033" />
+                        </labels>
+                        <control id="lam_urgency" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_urgency" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{a9ecdf8e-10c5-5079-b083-b3a327abce65}" showlabel="true" locklevel="0" ordinalvalue="10003">
+                        <labels>
+                          <label description="Asset" languagecode="1033" />
+                        </labels>
+                        <control id="lam_asset" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="lam_asset" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{74abbe81-c26a-594d-8e56-65b2731b6ea1}" showlabel="true" locklevel="0" ordinalvalue="10004">
+                        <labels>
+                          <label description="Tool Alarm ID" languagecode="1033" />
+                        </labels>
+                        <control id="lam_alarmid" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_alarmid" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{30d396fc-8f8f-56ba-9398-fca2aeeb2e3e}" showlabel="true" locklevel="0" ordinalvalue="10005">
+                        <labels>
+                          <label description="Alarm Code" languagecode="1033" />
+                        </labels>
+                        <control id="lam_alarmcode" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_alarmcode" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{5ddf421f-93c9-58a1-8633-2f90d2972b99}" showlabel="true" locklevel="0" ordinalvalue="10006">
+                        <labels>
+                          <label description="Alarm Time (UTC)" languagecode="1033" />
+                        </labels>
+                        <control id="lam_alarmtime" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_alarmtime" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{75140e67-fe98-5988-995c-6f127908796b}" showlabel="true" locklevel="0" ordinalvalue="10007">
+                        <labels>
+                          <label description="Service Assets" languagecode="1033" />
+                        </labels>
+                        <control id="lam_serviceassets" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_serviceassets" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{3233ca59-1c01-5d9f-a2a9-f99ebe46315a}" showlabel="true" locklevel="0" ordinalvalue="10008">
+                        <labels>
+                          <label description="Escalation" languagecode="1033" />
+                        </labels>
+                        <control id="lam_escalation" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_escalation" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="33%" id="1">
+              <sections>
+                <section name="lam_csec_agent" showlabel="false" showbar="false" id="{2a0b7854-e358-51ff-9b30-a7f842ac7cf5}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Agent Actions" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{da0e5ac1-da44-5868-96dc-9e688c11f855}" showlabel="true" colspan="1" rowspan="8" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Agent Actions" languagecode="1033" />
+                        </labels>
+                        <control id="lam_cagent" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                          <parameters>
+                            <TargetEntityType>lam_agentaction</TargetEntityType>
+                            <ViewId>{8ce99208-581b-4dee-aeb4-d673299c01c0}</ViewId>
+                            <RelationshipName>lam_agentaction_incident</RelationshipName>
+                            <RecordsPerPage>6</RecordsPerPage>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableJumpBar>false</EnableJumpBar>
+                            <ChartGridMode>Grid</ChartGridMode>
+                            <VisualizationId />
+                            <IsUserView>false</IsUserView>
+                            <IsUserChart>false</IsUserChart>
+                            <ViewIds />
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="33%" id="2">
+              <sections>
+                <section name="lam_csec_log" showlabel="false" showbar="false" id="{45bec742-7850-599d-873b-4b78dab36f53}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Integration Log (EI / SAP)" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{fa8e467a-a2ac-5142-800e-5905da6ce5d5}" showlabel="true" colspan="1" rowspan="8" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Integration Log (EI / SAP)" languagecode="1033" />
+                        </labels>
+                        <control id="lam_cintlog" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                          <parameters>
+                            <TargetEntityType>lam_integrationlog</TargetEntityType>
+                            <ViewId>{92c0edba-be7c-4819-a26a-46951add05e0}</ViewId>
+                            <RelationshipName>lam_integrationlog_incident</RelationshipName>
+                            <RecordsPerPage>6</RecordsPerPage>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableJumpBar>false</EnableJumpBar>
+                            <ChartGridMode>Grid</ChartGridMode>
+                            <VisualizationId />
+                            <IsUserView>false</IsUserView>
+                            <IsUserChart>false</IsUserChart>
+                            <ViewIds />
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+      <header id="{6f6ea622-e7d9-488f-82f2-a0fb6100d189}" celllabelposition="Top" columns="111" labelwidth="115" celllabelalignment="Left">
+        <rows>
+          <row>
+            <cell id="{531f4445-1e39-41f6-97de-3d27fcdad25f}" showlabel="false" ordinalvalue="10000" solutionaction="Removed" />
+            <cell id="{227a699e-59f8-46c9-98f8-f615ce80b9e8}" showlabel="false" ordinalvalue="20001" solutionaction="Removed" />
+            <cell id="{d8ffab17-266f-4d97-9ae1-2f95d6881b78}" showlabel="false" ordinalvalue="30002" solutionaction="Removed" />
+          </row>
+        </rows>
+      </header>
+      <footer id="{4f44309f-94bd-4e86-83b8-1450f1726427}" celllabelposition="Top" columns="111" labelwidth="115" celllabelalignment="Left">
+        <rows>
+          <row>
+            <cell id="{c43e31bf-eacf-4230-90e5-35ae855c20ea}" showlabel="false" ordinalvalue="10000" solutionaction="Removed" />
+            <cell id="{b814a442-b1b8-45b0-91fc-17dd59c5bd2a}" showlabel="false" ordinalvalue="20001" solutionaction="Removed" />
+            <cell id="{4184957e-dbb2-4b27-81c6-4e044b4be969}" showlabel="false" ordinalvalue="30002" solutionaction="Removed" />
+          </row>
+        </rows>
+      </footer>
+      <controlDescriptions>
+        <controlDescription forControl="{3D7F1684-3EE3-4909-8211-FE1AA8DF826F}" solutionaction="Modified">
+          <customControl id="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}">
+            <parameters>
+              <datafieldname>ticketnumber</datafieldname>
+            </parameters>
+          </customControl>
+          <customControl formFactor="0" name="MscrmControls.FieldControls.CustomerCard">
+            <parameters>
+              <entityLogicalName type="Enum" static="true">account</entityLogicalName>
+              <property1 type="SingleLine.Text">ticketnumber</property1>
+              <property2 type="Multiple">description</property2>
+              <property3 type="OptionSet">prioritycode</property3>
+              <property4 type="OptionSet">statuscode</property4>
+              <property5 type="Lookup.Owner">ownerid</property5>
+              <enableEditing type="Enum" static="true">1</enableEditing>
+              <showBorder type="Enum" static="true">0</showBorder>
+              <marginStart type="Whole.None" static="true">0</marginStart>
+              <marginEnd type="Whole.None" static="true">0</marginEnd>
+              <marginTop type="Whole.None" static="true">0</marginTop>
+              <marginBottom type="Whole.None" static="true">0</marginBottom>
+              <hidePersonaAndShowStaticHeader type="Enum" static="true">1</hidePersonaAndShowStaticHeader>
+            </parameters>
+          </customControl>
+          <customControl formFactor="2" name="MscrmControls.FieldControls.CustomerCard">
+            <parameters>
+              <entityLogicalName type="Enum" static="true">account</entityLogicalName>
+              <property1 type="SingleLine.Text">ticketnumber</property1>
+              <property2 type="Multiple">description</property2>
+              <property3 type="OptionSet">prioritycode</property3>
+              <property4 type="OptionSet">statuscode</property4>
+              <property5 type="Lookup.Owner">ownerid</property5>
+              <enableEditing type="Enum" static="true">1</enableEditing>
+              <showBorder type="Enum" static="true">0</showBorder>
+              <marginStart type="Whole.None" static="true">0</marginStart>
+              <marginEnd type="Whole.None" static="true">0</marginEnd>
+              <marginTop type="Whole.None" static="true">0</marginTop>
+              <marginBottom type="Whole.None" static="true">0</marginBottom>
+              <hidePersonaAndShowStaticHeader type="Enum" static="true">1</hidePersonaAndShowStaticHeader>
+            </parameters>
+          </customControl>
+          <customControl formFactor="1" name="MscrmControls.FieldControls.CustomerCard">
+            <parameters>
+              <entityLogicalName type="Enum" static="true">account</entityLogicalName>
+              <property1 type="SingleLine.Text">ticketnumber</property1>
+              <property2 type="Multiple">description</property2>
+              <property3 type="OptionSet">prioritycode</property3>
+              <property4 type="OptionSet">statuscode</property4>
+              <property5 type="Lookup.Owner">ownerid</property5>
+              <enableEditing type="Enum" static="true">1</enableEditing>
+              <showBorder type="Enum" static="true">0</showBorder>
+              <marginStart type="Whole.None" static="true">0</marginStart>
+              <marginEnd type="Whole.None" static="true">0</marginEnd>
+              <marginTop type="Whole.None" static="true">0</marginTop>
+              <marginBottom type="Whole.None" static="true">0</marginBottom>
+              <hidePersonaAndShowStaticHeader type="Enum" static="true">1</hidePersonaAndShowStaticHeader>
+            </parameters>
+          </customControl>
+        </controlDescription>
+      </controlDescriptions>
+      <formLibraries solutionaction="Added">
+        <Library name="lam_/scripts/integration.js" libraryUniqueId="{162ac113-5bad-50cc-a340-a7fecd2a9157}" />
+      </formLibraries>
+      <events solutionaction="Added">
+        <event name="onload" application="false" active="false">
+          <Handlers>
+            <Handler functionName="Lam.Integration.onLoadHero" libraryName="lam_/scripts/integration.js" handlerUniqueId="{e4770a33-9c09-5f68-8ed8-be8eccc3fc85}" enabled="true" parameters="" passExecutionContext="true" ordinalvalue="0" />
+          </Handlers>
+        </event>
+      </events>
+    </form>
+    <LocalizedNames>
+      <LocalizedName description="Case for Customer Card" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="Case for Customer Card" languagecode="1033" />
+    </Descriptions>
+  </systemform>
+</forms>

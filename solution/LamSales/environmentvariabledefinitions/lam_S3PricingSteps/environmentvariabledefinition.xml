@@ -1,0 +1,14 @@
+<environmentvariabledefinition schemaname="lam_S3PricingSteps">
+  <defaultvalue>[{"key": "list", "label": "List price", "seq": 1}, {"key": "proration", "label": "Co-terminus proration", "seq": 2}, {"key": "volume", "label": "Volume discount", "seq": 3}, {"key": "requested", "label": "Requested discount", "seq": 4}, {"key": "net", "label": "Net price", "seq": 9}]</defaultvalue>
+  <description default="JSON list of the services price waterfall steps (key, label, seq). Labels and order are configurable; keys: list, proration, volume, requested, net. Edited on the quote Contract Desk.">
+    <label description="JSON list of the services price waterfall steps (key, label, seq). Labels and order are configurable; keys: list, proration, volume, requested, net. Edited on the quote Contract Desk." languagecode="1033" />
+  </description>
+  <displayname default="Scenario 3 services pricing steps">
+    <label description="Scenario 3 services pricing steps" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

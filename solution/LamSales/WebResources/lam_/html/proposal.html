@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Customer proposal</title>
+<!-- Lam Research demo - A03 Deal Desk proposal (Quote form > "Proposal" tab, Scene 3.1, solution LamSales).
+     The Deal Desk agent writes the narrative (lam_prop* fields); the priced table is rendered here from the quote lines, never by the model.
+     The match panel compares the snapshot taken at generation with the quote now. Release is enabled only on an approved deal. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  .bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .match { display: flex; gap: 18px; align-items: center; padding: 12px 16px; margin-bottom: 12px; }
+  .match .v { font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+  .doc { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 28px 34px; overflow: hidden; }
+  .doc.draft::after { content: "DRAFT"; position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%) rotate(-24deg);
+    font-size: 120px; font-weight: 700; color: rgba(197, 15, 31, .07); pointer-events: none; letter-spacing: .1em; }
+  .doc h1 { font-size: 20px; margin: 0 0 2px; }
+  .doc h2 { font-size: 14px; margin: 20px 0 6px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink2); }
+  .doc p { line-height: 1.55; margin: 0 0 8px; }
+  table.px { width: 100%; border-collapse: collapse; margin: 10px 0 12px; font-size: 12.5px; }
+  table.px th { text-align: left; font-weight: 600; border-bottom: 2px solid var(--line); padding: 6px 8px; }
+  table.px td { border-bottom: 1px solid var(--line); padding: 6px 8px; }
+  table.px td.n, table.px th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  table.px tr.tot td { font-weight: 600; border-bottom: none; }
+  .bad { color: var(--bad); }
+  .vm { padding: 12px 16px; margin-bottom: 12px; }
+  .coll { padding: 6px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .coll:hover b { color: var(--brand); }
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<div id="value"></div>
+<div id="match"></div>
+<div id="doc"></div>
+<script src="lamkit.js"></script>
+<script>
+var qid = LK.recordId(), esc = LK.esc, money = LK.money, PROP = { Draft: 520000000, Released: 520000001 }, APPROVED = 520000002;
+var COLLATERAL = 520000005, ANSWER = 520000004, SVC = "SVC-FLEET-MATCH", COLL = [], ANS = [];
+var QREL = { 520000000: ["Not released", ""], 520000001: ["Pending", "warn"], 520000002: ["Released", "ok"], 520000003: ["Rejected", "bad"] };
+
+/* Customer value model (synthetic assumptions, same figures as the value collateral KB-3101..3103). Cost model is native D365
+   (Service Contract Engine) with SAP standard cost integrated; prices come from the customer price list or list price. */
+function valueModel(q, lines) {
+  var total = q.totalamount || 0, tools = {};
+  lines.forEach(function (l) { (l.lam_equipmentids || "").split(/[,;\s]+/).filter(Boolean).forEach(function (e) { tools[e] = 1; }); });
+  var n = Object.keys(tools).length || 1, rows, annual;
+  if (SVC === "SVC-COC-OPT") {
+    annual = total * 0.15 / 0.85;
+    rows = [["Consumables cost reduction", "15% (12-18% band, KB-3102)"], ["Annual consumables saving", money(annual)], ["Risk on chamber consumables", "carried by Lam"]];
+  } else if (SVC === "SVC-SPARES-FCST") {
+    annual = total * 0.09 + total * 0.06 * 0.4;
+    rows = [["Contract discount on forecast parts", "9% (KB-3103)"], ["Avoided expedite fees", "40% fewer expedited orders"], ["Annual value", money(annual)]];
+  } else {
+    annual = n * 2.1 * 1050 * 180;
+    rows = [["Tools covered", n], ["Availability gain", "+2.1 points per tool (KB-3101)"], ["Wafer starts recovered / year", (n * 2.1 * 1050).toLocaleString()],
+      ["Value at $180 margin per wafer", money(annual)]];
+  }
+  var pay = annual ? Math.max(1, Math.round(total / annual * 12)) : null;
+  return '<div class="lk-card vm"><div class="lk-row"><span class="lk-eyebrow lk-grow">Value model (customer ROI)</span><span class="lk-pill info">Cost model: native D365 + SAP cost (integrated)</span></div>' +
+    '<table class="px">' + rows.map(function (r) { return "<tr><td>" + esc(r[0]) + '</td><td class="n">' + esc(String(r[1])) + "</td></tr>"; }).join("") +
+    '<tr class="tot"><td>Contract value &middot; payback</td><td class="n">' + money(total) + (pay ? " &middot; " + pay + " months" : "") + "</td></tr></table></div>";
+}
+
+/* Approved answers (Specification Answer articles): proposal Q&A approved once, captured for reuse on the next proposal. */
+function answers() {
+  var mine = ANS.filter(function (k) { return (k.keywords || "").indexOf(SVC) >= 0; });
+  return '<div class="lk-card vm"><div class="lk-row"><span class="lk-eyebrow lk-grow">Approved answers for ' + esc(SVC) + '</span><span class="lk-pill info">' + mine.length + " captured</span></div>" +
+    mine.map(function (k) {
+      return '<div class="coll" data-kb="' + k.knowledgearticleid + '"><b>' + esc(k.lam_articleid || "") + "</b> " + esc(k.title) + ' <span class="lk-small lk-muted">' + esc(LK.ago ? LK.ago(k.createdon) : "") + "</span></div>";
+    }).join("") +
+    '<div style="display:grid;gap:6px;margin-top:8px"><input id="aq" placeholder="Customer question (e.g. How are uptime service credits calculated?)" style="font:inherit;font-size:12.5px;padding:6px 8px;border:1px solid var(--line);border-radius:8px" />' +
+    '<textarea id="aa" rows="3" placeholder="Approved answer" style="font:inherit;font-size:12.5px;padding:6px 8px;border:1px solid var(--line);border-radius:8px"></textarea>' +
+    '<div class="lk-row"><span class="lk-grow lk-small lk-muted" id="amsg">Saved as a knowledge article (Specification Answer) tagged with the service product, so the next proposal and the agent reuse it.</span>' +
+    '<button class="lk-btn" id="asave">' + LK.icon("book-open", { size: 14 }) + " Capture approved answer</button></div></div></div>";
+}
+function wireAnswers() {
+  var b = LK.$("#asave"); if (!b) { return; }
+  b.onclick = function () {
+    var qn = LK.$("#aq").value.trim(), an = LK.$("#aa").value.trim();
+    if (!qn || !an) { LK.$("#amsg").textContent = "Enter the question and the approved answer."; return; }
+    var aid = "KA-" + String(Date.now()).slice(-6);
+    b.disabled = true;
+    LK.X().WebApi.createRecord("knowledgearticle", { title: qn.slice(0, 500), content: "<p>" + esc(an).replace(/\n/g, "</p><p>") + "</p>", lam_articleid: aid, lam_articletype: ANSWER,
+      keywords: "approved answer; " + SVC, description: aid + " | approved proposal answer for " + SVC }).then(function () {
+      return loadAnswers();
+    }).then(function () {
+      LK.$("#answers").innerHTML = answers(); wireAnswers(); LK.$("#amsg").textContent = aid + " captured: " + qn;
+    }, function (e) { b.disabled = false; LK.$("#amsg").textContent = e.message; });
+  };
+  Array.prototype.forEach.call(document.querySelectorAll("#answers [data-kb]"), function (el) { el.onclick = function () { LK.open("knowledgearticle", el.getAttribute("data-kb")); }; });
+}
+function loadAnswers() {
+  return LK.get("knowledgearticle", "?$select=knowledgearticleid,title,keywords,lam_articleid,createdon&$filter=lam_articletype eq " + ANSWER +
+    "&$orderby=createdon desc").catch(function () { return []; }).then(function (a) { ANS = a.filter(function (k) { return /approved answer/i.test(k.keywords || ""); }); });
+}
+
+function collateral() {
+  var mine = COLL.filter(function (k) { return (k.description || "").indexOf(SVC) >= 0; }), rest = COLL.filter(function (k) { return mine.indexOf(k) < 0; });
+  var all = mine.concat(rest);
+  if (!all.length) { return ""; }
+  return '<div class="lk-card vm"><div class="lk-eyebrow">Value collateral</div>' + all.map(function (k) {
+    return '<div class="coll" data-kb="' + k.knowledgearticleid + '"><b>' + esc(k.lam_articleid) + "</b> " + esc(k.title) +
+      (mine.indexOf(k) >= 0 ? ' <span class="lk-pill ok">suggested for this proposal</span>' : "") + "</div>";
+  }).join("") + "</div>";
+}
+
+function snap(q, lines) {
+  return { total: q.totalamount, terms: LK.fv(q, "paymenttermscode") || "Net 30",
+    lines: lines.map(function (l) { return { line: l.lineitemnumber, eq: l.lam_equipmentids, tool: l.lam_coveredtool, product: l.productid && l.productid.name,
+      start: (l.lam_servicestart || "").slice(0, 10), end: (l.lam_serviceend || "").slice(0, 10), price: l.extendedamount }; }) };
+}
+/* same comparison as _prop_match() in the service */
+function compare(a, b) {
+  var r2 = function (v) { return typeof v === "number" ? Math.round(v * 100) / 100 : v; }, pairs = [["total", a.total, b.total], ["payment terms", a.terms, b.terms],
+    ["line count", (a.lines || []).length, b.lines.length]], bad = [];
+  (a.lines || []).forEach(function (x, i) { var y = b.lines[i]; if (!y) { return; }
+    ["eq", "product", "start", "end", "price"].forEach(function (k) { pairs.push(["line " + x.line + " " + k, x[k], y[k]]); }); });
+  pairs.forEach(function (p) { if (r2(p[1]) !== r2(p[2])) { bad.push(p[0]); } });
+  return { ok: pairs.length - bad.length, total: pairs.length, bad: bad };
+}
+
+function load() {
+  if (!LK.X() || !qid) { LK.$("#doc").innerHTML = '<div class="lk-empty">Save the quote first.</div>'; return; }
+  LK.X().WebApi.retrieveRecord("quote", qid, "?$select=lam_quoteversionid,totalamount,paymenttermscode,lam_serviceconfig,lam_proposalstatus,lam_proposaldata," +
+    "lam_propsummary,lam_propscope,lam_propvalue,lam_propassumptions,lam_quoterelease,lam_quotereleasedby,lam_quotereleasedon,_opportunityid_value,_customerid_value" +
+    "&$expand=customerid_account($select=name)")
+    .then(function (q) {
+      return Promise.all([q,
+        LK.get("quotedetail", "?$select=lineitemnumber,extendedamount,lam_equipmentids,lam_coveredtool,lam_servicestart,lam_serviceend,lam_commercialmodel&$expand=productid($select=name)" +
+          "&$filter=_quoteid_value eq " + qid + "&$orderby=lineitemnumber asc"),
+        q._opportunityid_value ? LK.X().WebApi.retrieveRecord("opportunity", q._opportunityid_value, "?$select=_lam_deal_value&$expand=lam_serviceproduct($select=productnumber,name)").then(function (c) {
+          SVC = (c.lam_serviceproduct && c.lam_serviceproduct.productnumber) || "SVC-FLEET-MATCH";
+          return c._lam_deal_value ? LK.X().WebApi.retrieveRecord("opportunity", c._lam_deal_value, "?$select=lam_dealstatus,lam_oppid") : null;
+        }).catch(function () { return null; }) : null]);
+    }).then(function (r) {
+      return LK.get("knowledgearticle", "?$select=knowledgearticleid,title,description,lam_articleid&$filter=lam_articletype eq " + COLLATERAL +
+        "&$orderby=lam_articleid asc").catch(function () { return []; }).then(function (kb) { COLL = kb; return loadAnswers(); }).then(function () { return r; });
+    }).then(function (r) { render(r[0], r[1], r[2]); })
+    .catch(function (e) { LK.$("#doc").innerHTML = '<div class="lk-empty">' + esc(e.message) + "</div>"; });
+}
+
+function render(q, lines, deal) {
+  var data = null; try { data = q.lam_proposaldata ? JSON.parse(q.lam_proposaldata) : null; } catch (e) { data = null; }
+  var released = q.lam_proposalstatus === PROP.Released, approved = deal && deal.lam_dealstatus === APPROVED;
+  var qr = QREL[q.lam_quoterelease] || QREL[520000000], rejected = q.lam_quoterelease === 520000003;
+  var live = snap(q, lines), m = data ? compare(data, live) : null;
+  var canRel = !!data && !released && approved && !rejected && m && !m.bad.length;
+  var why = !data ? "Generate the proposal first" : released ? "Already released" : !approved ? "Release unlocks when the deal is approved (deal is " +
+    esc(deal ? LK.fv(deal, "lam_dealstatus") || "not approved" : "missing") + ")" : rejected ? "The Quote Approver rejected this quote version: revise it first" :
+    m.bad.length ? "Quote changed since generation: regenerate" : "";
+  LK.$("#value").innerHTML = valueModel(q, lines) + collateral() + '<div id="answers">' + answers() + "</div>";
+  wireAnswers();
+  Array.prototype.forEach.call(document.querySelectorAll("[data-kb]"), function (el) { el.onclick = function () { LK.open("knowledgearticle", el.getAttribute("data-kb")); }; });
+  LK.$("#bar").innerHTML = (released ? '<span class="lk-pill ok">Released to customer</span>' : data ? '<span class="lk-pill warn">Draft</span>' : '<span class="lk-pill">No proposal yet</span>') +
+    '<span class="lk-pill ' + qr[1] + '" title="' + esc(q.lam_quotereleasedby ? "By " + q.lam_quotereleasedby + (q.lam_quotereleasedon ? " on " + LK.day(q.lam_quotereleasedon) : "") : "Quote Approver step on the Contract Desk tab") +
+    '">Quote Approver: ' + qr[0] + "</span>" +
+    (data ? '<span class="lk-pill ' + (data.path === "AI" ? "ai" : "") + '">' + esc(data.path === "AI" ? "Narrative by AI" : "Narrative by rules template") + "</span>" : "") +
+    '<span class="lk-grow"></span>' +
+    (!released && q.lam_serviceconfig ? '<button class="lk-btn ai" id="gen">' + LK.icon("sparkles", { size: 14 }) + (data ? " Regenerate" : " Generate proposal") + "</button>" : "") +
+    (data && !released ? '<button class="lk-btn primary" id="rel"' + (canRel ? "" : " disabled") + ' title="' + why + '">' + LK.icon("send", { size: 14 }) + " Release</button>" : "");
+  if (LK.$("#gen")) { LK.$("#gen").onclick = function () { run("Proposal", "Deal desk agent drafting the customer proposal from the quote.", "Drafting the proposal...", q); }; }
+  if (LK.$("#rel") && canRel) { LK.$("#rel").onclick = function () { run("ReleaseProposal", "Release the proposal to the customer.", "Releasing...", q); }; }
+  if (!data) {
+    LK.$("#match").innerHTML = ""; LK.$("#doc").innerHTML = '<div class="lk-empty">' + (q.lam_serviceconfig ? "Generate the proposal: the Deal Desk agent writes the narrative, " +
+      "the priced table comes straight from this quote." : "Configure the service first.") + "</div>";
+    return;
+  }
+  var mt = m.bad.length || !data.match ? m.ok : data.match.matched, tt = m.bad.length || !data.match ? m.total : data.match.total;
+  LK.$("#match").innerHTML = '<div class="lk-card match"><div><div class="lk-eyebrow">Fields matching the quote</div><div class="v' + (m.bad.length ? " bad" : "") + '">' +
+    mt + "/" + tt + '</div></div><div><div class="lk-eyebrow">Generated in</div><div class="v">' + (data.match ? data.match.seconds + "s" : "&ndash;") +
+    '</div></div><div class="lk-grow lk-small lk-muted">' + (m.bad.length ? '<span class="bad">Changed since generation: ' + esc(m.bad.join(", ")) + "</span>" :
+    "Prices, totals, dates, tools and terms are rendered from the quote by code. The model wrote only the narrative and every tool it names is checked.") +
+    (why && !released ? "<br>" + why : "") + "</div></div>";
+  var table = '<table class="px"><tr><th>Tool</th><th>Service</th><th>Model</th><th>Start</th><th>End</th><th class="n">Price</th></tr>' + live.lines.map(function (l, i) {
+    return "<tr><td>" + esc(l.eq || "") + (l.tool ? ' <span class="lk-muted">' + esc(l.tool) + "</span>" : "") + "</td><td>" + esc(l.product || "") + "</td><td>" +
+      esc(LK.fv(lines[i], "lam_commercialmodel") || "") + "</td><td>" + esc(l.start) + "</td><td>" + esc(l.end) + '</td><td class="n">' + money(l.price) + "</td></tr>";
+  }).join("") + '<tr class="tot"><td colspan="5">Total &middot; payment terms ' + esc(live.terms) + '</td><td class="n">' + money(live.total) + "</td></tr></table>";
+  var para = function (t) { return (t || "").split(/\n+/).filter(Boolean).map(function (p) { return "<p>" + esc(p) + "</p>"; }).join(""); };
+  var summary = para(q.lam_propsummary).replace("[[TABLE]]", "</p>" + table + "<p>");
+  LK.$("#doc").innerHTML = '<div class="doc' + (released ? "" : " draft") + '"><div class="lk-eyebrow">Lam Research &middot; Service proposal</div><h1>' +
+    esc((q.customerid_account && q.customerid_account.name) || "") + '</h1><div class="lk-small lk-muted">Quote ' + esc(q.lam_quoteversionid || "") +
+    (deal ? " &middot; Deal " + esc(deal.lam_oppid || "") : "") + "</div><h2>Executive summary</h2>" + summary + "<h2>Scope</h2>" + para(q.lam_propscope) +
+    "<h2>Value</h2>" + para(q.lam_propvalue) + "<h2>Assumptions</h2><ul>" + (q.lam_propassumptions || "").split(/\n+/).filter(Boolean).map(function (a) {
+      return "<li>" + esc(a) + "</li>"; }).join("") + "</ul>" + (COLL.length ? "<h2>Supporting material</h2><ul>" + COLL.filter(function (k) {
+      return (k.description || "").indexOf(SVC) >= 0; }).map(function (k) { return "<li>" + esc(k.lam_articleid + " " + k.title) + "</li>"; }).join("") + "</ul>" : "") + "</div>";
+}
+
+function run(op, state, label, q) {
+  var since = new Date(Date.now() - 5000).toISOString();
+  Array.prototype.forEach.call(document.querySelectorAll("#bar button"), function (b) { b.disabled = true; });
+  LK.toast(label);
+  LK.X().WebApi.createRecord("lam_integrationlog", { lam_name: "Deal Desk Agent " + op, lam_system: 520000016, lam_operation: op, lam_direction: 520000000,
+    lam_logstatus: 520000000, lam_retrycount: 0, lam_businessstate: state, "lam_quote@odata.bind": "/quotes(" + qid + ")" }).then(function () {
+    var n = 0, t = setInterval(function () {
+      LK.get("lam_integrationlog", "?$select=lam_logstatus,lam_businessstate&$filter=_lam_quote_value eq " + qid + " and lam_operation eq '" + op +
+        "' and createdon ge " + since + "&$orderby=createdon desc&$top=1").then(function (r) {
+        var l = r[0];
+        if ((l && (l.lam_logstatus === 520000004 || l.lam_logstatus === 520000002)) || ++n > 40) {
+          clearInterval(t);
+          LK.toast(l ? l.lam_businessstate || "Done" : "Still running: refresh in a moment.");
+          load();
+        }
+      });
+    }, 3000);
+  }, function (e) { LK.toast(e.message); load(); });
+}
+load();
+</script>
+</body>
+</html>

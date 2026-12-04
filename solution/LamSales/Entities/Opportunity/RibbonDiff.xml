@@ -1,0 +1,718 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<RibbonDiffXml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <CustomActions>
+    <CustomAction Id="exp.Experlogix.opportunity.form.MainGroup.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Groups._children">
+      <CommandUIDefinition>
+        <Group Command="Experlogix.opportunity.form.MainGroup.Command" Description="$LocLabels:Experlogix.opportunity.form.MainGroup.Title" Id="Experlogix.opportunity.form.MainGroup" Sequence="10" Template="Mscrm.Templates.Flexible2" Title="$LocLabels:Experlogix.opportunity.form.MainGroup.Title">
+          <Controls Id="Experlogix.opportunity.form.MainGroup.Controls">
+            <Button Id="Experlogix.opportunity.form.MainGroup.ConfigureLink" Command="Experlogix.opportunity.form.ConfigureLink" Sequence="10" Alt="$LocLabels:Experlogix.opportunity.form.MainGroup.ConfigureLink.Alt" LabelText="$LocLabels:Experlogix.opportunity.form.MainGroup.ConfigureLink.LabelText" TemplateAlias="o1" Image16by16="$webresource:exp_ConfigureIcon16_2013" Image32by32="$webresource:exp_ConfigureIcon32_2013" ModernImage="$webresource:exp_ConfigureIcon.svg" ToolTipDescription="$LocLabels:Experlogix.opportunity.form.MainGroup.ConfigureLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.opportunity.form.MainGroup.ConfigureLink.ToolTipTitle" />
+            <Button Id="Experlogix.opportunity.form.MainGroup.CopyLink" Command="Experlogix.opportunity.form.CopyLink" Sequence="20" Alt="$LocLabels:Experlogix.opportunity.form.MainGroup.CopyLink.Alt" LabelText="$LocLabels:Experlogix.opportunity.form.MainGroup.CopyLink.LabelText" TemplateAlias="o2" Image16by16="$webresource:exp_CopyIcon16_2013" Image32by32="$webresource:exp_CopyIcon32_2013" ModernImage="$webresource:exp_CopyIcon.svg" ToolTipDescription="$LocLabels:Experlogix.opportunity.form.MainGroup.CopyLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.opportunity.form.MainGroup.CopyLink.ToolTipTitle" />
+            <Button Id="Experlogix.opportunity.form.MainGroup.QuickViewLink" Command="Experlogix.opportunity.form.QuickViewLink" Sequence="30" Alt="$LocLabels:Experlogix.opportunity.form.MainGroup.QuickViewLink.Alt" LabelText="$LocLabels:Experlogix.opportunity.form.MainGroup.QuickViewLink.LabelText" TemplateAlias="o2" Image16by16="$webresource:exp_QuickViewIcon16_2013" Image32by32="$webresource:exp_QuickViewIcon32_2013" ModernImage="$webresource:exp_QuickViewIcon.svg" ToolTipDescription="$LocLabels:Experlogix.opportunity.form.MainGroup.QuickViewLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.opportunity.form.MainGroup.QuickViewLink.ToolTipTitle" />
+            <Button Id="Experlogix.opportunity.form.MainGroup.BomViewLink" Command="Experlogix.opportunity.form.BomViewLink" Sequence="40" Alt="$LocLabels:Experlogix.opportunity.form.MainGroup.BomViewLink.Alt" LabelText="$LocLabels:Experlogix.opportunity.form.MainGroup.BomViewLink.LabelText" TemplateAlias="o2" Image16by16="$webresource:exp_BomViewIcon16_2013" Image32by32="$webresource:exp_BomViewIcon32_2013" ModernImage="$webresource:exp_BomViewIcon.svg" ToolTipDescription="$LocLabels:Experlogix.opportunity.form.MainGroup.BomViewLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.opportunity.form.MainGroup.BomViewLink.ToolTipTitle" />
+            <Button Id="Experlogix.opportunity.form.MainGroup.RecalculateLink" Command="Experlogix.opportunity.form.RecalculateLink" Sequence="50" Alt="$LocLabels:Experlogix.opportunity.form.MainGroup.RecalculateLink.Alt" LabelText="$LocLabels:Experlogix.opportunity.form.MainGroup.RecalculateLink.LabelText" TemplateAlias="o1" Image16by16="$webresource:exp_RecalculateIcon16_2013" Image32by32="$webresource:exp_RecalculateIcon32_2013" ModernImage="$webresource:exp_RecalculateIcon.svg" ToolTipDescription="$LocLabels:Experlogix.opportunity.form.MainGroup.RecalculateLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.opportunity.form.MainGroup.RecalculateLink.ToolTipTitle" />
+          </Controls>
+        </Group>
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="exp.Experlogix.opportunity.form.MainGroup.MaxSize.MaxSize.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Scaling._children">
+      <CommandUIDefinition>
+        <MaxSize Id="Experlogix.opportunity.form.MainGroup.MaxSize.MaxSize" GroupId="Experlogix.opportunity.form.MainGroup" Sequence="31" Size="LargeMedium" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="exp.Experlogix.opportunity.grid.MainGroup.CustomAction" Location="Mscrm.HomepageGrid.opportunity.MainTab.Groups._children">
+      <CommandUIDefinition>
+        <Group Command="Experlogix.opportunity.grid.MainGroup.Command" Description="$LocLabels:Experlogix.opportunity.grid.MainGroup.Title" Id="Experlogix.opportunity.grid.MainGroup" Sequence="20" Template="Mscrm.Templates.Flexible2" Title="$LocLabels:Experlogix.opportunity.grid.MainGroup.Title">
+          <Controls Id="Experlogix.opportunity.grid.MainGroup.Controls">
+            <Button Id="Experlogix.opportunity.grid.MainGroup.ConfigureLink" Command="Experlogix.opportunity.grid.ConfigureLink" Sequence="10" Alt="$LocLabels:Experlogix.opportunity.grid.MainGroup.ConfigureLink.Alt" LabelText="$LocLabels:Experlogix.opportunity.grid.MainGroup.ConfigureLink.LabelText" TemplateAlias="o1" Image16by16="$webresource:exp_ConfigureIcon16_2013" Image32by32="$webresource:exp_ConfigureIcon32_2013" ModernImage="$webresource:exp_ConfigureIcon.svg" ToolTipDescription="$LocLabels:Experlogix.opportunity.grid.MainGroup.ConfigureLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.opportunity.grid.MainGroup.ConfigureLink.ToolTipTitle" />
+            <Button Id="Experlogix.opportunity.grid.MainGroup.CopyLink" Command="Experlogix.opportunity.grid.CopyLink" Sequence="20" Alt="$LocLabels:Experlogix.opportunity.grid.MainGroup.CopyLink.Alt" LabelText="$LocLabels:Experlogix.opportunity.grid.MainGroup.CopyLink.LabelText" TemplateAlias="o2" Image16by16="$webresource:exp_CopyIcon16_2013" Image32by32="$webresource:exp_CopyIcon32_2013" ModernImage="$webresource:exp_CopyIcon.svg" ToolTipDescription="$LocLabels:Experlogix.opportunity.grid.MainGroup.CopyLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.opportunity.grid.MainGroup.CopyLink.ToolTipTitle" />
+            <Button Id="Experlogix.opportunity.grid.MainGroup.QuickViewLink" Command="Experlogix.opportunity.grid.QuickViewLink" Sequence="30" Alt="$LocLabels:Experlogix.opportunity.grid.MainGroup.QuickViewLink.Alt" LabelText="$LocLabels:Experlogix.opportunity.grid.MainGroup.QuickViewLink.LabelText" TemplateAlias="o2" Image16by16="$webresource:exp_QuickViewIcon16_2013" Image32by32="$webresource:exp_QuickViewIcon32_2013" ModernImage="$webresource:exp_QuickViewIcon.svg" ToolTipDescription="$LocLabels:Experlogix.opportunity.grid.MainGroup.QuickViewLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.opportunity.grid.MainGroup.QuickViewLink.ToolTipTitle" />
+            <Button Id="Experlogix.opportunity.grid.MainGroup.BomViewLink" Command="Experlogix.opportunity.grid.BomViewLink" Sequence="40" Alt="$LocLabels:Experlogix.opportunity.grid.MainGroup.BomViewLink.Alt" LabelText="$LocLabels:Experlogix.opportunity.grid.MainGroup.BomViewLink.LabelText" TemplateAlias="o2" Image16by16="$webresource:exp_BomViewIcon16_2013" Image32by32="$webresource:exp_BomViewIcon32_2013" ModernImage="$webresource:exp_BomViewIcon.svg" ToolTipDescription="$LocLabels:Experlogix.opportunity.grid.MainGroup.BomViewLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.opportunity.grid.MainGroup.BomViewLink.ToolTipTitle" />
+            <Button Id="Experlogix.opportunity.grid.MainGroup.RecalculateLink" Command="Experlogix.opportunity.grid.RecalculateLink" Sequence="50" Alt="$LocLabels:Experlogix.opportunity.grid.MainGroup.RecalculateLink.Alt" LabelText="$LocLabels:Experlogix.opportunity.grid.MainGroup.RecalculateLink.LabelText" TemplateAlias="o1" Image16by16="$webresource:exp_RecalculateIcon16_2013" Image32by32="$webresource:exp_RecalculateIcon32_2013" ModernImage="$webresource:exp_RecalculateIcon.svg" ToolTipDescription="$LocLabels:Experlogix.opportunity.grid.MainGroup.RecalculateLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.opportunity.grid.MainGroup.RecalculateLink.ToolTipTitle" />
+          </Controls>
+        </Group>
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="exp.Experlogix.opportunity.grid.MainGroup.MaxSize.MaxSize.CustomAction" Location="Mscrm.HomepageGrid.opportunity.MainTab.Scaling._children">
+      <CommandUIDefinition>
+        <MaxSize Id="Experlogix.opportunity.grid.MainGroup.MaxSize.MaxSize" GroupId="Experlogix.opportunity.grid.MainGroup" Sequence="31" Size="LargeMedium" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.opportunity.CreateTransactions.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Save.Controls._children" Sequence="5">
+      <CommandUIDefinition>
+        <Button Id="lam.opportunity.CreateTransactions.Button" Command="lam.opportunity.CreateTransactions.Command" LabelText="$LocLabels:lam.opportunity.CreateTransactions.Label" ToolTipTitle="$LocLabels:lam.opportunity.CreateTransactions.Label" ToolTipDescription="$LocLabels:lam.opportunity.CreateTransactions.Tip" ModernImage="New" TemplateAlias="o1" Sequence="5" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.opportunity.GetCost.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Save.Controls._children" Sequence="7">
+      <CommandUIDefinition>
+        <Button Id="lam.opportunity.GetCost.Button" Command="lam.opportunity.GetCost.Command" LabelText="$LocLabels:lam.opportunity.GetCost.Label" ToolTipTitle="$LocLabels:lam.opportunity.GetCost.Label" ToolTipDescription="$LocLabels:lam.opportunity.GetCost.Tip" ModernImage="Refresh" TemplateAlias="o1" Sequence="7" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.opportunity.RequestSlot.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Save.Controls._children" Sequence="6">
+      <CommandUIDefinition>
+        <Button Id="lam.opportunity.RequestSlot.Button" Command="lam.opportunity.RequestSlot.Command" LabelText="$LocLabels:lam.opportunity.RequestSlot.Label" ToolTipTitle="$LocLabels:lam.opportunity.RequestSlot.Label" ToolTipDescription="$LocLabels:lam.opportunity.RequestSlot.Tip" ModernImage="CalendarDays" TemplateAlias="o1" Sequence="6" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.opportunity.S2DealRules.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Save.Controls._children" Sequence="9">
+      <CommandUIDefinition>
+        <Button Id="lam.opportunity.S2DealRules.Button" Command="lam.opportunity.S2DealRules.Command" LabelText="$LocLabels:lam.opportunity.S2DealRules.Label" ToolTipTitle="$LocLabels:lam.opportunity.S2DealRules.Label" ToolTipDescription="$LocLabels:lam.opportunity.S2DealRules.Tip" ModernImage="CheckList" TemplateAlias="o1" Sequence="9" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.opportunity.S2Measures.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Save.Controls._children" Sequence="11">
+      <CommandUIDefinition>
+        <Button Id="lam.opportunity.S2Measures.Button" Command="lam.opportunity.S2Measures.Command" LabelText="$LocLabels:lam.opportunity.S2Measures.Label" ToolTipTitle="$LocLabels:lam.opportunity.S2Measures.Label" ToolTipDescription="$LocLabels:lam.opportunity.S2Measures.Tip" ModernImage="Settings" TemplateAlias="o1" Sequence="11" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.opportunity.S2NetToolReq.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Save.Controls._children" Sequence="10">
+      <CommandUIDefinition>
+        <Button Id="lam.opportunity.S2NetToolReq.Button" Command="lam.opportunity.S2NetToolReq.Command" LabelText="$LocLabels:lam.opportunity.S2NetToolReq.Label" ToolTipTitle="$LocLabels:lam.opportunity.S2NetToolReq.Label" ToolTipDescription="$LocLabels:lam.opportunity.S2NetToolReq.Tip" ModernImage="CalendarDays" TemplateAlias="o1" Sequence="10" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.opportunity.SubmitDeal.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Save.Controls._children" Sequence="8">
+      <CommandUIDefinition>
+        <Button Id="lam.opportunity.SubmitDeal.Button" Command="lam.opportunity.SubmitDeal.Command" LabelText="$LocLabels:lam.opportunity.SubmitDeal.Label" ToolTipTitle="$LocLabels:lam.opportunity.SubmitDeal.Label" ToolTipDescription="$LocLabels:lam.opportunity.SubmitDeal.Tip" ModernImage="Send" TemplateAlias="o1" Sequence="8" />
+      </CommandUIDefinition>
+    </CustomAction>
+  </CustomActions>
+  <Templates>
+    <RibbonTemplates Id="Mscrm.Templates"></RibbonTemplates>
+  </Templates>
+  <CommandDefinitions>
+    <CommandDefinition Id="Experlogix.opportunity.form.AutoConfigLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchAutoConfig" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="PrimaryEntityTypeName"></CrmParameter>
+          <CrmParameter Value="PrimaryEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstPrimaryItemId"></CrmParameter>
+          <CrmParameter Value="PrimaryControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.opportunity.form.BomViewLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchBomView" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="PrimaryEntityTypeName"></CrmParameter>
+          <CrmParameter Value="PrimaryEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstPrimaryItemId"></CrmParameter>
+          <CrmParameter Value="PrimaryControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.opportunity.form.ConfigureLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchConfigurator" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="PrimaryEntityTypeName"></CrmParameter>
+          <CrmParameter Value="PrimaryEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstPrimaryItemId"></CrmParameter>
+          <CrmParameter Value="PrimaryControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.opportunity.form.CopyLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchCopy" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="PrimaryEntityTypeName"></CrmParameter>
+          <CrmParameter Value="PrimaryEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstPrimaryItemId"></CrmParameter>
+          <CrmParameter Value="PrimaryControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.opportunity.form.MainGroup.Command">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+      </EnableRules>
+      <DisplayRules>
+        <DisplayRule Id="Experlogix.opportunity.form.NotNew.DisplayRule" />
+      </DisplayRules>
+      <Actions />
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.opportunity.form.QuickViewLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchQuickView" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="PrimaryEntityTypeName"></CrmParameter>
+          <CrmParameter Value="PrimaryEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstPrimaryItemId"></CrmParameter>
+          <CrmParameter Value="PrimaryControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.opportunity.form.RecalculateLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchRecalculate" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="PrimaryEntityTypeName"></CrmParameter>
+          <CrmParameter Value="PrimaryEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstPrimaryItemId"></CrmParameter>
+          <CrmParameter Value="PrimaryControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.opportunity.grid.AutoConfigLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+        <EnableRule Id="Experlogix.opportunity.grid.OneSelected.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchAutoConfig" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="SelectedEntityTypeName"></CrmParameter>
+          <CrmParameter Value="SelectedEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstSelectedItemId"></CrmParameter>
+          <CrmParameter Value="SelectedControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.opportunity.grid.BomViewLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+        <EnableRule Id="Experlogix.opportunity.grid.OneSelected.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchBomView" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="SelectedEntityTypeName"></CrmParameter>
+          <CrmParameter Value="SelectedEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstSelectedItemId"></CrmParameter>
+          <CrmParameter Value="SelectedControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.opportunity.grid.ConfigureLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+        <EnableRule Id="Experlogix.opportunity.grid.OneSelected.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchConfigurator" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="SelectedEntityTypeName"></CrmParameter>
+          <CrmParameter Value="SelectedEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstSelectedItemId"></CrmParameter>
+          <CrmParameter Value="SelectedControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.opportunity.grid.CopyLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+        <EnableRule Id="Experlogix.opportunity.grid.OneSelected.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchCopy" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="SelectedEntityTypeName"></CrmParameter>
+          <CrmParameter Value="SelectedEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstSelectedItemId"></CrmParameter>
+          <CrmParameter Value="SelectedControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.opportunity.grid.MainGroup.Command">
+      <EnableRules>
+        <EnableRule Id="Experlogix.opportunity.grid.OneSelected.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions />
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.opportunity.grid.QuickViewLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+        <EnableRule Id="Experlogix.opportunity.grid.OneSelected.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchQuickView" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="SelectedEntityTypeName"></CrmParameter>
+          <CrmParameter Value="SelectedEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstSelectedItemId"></CrmParameter>
+          <CrmParameter Value="SelectedControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.opportunity.grid.RecalculateLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+        <EnableRule Id="Experlogix.opportunity.grid.OneSelected.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchRecalculate" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="SelectedEntityTypeName"></CrmParameter>
+          <CrmParameter Value="SelectedEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstSelectedItemId"></CrmParameter>
+          <CrmParameter Value="SelectedControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.opportunity.CreateTransactions.Command">
+      <EnableRules>
+        <EnableRule Id="lam.opportunity.CreateTransactions.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/opportunity.js" FunctionName="Lam.Opportunity.createTransactions">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.opportunity.GetCost.Command">
+      <EnableRules>
+        <EnableRule Id="lam.opportunity.GetCost.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.getCost">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.opportunity.RequestSlot.Command">
+      <EnableRules>
+        <EnableRule Id="lam.opportunity.RequestSlot.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.newSlotRequest">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.opportunity.S2DealRules.Command">
+      <EnableRules>
+        <EnableRule Id="lam.opportunity.S2DealRules.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/s2.js" FunctionName="Lam.S2.openDealRules">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.opportunity.S2Measures.Command">
+      <EnableRules>
+        <EnableRule Id="lam.opportunity.S2Measures.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/s2.js" FunctionName="Lam.S2.openMeasures">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.opportunity.S2NetToolReq.Command">
+      <EnableRules>
+        <EnableRule Id="lam.opportunity.S2NetToolReq.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/s2.js" FunctionName="Lam.S2.openNetToolReq">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.opportunity.SubmitDeal.Command">
+      <EnableRules>
+        <EnableRule Id="lam.opportunity.SubmitDeal.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.submitDeal">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+  </CommandDefinitions>
+  <RuleDefinitions>
+    <TabDisplayRules />
+    <DisplayRules>
+      <DisplayRule Id="Experlogix.opportunity.form.NotNew.DisplayRule">
+        <FormStateRule State="Create" InvertResult="true" />
+      </DisplayRule>
+    </DisplayRules>
+    <EnableRules>
+      <EnableRule Id="Experlogix.opportunity.grid.OneSelected.EnableRule">
+        <SelectionCountRule AppliesTo="SelectedEntity" Maximum="1" Minimum="1" />
+      </EnableRule>
+      <EnableRule Id="lam.opportunity.CreateTransactions.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/opportunity.js" FunctionName="Lam.Opportunity.isStrategic" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="lam.opportunity.GetCost.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.isDeal" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="lam.opportunity.RequestSlot.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.isTransaction" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="lam.opportunity.S2DealRules.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/s2.js" FunctionName="Lam.S2.isDeal" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="lam.opportunity.S2Measures.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/s2.js" FunctionName="Lam.S2.isStrategic" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="lam.opportunity.S2NetToolReq.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/s2.js" FunctionName="Lam.S2.isStrategic" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="lam.opportunity.SubmitDeal.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.canSubmitDeal" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+    </EnableRules>
+  </RuleDefinitions>
+  <LocLabels>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.AutoConfigLink.Alt">
+      <Titles>
+        <Title description="Auto-Config" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.AutoConfigLink.LabelText">
+      <Titles>
+        <Title description="Auto-Config" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.AutoConfigLink.ToolTipDescription">
+      <Titles>
+        <Title description="Configure the selected item." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.AutoConfigLink.ToolTipTitle">
+      <Titles>
+        <Title description="Auto-Config" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.BomViewLink.Alt">
+      <Titles>
+        <Title description="BOM View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.BomViewLink.LabelText">
+      <Titles>
+        <Title description="BOM View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.BomViewLink.ToolTipDescription">
+      <Titles>
+        <Title description="View the bill of materials for the selected item's configurations." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.BomViewLink.ToolTipTitle">
+      <Titles>
+        <Title description="BOM View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.ConfigureLink.Alt">
+      <Titles>
+        <Title description="Configure" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.ConfigureLink.LabelText">
+      <Titles>
+        <Title description="Configure" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.ConfigureLink.ToolTipDescription">
+      <Titles>
+        <Title description="Configure the selected item." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.ConfigureLink.ToolTipTitle">
+      <Titles>
+        <Title description="Configure" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.CopyLink.Alt">
+      <Titles>
+        <Title description="Copy" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.CopyLink.LabelText">
+      <Titles>
+        <Title description="Copy" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.CopyLink.ToolTipDescription">
+      <Titles>
+        <Title description="Copy the selected item and its configurations." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.CopyLink.ToolTipTitle">
+      <Titles>
+        <Title description="Copy" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.QuickViewLink.Alt">
+      <Titles>
+        <Title description="Quick View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.QuickViewLink.LabelText">
+      <Titles>
+        <Title description="Quick View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.QuickViewLink.ToolTipDescription">
+      <Titles>
+        <Title description="View the selected item's configurations." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.QuickViewLink.ToolTipTitle">
+      <Titles>
+        <Title description="Quick View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.RecalculateLink.Alt">
+      <Titles>
+        <Title description="Recalculate" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.RecalculateLink.LabelText">
+      <Titles>
+        <Title description="Recalculate" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.RecalculateLink.ToolTipDescription">
+      <Titles>
+        <Title description="Recalculate configurations for the selected item." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.RecalculateLink.ToolTipTitle">
+      <Titles>
+        <Title description="Recalculate" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.form.MainGroup.Title">
+      <Titles>
+        <Title description="Experlogix" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.AutoConfigLink.Alt">
+      <Titles>
+        <Title description="Auto-Config" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.AutoConfigLink.LabelText">
+      <Titles>
+        <Title description="Auto-Config" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.AutoConfigLink.ToolTipDescription">
+      <Titles>
+        <Title description="Configure the selected item." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.AutoConfigLink.ToolTipTitle">
+      <Titles>
+        <Title description="Auto-Config" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.BomViewLink.Alt">
+      <Titles>
+        <Title description="BOM View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.BomViewLink.LabelText">
+      <Titles>
+        <Title description="BOM View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.BomViewLink.ToolTipDescription">
+      <Titles>
+        <Title description="View the bill of materials for the selected item's configurations." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.BomViewLink.ToolTipTitle">
+      <Titles>
+        <Title description="BOM View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.ConfigureLink.Alt">
+      <Titles>
+        <Title description="Configure" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.ConfigureLink.LabelText">
+      <Titles>
+        <Title description="Configure" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.ConfigureLink.ToolTipDescription">
+      <Titles>
+        <Title description="Configure the selected item." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.ConfigureLink.ToolTipTitle">
+      <Titles>
+        <Title description="Configure" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.CopyLink.Alt">
+      <Titles>
+        <Title description="Copy" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.CopyLink.LabelText">
+      <Titles>
+        <Title description="Copy" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.CopyLink.ToolTipDescription">
+      <Titles>
+        <Title description="Copy the selected item and its configurations." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.CopyLink.ToolTipTitle">
+      <Titles>
+        <Title description="Copy" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.QuickViewLink.Alt">
+      <Titles>
+        <Title description="Quick View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.QuickViewLink.LabelText">
+      <Titles>
+        <Title description="Quick View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.QuickViewLink.ToolTipDescription">
+      <Titles>
+        <Title description="View the selected item's configurations." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.QuickViewLink.ToolTipTitle">
+      <Titles>
+        <Title description="Quick View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.RecalculateLink.Alt">
+      <Titles>
+        <Title description="Recalculate" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.RecalculateLink.LabelText">
+      <Titles>
+        <Title description="Recalculate" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.RecalculateLink.ToolTipDescription">
+      <Titles>
+        <Title description="Recalculate configurations for the selected item." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.RecalculateLink.ToolTipTitle">
+      <Titles>
+        <Title description="Recalculate" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.opportunity.grid.MainGroup.Title">
+      <Titles>
+        <Title description="Experlogix" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.opportunity.CreateTransactions.Label">
+      <Titles>
+        <Title description="Create Transactional Opportunities" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.opportunity.CreateTransactions.Tip">
+      <Titles>
+        <Title description="Create Tool A, Tool B and Services opportunities under this strategic opportunity." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.opportunity.GetCost.Label">
+      <Titles>
+        <Title description="Get Cost (SAP S/4)" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.opportunity.GetCost.Tip">
+      <Titles>
+        <Title description="Request current product cost from SAP S/4HANA. An approved deal is reopened if cost has moved." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.opportunity.RequestSlot.Label">
+      <Titles>
+        <Title description="Request Slot (Kinaxis)" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.opportunity.RequestSlot.Tip">
+      <Titles>
+        <Title description="Open a slot request for this transactional opportunity, pre-filled with its latest quote." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.opportunity.S2DealRules.Label">
+      <Titles>
+        <Title description="Rules &amp; Revisions" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.opportunity.S2DealRules.Tip">
+      <Titles>
+        <Title description="Quote revisions on this deal next to the guardrail tolerances, material-change rules, the approval trail and the rules in force." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.opportunity.S2Measures.Label">
+      <Titles>
+        <Title description="Scenario 2 Measures" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.opportunity.S2Measures.Tip">
+      <Titles>
+        <Title description="Scenario 2 variants: flow, configuration and measures." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.opportunity.S2NetToolReq.Label">
+      <Titles>
+        <Title description="Net Tool Requirement" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.opportunity.S2NetToolReq.Tip">
+      <Titles>
+        <Title description="Tool requirement by quarter, application, node and fab, net of tools reused through Reliant opportunities." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.opportunity.SubmitDeal.Label">
+      <Titles>
+        <Title description="Submit for Approval" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.opportunity.SubmitDeal.Tip">
+      <Titles>
+        <Title description="Route this deal to only the approvers whose approval rules fire (Power Automate Approvals)." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+  </LocLabels>
+</RibbonDiffXml>

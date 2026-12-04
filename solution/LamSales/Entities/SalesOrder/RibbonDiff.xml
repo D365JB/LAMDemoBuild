@@ -1,0 +1,501 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<RibbonDiffXml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <CustomActions>
+    <CustomAction Id="exp.Experlogix.salesorder.form.MainGroup.CustomAction" Location="Mscrm.Form.salesorder.MainTab.Groups._children">
+      <CommandUIDefinition>
+        <Group Command="Experlogix.salesorder.form.MainGroup.Command" Description="$LocLabels:Experlogix.salesorder.form.MainGroup.Title" Id="Experlogix.salesorder.form.MainGroup" Sequence="10" Template="Mscrm.Templates.Flexible2" Title="$LocLabels:Experlogix.salesorder.form.MainGroup.Title">
+          <Controls Id="Experlogix.salesorder.form.MainGroup.Controls">
+            <Button Id="Experlogix.salesorder.form.MainGroup.ConfigureLink" Command="Experlogix.salesorder.form.ConfigureLink" Sequence="10" Alt="$LocLabels:Experlogix.salesorder.form.MainGroup.ConfigureLink.Alt" LabelText="$LocLabels:Experlogix.salesorder.form.MainGroup.ConfigureLink.LabelText" TemplateAlias="o1" Image16by16="$webresource:exp_ConfigureIcon16_2013" Image32by32="$webresource:exp_ConfigureIcon32_2013" ModernImage="$webresource:exp_ConfigureIcon.svg" ToolTipDescription="$LocLabels:Experlogix.salesorder.form.MainGroup.ConfigureLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.salesorder.form.MainGroup.ConfigureLink.ToolTipTitle" />
+            <Button Id="Experlogix.salesorder.form.MainGroup.CopyLink" Command="Experlogix.salesorder.form.CopyLink" Sequence="20" Alt="$LocLabels:Experlogix.salesorder.form.MainGroup.CopyLink.Alt" LabelText="$LocLabels:Experlogix.salesorder.form.MainGroup.CopyLink.LabelText" TemplateAlias="o2" Image16by16="$webresource:exp_CopyIcon16_2013" Image32by32="$webresource:exp_CopyIcon32_2013" ModernImage="$webresource:exp_CopyIcon.svg" ToolTipDescription="$LocLabels:Experlogix.salesorder.form.MainGroup.CopyLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.salesorder.form.MainGroup.CopyLink.ToolTipTitle" />
+            <Button Id="Experlogix.salesorder.form.MainGroup.QuickViewLink" Command="Experlogix.salesorder.form.QuickViewLink" Sequence="30" Alt="$LocLabels:Experlogix.salesorder.form.MainGroup.QuickViewLink.Alt" LabelText="$LocLabels:Experlogix.salesorder.form.MainGroup.QuickViewLink.LabelText" TemplateAlias="o2" Image16by16="$webresource:exp_QuickViewIcon16_2013" Image32by32="$webresource:exp_QuickViewIcon32_2013" ModernImage="$webresource:exp_QuickViewIcon.svg" ToolTipDescription="$LocLabels:Experlogix.salesorder.form.MainGroup.QuickViewLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.salesorder.form.MainGroup.QuickViewLink.ToolTipTitle" />
+            <Button Id="Experlogix.salesorder.form.MainGroup.BomViewLink" Command="Experlogix.salesorder.form.BomViewLink" Sequence="40" Alt="$LocLabels:Experlogix.salesorder.form.MainGroup.BomViewLink.Alt" LabelText="$LocLabels:Experlogix.salesorder.form.MainGroup.BomViewLink.LabelText" TemplateAlias="o2" Image16by16="$webresource:exp_BomViewIcon16_2013" Image32by32="$webresource:exp_BomViewIcon32_2013" ModernImage="$webresource:exp_BomViewIcon.svg" ToolTipDescription="$LocLabels:Experlogix.salesorder.form.MainGroup.BomViewLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.salesorder.form.MainGroup.BomViewLink.ToolTipTitle" />
+            <Button Id="Experlogix.salesorder.form.MainGroup.RecalculateLink" Command="Experlogix.salesorder.form.RecalculateLink" Sequence="50" Alt="$LocLabels:Experlogix.salesorder.form.MainGroup.RecalculateLink.Alt" LabelText="$LocLabels:Experlogix.salesorder.form.MainGroup.RecalculateLink.LabelText" TemplateAlias="o1" Image16by16="$webresource:exp_RecalculateIcon16_2013" Image32by32="$webresource:exp_RecalculateIcon32_2013" ModernImage="$webresource:exp_RecalculateIcon.svg" ToolTipDescription="$LocLabels:Experlogix.salesorder.form.MainGroup.RecalculateLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.salesorder.form.MainGroup.RecalculateLink.ToolTipTitle" />
+          </Controls>
+        </Group>
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="exp.Experlogix.salesorder.form.MainGroup.MaxSize.MaxSize.CustomAction" Location="Mscrm.Form.salesorder.MainTab.Scaling._children">
+      <CommandUIDefinition>
+        <MaxSize Id="Experlogix.salesorder.form.MainGroup.MaxSize.MaxSize" GroupId="Experlogix.salesorder.form.MainGroup" Sequence="31" Size="LargeMedium" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="exp.Experlogix.salesorder.grid.MainGroup.CustomAction" Location="Mscrm.HomepageGrid.salesorder.MainTab.Groups._children">
+      <CommandUIDefinition>
+        <Group Command="Experlogix.salesorder.grid.MainGroup.Command" Description="$LocLabels:Experlogix.salesorder.grid.MainGroup.Title" Id="Experlogix.salesorder.grid.MainGroup" Sequence="20" Template="Mscrm.Templates.Flexible2" Title="$LocLabels:Experlogix.salesorder.grid.MainGroup.Title">
+          <Controls Id="Experlogix.salesorder.grid.MainGroup.Controls">
+            <Button Id="Experlogix.salesorder.grid.MainGroup.ConfigureLink" Command="Experlogix.salesorder.grid.ConfigureLink" Sequence="10" Alt="$LocLabels:Experlogix.salesorder.grid.MainGroup.ConfigureLink.Alt" LabelText="$LocLabels:Experlogix.salesorder.grid.MainGroup.ConfigureLink.LabelText" TemplateAlias="o1" Image16by16="$webresource:exp_ConfigureIcon16_2013" Image32by32="$webresource:exp_ConfigureIcon32_2013" ModernImage="$webresource:exp_ConfigureIcon.svg" ToolTipDescription="$LocLabels:Experlogix.salesorder.grid.MainGroup.ConfigureLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.salesorder.grid.MainGroup.ConfigureLink.ToolTipTitle" />
+            <Button Id="Experlogix.salesorder.grid.MainGroup.CopyLink" Command="Experlogix.salesorder.grid.CopyLink" Sequence="20" Alt="$LocLabels:Experlogix.salesorder.grid.MainGroup.CopyLink.Alt" LabelText="$LocLabels:Experlogix.salesorder.grid.MainGroup.CopyLink.LabelText" TemplateAlias="o2" Image16by16="$webresource:exp_CopyIcon16_2013" Image32by32="$webresource:exp_CopyIcon32_2013" ModernImage="$webresource:exp_CopyIcon.svg" ToolTipDescription="$LocLabels:Experlogix.salesorder.grid.MainGroup.CopyLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.salesorder.grid.MainGroup.CopyLink.ToolTipTitle" />
+            <Button Id="Experlogix.salesorder.grid.MainGroup.QuickViewLink" Command="Experlogix.salesorder.grid.QuickViewLink" Sequence="30" Alt="$LocLabels:Experlogix.salesorder.grid.MainGroup.QuickViewLink.Alt" LabelText="$LocLabels:Experlogix.salesorder.grid.MainGroup.QuickViewLink.LabelText" TemplateAlias="o2" Image16by16="$webresource:exp_QuickViewIcon16_2013" Image32by32="$webresource:exp_QuickViewIcon32_2013" ModernImage="$webresource:exp_QuickViewIcon.svg" ToolTipDescription="$LocLabels:Experlogix.salesorder.grid.MainGroup.QuickViewLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.salesorder.grid.MainGroup.QuickViewLink.ToolTipTitle" />
+            <Button Id="Experlogix.salesorder.grid.MainGroup.BomViewLink" Command="Experlogix.salesorder.grid.BomViewLink" Sequence="40" Alt="$LocLabels:Experlogix.salesorder.grid.MainGroup.BomViewLink.Alt" LabelText="$LocLabels:Experlogix.salesorder.grid.MainGroup.BomViewLink.LabelText" TemplateAlias="o2" Image16by16="$webresource:exp_BomViewIcon16_2013" Image32by32="$webresource:exp_BomViewIcon32_2013" ModernImage="$webresource:exp_BomViewIcon.svg" ToolTipDescription="$LocLabels:Experlogix.salesorder.grid.MainGroup.BomViewLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.salesorder.grid.MainGroup.BomViewLink.ToolTipTitle" />
+            <Button Id="Experlogix.salesorder.grid.MainGroup.RecalculateLink" Command="Experlogix.salesorder.grid.RecalculateLink" Sequence="50" Alt="$LocLabels:Experlogix.salesorder.grid.MainGroup.RecalculateLink.Alt" LabelText="$LocLabels:Experlogix.salesorder.grid.MainGroup.RecalculateLink.LabelText" TemplateAlias="o1" Image16by16="$webresource:exp_RecalculateIcon16_2013" Image32by32="$webresource:exp_RecalculateIcon32_2013" ModernImage="$webresource:exp_RecalculateIcon.svg" ToolTipDescription="$LocLabels:Experlogix.salesorder.grid.MainGroup.RecalculateLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.salesorder.grid.MainGroup.RecalculateLink.ToolTipTitle" />
+          </Controls>
+        </Group>
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="exp.Experlogix.salesorder.grid.MainGroup.MaxSize.MaxSize.CustomAction" Location="Mscrm.HomepageGrid.salesorder.MainTab.Scaling._children">
+      <CommandUIDefinition>
+        <MaxSize Id="Experlogix.salesorder.grid.MainGroup.MaxSize.MaxSize" GroupId="Experlogix.salesorder.grid.MainGroup" Sequence="31" Size="LargeMedium" />
+      </CommandUIDefinition>
+    </CustomAction>
+  </CustomActions>
+  <Templates>
+    <RibbonTemplates Id="Mscrm.Templates"></RibbonTemplates>
+  </Templates>
+  <CommandDefinitions>
+    <CommandDefinition Id="Experlogix.salesorder.form.AutoConfigLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchAutoConfig" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="PrimaryEntityTypeName"></CrmParameter>
+          <CrmParameter Value="PrimaryEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstPrimaryItemId"></CrmParameter>
+          <CrmParameter Value="PrimaryControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.salesorder.form.BomViewLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchBomView" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="PrimaryEntityTypeName"></CrmParameter>
+          <CrmParameter Value="PrimaryEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstPrimaryItemId"></CrmParameter>
+          <CrmParameter Value="PrimaryControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.salesorder.form.ConfigureLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchConfigurator" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="PrimaryEntityTypeName"></CrmParameter>
+          <CrmParameter Value="PrimaryEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstPrimaryItemId"></CrmParameter>
+          <CrmParameter Value="PrimaryControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.salesorder.form.CopyLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchCopy" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="PrimaryEntityTypeName"></CrmParameter>
+          <CrmParameter Value="PrimaryEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstPrimaryItemId"></CrmParameter>
+          <CrmParameter Value="PrimaryControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.salesorder.form.MainGroup.Command">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+      </EnableRules>
+      <DisplayRules>
+        <DisplayRule Id="Experlogix.salesorder.form.NotNew.DisplayRule" />
+      </DisplayRules>
+      <Actions />
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.salesorder.form.QuickViewLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchQuickView" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="PrimaryEntityTypeName"></CrmParameter>
+          <CrmParameter Value="PrimaryEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstPrimaryItemId"></CrmParameter>
+          <CrmParameter Value="PrimaryControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.salesorder.form.RecalculateLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchRecalculate" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="PrimaryEntityTypeName"></CrmParameter>
+          <CrmParameter Value="PrimaryEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstPrimaryItemId"></CrmParameter>
+          <CrmParameter Value="PrimaryControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.salesorder.grid.AutoConfigLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+        <EnableRule Id="Experlogix.salesorder.grid.OneSelected.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchAutoConfig" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="SelectedEntityTypeName"></CrmParameter>
+          <CrmParameter Value="SelectedEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstSelectedItemId"></CrmParameter>
+          <CrmParameter Value="SelectedControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.salesorder.grid.BomViewLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+        <EnableRule Id="Experlogix.salesorder.grid.OneSelected.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchBomView" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="SelectedEntityTypeName"></CrmParameter>
+          <CrmParameter Value="SelectedEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstSelectedItemId"></CrmParameter>
+          <CrmParameter Value="SelectedControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.salesorder.grid.ConfigureLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+        <EnableRule Id="Experlogix.salesorder.grid.OneSelected.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchConfigurator" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="SelectedEntityTypeName"></CrmParameter>
+          <CrmParameter Value="SelectedEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstSelectedItemId"></CrmParameter>
+          <CrmParameter Value="SelectedControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.salesorder.grid.CopyLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+        <EnableRule Id="Experlogix.salesorder.grid.OneSelected.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchCopy" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="SelectedEntityTypeName"></CrmParameter>
+          <CrmParameter Value="SelectedEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstSelectedItemId"></CrmParameter>
+          <CrmParameter Value="SelectedControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.salesorder.grid.MainGroup.Command">
+      <EnableRules>
+        <EnableRule Id="Experlogix.salesorder.grid.OneSelected.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions />
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.salesorder.grid.QuickViewLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+        <EnableRule Id="Experlogix.salesorder.grid.OneSelected.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchQuickView" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="SelectedEntityTypeName"></CrmParameter>
+          <CrmParameter Value="SelectedEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstSelectedItemId"></CrmParameter>
+          <CrmParameter Value="SelectedControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.salesorder.grid.RecalculateLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+        <EnableRule Id="Experlogix.salesorder.grid.OneSelected.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchRecalculate" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="SelectedEntityTypeName"></CrmParameter>
+          <CrmParameter Value="SelectedEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstSelectedItemId"></CrmParameter>
+          <CrmParameter Value="SelectedControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+  </CommandDefinitions>
+  <RuleDefinitions>
+    <TabDisplayRules />
+    <DisplayRules>
+      <DisplayRule Id="Experlogix.salesorder.form.NotNew.DisplayRule">
+        <FormStateRule State="Create" InvertResult="true" />
+      </DisplayRule>
+    </DisplayRules>
+    <EnableRules>
+      <EnableRule Id="Experlogix.salesorder.grid.OneSelected.EnableRule">
+        <SelectionCountRule AppliesTo="SelectedEntity" Maximum="1" Minimum="1" />
+      </EnableRule>
+    </EnableRules>
+  </RuleDefinitions>
+  <LocLabels>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.AutoConfigLink.Alt">
+      <Titles>
+        <Title description="Auto-Config" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.AutoConfigLink.LabelText">
+      <Titles>
+        <Title description="Auto-Config" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.AutoConfigLink.ToolTipDescription">
+      <Titles>
+        <Title description="Configure the selected item." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.AutoConfigLink.ToolTipTitle">
+      <Titles>
+        <Title description="Auto-Config" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.BomViewLink.Alt">
+      <Titles>
+        <Title description="BOM View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.BomViewLink.LabelText">
+      <Titles>
+        <Title description="BOM View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.BomViewLink.ToolTipDescription">
+      <Titles>
+        <Title description="View the bill of materials for the selected item's configurations." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.BomViewLink.ToolTipTitle">
+      <Titles>
+        <Title description="BOM View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.ConfigureLink.Alt">
+      <Titles>
+        <Title description="Configure" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.ConfigureLink.LabelText">
+      <Titles>
+        <Title description="Configure" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.ConfigureLink.ToolTipDescription">
+      <Titles>
+        <Title description="Configure the selected item." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.ConfigureLink.ToolTipTitle">
+      <Titles>
+        <Title description="Configure" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.CopyLink.Alt">
+      <Titles>
+        <Title description="Copy" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.CopyLink.LabelText">
+      <Titles>
+        <Title description="Copy" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.CopyLink.ToolTipDescription">
+      <Titles>
+        <Title description="Copy the selected item and its configurations." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.CopyLink.ToolTipTitle">
+      <Titles>
+        <Title description="Copy" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.QuickViewLink.Alt">
+      <Titles>
+        <Title description="Quick View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.QuickViewLink.LabelText">
+      <Titles>
+        <Title description="Quick View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.QuickViewLink.ToolTipDescription">
+      <Titles>
+        <Title description="View the selected item's configurations." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.QuickViewLink.ToolTipTitle">
+      <Titles>
+        <Title description="Quick View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.RecalculateLink.Alt">
+      <Titles>
+        <Title description="Recalculate" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.RecalculateLink.LabelText">
+      <Titles>
+        <Title description="Recalculate" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.RecalculateLink.ToolTipDescription">
+      <Titles>
+        <Title description="Recalculate configurations for the selected item." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.RecalculateLink.ToolTipTitle">
+      <Titles>
+        <Title description="Recalculate" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.form.MainGroup.Title">
+      <Titles>
+        <Title description="Experlogix" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.AutoConfigLink.Alt">
+      <Titles>
+        <Title description="Auto-Config" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.AutoConfigLink.LabelText">
+      <Titles>
+        <Title description="Auto-Config" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.AutoConfigLink.ToolTipDescription">
+      <Titles>
+        <Title description="Configure the selected item." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.AutoConfigLink.ToolTipTitle">
+      <Titles>
+        <Title description="Auto-Config" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.BomViewLink.Alt">
+      <Titles>
+        <Title description="BOM View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.BomViewLink.LabelText">
+      <Titles>
+        <Title description="BOM View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.BomViewLink.ToolTipDescription">
+      <Titles>
+        <Title description="View the bill of materials for the selected item's configurations." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.BomViewLink.ToolTipTitle">
+      <Titles>
+        <Title description="BOM View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.ConfigureLink.Alt">
+      <Titles>
+        <Title description="Configure" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.ConfigureLink.LabelText">
+      <Titles>
+        <Title description="Configure" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.ConfigureLink.ToolTipDescription">
+      <Titles>
+        <Title description="Configure the selected item." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.ConfigureLink.ToolTipTitle">
+      <Titles>
+        <Title description="Configure" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.CopyLink.Alt">
+      <Titles>
+        <Title description="Copy" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.CopyLink.LabelText">
+      <Titles>
+        <Title description="Copy" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.CopyLink.ToolTipDescription">
+      <Titles>
+        <Title description="Copy the selected item and its configurations." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.CopyLink.ToolTipTitle">
+      <Titles>
+        <Title description="Copy" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.QuickViewLink.Alt">
+      <Titles>
+        <Title description="Quick View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.QuickViewLink.LabelText">
+      <Titles>
+        <Title description="Quick View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.QuickViewLink.ToolTipDescription">
+      <Titles>
+        <Title description="View the selected item's configurations." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.QuickViewLink.ToolTipTitle">
+      <Titles>
+        <Title description="Quick View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.RecalculateLink.Alt">
+      <Titles>
+        <Title description="Recalculate" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.RecalculateLink.LabelText">
+      <Titles>
+        <Title description="Recalculate" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.RecalculateLink.ToolTipDescription">
+      <Titles>
+        <Title description="Recalculate configurations for the selected item." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.RecalculateLink.ToolTipTitle">
+      <Titles>
+        <Title description="Recalculate" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.salesorder.grid.MainGroup.Title">
+      <Titles>
+        <Title description="Experlogix" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+  </LocLabels>
+</RibbonDiffXml>

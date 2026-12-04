@@ -1,0 +1,11 @@
+<dvtablesearch dvtablesearchid="35619151-85e7-f111-84ed-000d3a5a4aa4">
+  <appmoduleuniquename>lam_demo</appmoduleuniquename>
+  <iscustomizable>1</iscustomizable>
+  <m365appmoduleid>
+    <uniquename>lam_demo</uniquename>
+  </m365appmoduleid>
+  <name>M365_Primary_model_lam_demo</name>
+  <searchtype>0</searchtype>
+  <statecode>1</statecode>
+  <statuscode>2</statuscode>
+</dvtablesearch>

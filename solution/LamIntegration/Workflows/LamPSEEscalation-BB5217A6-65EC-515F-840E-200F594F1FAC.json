@@ -1,0 +1,110 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_teams": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "lam_sharedteams"
+        },
+        "api": {
+          "name": "shared_teams"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "Http",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "logId",
+                "card",
+                "callbackUrl"
+              ],
+              "properties": {
+                "logId": {
+                  "type": "string"
+                },
+                "card": {
+                  "type": "string"
+                },
+                "updateMessage": {
+                  "type": "string"
+                },
+                "callbackUrl": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "actions": {
+        "Post_card_to_Etch_Escalations": {
+          "type": "OpenApiConnectionWebhook",
+          "runAfter": {},
+          "inputs": {
+            "host": {
+              "connectionName": "shared_teams",
+              "operationId": "PostCardAndWaitForResponse",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+            },
+            "parameters": {
+              "poster": "Flow bot",
+              "location": "Channel",
+              "body/body/messageBody": "@triggerBody()?['card']",
+              "body/body/updateMessage": "@coalesce(triggerBody()?['updateMessage'], 'Answer sent to the field engineer and written to the case timeline.')",
+              "body/body/recipient/groupId": "75dc0197-db98-4047-941f-1980a0311ff3",
+              "body/body/recipient/channelId": "19:bac0ad7895574d57b145424222c65827@thread.tacv2"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Report_answer_to_Lam_integration": {
+          "type": "Http",
+          "runAfter": {
+            "Post_card_to_Etch_Escalations": [
+              "Succeeded"
+            ]
+          },
+          "inputs": {
+            "method": "POST",
+            "uri": "@triggerBody()?['callbackUrl']",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "logId": "@triggerBody()?['logId']",
+              "responder": "@body('Post_card_to_Etch_Escalations')?['responder']",
+              "data": "@body('Post_card_to_Etch_Escalations')?['data']",
+              "responseTime": "@body('Post_card_to_Etch_Escalations')?['responseTime']"
+            },
+            "retryPolicy": {
+              "type": "exponential",
+              "count": 4,
+              "interval": "PT10S"
+            }
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

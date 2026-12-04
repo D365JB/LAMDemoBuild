@@ -1,0 +1,308 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AppModuleSiteMap xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <SiteMapUniqueName>lam_demo_sitemap</SiteMapUniqueName>
+  <EnableCollapsibleGroups>False</EnableCollapsibleGroups>
+  <ShowHome>True</ShowHome>
+  <ShowPinned>True</ShowPinned>
+  <ShowRecents>True</ShowRecents>
+  <SiteMap IntroducedVersion="7.0.0.0">
+    <Area Id="lam_home" ShowGroups="true" IntroducedVersion="7.0.0.0">
+      <Titles>
+        <Title LCID="1033" Title="Home" />
+      </Titles>
+      <Group Id="lam_home_home" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown">
+        <Titles>
+          <Title LCID="1033" Title="Home" />
+        </Titles>
+        <SubArea Id="lam_sa_commandcenter" VectorIcon="$webresource:msft_/icons/nav/grid_purple.svg" Icon="$webresource:msft_/icons/nav/grid_purple.svg" Url="$webresource:lam_/html/commandcenter.html" AvailableOffline="false" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Command Center" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_pointake" VectorIcon="$webresource:msft_/icons/nav/clipboard_cyan.svg" Icon="$webresource:msft_/icons/nav/clipboard_cyan.svg" Url="$webresource:lam_/html/pointake.html" AvailableOffline="false" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="PO Intake Board" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_gap_s1b_cockpit" VectorIcon="$webresource:msft_/icons/nav/cart_green.svg" Icon="$webresource:msft_/icons/nav/cart_green.svg" Url="$webresource:lam_/html/gap_s1b_cockpit.html" AvailableOffline="false" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Order cockpit (S1)" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_gap_s3_desk" VectorIcon="$webresource:msft_/icons/nav/handshake_navy.svg" Icon="$webresource:msft_/icons/nav/handshake_navy.svg" Url="$webresource:lam_/html/gap_s3_desk.html" AvailableOffline="false" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Contract Desk (S3)" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_gap_s4_console" VectorIcon="$webresource:msft_/icons/nav/box_brown.svg" Icon="$webresource:msft_/icons/nav/box_brown.svg" Url="$webresource:lam_/html/gap_s4_console.html" AvailableOffline="false" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Spares desk (S4)" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_gap_s5a_macro" VectorIcon="$webresource:msft_/icons/nav/calendar_teal.svg" Icon="$webresource:msft_/icons/nav/calendar_teal.svg" Url="$webresource:lam_/html/gap_s5a_macro.html" AvailableOffline="false" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Install macro-schedule (S5)" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_gap_cross_kpi" VectorIcon="$webresource:msft_/icons/nav/chart_bar_purple.svg" Icon="$webresource:msft_/icons/nav/chart_bar_purple.svg" Url="$webresource:lam_/html/gap_cross_kpi.html" AvailableOffline="false" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="POC measures" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_gap_fix4_measures" VectorIcon="$webresource:msft_/icons/nav/gauge_orange.svg" Icon="$webresource:msft_/icons/nav/gauge_orange.svg" Url="$webresource:lam_/html/gap_fix4_measures.html" AvailableOffline="false" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Spares measures (S4)" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_gap_fix4_case" VectorIcon="$webresource:msft_/icons/nav/headset_red.svg" Icon="$webresource:msft_/icons/nav/headset_red.svg" Url="$webresource:lam_/html/gap_fix4_case.html" AvailableOffline="false" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Spares case lens (S4)" />
+          </Titles>
+        </SubArea>
+      </Group>
+    </Area>
+    <Area Id="lam_sales" ShowGroups="true" IntroducedVersion="7.0.0.0">
+      <Titles>
+        <Title LCID="1033" Title="Sales" />
+      </Titles>
+      <Group Id="lam_sales_customers" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown">
+        <Titles>
+          <Title LCID="1033" Title="Customers" />
+        </Titles>
+        <SubArea Id="lam_sa_account" VectorIcon="$webresource:msft_/icons/nav/building_blue.svg" Icon="$webresource:msft_/icons/nav/building_blue.svg" Entity="account" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Accounts" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_contact" VectorIcon="$webresource:msft_/icons/nav/person_teal.svg" Icon="$webresource:msft_/icons/nav/person_teal.svg" Entity="contact" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Contacts" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_lead" VectorIcon="$webresource:msft_/icons/nav/funnel_orange.svg" Icon="$webresource:msft_/icons/nav/funnel_orange.svg" Entity="lead" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Leads" />
+          </Titles>
+        </SubArea>
+      </Group>
+      <Group Id="lam_sales_pipeline" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown">
+        <Titles>
+          <Title LCID="1033" Title="Pipeline" />
+        </Titles>
+        <SubArea Id="lam_sa_opportunity" VectorIcon="$webresource:msft_/icons/nav/target_gold.svg" Icon="$webresource:msft_/icons/nav/target_gold.svg" Entity="opportunity" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Opportunities" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_quote" VectorIcon="$webresource:msft_/icons/nav/doc_check_purple.svg" Icon="$webresource:msft_/icons/nav/doc_check_purple.svg" Entity="quote" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Quotes" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_salesorder" VectorIcon="$webresource:msft_/icons/nav/cart_green.svg" Icon="$webresource:msft_/icons/nav/cart_green.svg" Entity="salesorder" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Orders" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_lam_booking" VectorIcon="$webresource:msft_/icons/nav/clipboard_cyan.svg" Icon="$webresource:msft_/icons/nav/clipboard_cyan.svg" Entity="lam_booking" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Bookings (PO Intake)" />
+          </Titles>
+        </SubArea>
+      </Group>
+      <Group Id="lam_sales_catalog" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown">
+        <Titles>
+          <Title LCID="1033" Title="Catalog" />
+        </Titles>
+        <SubArea Id="lam_sa_product" VectorIcon="$webresource:msft_/icons/nav/box_indigo.svg" Icon="$webresource:msft_/icons/nav/box_indigo.svg" Entity="product" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Products" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_pricelevel" VectorIcon="$webresource:msft_/icons/nav/tag_gold.svg" Icon="$webresource:msft_/icons/nav/tag_gold.svg" Entity="pricelevel" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Price Lists" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_lam_specresponse" VectorIcon="$webresource:msft_/icons/nav/doc_check_teal.svg" Icon="$webresource:msft_/icons/nav/doc_check_teal.svg" Entity="lam_specresponse" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Spec Responses" />
+          </Titles>
+        </SubArea>
+      </Group>
+    </Area>
+    <Area Id="lam_supply" ShowGroups="true" IntroducedVersion="7.0.0.0">
+      <Titles>
+        <Title LCID="1033" Title="Supply &amp; Integration" />
+      </Titles>
+      <Group Id="lam_supply_supply" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown">
+        <Titles>
+          <Title LCID="1033" Title="Supply" />
+        </Titles>
+        <SubArea Id="lam_sa_lam_slotrequest" VectorIcon="$webresource:msft_/icons/nav/calendar_green.svg" Icon="$webresource:msft_/icons/nav/calendar_green.svg" Entity="lam_slotrequest" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Slot Requests (Kinaxis)" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_lam_shipment" VectorIcon="$webresource:msft_/icons/nav/truck_orange.svg" Icon="$webresource:msft_/icons/nav/truck_orange.svg" Entity="lam_shipment" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Shipments" />
+          </Titles>
+        </SubArea>
+      </Group>
+      <Group Id="lam_supply_integration" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown">
+        <Titles>
+          <Title LCID="1033" Title="Integration &amp; AI" />
+        </Titles>
+        <SubArea Id="lam_sa_lam_integrationlog" VectorIcon="$webresource:msft_/icons/nav/link_slate.svg" Icon="$webresource:msft_/icons/nav/link_slate.svg" Entity="lam_integrationlog" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Integration Log" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_lam_agentaction" VectorIcon="$webresource:msft_/icons/nav/robot_purple.svg" Icon="$webresource:msft_/icons/nav/robot_purple.svg" Entity="lam_agentaction" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Agent Actions" />
+          </Titles>
+        </SubArea>
+      </Group>
+    </Area>
+    <Area Id="lam_service" ShowGroups="true" IntroducedVersion="7.0.0.0">
+      <Titles>
+        <Title LCID="1033" Title="Service" />
+      </Titles>
+      <Group Id="lam_service_cases" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown">
+        <Titles>
+          <Title LCID="1033" Title="Cases" />
+        </Titles>
+        <SubArea Id="lam_sa_email" VectorIcon="$webresource:msft_/icons/nav/envelope_blue.svg" Icon="$webresource:msft_/icons/nav/envelope_blue.svg" Entity="email" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Inbound Emails" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_incident" VectorIcon="$webresource:msft_/icons/nav/headset_red.svg" Icon="$webresource:msft_/icons/nav/headset_red.svg" Entity="incident" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Cases" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_task" VectorIcon="$webresource:msft_/icons/nav/clipboard_teal.svg" Icon="$webresource:msft_/icons/nav/clipboard_teal.svg" Entity="task" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Tasks" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_knowledgearticle" VectorIcon="$webresource:msft_/icons/nav/book_teal.svg" Icon="$webresource:msft_/icons/nav/book_teal.svg" Entity="knowledgearticle" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Knowledge Articles" />
+          </Titles>
+        </SubArea>
+      </Group>
+      <Group Id="lam_service_contracts" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown">
+        <Titles>
+          <Title LCID="1033" Title="Contracts" />
+        </Titles>
+        <SubArea Id="lam_sa_msdyn_agreement" VectorIcon="$webresource:msft_/icons/nav/handshake_navy.svg" Icon="$webresource:msft_/icons/nav/handshake_navy.svg" Entity="msdyn_agreement" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Agreements" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_entitlement" VectorIcon="$webresource:msft_/icons/nav/shield_check_teal.svg" Icon="$webresource:msft_/icons/nav/shield_check_teal.svg" Entity="entitlement" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Entitlements" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_lam_sparesforecastline" VectorIcon="$webresource:msft_/icons/nav/chart_bar_red.svg" Icon="$webresource:msft_/icons/nav/chart_bar_red.svg" Entity="lam_sparesforecastline" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Spares Forecast Lines" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_lam_warrantyclaim" VectorIcon="$webresource:msft_/icons/nav/shield_check_red.svg" Icon="$webresource:msft_/icons/nav/shield_check_red.svg" Entity="lam_warrantyclaim" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Warranty Claims" />
+          </Titles>
+        </SubArea>
+      </Group>
+    </Area>
+    <Area Id="lam_fieldservice" ShowGroups="true" IntroducedVersion="7.0.0.0">
+      <Titles>
+        <Title LCID="1033" Title="Field Service" />
+      </Titles>
+      <Group Id="lam_fieldservice_work" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown">
+        <Titles>
+          <Title LCID="1033" Title="Work" />
+        </Titles>
+        <SubArea Id="lam_sa_msdyn_workorder" VectorIcon="$webresource:msft_/icons/nav/cart_green.svg" Icon="$webresource:msft_/icons/nav/cart_green.svg" Entity="msdyn_workorder" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Work Orders" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_bookableresourcebooking" VectorIcon="$webresource:msft_/icons/nav/calendar_blue.svg" Icon="$webresource:msft_/icons/nav/calendar_blue.svg" Entity="bookableresourcebooking" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Bookings" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_bookableresource" VectorIcon="$webresource:msft_/icons/nav/people_orange.svg" Icon="$webresource:msft_/icons/nav/people_orange.svg" Entity="bookableresource" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Resources" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="subarea_d2ca4974" ResourceId="SitemapDesigner.NewSubArea" VectorIcon="/WebResources/msdyn_/fps/Icons/Entity/SchedulerSetting.svg" Icon="/WebResources/msdyn_/fps/Icons/Entity/SchedulerSetting.svg" Url="/main.aspx?pagetype=entitylist&amp;etn=msdyn_scheduleboardsetting" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA">
+          <Titles>
+            <Title LCID="1033" Title="Schedule Board" />
+          </Titles>
+        </SubArea>
+      </Group>
+      <Group Id="lam_fieldservice_installedbase" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown">
+        <Titles>
+          <Title LCID="1033" Title="Installed Base" />
+        </Titles>
+        <SubArea Id="lam_sa_msdyn_functionallocation" VectorIcon="$webresource:msft_/icons/nav/map_pin_teal.svg" Icon="$webresource:msft_/icons/nav/map_pin_teal.svg" Entity="msdyn_functionallocation" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Fabs (Functional Locations)" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_msdyn_customerasset" VectorIcon="$webresource:msft_/icons/nav/box_indigo.svg" Icon="$webresource:msft_/icons/nav/box_indigo.svg" Entity="msdyn_customerasset" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Tools (Customer Assets)" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_lam_ibchangereview" VectorIcon="$webresource:msft_/icons/nav/doc_check_teal.svg" Icon="$webresource:msft_/icons/nav/doc_check_teal.svg" Entity="lam_ibchangereview" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="IB Change Reviews" />
+          </Titles>
+        </SubArea>
+      </Group>
+      <Group Id="lam_fieldservice_changes" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown">
+        <Titles>
+          <Title LCID="1033" Title="Changes" />
+        </Titles>
+        <SubArea Id="lam_sa_lam_fieldchange" VectorIcon="$webresource:msft_/icons/nav/flag_red.svg" Icon="$webresource:msft_/icons/nav/flag_red.svg" Entity="lam_fieldchange" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Field Changes / PCNs" />
+          </Titles>
+        </SubArea>
+      </Group>
+    </Area>
+    <Area Id="lam_admin" ShowGroups="true" IntroducedVersion="7.0.0.0">
+      <Titles>
+        <Title LCID="1033" Title="Lam Admin" />
+      </Titles>
+      <Group Id="lam_admin_rules" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown">
+        <Titles>
+          <Title LCID="1033" Title="Rules" />
+        </Titles>
+        <SubArea Id="lam_sa_lam_approvalrule" VectorIcon="$webresource:msft_/icons/nav/shield_check_green.svg" Icon="$webresource:msft_/icons/nav/shield_check_green.svg" Entity="lam_approvalrule" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Approval Rules" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_lam_customerstatusrule" VectorIcon="$webresource:msft_/icons/nav/flag_gold.svg" Icon="$webresource:msft_/icons/nav/flag_gold.svg" Entity="lam_customerstatusrule" AvailableOffline="true" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Customer Status Rules" />
+          </Titles>
+        </SubArea>
+      </Group>
+    </Area>
+  </SiteMap>
+  <LocalizedNames>
+    <LocalizedName description="Lam Demo" languagecode="1033" />
+  </LocalizedNames>
+</AppModuleSiteMap>

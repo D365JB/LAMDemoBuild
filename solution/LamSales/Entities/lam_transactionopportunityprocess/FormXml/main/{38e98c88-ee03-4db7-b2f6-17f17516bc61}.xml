@@ -1,0 +1,285 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{38e98c88-ee03-4db7-b2f6-17f17516bc61}</formid>
+    <IntroducedVersion>1.0.0.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab verticallayout="true" id="{cf135018-501d-5c86-ae9b-3012f5e52703}" name="StageStep2" locklevel="0" expanded="true" visible="false" labelid="{9da1167a-c25b-4437-841d-9bd64d8d63aa}">
+          <labels>
+            <label description="Research" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showbar="false" columns="1" id="{8bd9d645-03e3-79c6-6481-83d89e33f314}" name="StageStep2_section1" labelid="{1075e064-a966-4856-b0b8-1c764d535381}">
+                  <labels>
+                    <label description="Research" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{25fd2513-798d-536d-ae02-b66803501cbc}" showlabel="true" visible="true" labelid="{68708c37-bd7e-4f7a-824c-9eae6bb55ec7}">
+                        <labels>
+                          <label description="Account" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_transactionopportunityprocess:parentaccountid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="parentaccountid" relationship="bpf_opportunity_lam_transactionopportunityprocess" isrequired="true" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{3020ff5b-75b6-556a-a7ac-e528d081455b}" showlabel="true" visible="true" labelid="{a6906da5-1e2d-4ed3-b70e-d063d68ff323}">
+                        <labels>
+                          <label description="Strategic opportunity" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_transactionopportunityprocess:lam_parentopportunity" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="lam_parentopportunity" relationship="bpf_opportunity_lam_transactionopportunityprocess" isrequired="true" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{5c58e76e-80c8-5f8f-88e9-a93824e42fae}" showlabel="true" visible="true" labelid="{03aca1fb-b355-4a47-b640-a30624a98e88}">
+                        <labels>
+                          <label description="Fab" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_transactionopportunityprocess:lam_functionallocation" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="lam_functionallocation" relationship="bpf_opportunity_lam_transactionopportunityprocess" isrequired="false" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab verticallayout="true" id="{fa9864c6-3d3f-505f-9392-2ab398894e4f}" name="StageStep9" locklevel="0" expanded="true" visible="false" labelid="{a2d0343a-a578-4c4c-b6ea-be673d6aa8aa}">
+          <labels>
+            <label description="Sizing" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showbar="false" columns="1" id="{06dcd757-c1ac-391f-86af-57af94c9cbb5}" name="StageStep9_section1" labelid="{58359019-fb36-4b63-a08e-a72de5942f5b}">
+                  <labels>
+                    <label description="Sizing" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{e7c522da-9b21-5ffb-8e58-27994a398f16}" showlabel="true" visible="true" labelid="{eedfddc0-2285-46af-b51b-631808269be5}">
+                        <labels>
+                          <label description="Transaction type" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_transactionopportunityprocess:lam_transactiontype" classid="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}" datafieldname="lam_transactiontype" relationship="bpf_opportunity_lam_transactionopportunityprocess" isrequired="true" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{2e5a925d-fa25-5a00-b4de-9e8037cc23d3}" showlabel="true" visible="true" labelid="{65db9713-a413-4063-830b-b76757a326fc}">
+                        <labels>
+                          <label description="Expected value" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_transactionopportunityprocess:estimatedvalue" classid="{533B9E00-756B-4312-95A0-DC888637AC78}" datafieldname="estimatedvalue" relationship="bpf_opportunity_lam_transactionopportunityprocess" isrequired="false" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab verticallayout="true" id="{d20afd20-4bec-5fc9-85e2-994ee2a91868}" name="StageStep14" locklevel="0" expanded="true" visible="false" labelid="{7bc3a8fc-bd1a-4b9b-84d3-c6650e74e697}">
+          <labels>
+            <label description="Resourcing" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showbar="false" columns="1" id="{ef91ea28-e3bb-ac31-c384-196c6e81e3e4}" name="StageStep14_section1" labelid="{a872ba4a-d312-44de-80c5-c9e89f6e3560}">
+                  <labels>
+                    <label description="Resourcing" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{36c55866-29f3-59b0-9dfb-0e0dc6324204}" showlabel="true" visible="true" labelid="{d252a9b9-6bcf-45a4-aea1-78cbe0171412}">
+                        <labels>
+                          <label description="Ship-to" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_transactionopportunityprocess:lam_shipto" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="lam_shipto" relationship="bpf_opportunity_lam_transactionopportunityprocess" isrequired="false" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{dd8ca62e-0787-5b25-af27-87d4a0e43bde}" showlabel="true" visible="true" labelid="{84f53b18-d1e9-456d-9cd2-974e978075ad}">
+                        <labels>
+                          <label description="Customer requested date" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_transactionopportunityprocess:lam_customerrequesteddate" classid="{5B773807-9FB2-42DB-97C3-7A91EFF8ADFF}" datafieldname="lam_customerrequesteddate" relationship="bpf_opportunity_lam_transactionopportunityprocess" isrequired="false" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab verticallayout="true" id="{0b5bb530-5338-5e27-a3e9-3580e941fadd}" name="StageStep19" locklevel="0" expanded="true" visible="false" labelid="{1e3f16ff-fe33-41ed-89a4-50b617400c0c}">
+          <labels>
+            <label description="Qualification" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showbar="false" columns="1" id="{ff383c0f-15c7-d3f8-1625-4e94bb925350}" name="StageStep19_section1" labelid="{209f63a3-9e6c-4c58-9bc3-62788544d35c}">
+                  <labels>
+                    <label description="Qualification" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{45ad4bd5-7abd-5fb5-937a-9c18068fbf98}" showlabel="true" visible="true" labelid="{66786eb4-b616-49f7-8f7e-167b664804e4}">
+                        <labels>
+                          <label description="Forecast category" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_transactionopportunityprocess:msdyn_forecastcategory" classid="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}" datafieldname="msdyn_forecastcategory" relationship="bpf_opportunity_lam_transactionopportunityprocess" isrequired="false" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{48a3c537-6081-5314-b8aa-f710525fa0bb}" showlabel="true" visible="true" labelid="{cc6e4498-79a4-4c33-a2a2-23fc47b1af9b}">
+                        <labels>
+                          <label description="Probability" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_transactionopportunityprocess:closeprobability" classid="{C6D124CA-7EDA-4A60-AEA9-7FB8D318B68F}" datafieldname="closeprobability" relationship="bpf_opportunity_lam_transactionopportunityprocess" isrequired="false" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab verticallayout="true" id="{2ef0257d-4282-5803-9f89-0ac465b6d235}" name="StageStep24" locklevel="0" expanded="true" visible="false" labelid="{58796839-e220-451b-bd8b-12bc996c4dd1}">
+          <labels>
+            <label description="DTOR" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showbar="false" columns="1" id="{d03bee20-d2c3-76c8-4102-f24f49809efd}" name="StageStep24_section1" labelid="{7e88bb9b-8201-4543-97b9-e1cc2756f289}">
+                  <labels>
+                    <label description="DTOR" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{5175b7c7-d74d-550e-b897-7ee24a9fb628}" showlabel="true" visible="true" labelid="{d2661652-6dfd-42b8-8e06-531a3d752b1c}">
+                        <labels>
+                          <label description="Deal" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_transactionopportunityprocess:lam_deal" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="lam_deal" relationship="bpf_opportunity_lam_transactionopportunityprocess" isrequired="true" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab verticallayout="true" id="{a1e41cc3-43ff-5720-b3fb-ea4a93b496d4}" name="StageStep27" locklevel="0" expanded="true" visible="false" labelid="{7374800f-b87f-46bd-a7a4-80a14fec0ad7}">
+          <labels>
+            <label description="PTOR" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showbar="false" columns="1" id="{ceaf3cd6-078f-13bc-6eb8-8429fa42a85e}" name="StageStep27_section1" labelid="{7fa894d8-ac31-4db5-8889-cd18efcbca39}">
+                  <labels>
+                    <label description="PTOR" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{73c10be9-6c5a-54d9-be6f-cf9e5516648c}" showlabel="true" visible="true" labelid="{5e16f5ae-7967-4e00-9909-bdee4e2f0989}">
+                        <labels>
+                          <label description="Committed ship date (Kinaxis)" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_transactionopportunityprocess:lam_committedshipdate" classid="{5B773807-9FB2-42DB-97C3-7A91EFF8ADFF}" datafieldname="lam_committedshipdate" relationship="bpf_opportunity_lam_transactionopportunityprocess" isrequired="true" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{176456d9-00e1-5004-b2cb-6c31a0899be4}" showlabel="true" visible="true" labelid="{a247df31-6cb6-49e3-84b2-ae9016fdd8f5}">
+                        <labels>
+                          <label description="Gate status / missing info" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_transactionopportunityprocess:lam_gatestatus" classid="{E0DECE4B-6FC8-4A8F-A065-082708572369}" datafieldname="lam_gatestatus" relationship="bpf_opportunity_lam_transactionopportunityprocess" isrequired="false" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab verticallayout="true" id="{dc8884ca-4c29-5b89-88d4-8a755c8ec469}" name="StageStep32" locklevel="0" expanded="true" visible="false" labelid="{c5485b54-7850-45bf-9e3c-7c16fad781c5}">
+          <labels>
+            <label description="Commercial / Negotiate" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showbar="false" columns="1" id="{66218347-f343-f841-4098-daad03c37a4e}" name="StageStep32_section1" labelid="{1f8b46ae-b937-4d85-aca8-58b646133a93}">
+                  <labels>
+                    <label description="Commercial / Negotiate" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{19019561-1bca-5f9f-ad1f-4463c7ba7030}" showlabel="true" visible="true" labelid="{edf04c0f-7dad-49b6-bbb2-0068386fe1ff}">
+                        <labels>
+                          <label description="Sales order (SAP)" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_transactionopportunityprocess:lam_orderreference" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="lam_orderreference" relationship="bpf_opportunity_lam_transactionopportunityprocess" isrequired="false" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{90802b2c-a880-5ad7-87f4-2ae0418ea41b}" showlabel="true" visible="true" labelid="{e589b7e3-cae5-4df6-8e28-fa3237455e00}">
+                        <labels>
+                          <label description="Cost at approval" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_transactionopportunityprocess:lam_costatapproval" classid="{533B9E00-756B-4312-95A0-DC888637AC78}" datafieldname="lam_costatapproval" relationship="bpf_opportunity_lam_transactionopportunityprocess" isrequired="false" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab verticallayout="true" id="{e7285dc9-a689-5427-922d-c4849c29a449}" name="StageStep37" locklevel="0" expanded="true" visible="false" labelid="{5e8d5470-1dd2-450f-8c3c-cae48a1d7aec}">
+          <labels>
+            <label description="Ramp" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showbar="false" columns="1" id="{4065a390-b5ee-d366-0f63-689ca41643f8}" name="StageStep37_section1" labelid="{09bf8efb-fb9a-4835-b3dc-d4c3b441d7b6}">
+                  <labels>
+                    <label description="Ramp" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{b0086269-1cad-5742-bb71-f4c340f8cf32}" showlabel="true" visible="true" labelid="{141432d9-bc55-44da-9bf7-9a963407cda3}">
+                        <labels>
+                          <label description="Booked value" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_transactionopportunityprocess:lam_bookedvalue" classid="{533B9E00-756B-4312-95A0-DC888637AC78}" datafieldname="lam_bookedvalue" relationship="bpf_opportunity_lam_transactionopportunityprocess" isrequired="false" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Information" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="A form for this entity." languagecode="1033" />
+    </Descriptions>
+  </systemform>
+</forms>

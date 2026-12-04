@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Presenter</title>
+<!-- Lam Research demo - presenter mode (solution LamSales). Opened from the Command Center (button or Shift+P). One place to
+     jump to every scene's starting record and to see, per act, whether the data is back at its start state. Reset demo data
+     (all acts, or only the steps an act needs) creates a Demo Control log row; the integration service runs load_seed's steps
+     from the reset pack (provision/build_reset_pack.py) and writes progress back to the row, which this page polls. Without
+     the pack in the org the buttons stay hidden and only the load_seed command is shown.
+     Acts and scene IDs follow the POC Scenarios PDF (use case groups, PDF pages); each scene also shows the deck/runbook scene number.
+     Keys: 1-5 scenario, C across the platform, Up/Down scene, Enter open, T tell, R re-check. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  html, body { background: var(--bg); }
+  body { padding: 22px 26px 40px; max-width: 1280px; margin: 0 auto; }
+  .top { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 18px; }
+  .ttl { font-size: 26px; font-weight: 600; letter-spacing: -.025em; }
+  .wrap { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .wrap { grid-template-columns: 1fr; } }
+  .act { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; font-family: inherit; padding: 12px 14px; border-radius: 14px;
+    border: 1px solid transparent; background: transparent; cursor: pointer; color: var(--ink); transition: background .15s ease; }
+  .act + .act { margin-top: 4px; }
+  .act:hover { background: #fff; }
+  .act.on { background: #fff; border-color: var(--line); box-shadow: var(--shadow); }
+  .act .num { width: 34px; height: 34px; border-radius: 10px; background: #eceef1; color: var(--ink2); display: flex; align-items: center; justify-content: center;
+    font-weight: 700; flex: none; }
+  .act.on .num { background: var(--brand); color: #fff; }
+  .act .nm { font-weight: 600; } .act .sb { font-size: 12px; color: var(--ink3); }
+  .rd { width: 9px; height: 9px; border-radius: 50%; background: #d6d8dc; flex: none; }
+  .rd.ok { background: var(--ok); } .rd.bad { background: var(--warn); } .rd.run { background: var(--brand); animation: lk-blink 1s ease-in-out infinite; }
+  @keyframes lk-blink { 50% { opacity: .3; } }
+  .chk { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 13px; }
+  .chk + .chk { border-top: 1px solid var(--line); }
+  .chk .ic { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; color: #fff; background: #d6d8dc; }
+  .chk.ok .ic { background: var(--ok); } .chk.bad .ic { background: var(--warn); }
+  .chk .got { font-size: 12px; color: var(--ink3); }
+  .chk.bad .got { color: var(--warn); font-weight: 600; }
+  .cmd { margin-top: 12px; background: #1d1d1f; color: #e8e8ed; border-radius: 10px; padding: 12px 14px; font: 12px/1.6 "Cascadia Code", Consolas, monospace;
+    white-space: pre-wrap; word-break: break-all; position: relative; }
+  .cmd button { position: absolute; top: 8px; right: 8px; background: rgba(255,255,255,.12); color: #fff; border: 0; }
+  .cmd button:hover { background: rgba(255,255,255,.22); }
+  .scene { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; cursor: pointer;
+    transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease; }
+  .scene + .scene { margin-top: 8px; }
+  .scene:hover { box-shadow: 0 2px 4px rgba(0,0,0,.05), 0 10px 24px rgba(0,0,0,.07); }
+  .scene.sel { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(15,108,189,.14); }
+  .scene .no { font: 600 13px/1 var(--font); color: var(--brand); background: var(--brand-tint); border-radius: 8px; padding: 7px 0; width: 44px; text-align: center; flex: none; }
+  .scene .n { font-weight: 600; } .scene .c { font-size: 12.5px; color: var(--ink2); margin-top: 2px; }
+  .scene .who { font-size: 11.5px; color: var(--ink3); }
+  .scene .go { color: var(--ink3); flex: none; } .scene:hover .go, .scene.sel .go { color: var(--brand); }
+  .tell { font: 600 11.5px var(--font); color: #6b4fd8; background: #f1edfd; border: 1px solid #ddd3fb; border-radius: 999px; padding: 4px 10px; cursor: pointer; flex: none; }
+  .tell:hover { background: #6b4fd8; color: #fff; border-color: #6b4fd8; }
+  .uc { margin: 18px 0 8px; padding: 0 2px; } .uc:first-of-type { margin-top: 4px; }
+  .uc .uh { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-weight: 600; font-size: 14px; }
+  .uc .ucn { font: 700 11px var(--font); letter-spacing: .04em; text-transform: uppercase; color: var(--brand); }
+  .uc .pg { font: 600 11px var(--font); color: var(--ink3); background: #eceef1; border-radius: 6px; padding: 2px 7px; }
+  .uc .ask { font-size: 12.5px; color: var(--ink2); margin-top: 3px; } .uc .ask b { color: var(--ink); font-weight: 600; }
+  .ref { font: 600 10.5px var(--font); color: var(--ink3); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+  .aitag { font: 600 10.5px var(--font); color: #6b4fd8; background: #f1edfd; border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+  .dep { font-size: 11.5px; color: #8a5a00; margin-top: 2px; }
+  .scene .no { width: 50px; }
+  .tellbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; font-size: 12px; color: var(--ink3); }
+  .keys { margin-top: 18px; display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--ink3); }
+  .rst { margin-bottom: 16px; }
+  .rst .bar { height: 6px; background: #eceef1; border-radius: 3px; margin-top: 10px; overflow: hidden; }
+  .rst .bar i { display: block; height: 100%; background: var(--brand); border-radius: 3px; transition: width .5s ease; }
+  .rst .st { font-size: 13px; color: var(--ink2); margin-top: 4px; }
+  .lap { margin-top: 10px; font-size: 12px; color: var(--ink3); } .lap summary { cursor: pointer; }
+  [hidden] { display: none !important; }
+  kbd { font: 600 11px var(--font); background: #fff; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 6px; color: var(--ink2); }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="lk-grow">
+    <div class="lk-eyebrow">Lam Research &middot; DT R2 &middot; Dec 17</div>
+    <div class="ttl">Presenter</div>
+  </div>
+  <span class="lk-small lk-faint" id="svc"></span>
+  <button class="lk-btn sm ghost" id="resetall" hidden><span data-icon="refresh" data-size="13"></span> Reset demo data</button>
+  <button class="lk-btn sm" id="recheck"><span data-icon="refresh" data-size="13"></span> Re-check</button>
+  <button class="lk-btn sm ghost" id="home">Command Center</button>
+</div>
+<div class="wrap">
+  <div id="acts"></div>
+  <div>
+    <div id="rst"></div>
+    <div class="lk-card" id="ready"></div>
+    <div style="margin-top:16px" id="scenes"></div>
+    <div class="keys"><span><kbd>1</kbd>&ndash;<kbd>5</kbd> scenario</span><span><kbd>C</kbd> across the platform</span><span><kbd>&uarr;</kbd> <kbd>&darr;</kbd> scene</span><span><kbd>Enter</kbd> open</span><span><kbd>T</kbd> tell story</span><span><kbd>R</kbd> re-check</span></div>
+  </div>
+</div>
+<script src="lamkit.js"></script>
+<script>
+(function () {
+  "use strict";
+  var ORG = /\.dynamics\.com$/.test(location.hostname) ? location.origin : "https://lamdemo.crm3.dynamics.com";
+  var ORDER = ["accounts,leads", "opportunities,processes,quotes", "bookings", "services", "spares", "fieldservice", "fieldchanges", "gaps"];
+  var DC = 520000021, LOGST = { sent: 520000000, ack: 520000001, failed: 520000002, retry: 520000003, done: 520000004 }, CAN = false, ACTIVE = null, POLL = null;
+  var NOTE = { bookings: "~10 min", fieldservice: "run after spares" };
+  function opp(id) { return { e: "opportunity", set: "opportunities", f: "lam_oppid eq '" + id + "'" }; }
+  var PORTAL = "https://lamdemo-lamint-rypr5v.gentleglacier-2866a3f7.eastus2.azurecontainerapps.io/portal";
+  var DPKG = { e: "account", set: "accounts", f: "name eq 'Customer 1 APAC Ltd.'", tab: "dealpkg_account" };
+  function quote(n) { return { e: "quote", set: "quotes", f: "name eq 'Quote " + n + "'" }; }
+  function po(n) { return { e: "lam_booking", set: "lam_bookings", f: "lam_ponumber eq '" + n + "'" }; }
+  /* check: t label, q [entity, filter, select], want(rows) -> true when at start state, got(rows) -> what we saw, cmd reset step */
+  function field(col, val) { return function (r) { return r.length === 1 && LK.fv(r[0], col) === val; }; }
+  function shows(col) { return function (r) { return r.length ? LK.fv(r[0], col) || "blank" : "missing"; }; }
+  function poChk(n) { return { t: "PO " + n + " is Received", q: ["lam_booking", "lam_ponumber eq '" + n + "'", "lam_bookingstatus"], want: field("lam_bookingstatus", "Received"), got: shows("lam_bookingstatus"), cmd: "bookings" }; }
+  function dealChk(n, st, cmd) { return { t: "Deal " + n + " is " + st, q: ["opportunity", "lam_oppid eq '" + n + "'", "lam_dealstatus"], want: field("lam_dealstatus", st), got: shows("lam_dealstatus"), cmd: cmd }; }
+  /* Acts follow the POC Scenarios PDF: one act per scenario, scenes grouped under the PDF use case they prove.
+     no = PDF-based scene ID shown on screen; ref = the scene number the deck and runbook use; tk = Tell story key (only where a story exists);
+     ai = PDF AI step shown in the scene; dep = run-order note; miss = toast when the start record is made by an earlier scene. */
+  function U(id, t, p, ask, scenes) { var u = { id: id, t: t, p: p, ask: ask }; scenes.forEach(function (s) { s.uc = u; }); return scenes; }
+  function wo(n) { return { e: "msdyn_workorder", set: "msdyn_workorders", f: "msdyn_name eq '" + n + "'" }; }
+  function cas(n) { return { e: "incident", set: "incidents", f: "lam_caseid eq '" + n + "'" }; }
+  var T21345 = { e: "msdyn_customerasset", set: "msdyn_customerassets", f: "msdyn_name eq '21345 - Kiyo GX'" };
+  var ACTS = [
+    { n: "1", t: "Integrated deal", s: "Scenario 1 \u00b7 PDF p15\u201321", checks: [
+        dealChk("70001", "Approved", "opportunities,processes,quotes"), dealChk("VPA-5001", "Approved", "opportunities,processes,quotes"),
+        { t: "Customer 4 Foundry is Prospect", q: ["account", "name eq 'Customer 4 Foundry'", "lam_customerstatus"], want: field("lam_customerstatus", "Prospect"), got: shows("lam_customerstatus"), cmd: "accounts,leads" },
+        poChk("4500098767"), poChk("4500098774"),
+        { t: "Deals & Packages: only PKG-1001 and VPA-5001", q: ["opportunity", "lam_opptype eq 520000005 or lam_oppid eq 'VPA-5002'", "lam_oppid,name"],
+          want: function (r) { return r.length === 1 && r[0].lam_oppid === "PKG-1001"; }, got: function (r) { return r.map(function (x) { return x.lam_oppid || x.name; }).join(", ") || "none"; }, cmd: "gaps" }],
+      rs: ["accounts,leads", "opportunities,processes,quotes", "bookings", "gaps"],
+      scenes: [].concat(
+        U("1.1", "Two tools for an existing account", "p15", "Two tools of one model for two fabs: configuration A repeated, configuration B first-of-its-kind; configurable stages and gates, quote, slot, approvals, PO to booking.", [
+          { no: "1.1a", ref: "1.1", tk: "s1.1", t: "Account 360 and the strategic opportunity", who: "Sales Rep", c: "Customer 1 APAC Ltd. \u2192 opportunity 90001", go: opp("90001") },
+          { no: "1.1b", ref: "1.7", t: "Configurable stage gates and booked roll-up", who: "Sales Manager", c: "Opportunity 90006 \u2192 Overview, gates, 90001 roll-up", go: opp("90006") },
+          { no: "1.1c", ref: "1.2", tk: "s1.2", t: "Quote: configure, version, price (configuration A)", who: "Sales Ops", c: "Quote 400123_v3 \u2192 Validate Config (SAP VC)", go: quote("400123_v3") },
+          { no: "1.1d", ref: "1.8", t: "Tool B first-of-kind: PLM target price, combined proposal", who: "Sales Rep", c: "Opportunity 23477 \u2192 Overview", go: opp("23477") },
+          { no: "1.1e", ref: "1.3", tk: "s1.3", t: "Slot request: Kinaxis to SAP", who: "Sales Ops", c: "Opportunity 23456 \u2192 Request Slot (Kinaxis)", go: opp("23456") },
+          { no: "1.1f", ref: "1.4", tk: "s1.4", t: "Deal cost change and targeted re-approval", who: "Deal Desk", c: "Deal 70001 \u2192 change cost, only the affected approver re-approves", go: opp("70001") },
+          { no: "1.1g", ref: "1.5", tk: "s1.5", t: "PO Intake agent on ten POs, then booking", who: "Order Manager", c: "PO board \u2192 Run intake agent", page: "pointake", ai: "\u00a75.4 AI step \u00b7 p19", dep: "Run before 1.3a: it holds PO 4500098767" }]),
+        U("1.2", "System plus services on the same deal", "p17", "Recommended services attached to the configured tool, each service line linked to the tool it covers, quoted and ordered on the same transaction.", [
+          { no: "1.2a", ref: "1.9", t: "One quote for tools and services", who: "Sales Rep", c: "Opportunity 90006 \u2192 Tools & services", go: opp("90006") },
+          { no: "1.2b", ref: "1.11", t: "One PO, two tools and a service", who: "Order Manager", c: "Order cockpit \u2192 Multi-line PO (PO 779)", page: "gap_s1b_cockpit" }]),
+        U("1.3", "New account", "p17", "A customer Lam has never sold to: new customer request from CRM, MDM duplicate and sanctions review, configurable customer statuses and what each status allows.", [
+          { no: "1.3a", ref: "1.6a", tk: "s1.6a", t: "New customer through MDM", who: "Master Data", c: "Lead NCR-2002 (Cust-1 APAC Co.) \u2192 duplicate block; then lead NCR-2003 (Customer 4 Foundry) \u2192 activation", go: { e: "lead", set: "leads", f: "contains(subject,'NCR-2002')" }, dep: "Run after 1.1g" }]),
+        U("1.4", "Deal changes in flight", "p18", "From the approved deal: package and configuration changes, book the revised package, then change it after booking; an opportunity added after approval.", [
+          { no: "1.4a", ref: "1.10", t: "Approved deal changes and change orders", who: "BD / Order Manager", c: "Customer 1 APAC Ltd. \u2192 Deals & Packages \u2192 Move, Quote & slot, PO, Change order", go: DPKG },
+          { no: "1.4b", ref: "1.6b", tk: "s1.6b", t: "Forecast publish: Kinaxis and Workday Adaptive", who: "Sales Rep", c: "Opportunity 78689 Fleet Matching \u2192 change category, publish", go: opp("78689") },
+          { no: "1.4c", ref: "1.13", t: "Forecast, prospect slot and lineage", who: "Sales Manager", c: "Customer 1 APAC Ltd. \u2192 Deals & Packages \u2192 Forecast; Lead NCR-2003 \u2192 Prospect slot", go: DPKG }]),
+        U("1.5", "Tools under a volume purchase agreement", "p19", "A three-year VPA approved as a deal before its tools exist; tools created, quoted and booked against it; a release outside the agreed discount.", [
+          { no: "1.5a", ref: "1.12", t: "Volume purchase agreement end to end", who: "BD / approvers", c: "Customer 1 APAC Ltd. \u2192 Deals & Packages \u2192 VPA \u2192 Create VPA-5002 from 90001", go: DPKG },
+          { no: "1.5b", ref: "1.6c", tk: "s1.6c", t: "VPA release outside the agreed discount", who: "Order Manager", c: "Opportunity VPA-5001 \u2192 targeted exception approval for PO 4500098774", go: opp("VPA-5001") }])) },
+    { n: "2", t: "Commercial variants", s: "Scenario 2 \u00b7 PDF p22\u201327", checks: [poChk("4500098775"), poChk("4500098776")],
+      rs: ["opportunities,processes,quotes", "bookings", "gaps"],
+      scenes: [].concat(
+        U("2.1", "Refurbished or used tool", "p23", "A tool reused from another application and fab: its own transaction type, pricing method and source; otherwise the new-tool flow.", [
+          { no: "2.1a", ref: "2.1", tk: "s2.1", t: "Refurbished tool: Reliant pricing", who: "Sales Ops", c: "Quote 400127_v1 \u2192 Validate Config", go: quote("400127_v1") },
+          { no: "2.1b", ref: "2.6", t: "Variant rules, transaction types, net tool requirement", who: "Sales Ops", c: "Deal 70003 \u2192 Rules & Revisions; Strategic 90001 \u2192 Net Tool Requirement", go: opp("70003") }]),
+        U("2.2", "Upgrade on an installed tool", "p24", "The upgrade configured against the tool as it is maintained today, with the knowledge to decide whether it applies.", [
+          { no: "2.2a", ref: "2.2", tk: "s2.2", t: "Upgrade against the as-maintained installed base", who: "Sales Ops", c: "Quote 400128_v1 (tool 21345) \u2192 Validate Config", go: quote("400128_v1") }]),
+        U("2.3", "Evaluation tool", "p24", "Lam ships and owns the tool until buy-out or return; slotting and shipping approvals recorded separately; show both outcomes.", [
+          { no: "2.3a", ref: "2.3", tk: "s2.3", t: "Evaluation tool: zero-value PO, gates, buy-out or return", who: "Order Manager", c: "Opportunity 23464 \u2192 release gates", go: opp("23464"), ai: "\u00a76.4 AI step \u00b7 p26" },
+          { no: "2.3b", ref: "2.8", t: "Evaluation: gates in any order, return, overdue, buy-out", who: "Order Manager", c: "Tool EV-23464 \u2192 Evaluation tab (other evaluations: EV-23462 / EV-23466)", go: { e: "msdyn_customerasset", set: "msdyn_customerassets", f: "startswith(msdyn_name,'EV-23464')", tab: "s2_evaluation" } }]),
+        U("2.4", "Software", "p25", "A subscription quoted in the same CPQ as tools, licensed at booking and set up for renewal at booking; not slotted.", [
+          { no: "2.4a", ref: "2.4", tk: "s2.4", t: "Software: license keys and renewal at booking", who: "Order Manager", c: "Opportunity 23463 \u2192 book PO 4500098776", go: opp("23463"), ai: "\u00a76.4 AI step \u00b7 p26" },
+          { no: "2.4b", ref: "2.9", t: "Software: tier approval, Legal, keys, renewal", who: "Order Manager", c: "PO 4500098776 \u2192 Software", go: po("4500098776") }]),
+        U("2.5", "Revision of an approved quote", "p25", "Revise the approved quote inside and outside the guardrails, then a negotiation change that reopens deal approval.", [
+          { no: "2.5a", ref: "2.5", tk: "s2.5", t: "Quote revision inside vs. outside guardrails", who: "Sales Ops", c: "Quote 400123_v3 \u2192 New Version", go: quote("400123_v3") },
+          { no: "2.5b", ref: "2.10", t: "Revisions of the approved refurb quote", who: "Sales Ops", c: "Deal 70003 \u2192 Rules & Revisions (400127): config change last", go: opp("70003") }])) },
+    { n: "3", t: "Service-only deal", s: "Scenario 3 \u00b7 PDF p29\u201335", checks: [dealChk("70002", "Draft", "services")],
+      rs: ["services", "gaps"],
+      scenes: [].concat(
+        U("3.1", "Service contract for installed tools not under contract", "p31", "Two tools leaving warranty and one uncovered: sell a configurable contract from the account 360 through quote, approval, legal review, signature and activation.", [
+          { no: "3.1a", ref: "3.1", tk: "s3.1", t: "Account 360 to services contract", who: "Account Manager", c: "Customer 1 APAC Ltd. \u2192 scan coverage \u2192 services deal", go: { e: "account", set: "accounts", f: "name eq 'Customer 1 APAC Ltd.'" }, ai: "\u00a77.4 deal desk agent \u00b7 p34" },
+          { no: "3.1b", ref: "3.9", t: "Contracts and entitlements in MyLam", who: "Customer (Mei)", c: "MyLam portal \u2192 Equipment & contracts", url: PORTAL }]),
+        U("3.2", "Complex results-based contract", "p32", "Standard and optional features each priced from its cost model; revenue and margin reviewed before the contract is quoted.", [
+          { no: "3.2a", ref: "3.2", tk: "s3.2", t: "Results-based contract: cost model and auto-approve rule", who: "Services Ops", c: "Deal 70002 \u2192 cost model, sensitivity", go: opp("70002") },
+          { no: "3.2b", ref: "3.5", t: "Results-based contract end to end", who: "Services Sales", c: "Customer 2 APAC Ltd. \u2192 Account 360 \u2192 45643/88743 \u2192 Scan coverage \u2192 Create deal", go: { e: "account", set: "accounts", f: "name eq 'Customer 2 APAC Ltd.'" } },
+          { no: "3.2c", ref: "3.6", t: "Negotiated change, Legal re-approval, activation trigger", who: "Legal", c: "Contract Desk \u2192 agreement from 3.2b \u2192 Negotiated change", page: "gap_s3_desk", dep: "Run after 3.2b" }]),
+        U("3.3", "Simple spares forecast contract", "p33", "A contract for the spares the installed tools consume at one fab, priced on a forecast of that consumption.", [
+          { no: "3.3a", ref: "3.3", tk: "s3.3", t: "Spares forecast contract from SAP consumption", who: "Services Sales", c: "Quote 400124_v1 \u2192 build forecast", go: quote("400124_v1") },
+          { no: "3.3b", ref: "3.7", t: "Spares deal \u2192 contract 456743 \u2192 activation", who: "BD / Spares Planner", c: "Contract Desk \u2192 spares deal \u2192 Spares forecast", page: "gap_s3_desk", dep: "Run before 4.1b" }]),
+        U("3.4", "Renewal from the contract", "p33", "The renewal opportunity and quote generated from contract data ahead of expiration, with scope and prices reassessed.", [
+          { no: "3.4a", ref: "3.4", tk: "s3.4", t: "Renewal from contract data and tool health", who: "Services Ops", c: "Contract 345345 \u2192 Generate Renewal", go: { e: "msdyn_agreement", set: "msdyn_agreements", f: "msdyn_name eq '345345'" } },
+          { no: "3.4b", ref: "3.8", t: "Renewal of 456800: co-term, proration, add/remove", who: "Services Sales", c: "Contract Desk \u2192 Renewal sweep (as-of 2027-10-01)", page: "gap_s3_desk" }])) },
+    { n: "4", t: "Spares order", s: "Scenario 4 \u00b7 PDF p36\u201342", checks: [
+        { t: "Inbound spares emails are open (EM-01..)", q: ["email", "startswith(lam_expectedclassification,'EM-') and statecode eq 0", "subject"],
+          want: function (r) { return r.length >= 10; }, got: function (r) { return r.length + " open"; }, cmd: "spares" }],
+      rs: ["spares", "gaps"],
+      scenes: [].concat(
+        U("4.1", "Spares order by email", "p37", "Each email, whatever its form, becomes a case, is validated and becomes an SAP S/4HANA order without manual review.", [
+          { no: "4.1a", ref: "4.1", tk: "s4.1", t: "Spares Intake agent: run the inbox, email to order", who: "Spares CSR", c: "Inbound emails \u2192 run the agent on the inbox", list: "email", ai: "\u00a78.4 AI step \u00b7 p41" },
+          { no: "4.1b", ref: "4.6", t: "Spares desk: PDF/spreadsheet POs, FRU, MDM, price, blanket, multi-ship-to", who: "Spares CSR", c: "Spares desk \u2192 EM-11.. \u2192 Run", page: "gap_s4_console", dep: "Run 3.3b first" },
+          { no: "4.1c", ref: "4.10", t: "MyLam: spares order, status and tracking", who: "Customer (Mei)", c: "MyLam portal \u2192 sign in \u2192 Home", url: PORTAL }]),
+        U("4.2", "Order with a missing-price exception", "p38", "No customer price in SAP: an exception on the case, the pricing workflow resolves it, and the case continues automatically.", [
+          { no: "4.2a", ref: "4.2", tk: "s4.2", t: "Missing price to the pricing workflow and back", who: "Spares CSR \u00b7 Pricing", c: "Case SP-4103 \u2192 exception \u2192 pricing task", go: cas("SP-4103"), miss: "Case SP-4103 is created by the Spares agent: run 4.1a first", dep: "Run after 4.1a" },
+          { no: "4.2b", ref: "4.7", t: "Entitlement and validation exceptions", who: "Spares CSR", c: "Spares desk \u2192 EM-15 \u2192 SP-4004", page: "gap_s4_console" }]),
+        U("4.3", "Parts request by a field service engineer", "p39", "The engineer requests a part from the work order, worked like a customer order. One shared run with use case 5.4.", [
+          { no: "4.3a", ref: "5.11", t: "Field desk: parts request from the work order (shared run with 5.4a)", who: "Resident FSE", c: "WO 34534 \u2192 Field desk", go: wo("34534"), miss: "WO 34534 is created in Scenario 5 (5.5a): run it there", dep: "Runs in Scenario 5 after 5.5a" }]),
+        U("4.4", "Order change and exceptions", "p39", "A change email links to the original case as an order-change task, not a new case; other in-flight events handled on the existing case.", [
+          { no: "4.4a", ref: "4.4", tk: "s4.4", t: "Order change on the open case", who: "Order admin", c: "Case 1235 \u2192 change task", go: cas("1235"), dep: "Run after 4.1a: the agent run turns change email EM-10 into the task" },
+          { no: "4.4b", ref: "4.8", t: "Changes, cancellations, shortages, escalation, part transition", who: "Spares CSR", c: "Spares desk \u2192 EM-24 / EM-31 \u2192 case 1234", page: "gap_s4_console" }]),
+        U("4.5", "Case-to-supply resolution", "p40", "Stock can't meet the entitled service level: supply resolved from the case and the customer commitment kept current, without leaving the case.", [
+          { no: "4.5a", ref: "4.5", tk: "s4.4", t: "Shortfall solved from supply, commit revised", who: "Order admin", c: "Case 1235 \u2192 shipment 8013896-10-X1 \u2192 revised commit", go: cas("1235"), dep: "Run after 4.1a (same agent run as 4.4a)" },
+          { no: "4.5b", ref: "4.9", t: "Shipments, delivery, invoice, close-out, quality block", who: "Spares CSR", c: "Case 1235 \u2192 Shipments \u2192 778700", page: "gap_s4_console" }])) },
+    { n: "5", t: "Field service", s: "Scenario 5 \u00b7 PDF p44\u201350", checks: [
+        { t: "WO 34536 has no plan and no phase WOs", q: ["msdyn_workorder", "startswith(msdyn_name,'34536')", "msdyn_name,lam_schedulestatus"],
+          want: function (r) { return r.length === 1 && r[0].lam_schedulestatus == null; }, got: function (r) { return r.length > 1 ? (r.length - 1) + " phase WO(s)" : r.length ? LK.fv(r[0], "lam_schedulestatus") : "missing"; }, cmd: "fieldservice" },
+        { t: "Tool 21345 is Up", q: ["msdyn_customerasset", "msdyn_name eq '21345 - Kiyo GX'", "lam_toolstatus"], want: field("lam_toolstatus", "Up"), got: shows("lam_toolstatus"), cmd: "fieldservice" },
+        { t: "No alarm cases yet", q: ["incident", "startswith(lam_caseid,'ALM-')", "lam_caseid"], want: function (r) { return !r.length; }, got: function (r) { return r.length + " found"; }, cmd: "fieldservice" },
+        { t: "Tool 12545 has no open case (5.3 starts in MyLam)", q: ["incident", "_lam_asset_value eq 1ed76faf-88e7-f111-84ea-7ced8d6f7afa and statecode eq 0", "lam_caseid"], want: function (r) { return !r.length; }, got: function (r) { return r.length ? r.map(function (x) { return x.lam_caseid; }).join(", ") + " open" : "none"; }, cmd: "fieldservice" },
+        { t: "Case SR-5302 (tool 33671) is open for 5.3.E1", q: ["incident", "lam_caseid eq 'SR-5302'", "statecode"], want: field("statecode", "Active"), got: shows("statecode"), cmd: "fieldservice" },
+        { t: "Claim WC-5501 is Draft (5.5b submits it)", q: ["lam_warrantyclaim", "lam_name eq 'WC-5501'", "lam_claimstatus"], want: field("lam_claimstatus", "Draft"), got: shows("lam_claimstatus"), cmd: "gaps" }],
+      rs: ["fieldservice", "fieldchanges", "gaps"],
+      scenes: [].concat(
+        U("5.1", "Install planning and scheduling of the Scenario 1 tool", "p45", "From the confirmed shipment: install planned as a project with a parent install WO and task WOs, an AI micro-schedule the lead reviews, closed with customer sign-off.", [
+          { no: "5.1a", ref: "5.1", tk: "s5.1", t: "Install micro-schedule", who: "Install Lead", c: "WO 34536 \u2192 Build micro-schedule \u2192 Release", go: wo("34536"), ai: "\u00a79.4 AI step \u00b7 p49" },
+          { no: "5.1b", ref: "5.7", t: "Tool install from shipment to signed acceptance", who: "Install Planner", c: "Install macro-schedule \u2192 parts/labor risk", page: "gap_s5a_macro", dep: "Run after 5.1a" }]),
+        U("5.2", "Service event covered by entitlement", "p46", "A covered, connected tool alarms: the coordinator accepts the case, AI proposes the work order, fixed over two shifts with knowledge and experts, debriefed once.", [
+          { no: "5.2a", ref: "5.2", tk: "s5.2", t: "EI alarm to covered break-fix", who: "Coordinator", c: "Tool 21345 \u2192 Simulate alarm \u2192 case Story", go: T21345, ai: "\u00a79.4 AI step \u00b7 p49" },
+          { no: "5.2b", ref: "5.8", t: "Break-fix execution, pass-down, debrief, core return", who: "Field Engineer", c: "WO 34538 \u2192 Overview", go: wo("34538") }]),
+        U("5.3", "Non-entitled work charged", "p47", "A portal request on a tool with no warranty or contract: case to work order with no contract, paid service captured once and billed.", [
+          { no: "5.3a", ref: "5.3.1", t: "MyLam: Lin requests service on 12545 (not covered: billable)", who: "Customer (Lin)", c: "MyLam \u2192 Request service \u2192 12545 Flex HX \u2192 'Chamber pressure drift on PM1', no PO \u2192 Submit", url: PORTAL },
+          { no: "5.3b", ref: "5.3.1-5.3.2", tk: "s5.3", t: "Accept, propose WO with no contract, estimate sent, held", who: "Coordinator", c: "New case on 12545 \u2192 Review & accept \u2192 Troubleshoot & propose \u2192 WO Overview + Timeline (estimate email)", go: { e: "incident", set: "incidents", f: "_lam_asset_value eq 1ed76faf-88e7-f111-84ea-7ced8d6f7afa and statecode eq 0" }, miss: "The case is created in 5.3a: run it first", dep: "Run after 5.3a" },
+          { no: "5.3c", ref: "5.3.2", t: "MyLam: Lin authorizes with PO 4500099300 and a cost limit", who: "Customer (Lin)", c: "MyLam \u2192 the request \u2192 Authorize \u2192 WO hold lifted, scheduled", url: PORTAL, dep: "Run after 5.3b" },
+          { no: "5.3d", ref: "5.3.E2 + 5.3.3", t: "Scope change denied, debrief, SAP billing block", who: "Engineer \u2192 Service Manager", c: "WO \u2192 Scope change 4 h + P-10001 \u2192 Deny (typed reason) \u2192 Submit debrief \u2192 Integration log", go: { e: "msdyn_workorder", set: "msdyn_workorders", f: "_msdyn_customerasset_value eq 1ed76faf-88e7-f111-84ea-7ced8d6f7afa&$orderby=createdon desc" }, miss: "The work order is created in 5.3b: run it first", dep: "Run after 5.3c" },
+          { no: "5.3e", ref: "5.3.4", t: "Send for customer sign-off; Lin signs in MyLam", who: "Coordinator \u2192 Customer (Lin)", c: "WO \u2192 Send for customer sign-off \u2192 MyLam \u2192 Open the report \u2192 Sign \u2192 WO Closed, case Resolved, billing block released", url: PORTAL, dep: "Run after 5.3d" },
+          { no: "5.3f", ref: "5.3.E1", t: "Coverage unresolved: entitlement review", who: "Coordinator", c: "Case SR-5302 (tool 33671) \u2192 Troubleshoot & propose \u2192 WO held: Entitlement review \u2192 Resolve (link to 456744)", go: cas("SR-5302") }]),
+        U("5.4 + 5.5", "Field parts request and warranty claim (one shared run on WO 34534)", "p48", "The resident engineer creates the WO at the tool with warranty set at creation; a part not on site enters the spares flow (also 4.3); the claim is validated on actuals and a quality event raised.", [
+          { no: "5.5a", ref: "5.10", t: "Resident engineer opens a warranty WO at the tool", who: "Resident FSE", c: "Tool 54645 \u2192 Resident engineer tab \u2192 Create WO 34534", go: { e: "msdyn_customerasset", set: "msdyn_customerassets", f: "startswith(msdyn_name,'54645')" } },
+          { no: "5.4a", ref: "5.11", t: "Field desk: parts, knowledge, escalation, pass-down", who: "Resident FSE", c: "WO 34534 \u2192 Field desk", go: wo("34534"), miss: "WO 34534 is created in 5.5a: run it first", dep: "Run after 5.5a \u00b7 also proves 4.3" },
+          { no: "5.5b", ref: "5.12", t: "Time, travel, expenses, debrief, warranty split, NCR", who: "Resident FSE \u2192 Warranty Admin", c: "WO 34534 \u2192 Capture lines \u2192 Submit debrief \u2192 WC-5501 Validate", go: wo("34534"), miss: "WO 34534 is created in 5.5a: run it first", ai: "\u00a79.4 AI step \u00b7 p49" }]),
+        U("Additional", "Offline work and field changes", "p49", "Run live on prepared records: the offline package, a real disconnect and reconnect with sync and no lost work; a field change from notice to verified closure.", [
+          { no: "5.A1", ref: "5.14", t: "Offline engineer at the tool", who: "Field Engineer", c: "Offline device \u2192 Download work package", page: "gap_offline_device" },
+          { no: "5.A2", ref: "5.15", t: "Sync conflict and stale content", who: "Field Engineer + Dispatcher", c: "Offline device \u2192 go offline \u2192 conflict", page: "gap_offline_device" },
+          { no: "5.A3", ref: "5.6", tk: "s5.6", t: "Field change campaign, scoped by Teamcenter", who: "Field Change Coordinator", c: "PCN-6001 \u2192 Find affected tools \u2192 Create campaign work orders", go: { e: "lam_fieldchange", set: "lam_fieldchanges", f: "lam_name eq 'PCN-6001'" } },
+          { no: "5.A4", ref: "5.13", t: "Field change tracked to verified closure, with aging", who: "Field Change Coordinator", c: "PCN-6001 \u2192 Campaign", go: { e: "lam_fieldchange", set: "lam_fieldchanges", f: "lam_name eq 'PCN-6001'" } }]),
+        U("\u00a79.7", "Scenario 5 evaluation", "p50", "Lam-defined configuration (work order categories, states, sign-off by contract, rules) and the outcome measures: traceability, case closure, as-maintained update time, re-keying.", [
+          { no: "5.E1", ref: "5.17", t: "Service configuration and outcome measures", who: "Service Ops Lead", c: "Service configuration and outcome measures page", page: "gap_fix5_measures", dep: "Best after 5.1b\u20135.3c (counts are live)" }]),
+        U("Extra", "Also shown: not a PDF use case", "", "Optional if time allows.", [
+          { no: "5.X1", ref: "5.4", tk: "s5.4", t: "Usage-based PM from RF-hours", who: "Service Planner", c: "Tool 21345 \u2192 SMU History \u2192 Maintenance tab \u2192 tool 98754 \u2192 WO 00035", go: T21345 }])) },
+    { n: "C", t: "Across the platform", s: "PDF \u00a74 p13\u201314 \u00b7 Appendix A p52", checks: [], rs: ["gaps"],
+      scenes: [].concat(
+        U("\u00a74.1", "How a scenario is evaluated", "p13", "Evidence of records, actions, outcomes, links, exceptions and audit trail; knowledge used in line with access rules.", [
+          { no: "C.1", ref: "C.1", t: "Same data, restricted user; agent acts as the user", who: "Sales Ops / IT", c: "Security: James vs Riley", page: "gap_cross_security" },
+          { no: "C.2", ref: "C.2", t: "Who did what, as whom: audit trail", who: "Compliance", c: "Audit trail", page: "gap_cross_audit" }]),
+        U("\u00a74.3", "Checks that apply to every scenario", "p14", "A rejected or delayed endpoint call: recorded failure, held state, controlled retry, final response, no duplicates or lost updates.", [
+          { no: "C.3", ref: "C.3", t: "Endpoint failure, hold and controlled retry", who: "Integration / IT", c: "Integration mocks \u2192 Arm SAP 503", page: "gap_cross_mocks" }]),
+        U("\u00a74.2", "Measurement rules and each scenario's Evaluation", "p14", "Each measure reported with its numerator and denominator, approvals separated from avoidable work, one clock.", [
+          { no: "C.4", ref: "C.4", t: "POC measures dashboard", who: "Exec / PMO", c: "POC measures", page: "gap_cross_kpi" }]),
+        U("App. A", "Solution area coverage", "p52", "Every solution area mapped to the scenarios that prove it.", [
+          { no: "C.5", ref: "C.5", t: "One platform, every Appendix A area", who: "Exec / EA", c: "Coverage map and evidence versions", page: "gap_cross_coverage" }])) }
+  ];
+  var KEY = { opportunity: "opportunityid", quote: "quoteid", lam_booking: "lam_bookingid", lead: "leadid", account: "accountid", msdyn_agreement: "msdyn_agreementid",
+    msdyn_workorder: "msdyn_workorderid", msdyn_customerasset: "msdyn_customerassetid", incident: "incidentid", lam_warrantyclaim: "lam_warrantyclaimid", lam_fieldchange: "lam_fieldchangeid", email: "activityid" };
+  var cur = +(sessionStorage.getItem("lamPresAct") || 0), sel = 0, state = ACTS.map(function () { return null; });
+
+  function check(i) {
+    state[i] = { run: true };
+    paintRail(); if (i === cur) { paintReady(); }
+    return Promise.all(ACTS[i].checks.map(function (k) {
+      return LK.get(k.q[0], "?$select=" + k.q[2] + "&$filter=" + k.q[1]).then(function (r) { return { k: k, ok: k.want(r), got: k.got(r) }; },
+        function (e) { return { k: k, ok: false, got: e.message }; });
+    })).then(function (res) {
+      state[i] = { res: res, ok: res.every(function (x) { return x.ok; }) };
+      paintRail(); if (i === cur) { paintReady(); }
+    });
+  }
+  function checkAll() { ACTS.forEach(function (a, i) { check(i); }); service(); }
+  function service() {
+    LK.get("lam_integrationlog", "?$select=createdon&$orderby=createdon desc&$top=1").then(function (r) {
+      LK.$("#svc").innerHTML = '<span class="lk-dot" style="color:var(--ok)"></span> Integration service last active ' + (r[0] ? LK.ago(r[0].createdon) : "never");
+    }, function () { LK.$("#svc").textContent = ""; });
+  }
+
+  function paintRail() {
+    LK.$("#acts").innerHTML = ACTS.map(function (a, i) {
+      var s = state[i], cls = !s ? "" : s.run ? "run" : s.ok ? "ok" : "bad";
+      return '<button class="act' + (i === cur ? " on" : "") + '" data-i="' + i + '"><span class="num">' + a.n + '</span><span class="lk-grow"><div class="nm">' + LK.esc(a.t) +
+        '</div><div class="sb">' + LK.esc(a.s) + '</div></span><span class="rd ' + cls + '" title="' + (cls === "ok" ? "Ready" : cls === "bad" ? "Needs reset" : "Checking") + '"></span></button>';
+    }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll(".act"), function (b) { b.onclick = function () { setAct(+b.getAttribute("data-i")); }; });
+  }
+  function paintReady() {
+    var s = state[cur], el = LK.$("#ready");
+    if (!s || s.run) { el.className = "lk-card"; el.innerHTML = '<div class="lk-row"><b class="lk-grow">Checking the start state\u2026</b></div><div class="lk-shimmer" style="margin-top:10px"></div>'; return; }
+    var bad = s.res.filter(function (x) { return !x.ok; });
+    var steps = ORDER.filter(function (o) { return bad.some(function (x) { return x.k.cmd === o; }); });
+    var all = ORDER.filter(function (o) { return steps.indexOf(o) >= 0 || (ACTS[cur].rs || []).indexOf(o) >= 0; });
+    var cmd = "cd provision\n" + steps.map(function (o) { return "python load_seed.py --org " + ORG + " --only " + o + (NOTE[o] ? "   # " + NOTE[o] : ""); }).join("\n");
+    el.className = "lk-card " + (s.ok ? "hl-ok" : "hl-warn");
+    el.innerHTML = '<div class="lk-row" style="margin-bottom:6px">' + (s.ok ? '<span class="lk-pill ok">' + LK.icon("check", { size: 12 }) + 'Ready to present</span>'
+        : '<span class="lk-pill warn">' + LK.icon("alert-triangle", { size: 12 }) + 'Reset needed</span>') +
+      '<span class="lk-small lk-muted lk-grow">' + (s.ok ? "Every scene in " + actName(ACTS[cur]) + " starts from its seed state." : bad.length + " of " + s.res.length + " checks are off: " +
+        (CAN ? "reset this scenario, then the checks re-run on their own." : "run this on the demo laptop, then Re-check.")) + '</span>' +
+      (CAN && all.length ? '<button class="lk-btn sm' + (s.ok ? " ghost" : "") + '" id="ractbtn">' + LK.icon("refresh", { size: 12 }) + ' Reset ' + actName(ACTS[cur]) + ' data</button>' : "") + '</div>' +
+      s.res.map(function (x) {
+        return '<div class="chk ' + (x.ok ? "ok" : "bad") + '"><span class="ic">' + LK.icon(x.ok ? "check" : "x", { size: 12 }) + '</span><span class="lk-grow">' + LK.esc(x.k.t) +
+          '</span><span class="got">' + LK.esc(x.got) + '</span></div>';
+      }).join("") +
+      (s.ok ? "" : (CAN ? '<details class="lap"><summary>Or run it from a laptop</summary>' : "") +
+        '<div class="cmd"><button class="lk-btn sm" id="cp">' + LK.icon("copy", { size: 12 }) + ' Copy</button>' + LK.esc(cmd) + '</div>' + (CAN ? "</details>" : ""));
+    if (LK.$("#ractbtn")) { LK.$("#ractbtn").onclick = function () { startReset(all, actName(ACTS[cur]) + " data"); }; }
+    syncBtns();
+    if (LK.$("#cp")) {
+      LK.$("#cp").onclick = function () {
+        (navigator.clipboard ? navigator.clipboard.writeText(cmd) : Promise.reject()).then(function () { LK.toast("Reset command copied"); },
+          function () { LK.toast("Select the command and copy it"); });
+      };
+    }
+  }
+  /* one-button reset: Demo Control log row -> integration service (INTERNAL democontrol.reset) -> progress on the row */
+  function syncBtns() {
+    LK.$("#resetall").hidden = !CAN;
+    LK.$("#resetall").disabled = !!ACTIVE;
+    if (LK.$("#ractbtn")) { LK.$("#ractbtn").disabled = !!ACTIVE; }
+  }
+  function startReset(groups, label) {
+    if (ACTIVE) { LK.toast("A reset is already running"); return; }
+    var X = LK.X();
+    X.Navigation.openConfirmDialog({ title: "Reset " + label + "?", confirmButtonLabel: "Reset", cancelButtonLabel: "Cancel",
+      text: "Deletes records made during demos and restores the seed data for: " + groups.map(function (g) { return g.replace(/,/g, ", "); }).join("  \u2192  ") + ". It runs on the integration service, " +
+        "so you can close this page. Progress shows here. " + (groups.indexOf("bookings") >= 0 ? "With bookings it takes about 15 minutes." : "It takes a few minutes.") }).then(function (r) {
+      if (!r.confirmed) { return; }
+      return X.WebApi.createRecord("lam_integrationlog", { lam_name: "Demo reset: " + label, lam_system: DC, lam_operation: "Reset", lam_direction: 520000000,
+        lam_logstatus: LOGST.sent, lam_retrycount: 0, lam_request: JSON.stringify({ groups: groups }), lam_businessstate: "Reset requested from Presenter mode." })
+        .then(function (c) {
+          LK.toast("Reset started"); watch(c.id);
+          // an armed C.3 failure drill outlives the data reset, so clear it too
+          X.WebApi.createRecord("lam_integrationlog", { lam_name: "Demo Control Disarm (reset)", lam_system: DC, lam_operation: "Disarm", lam_direction: 520000000,
+            lam_logstatus: LOGST.sent, lam_retrycount: 0, lam_request: "{}" }).catch(function () {});
+        });
+    }).catch(function (e) { LK.toast((e && e.message) || String(e), 6000); });
+  }
+  function watch(id) {
+    ACTIVE = id; clearTimeout(POLL); syncBtns();
+    (function tick() {
+      LK.X().WebApi.retrieveRecord("lam_integrationlog", id, "?$select=lam_name,lam_logstatus,lam_businessstate,lam_httpstatus,createdon,modifiedon").then(function (l) {
+        var done = l.lam_logstatus === LOGST.done || l.lam_logstatus === LOGST.failed;
+        var stale = !done && l.lam_logstatus !== LOGST.sent && Date.now() - new Date(l.modifiedon) > 15 * 60000;
+        paintReset(id, l, done, stale);
+        if (done || stale) { ACTIVE = null; syncBtns(); if (done) { checkAll(); } return; }
+        POLL = setTimeout(tick, 4000);
+      }, function () { POLL = setTimeout(tick, 8000); });
+    }());
+  }
+  function paintReset(id, l, done, stale) {
+    var el = LK.$("#rst"), s = l.lam_businessstate || "", m = /Step (\d+) of (\d+)/.exec(s);
+    var clean = l.lam_logstatus === LOGST.done && l.lam_httpstatus === 200;
+    var waiting = l.lam_logstatus === LOGST.sent && Date.now() - new Date(l.createdon) > 180000;
+    var pill = done ? (clean ? '<span class="lk-pill ok">' + LK.icon("check", { size: 12 }) + 'Reset complete</span>'
+        : '<span class="lk-pill warn">' + LK.icon("alert-triangle", { size: 12 }) + (l.lam_logstatus === LOGST.done ? "Reset done with warnings" : "Reset failed") + '</span>')
+      : stale || waiting ? '<span class="lk-pill warn">' + LK.icon("alert-triangle", { size: 12 }) + (stale ? "No progress for 15 min" : "Waiting for the integration service") + '</span>'
+      : '<span class="lk-pill">' + LK.icon("refresh", { size: 12 }) + 'Resetting\u2026</span>';
+    var pct = done ? 100 : m ? Math.round((+m[1] - 1) / +m[2] * 100) + 3 : 2;
+    el.className = "lk-card rst" + (done ? (clean ? " hl-ok" : " hl-warn") : stale || waiting ? " hl-warn" : "");
+    el.innerHTML = '<div class="lk-row">' + pill + '<b class="lk-grow">' + LK.esc(l.lam_name || "Demo reset") + '</b><span class="lk-small lk-faint">started ' + LK.ago(l.createdon) +
+      '</span><button class="lk-btn sm ghost" id="rlog">Log</button>' + (done || stale ? '<button class="lk-btn sm ghost" id="rx">' + LK.icon("x", { size: 12 }) + '</button>' : "") + '</div>' +
+      '<div class="st">' + LK.esc(stale ? s + " The service may have restarted: start the reset again." : waiting ? "The request is queued but the integration service has not picked it up yet."
+        : s || "Waiting for the integration service\u2026") + '</div>' + (done ? "" : '<div class="bar"><i style="width:' + pct + '%"></i></div>');
+    LK.$("#rlog").onclick = function () { LK.open("lam_integrationlog", id); };
+    if (LK.$("#rx")) { LK.$("#rx").onclick = function () { el.className = ""; el.innerHTML = ""; }; }
+  }
+  function initReset() {
+    LK.get("webresource", "?$select=webresourceid&$filter=name eq 'lam_/reset/resetpack.js'").then(function (r) {
+      CAN = r.length > 0; syncBtns(); paintReady();
+      if (!CAN) { return; }
+      return LK.get("lam_integrationlog", "?$select=lam_integrationlogid,lam_logstatus,modifiedon&$filter=lam_system eq " + DC + "&$orderby=createdon desc&$top=1").then(function (x) {
+        var l = x[0];
+        if (l && (l.lam_logstatus === LOGST.sent || l.lam_logstatus === LOGST.ack || Date.now() - new Date(l.modifiedon) < 30 * 60000)) { watch(l.lam_integrationlogid); }
+      });
+    }, function () { CAN = false; syncBtns(); });
+  }
+  function tell(id, k) { window.open("tell.html#s=" + encodeURIComponent(id) + (k ? "&k=" + k : ""), "lamtell"); }
+  function actName(a) { return a.n === "C" ? "Across the platform" : "Scenario " + a.n; }
+  /* Tell stories and tell.html still use the deck numbers (e.g. "4.4\u20134.5"), so match a scene by its PDF ID or its deck ref */
+  window.lamShow = function (no) {
+    var n = String(no).split(/[\u2013-]/)[0];
+    for (var a = 0; a < ACTS.length; a++) {
+      for (var i = 0; i < ACTS[a].scenes.length; i++) {
+        var s = ACTS[a].scenes[i];
+        if (s.no === n || (s.ref === n && s.tk)) { setAct(a); sel = i; paintScenes(); go(); return true; }
+      }
+    }
+    for (a = 0; a < ACTS.length; a++) {
+      for (i = 0; i < ACTS[a].scenes.length; i++) { if (ACTS[a].scenes[i].ref === n) { setAct(a); sel = i; paintScenes(); go(); return true; } }
+    }
+    return false;
+  };
+  function paintScenes() {
+    var last = null;
+    LK.$("#scenes").innerHTML = '<div class="tellbar"><span>Tell story:</span>' + (cur === 0 ? '<button class="tell" data-tell="open">Opening</button>' : "") +
+      (ACTS[cur].n === "C" ? "" : '<button class="tell" data-tell="a' + (cur + 1) + '">' + actName(ACTS[cur]) + ' opener</button>') + '</div>' + ACTS[cur].scenes.map(function (s, i) {
+      var u = s.uc, head = "";
+      if (u !== last) {
+        last = u;
+        head = '<div class="uc"><div class="uh"><span class="ucn">' + (/^\d/.test(u.id) ? "Use case " : "") + LK.esc(u.id) + '</span><span>' + LK.esc(u.t) + '</span>' +
+          (u.p ? '<span class="pg">PDF ' + u.p + '</span>' : "") + '</div><div class="ask">' + (u.p ? "<b>Lam asks:</b> " : "") + LK.esc(u.ask) + '</div></div>';
+      }
+      return head + '<div class="scene' + (i === sel ? " sel" : "") + '" data-i="' + i + '"><span class="no">' + s.no + '</span><div class="lk-grow"><div class="lk-row" style="gap:8px;flex-wrap:wrap">' +
+        '<span class="n">' + LK.esc(s.t) + '</span><span class="who">' + LK.esc(s.who) + '</span>' + (s.ai ? '<span class="aitag">' + LK.esc(s.ai) + '</span>' : "") +
+        (s.ref !== s.no ? '<span class="ref" title="Scene number in the Play-by-Play deck and runbook">Deck ' + LK.esc(s.ref) + '</span>' : "") + '</div><div class="c">' + LK.esc(s.c) + '</div>' +
+        (s.dep ? '<div class="dep">' + LK.esc(s.dep) + '</div>' : "") + '</div>' +
+        (!s.tk ? "" : '<button class="tell" data-tell="' + s.tk + '" title="Open the Tell story for this scene (T)">Tell</button>' +
+        '<button class="tell" data-tell="' + s.tk + '" data-k="3" title="Open the scene recap: what you just saw">Recap</button>') +
+        '<span class="go">' + LK.icon("chevron-right", { size: 18 }) + '</span></div>';
+    }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll(".scene"), function (r) { r.onclick = function () { sel = +r.getAttribute("data-i"); paintScenes(); go(); }; });
+    Array.prototype.forEach.call(document.querySelectorAll(".tell"), function (b) { b.onclick = function (e) { e.stopPropagation(); tell(b.getAttribute("data-tell"), b.getAttribute("data-k")); }; });
+  }
+  function setAct(i) {
+    cur = Math.max(0, Math.min(ACTS.length - 1, i)); sel = 0;
+    sessionStorage.setItem("lamPresAct", cur);
+    paintRail(); paintReady(); paintScenes();
+  }
+  function go() {
+    var s = ACTS[cur].scenes[sel];
+    if (s.page) { LK.page(s.page); return; }
+    if (s.url) { window.open(s.url, "lamportal"); return; }
+    if (s.list) { LK.X().Navigation.navigateTo({ pageType: "entitylist", entityName: s.list }, { target: 1 }); return; }
+    var k = KEY[s.go.e];
+    LK.get(s.go.e, "?$select=" + k + "&$filter=" + s.go.f + "&$top=1").then(function (r) {
+      if (r[0] && s.go.tab) { LK.X().Navigation.navigateTo({ pageType: "entityrecord", entityName: s.go.e, entityId: r[0][k], tabName: s.go.tab }); }
+      else if (r[0]) { LK.open(s.go.e, r[0][k]); } else { LK.toast(s.miss || "Start record not found: run this scenario's reset", 5000); }
+    }, function (e) { LK.toast(e.message, 5000); });
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.target.tagName === "TEXTAREA" || e.target.tagName === "INPUT" || e.ctrlKey || e.metaKey || e.altKey) { return; }
+    if (/^[1-5]$/.test(e.key)) { setAct(+e.key - 1); }
+    else if (e.key === "6" || e.key === "c" || e.key === "C") { setAct(5); }
+    else if (e.key === "ArrowDown") { sel = Math.min(ACTS[cur].scenes.length - 1, sel + 1); paintScenes(); e.preventDefault(); }
+    else if (e.key === "ArrowUp") { sel = Math.max(0, sel - 1); paintScenes(); e.preventDefault(); }
+    else if (e.key === "Enter") { go(); }
+    else if (e.key === "t" || e.key === "T") { var ts = ACTS[cur].scenes[sel]; if (ts.tk) { tell(ts.tk); } else { LK.toast("No Tell story for " + ts.no + ": use the deck slides"); } }
+    else if (e.key === "r" || e.key === "R") { checkAll(); }
+  });
+  LK.$("#recheck").onclick = checkAll;
+  LK.$("#resetall").onclick = function () { startReset(ORDER, "all demo data"); };
+  LK.$("#home").onclick = function () { LK.page("commandcenter"); };
+  setAct(cur);
+  checkAll();
+  initReset();
+}());
+</script>
+</body>
+</html>

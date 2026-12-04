@@ -1,0 +1,175 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{5106c54c-4f44-4ca6-b460-4ae2b3892632}</formid>
+    <IntroducedVersion>1.0.0.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab name="lam_fctab_hero" verticallayout="true" id="{929a610e-eec3-5fdb-9bbf-dc0714feb042}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true">
+          <labels>
+            <label description="Campaign" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section name="lam_fcsec_hero" showlabel="false" showbar="false" id="{6aa98d6e-0014-5160-8aa6-34bf3b6a68aa}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0">
+                  <labels>
+                    <label description="Campaign" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{7f9efa4b-c295-5752-b4a4-e3d499376e72}" showlabel="false" colspan="1" rowspan="30" auto="false" locklevel="0">
+                        <labels>
+                          <label description="Campaign" languagecode="1033" />
+                        </labels>
+                        <control id="WebResource_lam_fcsec_hero" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>lam_/html/fieldchange.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <WebResourceId>{c4a67d62-82e7-f111-84ea-0022480b112d}</WebResourceId>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="lam_fctab_det" verticallayout="true" id="{72f6a892-dcd7-5e53-8e93-0be74d58b616}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true">
+          <labels>
+            <label description="Notice Details" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="50%">
+              <sections>
+                <section name="lam_fcsec_det" showlabel="true" showbar="false" id="{080fa74e-7006-533f-be22-b0e7378f8047}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0">
+                  <labels>
+                    <label description="Notice" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{1170dd4f-9681-5206-bd4d-ea83681944f2}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Status" languagecode="1033" />
+                        </labels>
+                        <control id="lam_fcstatus" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_fcstatus" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{671db3c6-10f5-50a2-b24b-1178d671506d}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Notice Type" languagecode="1033" />
+                        </labels>
+                        <control id="lam_noticetype" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_noticetype" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{475fcf8c-06ff-5609-8953-26a66572375b}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="PCN" languagecode="1033" />
+                        </labels>
+                        <control id="lam_pcn" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_pcn" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{20d45bcc-be5c-57c1-a453-f25d349efc9d}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Effective Date" languagecode="1033" />
+                        </labels>
+                        <control id="lam_effectivedate" classid="{5B773807-9FB2-42db-97C3-7A91EFF8ADFF}" datafieldname="lam_effectivedate" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{2cf58626-f367-5045-90b8-6408203e2f98}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Customer Timing Confirmation" languagecode="1033" />
+                        </labels>
+                        <control id="lam_customertiming" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_customertiming" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{64a3bc90-4ae1-5f67-ab34-5190476f65cf}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Compliance %" languagecode="1033" />
+                        </labels>
+                        <control id="lam_compliancepct" classid="{C3EFE0C3-0EC6-42be-8349-CBD9079DFD8E}" datafieldname="lam_compliancepct" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="50%">
+              <sections>
+                <section name="lam_fcsec_scope" showlabel="true" showbar="false" id="{cd541b05-3196-593f-afc7-17b44ebd50ff}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0">
+                  <labels>
+                    <label description="Scope" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{ca1e6f37-de2c-55ee-a993-b19ecc6e1d9f}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Affected Tools" languagecode="1033" />
+                        </labels>
+                        <control id="lam_affectedtools" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_affectedtools" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{57610dce-1c33-5da0-b101-c4677a10726a}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Affected Parts" languagecode="1033" />
+                        </labels>
+                        <control id="lam_affectedparts" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_affectedparts" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{b72d3ed5-c5f5-527f-adcd-67dbcbf0143c}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Disposition" languagecode="1033" />
+                        </labels>
+                        <control id="lam_disposition" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_disposition" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{f0749b4b-3065-56aa-8e0f-578006f9b578}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Criteria" languagecode="1033" />
+                        </labels>
+                        <control id="lam_criteria" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_criteria" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+      <formLibraries>
+        <Library name="lam_/scripts/integration.js" libraryUniqueId="{162ac113-5bad-50cc-a340-a7fecd2a9157}" />
+      </formLibraries>
+      <events>
+        <event name="onload" application="false" active="false">
+          <Handlers>
+            <Handler functionName="Lam.Integration.onLoadHero" libraryName="lam_/scripts/integration.js" handlerUniqueId="{a4b3636a-c82d-5519-8bd6-88545dc74e2b}" enabled="true" parameters="" passExecutionContext="true" />
+          </Handlers>
+        </event>
+      </events>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Information" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="A form for this entity." languagecode="1033" />
+    </Descriptions>
+  </systemform>
+</forms>

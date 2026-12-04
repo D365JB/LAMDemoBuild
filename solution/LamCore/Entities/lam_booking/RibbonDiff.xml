@@ -1,0 +1,80 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<RibbonDiffXml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <CustomActions>
+    <CustomAction Id="lam.lam_booking.RunIntake.CustomAction" Location="Mscrm.Form.lam_booking.MainTab.Save.Controls._children" Sequence="5">
+      <CommandUIDefinition>
+        <Button Id="lam.lam_booking.RunIntake.Button" Command="lam.lam_booking.RunIntake.Command" LabelText="$LocLabels:lam.lam_booking.RunIntake.Label" ToolTipTitle="$LocLabels:lam.lam_booking.RunIntake.Label" ToolTipDescription="$LocLabels:lam.lam_booking.RunIntake.Tip" ModernImage="Robot" TemplateAlias="o1" Sequence="5" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.lam_booking.S2SoftwareBooking.CustomAction" Location="Mscrm.Form.lam_booking.MainTab.Save.Controls._children" Sequence="6">
+      <CommandUIDefinition>
+        <Button Id="lam.lam_booking.S2SoftwareBooking.Button" Command="lam.lam_booking.S2SoftwareBooking.Command" LabelText="$LocLabels:lam.lam_booking.S2SoftwareBooking.Label" ToolTipTitle="$LocLabels:lam.lam_booking.S2SoftwareBooking.Label" ToolTipDescription="$LocLabels:lam.lam_booking.S2SoftwareBooking.Tip" ModernImage="CheckList" TemplateAlias="o1" Sequence="6" />
+      </CommandUIDefinition>
+    </CustomAction>
+  </CustomActions>
+  <Templates>
+    <RibbonTemplates Id="Mscrm.Templates"></RibbonTemplates>
+  </Templates>
+  <CommandDefinitions>
+    <CommandDefinition Id="lam.lam_booking.RunIntake.Command">
+      <EnableRules>
+        <EnableRule Id="lam.lam_booking.RunIntake.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.runPoIntake">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.lam_booking.S2SoftwareBooking.Command">
+      <EnableRules>
+        <EnableRule Id="lam.lam_booking.S2SoftwareBooking.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/s2.js" FunctionName="Lam.S2.openSoftwareBooking">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+  </CommandDefinitions>
+  <RuleDefinitions>
+    <TabDisplayRules />
+    <DisplayRules />
+    <EnableRules>
+      <EnableRule Id="lam.lam_booking.RunIntake.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.canRunPoIntake" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="lam.lam_booking.S2SoftwareBooking.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/s2.js" FunctionName="Lam.S2.isSoftwareBooking" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+    </EnableRules>
+  </RuleDefinitions>
+  <LocLabels>
+    <LocLabel Id="lam.lam_booking.RunIntake.Label">
+      <Titles>
+        <Title description="Run PO Intake Agent" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.lam_booking.RunIntake.Tip">
+      <Titles>
+        <Title description="Extract, validate and book this purchase order touchlessly; exceptions are held with a task for the right owner." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.lam_booking.S2SoftwareBooking.Label">
+      <Titles>
+        <Title description="Software" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.lam_booking.S2SoftwareBooking.Tip">
+      <Titles>
+        <Title description="Software opportunity for this PO: why it is held, legal review, tier approval, SAP order, license keys, entitlement and renewal." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+  </LocLabels>
+</RibbonDiffXml>

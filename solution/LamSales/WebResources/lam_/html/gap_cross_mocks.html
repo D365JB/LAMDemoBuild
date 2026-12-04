@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lam mock sample pack</title>
+<!-- Lam Research demo - POC cross-cutting C.5 (package cross). Mock sample pack: every external endpoint the POC mocks (SAP, Kinaxis,
+     Icertis, MDG, PLM, quality, ...) with a real request/response pair taken from the live integration log, plus the error / delay
+     samples the mocks produced. All payloads are SYNTHETIC (Lam synthetic data pack values); Lam-issued samples replace them 1:1. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  body { padding: 14px 18px; }
+  .banner { background: #fff4ce; border: 1px solid #f2d675; border-radius: 6px; padding: 8px 12px; font-size: 12px; margin: 8px 0 12px; }
+  table.mk { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.mk th, table.mk td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.mk th { font-size: 10px; text-transform: uppercase; color: var(--muted); }
+  table.mk tr.op { cursor: pointer; }
+  table.mk tr.op:hover { background: #f5f8fc; }
+  pre { margin: 0; font-size: 11px; max-height: 260px; overflow: auto; background: #f7f7f9; border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; white-space: pre-wrap; word-break: break-word; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 6px 0 10px; }
+  .pair h4 { margin: 0 0 4px; font-size: 11px; text-transform: uppercase; color: var(--muted); }
+  .syn { font-size: 10px; font-weight: 600; color: #8a6d00; background: #fff4ce; border-radius: 3px; padding: 1px 5px; margin-left: 6px; }
+  code { font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="lk-row" style="align-items:baseline;gap:10px"><div class="lk-h1" style="margin:0">Lam mock sample pack</div><span class="lk-small lk-muted" id="stamp"></span>
+  <span class="lk-grow"></span><button class="lk-btn sm ghost" id="rf">Refresh</button></div>
+<div class="banner"><b>SYNTHETIC.</b> Every endpoint below is a POC mock of a Lam system (SAP S/4HANA, Kinaxis, Icertis, MDG, PLM, quality, Workday...). Each sample is the latest real
+  request/response pair from the integration log, built only from the Lam synthetic data pack (Workbook Version 1.0). Lam-issued common samples were not provided; when issued,
+  they replace these 1:1 per endpoint, keeping the same values, event sequence, delays and errors. Click a row to open its sample.</div>
+<div id="sum" class="lk-row" style="gap:10px;flex-wrap:wrap"></div>
+<div class="lk-card" style="padding:4px 6px;margin-top:10px"><table class="mk"><thead><tr><th>System</th><th>Operation</th><th>Mock endpoint</th><th>Calls</th><th>HTTP seen</th><th>Delay (median)</th><th>Error sample</th></tr></thead><tbody id="rows"><tr><td colspan="7"><span class="lk-shimmer">&nbsp;</span></td></tr></tbody></table></div>
+<script src="lamkit.js"></script>
+<script>
+var esc = LK.esc, OPS = [];
+function all(q) {
+  var out = [];
+  function page(url) { return LK.X().WebApi.retrieveMultipleRecords("lam_integrationlog", url, 5000).then(function (r) { out = out.concat(r.entities); return r.nextLink ? page("?" + r.nextLink.split("?")[1]) : out; }); }
+  return page(q);
+}
+function pretty(s) { if (!s) { return "(empty)"; } try { return JSON.stringify(JSON.parse(s), null, 2); } catch (e) { return String(s); } }
+function med(xs) { if (!xs.length) { return null; } var s = xs.slice().sort(function (a, b) { return a - b; }); return s[Math.floor((s.length - 1) / 2)]; }
+function load() {
+  if (!LK.X()) { LK.$("#rows").innerHTML = '<tr><td colspan="7">Open inside D365.</td></tr>'; return; }
+  all("?$select=lam_system,lam_operation,lam_endpoint,lam_httpstatus,lam_durationms,lam_logstatus,lam_retrycount,lam_request,lam_response,createdon&$filter=contains(lam_endpoint,'/api/mock/')&$orderby=createdon desc").then(function (logs) {
+    var by = {};
+    logs.forEach(function (l) {
+      var k = LK.fv(l, "lam_system") + "|" + l.lam_operation, o = by[k];
+      if (!o) { o = by[k] = { sys: LK.fv(l, "lam_system"), op: l.lam_operation, ep: (l.lam_endpoint || "").replace(/^https?:\/\/[^/]+/, ""), n: 0, http: {}, ms: [], ok: null, err: null }; }
+      o.n++; o.http[l.lam_httpstatus || "?"] = 1; if (l.lam_durationms != null) { o.ms.push(+l.lam_durationms); }
+      var code = parseInt(l.lam_httpstatus, 10);
+      if (!o.ok && code >= 200 && code < 300 && (l.lam_request || l.lam_response) && !failedAttempt(l)) { o.ok = l; }
+      if (!o.err && code >= 400) { o.err = l; o.errCode = code; o.errTitle = "Error sample"; }
+      if (!o.err) {
+        var bad = failedAttempt(l);
+        if (bad) { o.err = l; o.errCode = bad.httpStatus; o.errTitle = "Retry sample: attempt " + bad.attempt + " returned HTTP " + bad.httpStatus + ", then the service retried"; }
+      }
+    });
+    OPS = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.sys === b.sys ? (a.op > b.op ? 1 : -1) : (a.sys > b.sys ? 1 : -1); });
+    var systems = {}; OPS.forEach(function (o) { systems[o.sys] = (systems[o.sys] || 0) + 1; });
+    var withErr = OPS.filter(function (o) { return o.err; }).length;
+    LK.$("#sum").innerHTML = '<div class="lk-card" style="padding:8px 12px"><b>' + OPS.length + "</b> mocked endpoints &middot; <b>" + Object.keys(systems).length + "</b> systems &middot; <b>" + logs.length + "</b> logged calls &middot; <b>" + withErr + "</b> endpoints with an error or retry sample</div>" +
+      '<div class="lk-card lk-small" style="padding:8px 12px">' + Object.keys(systems).map(function (s) { return esc(s) + " " + systems[s]; }).join(" &middot; ") + "</div>";
+    LK.$("#rows").innerHTML = OPS.map(function (o, i) {
+      return '<tr class="op" data-i="' + i + '"><td>' + esc(o.sys) + '</td><td><b>' + esc(o.op) + '</b><span class="syn">SYNTHETIC</span></td><td><code>' + esc(o.ep) + "</code></td><td>" + o.n + "</td><td>" + Object.keys(o.http).map(esc).join(", ") +
+        "</td><td>" + (o.ms.length ? med(o.ms) + " ms" : "-") + "</td><td>" + (o.err ? '<span class="lk-pill bad">' + esc(o.errCode) + "</span>" : '<span class="lk-muted">-</span>') + "</td></tr>" +
+        '<tr id="d' + i + '" style="display:none"><td colspan="7"></td></tr>';
+    }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll("tr.op"), function (tr) { tr.onclick = function () { open(+tr.getAttribute("data-i")); }; });
+    LK.$("#stamp").textContent = "from the live integration log, " + new Date().toLocaleTimeString();
+    if (OPS.length) { open(OPS.findIndex(function (o) { return o.err; }) >= 0 ? OPS.findIndex(function (o) { return o.err; }) : 0); }
+  }).catch(function (e) { LK.$("#rows").innerHTML = '<tr><td colspan="7">' + esc(e.message) + "</td></tr>"; });
+}
+function failedAttempt(l) {
+  try {
+    var at = (JSON.parse(l.lam_response || "{}").attempts) || [];
+    return at.filter(function (a) { return +a.httpStatus >= 400; })[0] || null;
+  } catch (e) { return null; }
+}
+function open(i) {
+  var o = OPS[i], row = LK.$("#d" + i);
+  if (row.style.display !== "none") { row.style.display = "none"; return; }
+  function pair(l, title) {
+    if (!l) { return ""; }
+    return '<div class="lk-small" style="margin-top:4px"><b>' + esc(title) + "</b> &middot; HTTP " + esc(l.lam_httpstatus) + " &middot; " + esc(l.lam_durationms || 0) + " ms &middot; retries " + (l.lam_retrycount || 0) + " &middot; " + esc(LK.fv(l, "lam_logstatus")) +
+      " &middot; " + new Date(l.createdon).toLocaleString() + '<span class="syn">SYNTHETIC</span></div><div class="pair"><div><h4>Request</h4><pre>' + esc(pretty(l.lam_request)) + "</pre></div><div><h4>Response</h4><pre>" + esc(pretty(l.lam_response)) + "</pre></div></div>";
+  }
+  row.firstChild.innerHTML = pair(o.ok === o.err ? null : o.ok, "Success sample") + pair(o.err, o.errTitle);
+  row.style.display = "";
+}
+LK.$("#rf").onclick = load;
+load();
+</script>
+</body>
+</html>

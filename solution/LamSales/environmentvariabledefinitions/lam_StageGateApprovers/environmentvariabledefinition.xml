@@ -1,0 +1,14 @@
+<environmentvariabledefinition schemaname="lam_StageGateApprovers">
+  <defaultvalue>{"lam_strategicopportunityprocess": {"Research": {"approver": "Account manager", "approval": false}, "Sizing": {"approver": "Account manager", "approval": false}, "Resourcing": {"approver": "Sales manager", "approval": false}, "Qualification": {"approver": "Sales Director (strategic accounts)", "approval": true}, "DTOR": {"approver": "Sales Director (strategic accounts)", "approval": true}, "PTOR": {"approver": "Product line manager", "approval": false}, "Commercial / Negotiate": {"approver": "Deal desk", "approval": false}, "Ramp": {"approver": "Account manager", "approval": false}}, "lam_transactionopportunityprocess": {"Research": {"approver": "Account manager", "approval": false}, "Sizing": {"approver": "Account manager", "approval": false}, "DTOR": {"approver": "Sales manager", "approval": false}, "PTOR": {"approver": "Product line manager", "approval": false}}}</defaultvalue>
+  <description default="Per BPF stage: who approves the gate and whether moving past it needs a recorded approval (POC gap s1a).">
+    <label description="Per BPF stage: who approves the gate and whether moving past it needs a recorded approval (POC gap s1a)." languagecode="1033" />
+  </description>
+  <displayname default="Stage gate approvers">
+    <label description="Stage gate approvers" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

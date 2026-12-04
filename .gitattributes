@@ -2,3 +2,4 @@
 *.ps1 text eol=crlf
 # Web resources are published byte-for-byte; keep git from rewriting their line endings
 webresources/** -text
+solution/** -text

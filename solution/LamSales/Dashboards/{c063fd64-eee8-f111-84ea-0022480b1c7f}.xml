@@ -1,0 +1,235 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Dashboard xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <LocalizedNames>
+    <LocalizedName description="Lam POC Measures (S1-S5)" languagecode="1033" />
+  </LocalizedNames>
+  <Descriptions>
+    <Description description="POC measures per scenario (S1-S5): cycle times, touchless rate, human-decision mix, integration reliability. Live from forge Dataverse; no Power BI." languagecode="1033" />
+  </Descriptions>
+  <FormId>{c063fd64-eee8-f111-84ea-0022480b1c7f}</FormId>
+  <IsCustomizable>1</IsCustomizable>
+  <IsDefault>0</IsDefault>
+  <FormXml>
+    <forms type="dashboard">
+      <form>
+        <tabs>
+          <tab showlabel="false" verticallayout="true" id="{5a0c3b1e-9a7d-4c3f-8f61-0e2b6c1d7a10}">
+            <labels>
+              <label description="Measures" languagecode="1033" />
+            </labels>
+            <columns>
+              <column width="100%">
+                <sections>
+                  <section showlabel="false" showbar="false" columns="111" id="{7e2d4c6a-1b3f-4e5d-9c8a-2f1e0d3c4b50}">
+                    <labels>
+                      <label description="Measures" languagecode="1033" />
+                    </labels>
+                    <rows>
+                      <row>
+                        <cell colspan="3" rowspan="18" showlabel="true" id="{0d8f3a52-6f1d-4b8b-9a5f-2a0e7d1c4b01}" auto="false">
+                          <labels>
+                            <label description="POC measures by scenario (live from Dataverse)" languagecode="1033" />
+                          </labels>
+                          <control id="WebResource_kpi" uniqueid="{6b1f0d8e-3c35-4f7a-9d61-1c2a7b6c0c41}" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                            <parameters>
+                              <Url>lam_/html/gap_cross_kpi.html</Url>
+                              <PassParameters>false</PassParameters>
+                              <Security>false</Security>
+                              <Scrolling>auto</Scrolling>
+                              <Border>false</Border>
+                              <WebResourceId />
+                              <ShowOnMobileClient>true</ShowOnMobileClient>
+                            </parameters>
+                          </control>
+                        </cell>
+                      </row>
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row>
+                        <cell colspan="1" rowspan="10" showlabel="true" id="{b8c5786d-92d6-5b4d-a309-338e2e7b6da8}" auto="false">
+                          <labels>
+                            <label description="Integration calls by outcome" languagecode="1033" />
+                          </labels>
+                          <control id="chart_0" uniqueid="{50f642b6-4948-5192-9132-73705f8db486}" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                            <parameters>
+                              <TargetEntityType>lam_integrationlog</TargetEntityType>
+                              <ChartGridMode>Chart</ChartGridMode>
+                              <EnableQuickFind>false</EnableQuickFind>
+                              <EnableViewPicker>false</EnableViewPicker>
+                              <EnableJumpBar>false</EnableJumpBar>
+                              <RecordsPerPage>10</RecordsPerPage>
+                              <ViewId>{abed3ed3-885b-4f98-98ef-c54b9fc52927}</ViewId>
+                              <IsUserView>false</IsUserView>
+                              <ViewIds />
+                              <AutoExpand>Fixed</AutoExpand>
+                              <VisualizationId>{581ad2e1-ede8-f111-84ea-70a8a5b246f4}</VisualizationId>
+                              <IsUserChart>false</IsUserChart>
+                              <EnableChartPicker>false</EnableChartPicker>
+                              <RelationshipName />
+                            </parameters>
+                          </control>
+                        </cell>
+                        <cell colspan="1" rowspan="10" showlabel="true" id="{3753cbee-05c9-5efa-896a-384214ab9fe6}" auto="false">
+                          <labels>
+                            <label description="Integration calls by system" languagecode="1033" />
+                          </labels>
+                          <control id="chart_1" uniqueid="{bf83a915-96bb-5d30-9ada-45fa35282da9}" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                            <parameters>
+                              <TargetEntityType>lam_integrationlog</TargetEntityType>
+                              <ChartGridMode>Chart</ChartGridMode>
+                              <EnableQuickFind>false</EnableQuickFind>
+                              <EnableViewPicker>false</EnableViewPicker>
+                              <EnableJumpBar>false</EnableJumpBar>
+                              <RecordsPerPage>10</RecordsPerPage>
+                              <ViewId>{abed3ed3-885b-4f98-98ef-c54b9fc52927}</ViewId>
+                              <IsUserView>false</IsUserView>
+                              <ViewIds />
+                              <AutoExpand>Fixed</AutoExpand>
+                              <VisualizationId>{e03263e5-ede8-f111-84ea-0022480b1679}</VisualizationId>
+                              <IsUserChart>false</IsUserChart>
+                              <EnableChartPicker>false</EnableChartPicker>
+                              <RelationshipName />
+                            </parameters>
+                          </control>
+                        </cell>
+                        <cell colspan="1" rowspan="10" showlabel="true" id="{cd0b1db0-0776-5bfc-92f3-33bcf6705762}" auto="false">
+                          <labels>
+                            <label description="Agent decisions by human outcome" languagecode="1033" />
+                          </labels>
+                          <control id="chart_2" uniqueid="{bc0e74d3-d277-59b3-aa1c-97d8f2a1d05f}" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                            <parameters>
+                              <TargetEntityType>lam_agentaction</TargetEntityType>
+                              <ChartGridMode>Chart</ChartGridMode>
+                              <EnableQuickFind>false</EnableQuickFind>
+                              <EnableViewPicker>false</EnableViewPicker>
+                              <EnableJumpBar>false</EnableJumpBar>
+                              <RecordsPerPage>10</RecordsPerPage>
+                              <ViewId>{a06b9920-b7c4-4675-a9e7-e0278056d139}</ViewId>
+                              <IsUserView>false</IsUserView>
+                              <ViewIds />
+                              <AutoExpand>Fixed</AutoExpand>
+                              <VisualizationId>{5badb8e8-ede8-f111-84ea-0022480b1d3e}</VisualizationId>
+                              <IsUserChart>false</IsUserChart>
+                              <EnableChartPicker>false</EnableChartPicker>
+                              <RelationshipName />
+                            </parameters>
+                          </control>
+                        </cell>
+                      </row>
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row>
+                        <cell colspan="1" rowspan="10" showlabel="true" id="{a35100b5-bcd9-5711-967b-53fae767992c}" auto="false">
+                          <labels>
+                            <label description="Agent actions by agent" languagecode="1033" />
+                          </labels>
+                          <control id="chart_3" uniqueid="{e78f2a74-28d3-56fb-a4b1-c28a335fd85d}" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                            <parameters>
+                              <TargetEntityType>lam_agentaction</TargetEntityType>
+                              <ChartGridMode>Chart</ChartGridMode>
+                              <EnableQuickFind>false</EnableQuickFind>
+                              <EnableViewPicker>false</EnableViewPicker>
+                              <EnableJumpBar>false</EnableJumpBar>
+                              <RecordsPerPage>10</RecordsPerPage>
+                              <ViewId>{a06b9920-b7c4-4675-a9e7-e0278056d139}</ViewId>
+                              <IsUserView>false</IsUserView>
+                              <ViewIds />
+                              <AutoExpand>Fixed</AutoExpand>
+                              <VisualizationId>{88fbe3e4-ede8-f111-84ea-7ced8d6f7afa}</VisualizationId>
+                              <IsUserChart>false</IsUserChart>
+                              <EnableChartPicker>false</EnableChartPicker>
+                              <RelationshipName />
+                            </parameters>
+                          </control>
+                        </cell>
+                        <cell colspan="1" rowspan="10" showlabel="true" id="{6ff88315-bd5f-5e3d-bd5a-54a54f8a6e72}" auto="false">
+                          <labels>
+                            <label description="PO intake by booking status" languagecode="1033" />
+                          </labels>
+                          <control id="chart_4" uniqueid="{8cfc6d12-9edc-5306-bfa1-7c05f578fc31}" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                            <parameters>
+                              <TargetEntityType>lam_booking</TargetEntityType>
+                              <ChartGridMode>Chart</ChartGridMode>
+                              <EnableQuickFind>false</EnableQuickFind>
+                              <EnableViewPicker>false</EnableViewPicker>
+                              <EnableJumpBar>false</EnableJumpBar>
+                              <RecordsPerPage>10</RecordsPerPage>
+                              <ViewId>{b9e65b8f-37f6-47af-838c-2e93e9ca9752}</ViewId>
+                              <IsUserView>false</IsUserView>
+                              <ViewIds />
+                              <AutoExpand>Fixed</AutoExpand>
+                              <VisualizationId>{627d62eb-ede8-f111-84ea-0022480b112d}</VisualizationId>
+                              <IsUserChart>false</IsUserChart>
+                              <EnableChartPicker>false</EnableChartPicker>
+                              <RelationshipName />
+                            </parameters>
+                          </control>
+                        </cell>
+                        <cell colspan="1" rowspan="10" showlabel="true" id="{6c100e87-b903-55ef-a9ce-59346472656d}" auto="false">
+                          <labels>
+                            <label description="Cases by Lam case type" languagecode="1033" />
+                          </labels>
+                          <control id="chart_5" uniqueid="{c7a5ff6e-4e45-512b-8cf5-3855fd5e803c}" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                            <parameters>
+                              <TargetEntityType>incident</TargetEntityType>
+                              <ChartGridMode>Chart</ChartGridMode>
+                              <EnableQuickFind>false</EnableQuickFind>
+                              <EnableViewPicker>false</EnableViewPicker>
+                              <EnableJumpBar>false</EnableJumpBar>
+                              <RecordsPerPage>10</RecordsPerPage>
+                              <ViewId>{00000000-0000-0000-00aa-000010001028}</ViewId>
+                              <IsUserView>false</IsUserView>
+                              <ViewIds />
+                              <AutoExpand>Fixed</AutoExpand>
+                              <VisualizationId>{14ce7eec-ede8-f111-84ea-0022480b1679}</VisualizationId>
+                              <IsUserChart>false</IsUserChart>
+                              <EnableChartPicker>false</EnableChartPicker>
+                              <RelationshipName />
+                            </parameters>
+                          </control>
+                        </cell>
+                      </row>
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                      <row />
+                    </rows>
+                  </section>
+                </sections>
+              </column>
+            </columns>
+          </tab>
+        </tabs>
+      </form>
+    </forms>
+  </FormXml>
+  <IntroducedVersion>1.0.0.0</IntroducedVersion>
+  <IsTabletEnabled>1</IsTabletEnabled>
+</Dashboard>

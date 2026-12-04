@@ -1,0 +1,128 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{075f2987-4afa-428c-8815-adbe092f4e7c}</formid>
+    <IntroducedVersion>1.0.0.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab name="lam_tab_details" verticallayout="true" id="{3e632b51-7235-5ea0-b846-d606fa583a94}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true">
+          <labels>
+            <label description="Details" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="50%">
+              <sections>
+                <section name="lam_details_a" showlabel="true" showbar="false" id="{f420fe86-b999-5033-bc06-1949e636d9b0}" IsUserDefined="0" columns="1" labelwidth="140" celllabelalignment="Left" celllabelposition="Left" locklevel="0">
+                  <labels>
+                    <label description="Details" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{18437364-b142-5f8b-ae04-34a27888fb06}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Name" languagecode="1033" />
+                        </labels>
+                        <control id="lam_name" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_name" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{60653860-de5f-563c-8420-d14a075c8069}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Status" languagecode="1033" />
+                        </labels>
+                        <control id="lam_status" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_status" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{3c933c9c-a8de-510e-817a-a27bde12c301}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Allow Quote" languagecode="1033" />
+                        </labels>
+                        <control id="lam_allowquote" classid="{67FAC785-CD58-4f9f-ABB3-4B7DDC6ED5ED}" datafieldname="lam_allowquote" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="50%">
+              <sections>
+                <section name="lam_details_b" showlabel="true" showbar="false" id="{c39d1a2d-ee7c-5979-a839-85ee907881d2}" IsUserDefined="0" columns="1" labelwidth="140" celllabelalignment="Left" celllabelposition="Left" locklevel="0">
+                  <labels>
+                    <label description="More" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{15abb870-a730-5290-913b-f75bf907a11c}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Allow Booking" languagecode="1033" />
+                        </labels>
+                        <control id="lam_allowbooking" classid="{67FAC785-CD58-4f9f-ABB3-4B7DDC6ED5ED}" datafieldname="lam_allowbooking" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{6d7f7a7c-79e4-5765-9e40-5257422d114f}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Allow Spares" languagecode="1033" />
+                        </labels>
+                        <control id="lam_allowspares" classid="{67FAC785-CD58-4f9f-ABB3-4B7DDC6ED5ED}" datafieldname="lam_allowspares" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{6872102c-e569-5bd9-a551-ad58dbe6d4b2}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Owner" languagecode="1033" />
+                        </labels>
+                        <control id="ownerid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="ownerid" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="lam_tab_timeline" verticallayout="true" id="{4eb143f3-df49-506e-89fe-71f235ee15b8}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true">
+          <labels>
+            <label description="Timeline" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section name="lam_timeline" showlabel="true" showbar="false" id="{e10d4636-d29f-5456-9446-9c35f78e07f6}" IsUserDefined="0" columns="1" labelwidth="140" celllabelalignment="Left" celllabelposition="Left" locklevel="0">
+                  <labels>
+                    <label description="Timeline" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{583d2015-8082-53f5-8aab-cf7b4219cefa}" showlabel="false" rowspan="15" auto="false">
+                        <labels>
+                          <label description="Timeline" languagecode="1033" />
+                        </labels>
+                        <control id="notescontrol" classid="{06375649-c143-495e-a496-c962e5b4488e}">
+                          <parameters>
+                            <DefaultTabId>NotesTab</DefaultTabId>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Information" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="A form for this entity." languagecode="1033" />
+    </Descriptions>
+  </systemform>
+</forms>

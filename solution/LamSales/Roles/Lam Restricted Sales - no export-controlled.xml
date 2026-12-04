@@ -1,0 +1,49 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Role id="{2e8cd8c7-e9e8-f111-84ea-0022480b1d3e}" name="Lam Restricted Sales - no export-controlled" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <IsCustomizable>1</IsCustomizable>
+  <IsAutoAssigned>0</IsAutoAssigned>
+  <Description>POC C.1: sales user without export-controlled / cost access. Reads only own and shared customer records; cost, margin and export-control columns are secured.</Description>
+  <RolePrivileges>
+    <RolePrivilege name="prvAppendlam_agentaction" level="Basic" />
+    <RolePrivilege name="prvAppendlam_integrationlog" level="Global" />
+    <RolePrivilege name="prvAppendToAccount" level="Basic" />
+    <RolePrivilege name="prvAppendToIncident" level="Basic" />
+    <RolePrivilege name="prvAppendToOpportunity" level="Basic" />
+    <RolePrivilege name="prvAppendToQuote" level="Basic" />
+    <RolePrivilege name="prvCreatelam_agentaction" level="Basic" />
+    <RolePrivilege name="prvCreatelam_integrationlog" level="Global" />
+    <RolePrivilege name="prvCreateSharePointData" level="Global" />
+    <RolePrivilege name="prvReadAccount" level="Basic" />
+    <RolePrivilege name="prvReadAsyncOperation" level="Basic" />
+    <RolePrivilege name="prvReadBusinessUnit" level="Global" />
+    <RolePrivilege name="prvReadContact" level="Basic" />
+    <RolePrivilege name="prvReadIncident" level="Basic" />
+    <RolePrivilege name="prvReadInvoice" level="Basic" />
+    <RolePrivilege name="prvReadKnowledgeArticle" level="Basic" />
+    <RolePrivilege name="prvReadlam_agentaction" level="Basic" />
+    <RolePrivilege name="prvReadlam_booking" level="Basic" />
+    <RolePrivilege name="prvReadlam_integrationlog" level="Global" />
+    <RolePrivilege name="prvReadmsdyn_agreement" level="Basic" />
+    <RolePrivilege name="prvReadmsdyn_customerasset" level="Global" />
+    <RolePrivilege name="prvReadmsdyn_FunctionalLocation" level="Global" />
+    <RolePrivilege name="prvReadmsdyn_workorder" level="Basic" />
+    <RolePrivilege name="prvReadOpportunity" level="Basic" />
+    <RolePrivilege name="prvReadOrder" level="Basic" />
+    <RolePrivilege name="prvReadOrganization" level="Global" />
+    <RolePrivilege name="prvReadPluginAssembly" level="Global" />
+    <RolePrivilege name="prvReadPluginType" level="Global" />
+    <RolePrivilege name="prvReadProduct" level="Global" />
+    <RolePrivilege name="prvReadQuote" level="Basic" />
+    <RolePrivilege name="prvReadSdkMessage" level="Global" />
+    <RolePrivilege name="prvReadSdkMessageProcessingStep" level="Global" />
+    <RolePrivilege name="prvReadSdkMessageProcessingStepImage" level="Global" />
+    <RolePrivilege name="prvReadSharePointData" level="Global" />
+    <RolePrivilege name="prvReadSharePointDocument" level="Global" />
+    <RolePrivilege name="prvReadSubject" level="Global" />
+    <RolePrivilege name="prvReadTeam" level="Global" />
+    <RolePrivilege name="prvReadTransactionCurrency" level="Global" />
+    <RolePrivilege name="prvReadUser" level="Global" />
+    <RolePrivilege name="prvWritelam_agentaction" level="Basic" />
+    <RolePrivilege name="prvWriteSharePointData" level="Global" />
+  </RolePrivileges>
+</Role>

@@ -1,0 +1,174 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_approvals": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "lam_sharedapprovals"
+        },
+        "api": {
+          "name": "shared_approvals"
+        }
+      },
+      "shared_teams": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "lam_sharedteams"
+        },
+        "api": {
+          "name": "shared_teams"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "Http",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "logId",
+                "title",
+                "approver",
+                "callbackUrl"
+              ],
+              "properties": {
+                "logId": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "details": {
+                  "type": "string"
+                },
+                "approver": {
+                  "type": "string"
+                },
+                "link": {
+                  "type": "string"
+                },
+                "linkText": {
+                  "type": "string"
+                },
+                "callbackUrl": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "actions": {
+        "Create_an_approval": {
+          "type": "OpenApiConnection",
+          "runAfter": {},
+          "inputs": {
+            "host": {
+              "connectionName": "shared_approvals",
+              "operationId": "CreateAnApproval",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_approvals"
+            },
+            "parameters": {
+              "approvalType": "Basic",
+              "ApprovalCreationInput/title": "@triggerBody()?['title']",
+              "ApprovalCreationInput/assignedTo": "@triggerBody()?['approver']",
+              "ApprovalCreationInput/details": "@triggerBody()?['details']",
+              "ApprovalCreationInput/itemLink": "@triggerBody()?['link']",
+              "ApprovalCreationInput/itemLinkDescription": "@triggerBody()?['linkText']",
+              "ApprovalCreationInput/enableNotifications": true,
+              "ApprovalCreationInput/enableReassignment": true
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Post_approval_to_Teams_chat": {
+          "type": "OpenApiConnection",
+          "runAfter": {
+            "Create_an_approval": [
+              "Succeeded"
+            ]
+          },
+          "inputs": {
+            "host": {
+              "connectionName": "shared_teams",
+              "operationId": "PostCardToConversation",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_teams"
+            },
+            "parameters": {
+              "poster": "Flow bot",
+              "location": "Chat with Flow bot",
+              "body/recipient": "@{triggerBody()?['approver']};",
+              "body/messageBody": "@{body('Create_an_approval')?['adaptiveCard']}"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Wait_for_an_approval": {
+          "type": "OpenApiConnectionWebhook",
+          "runAfter": {
+            "Post_approval_to_Teams_chat": [
+              "Succeeded",
+              "Failed",
+              "Skipped",
+              "TimedOut"
+            ]
+          },
+          "inputs": {
+            "host": {
+              "connectionName": "shared_approvals",
+              "operationId": "WaitForAnApproval",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_approvals"
+            },
+            "parameters": {
+              "approvalName": "@body('Create_an_approval')?['name']"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Report_outcome_to_Lam_integration": {
+          "type": "Http",
+          "runAfter": {
+            "Wait_for_an_approval": [
+              "Succeeded"
+            ]
+          },
+          "inputs": {
+            "method": "POST",
+            "uri": "@triggerBody()?['callbackUrl']",
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "logId": "@triggerBody()?['logId']",
+              "outcome": "@body('Wait_for_an_approval')?['outcome']",
+              "responses": "@body('Wait_for_an_approval')?['responses']"
+            },
+            "retryPolicy": {
+              "type": "exponential",
+              "count": 4,
+              "interval": "PT10S"
+            }
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}

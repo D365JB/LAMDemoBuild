@@ -1,0 +1,41 @@
+<appaction uniquename="lam_lam_booking_runpointake_none">
+  <appmoduleid>
+    <uniquename>lam_demo</uniquename>
+  </appmoduleid>
+  <buttonaccessibilitytext default="Run PO Intake Agent">
+    <label description="Run PO Intake Agent" languagecode="1033" />
+  </buttonaccessibilitytext>
+  <buttonlabeltext default="Run PO Intake Agent">
+    <label description="Run PO Intake Agent" languagecode="1033" />
+  </buttonlabeltext>
+  <buttontooltipdescription default="Select purchase orders in the list to send them to the PO Intake Agent.">
+    <label description="Select purchase orders in the list to send them to the PO Intake Agent." languagecode="1033" />
+  </buttontooltipdescription>
+  <buttontooltiptitle default="Run PO Intake Agent">
+    <label description="Run PO Intake Agent" languagecode="1033" />
+  </buttontooltiptitle>
+  <context>1</context>
+  <contextentity>
+    <logicalname>lam_booking</logicalname>
+  </contextentity>
+  <contextvalue>lam_booking</contextvalue>
+  <fonticon>$webresource:lam_/icons/bot.svg</fonticon>
+  <hidden>0</hidden>
+  <iscustomizable>1</iscustomizable>
+  <isdisabled>0</isdisabled>
+  <isgrouptitlehidden>0</isgrouptitlehidden>
+  <location>1</location>
+  <name>lam_lam_booking_runpointake_none</name>
+  <onclickeventjavascriptfunctionname>Lam.Integration.runPoIntakeGrid</onclickeventjavascriptfunctionname>
+  <onclickeventjavascriptparameters>[{"type": 24, "value": null}, {"type": 12, "value": null}]</onclickeventjavascriptparameters>
+  <onclickeventjavascriptwebresourceid>
+    <webresourceid>0987f575-82e7-f111-84ea-0022480b1d3e</webresourceid>
+  </onclickeventjavascriptwebresourceid>
+  <onclickeventtype>2</onclickeventtype>
+  <origin>0</origin>
+  <sequence>5.0000000000</sequence>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+  <type>0</type>
+  <visibilitytype>2</visibilitytype>
+</appaction>

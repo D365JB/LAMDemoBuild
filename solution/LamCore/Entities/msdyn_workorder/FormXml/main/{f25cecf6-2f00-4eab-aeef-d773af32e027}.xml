@@ -1,0 +1,1437 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{f25cecf6-2f00-4eab-aeef-d773af32e027}</formid>
+    <IntroducedVersion>6.1.0.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form shownavigationbar="true" showImage="false" maxWidth="1900">
+      <tabs>
+        <tab verticallayout="true" id="{b8e326ee-5c21-4a18-ba55-e3b56966c249}" IsUserDefined="1" locklevel="0" showlabel="true" expanded="true" name="{b8e326ee-5c21-4a18-ba55-e3b56966c249}" labelid="{b756bd03-60c5-475e-b9ba-b79fbddd3ad3}" ordinalvalue="1" solutionaction="Modified">
+          <columns>
+            <column width="34%" id="0">
+              <sections>
+                <section showlabel="true" showbar="false" IsUserDefined="0" id="{b14f3e67-e51b-4b3e-bb7f-a9cf0cf8dc17}" name="fstab_summary_section_general" columns="1" locklevel="0" labelwidth="150" celllabelalignment="Left" celllabelposition="Left" labelid="{38d395e5-11fa-4596-8144-ac15b04895e8}" ordinalvalue="0">
+                  <rows>
+                    <row>
+                      <cell id="{2cde6e28-1591-4c6c-a623-63291235241d}" showlabel="true" locklevel="0" labelid="{99f1b55e-d5fb-4767-9942-912bbd71edc3}" ordinalvalue="10000">
+                        <labels>
+                          <label description="Work Order Number" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{3b664d66-a71d-4d37-c3e5-d7e23d368681}" showlabel="true" locklevel="0" labelid="{7f9c8e41-374d-4f6c-880c-69ed566b3bd3}" ordinalvalue="10001">
+                        <labels>
+                          <label description="Priority" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{1048cb24-a076-05e5-ac8b-b65c99ad81e8}" showlabel="true" locklevel="0" colspan="1" rowspan="2" labelid="{5ce173fc-d626-4264-8493-c8d5872bd4d2}" ordinalvalue="10002">
+                        <labels>
+                          <label description="Instructions" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{238c6105-3e18-d27a-802a-d6c48de222ac}" showlabel="true" locklevel="0" labelid="{904ea442-33c3-47dd-ac4e-e56937c074bb}" ordinalvalue="10003">
+                        <labels>
+                          <label description="Currency" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="fstab_summary_section_sales_tax" showlabel="true" showbar="false" locklevel="0" id="{4a8022c5-b955-a917-3a29-07d9bcb962b6}" IsUserDefined="0" layout="varwidth" columns="1" labelwidth="200" celllabelalignment="Left" celllabelposition="Left" labelid="{0689e32c-4882-4e4c-9aa4-2f611e749a14}" ordinalvalue="2">
+                  <rows>
+                    <row>
+                      <cell id="{a7bc6755-6807-a3bb-a78c-87044e3eaed7}" showlabel="true" locklevel="0" labelid="{c1ecf27e-0f99-4212-a06e-d5d1c0992662}" ordinalvalue="10000">
+                        <labels>
+                          <label description="Taxable" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{d75d7e6c-ba25-cc71-285c-c46b04736c9e}" showlabel="true" locklevel="0" labelid="{ca4ee2a4-e1db-41e3-97b9-2e5d70bab2d3}" ordinalvalue="10001">
+                        <labels>
+                          <label description="Sales Tax Code" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="fstab_summary_section_primary_incident" showlabel="true" showbar="false" locklevel="0" id="{6c515330-89dd-096d-58b4-04c65bebed43}" IsUserDefined="0" layout="varwidth" columns="1" labelwidth="220" height="auto" celllabelalignment="Left" celllabelposition="Left" labelid="{edc58fbf-9ed4-4c14-87c5-c8293baace7a}" ordinalvalue="3">
+                  <rows>
+                    <row>
+                      <cell id="{26385440-8c36-dde5-354a-963d5875cec4}" showlabel="true" locklevel="0" labelid="{cad18f4a-b3c8-4718-8279-eb64e576db3a}" ordinalvalue="10000">
+                        <labels>
+                          <label description="Primary Incident Type" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{0c2a4ee1-1931-722d-9894-855500223a20}" showlabel="true" locklevel="0" colspan="1" rowspan="2" auto="false" labelid="{32870594-c19c-4294-98b0-42f77a6bb0b9}" ordinalvalue="10001">
+                        <labels>
+                          <label description="Primary Incident Description" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{4c9d4dd2-1665-c4b5-800c-7564435e00cb}" showlabel="true" locklevel="0" labelid="{809237cb-f02a-43c8-86f3-1081f9da5017}" ordinalvalue="10002">
+                        <labels>
+                          <label description="Primary Incident Customer Asset" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{21777d2e-13b8-5e13-e17c-1de3546cc1e5}" showlabel="true" locklevel="0" labelid="{12f78d50-aac4-431b-a2d7-356d168e00b4}" ordinalvalue="10003">
+                        <labels>
+                          <label description="Work Order Type" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{6831449b-337b-0576-2804-e80548badb59}" showlabel="true" locklevel="0" labelid="{78142701-31cf-4ef4-b7fb-2da5c7c14243}" ordinalvalue="10004">
+                        <labels>
+                          <label description="Service Account" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{97ee3e7e-472b-d429-6907-9523ed55577b}" showlabel="true" locklevel="0" labelid="{c66c9c17-c10c-44fc-a0e6-89ca63d5772e}" ordinalvalue="10005">
+                        <labels>
+                          <label description="Billing Account" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{565e7abc-6219-a47c-2352-8da6e991edd0}" showlabel="true" locklevel="0" labelid="{65c81c3c-48fb-450b-a41b-6d74151389f6}" ordinalvalue="10006">
+                        <labels>
+                          <label description="System Status" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{c09287b5-5c65-2856-e831-b25d1d75443b}" showlabel="true" locklevel="0" labelid="{65c39b1c-c9f7-45f6-b7be-f6f4386f8669}" ordinalvalue="10007">
+                        <labels>
+                          <label description="Substatus" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{6d247964-7103-a52c-e3ac-a02e456b5e23}" showlabel="true" locklevel="0" labelid="{db4fa199-bc87-4b72-9fa9-ac14c55d12ca}" ordinalvalue="10008">
+                        <labels>
+                          <label description="Price List" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{a8119cab-a939-4805-39ac-e2ab0a638d33}" showlabel="true" locklevel="0" colspan="1" rowspan="2" labelid="{526590f4-24cf-4704-bdb2-ee660b17e6a7}" ordinalvalue="10010">
+                        <labels>
+                          <label description="Work Order Summary" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="fstab_summary_section_address" showlabel="true" showbar="true" locklevel="0" id="{29708b3b-1086-c433-3073-18c017443049}" IsUserDefined="0" layout="varwidth" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" labelid="{a77a2bc9-9608-45d1-a156-4fefc36ad464}" ordinalvalue="4">
+                  <rows>
+                    <row>
+                      <cell id="{4121d596-d9b9-729c-be10-9ba25790a4bb}" showlabel="true" locklevel="0" labelid="{50c2c5c4-7120-40a3-a253-60bb20399a0d}" visible="false" ordinalvalue="10004">
+                        <labels>
+                          <label description="City" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{14339b88-68a0-2474-3723-95e3d8ce97b7}" showlabel="true" locklevel="0" labelid="{edea68f4-c44d-4641-a474-42a43d6b832f}" visible="false" ordinalvalue="10005">
+                        <labels>
+                          <label description="State Or Province" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{d5689ae9-ee58-3218-a4eb-9339bedcb1a1}" showlabel="true" locklevel="0" labelid="{cf8aa817-893a-4227-97ce-ceeb31439dc2}" visible="false" ordinalvalue="10006">
+                        <labels>
+                          <label description="Postal Code" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{c0dcdb78-e7c2-3903-b5a2-a59412449c95}" showlabel="true" locklevel="0" labelid="{178cafa0-aa70-4dd3-b287-d837f45fd165}" visible="false" ordinalvalue="10007">
+                        <labels>
+                          <label description="Country/Region" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{1d890da4-a767-d1d9-44d5-472e75a9be26}" showlabel="true" locklevel="0" labelid="{cf12b722-208d-453a-a283-aeced09a34a7}" ordinalvalue="10008">
+                        <labels>
+                          <label description="Service Territory" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="fstab_other_section_misc" showlabel="true" showbar="false" locklevel="0" id="{434aa66c-c725-da4b-930d-8a529079876c}" IsUserDefined="0" layout="varwidth" columns="1" labelwidth="175" celllabelalignment="Left" celllabelposition="Left" labelid="{4a029064-fb7a-4a2f-b33b-435c747257b9}" ordinalvalue="5">
+                  <rows>
+                    <row>
+                      <cell id="{14157cc2-1a78-7513-b396-c2e7506974a2}" showlabel="true" locklevel="0" labelid="{c5dd7074-1009-4fd8-97d9-bb8c3f7f73f4}" ordinalvalue="10000">
+                        <labels>
+                          <label description="Reported By Contact" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{be111c64-5a42-7734-bb32-4d1e1bbcd6c0}" showlabel="true" locklevel="0" labelid="{722bdac9-8711-4a66-9bc1-5c5c4694c5d6}" ordinalvalue="10002">
+                        <labels>
+                          <label description="Time From Promised" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{2bcec853-5a24-c4e1-858d-005a2c9e5e4b}" showlabel="true" locklevel="0" labelid="{969562c2-580b-4b3d-afef-c0151bc285f6}" ordinalvalue="10003">
+                        <labels>
+                          <label description="Time To Promised" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{9fb3fffc-5c32-4348-b672-7e1f468e4a23}" labelid="{6fa58cf3-826f-468e-b1c4-9a3277a22490}" showlabel="true" locklevel="1" visible="false" ordinalvalue="10004">
+                        <labels>
+                          <label description="Owner" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="fstab_other_section_total" showlabel="true" showbar="false" locklevel="0" id="{39157b41-e4c2-e421-1159-6c4ac5a37c3c}" IsUserDefined="0" layout="varwidth" columns="1" labelwidth="220" celllabelalignment="Left" celllabelposition="Left" labelid="{925eebc5-7f12-4ab3-8cd5-ba75f34904f2}" ordinalvalue="7">
+                  <rows>
+                    <row>
+                      <cell id="{908018bd-c65d-ba8c-bc2b-0a5186819759}" showlabel="true" locklevel="0" labelid="{f28be06f-09ea-472b-be80-905741cf5f11}" ordinalvalue="10000">
+                        <labels>
+                          <label description="Estimate Subtotal Amount" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{459b03dc-a529-e2cc-2b9b-ea42ce4b0822}" showlabel="true" locklevel="0" ordinalvalue="10001">
+                        <labels>
+                          <label description="Total Estimated After Tax Price" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{90ed0748-592b-582c-4b9d-185b7d93d2ba}" showlabel="true" locklevel="0" labelid="{b1650108-f8c5-4356-a5f2-dd76502ef8e5}" ordinalvalue="10002">
+                        <labels>
+                          <label description="Subtotal Amount" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{719e68c1-983d-73a8-3938-9bebd118076e}" showlabel="true" locklevel="0" labelid="{2fe520e9-ad86-4d4a-aa1a-8b8133554e13}" ordinalvalue="10003">
+                        <labels>
+                          <label description="Total Sales Tax" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{9a899937-c395-a50b-4dac-d0d4ba854050}" showlabel="true" locklevel="0" labelid="{3c05bac7-29e8-4b2d-adc2-c143b0880977}" ordinalvalue="10004">
+                        <labels>
+                          <label description="Total Amount" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="total_cost_section" showlabel="true" showbar="false" locklevel="0" id="{131edcd8-885b-26b7-90a4-61eba9d64719}" IsUserDefined="0" layout="varwidth" columns="1" labelwidth="220" celllabelalignment="Left" celllabelposition="Left" labelid="{96942299-c4bd-4ba9-b227-26140da1cd6e}" ordinalvalue="8">
+                  <rows>
+                    <row>
+                      <cell id="{2ce87e78-6010-c583-04d5-6623541c8c11}" showlabel="true" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Total Estimated Cost" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{19ab8a7a-0cb9-6561-d76e-2eae816a496a}" showlabel="true" locklevel="0" ordinalvalue="10001">
+                        <labels>
+                          <label description="Total Cost" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="tab_8" id="{e9c6b493-dd60-864b-8de0-3d6d989be7eb}" IsUserDefined="0" locklevel="0" showlabel="true" expanded="false" labelid="{dea18fb0-ca00-4a3f-ae52-8a2d56681ba1}" ordinalvalue="4" solutionaction="Modified">
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="tab_8_section_2" showlabel="false" showbar="false" locklevel="0" id="{de58370e-22ed-7e49-7793-ebe57d1c7e09}" IsUserDefined="0" layout="varwidth" columns="11" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" labelid="{1455ace0-cafc-4e7d-bc6e-8f9d7cc47714}" ordinalvalue="0">
+                  <rows>
+                    <row>
+                      <cell id="{9432c06a-70e0-4ab5-b4fe-217cfbb0a612}" showlabel="true" locklevel="0" ordinalvalue="10001">
+                        <labels>
+                          <label description="Functional Location" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="lam_wotab_hero" verticallayout="true" id="{4d4507d3-c7a4-585c-b31c-5c12608669ca}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" availableforphone="false" ordinalvalue="0" solutionaction="Added">
+          <labels>
+            <label description="Overview" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="lam_wosec_hero" showlabel="false" showbar="false" id="{b40fa886-ba49-5511-ab8c-bd55aa726eb8}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Overview" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{71786f61-3a73-550f-95ca-bbffc8e7ef9b}" showlabel="false" colspan="1" rowspan="30" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Overview" languagecode="1033" />
+                        </labels>
+                        <control id="WebResource_lam_wosec_hero" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>lam_/html/workorder.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <WebResourceId>{4a3daa6e-82e7-f111-84ea-0022480b1d3e}</WebResourceId>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="lam_wotab_fs" verticallayout="true" id="{930757e2-b8e2-59d0-a225-79aeda4d3d8f}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="2" solutionaction="Added">
+          <labels>
+            <label description="Lam Field Service" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="33%" id="0">
+              <sections>
+                <section name="lam_wosec_plan" showlabel="true" showbar="false" id="{8d8fb539-fcae-5cbb-91ef-81d98f1ab4cd}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Micro-Schedule &amp; Coverage" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{db7d0389-884d-5533-8231-43643352891e}" showlabel="true" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Micro-Schedule Status" languagecode="1033" />
+                        </labels>
+                        <control id="lam_schedulestatus" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_schedulestatus" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{c4d4b18f-dc12-5202-be0d-4c3ff6290090}" showlabel="true" locklevel="0" ordinalvalue="10001">
+                        <labels>
+                          <label description="Released By" languagecode="1033" />
+                        </labels>
+                        <control id="lam_releasedby" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_releasedby" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{068e43ab-1c4b-5d6a-ab9c-50df0f1e9f50}" showlabel="true" locklevel="0" ordinalvalue="10002">
+                        <labels>
+                          <label description="Customer Move-in Date" languagecode="1033" />
+                        </labels>
+                        <control id="lam_moveindate" classid="{5B773807-9FB2-42db-97C3-7A91EFF8ADFF}" datafieldname="lam_moveindate" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{2c45ec67-85d9-5109-a7ef-7affe449b490}" showlabel="true" locklevel="0" ordinalvalue="10003">
+                        <labels>
+                          <label description="Procedure" languagecode="1033" />
+                        </labels>
+                        <control id="lam_procedureref" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_procedureref" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{4f444c87-072f-52e3-ac87-0ba01597dbb5}" showlabel="true" locklevel="0" ordinalvalue="10004">
+                        <labels>
+                          <label description="Part Shortages" languagecode="1033" />
+                        </labels>
+                        <control id="lam_partshortages" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_partshortages" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{ece67c4d-040b-5327-bfc4-9b82e232952a}" showlabel="true" locklevel="0" ordinalvalue="10005">
+                        <labels>
+                          <label description="Entitlement Status" languagecode="1033" />
+                        </labels>
+                        <control id="lam_entitlementstatus" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_entitlementstatus" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{ee65a7e9-4c58-55d3-8d88-10c5a42c0206}" showlabel="true" locklevel="0" ordinalvalue="10006">
+                        <labels>
+                          <label description="Billable or Entitled" languagecode="1033" />
+                        </labels>
+                        <control id="lam_billingbasis" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_billingbasis" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{099ca6ff-fea6-5301-b731-586850147c15}" showlabel="true" locklevel="0" ordinalvalue="10007">
+                        <labels>
+                          <label description="Approved Cost Limit" languagecode="1033" />
+                        </labels>
+                        <control id="lam_costlimit" classid="{533B9E00-756B-4312-95A0-DC888637AC78}" datafieldname="lam_costlimit" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{864c1fea-5eb6-530e-893c-1d240ba971ae}" showlabel="true" locklevel="0" ordinalvalue="10008">
+                        <labels>
+                          <label description="Customer Authorization" languagecode="1033" />
+                        </labels>
+                        <control id="lam_customerauth" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_customerauth" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{c2191203-90f5-570e-966e-8357b943b273}" showlabel="true" locklevel="0" ordinalvalue="10009">
+                        <labels>
+                          <label description="Entitlement" languagecode="1033" />
+                        </labels>
+                        <control id="lam_entitlement" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="lam_entitlement" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="lam_wosec_offline" showlabel="true" showbar="false" id="{c2476e53-264d-5f9f-a325-978afd6164a3}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="1">
+                  <labels>
+                    <label description="On-site Debrief (works offline)" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{29ae110e-65ba-5000-8cea-f9637cd88e28}" showlabel="true" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Sign-off Required" languagecode="1033" />
+                        </labels>
+                        <control id="lam_signoffrequired" classid="{67FAC785-CD58-4f9f-ABB3-4B7DDC6ED5ED}" datafieldname="lam_signoffrequired" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{c0f19bab-f722-52a7-8569-87f2dcd6e4d2}" showlabel="true" locklevel="0" ordinalvalue="10001">
+                        <labels>
+                          <label description="Customer Sign-off" languagecode="1033" />
+                        </labels>
+                        <control id="lam_customersignoff" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_customersignoff" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{08ef53da-3fc1-52bc-a6a3-5dcf25120342}" showlabel="true" locklevel="0" ordinalvalue="10002">
+                        <labels>
+                          <label description="Other Expenses" languagecode="1033" />
+                        </labels>
+                        <control id="lam_otherexpenses" classid="{533B9E00-756B-4312-95A0-DC888637AC78}" datafieldname="lam_otherexpenses" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="33%" id="1">
+              <sections>
+                <section name="lam_wosec_agent" showlabel="false" showbar="false" id="{840149c0-dd71-5f21-99ff-5b87fc511536}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Agent Actions" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{141f022c-43ba-5275-b290-3ee1d128957b}" showlabel="true" colspan="1" rowspan="8" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Agent Actions" languagecode="1033" />
+                        </labels>
+                        <control id="lam_woagent" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                          <parameters>
+                            <TargetEntityType>lam_agentaction</TargetEntityType>
+                            <ViewId>{8ce99208-581b-4dee-aeb4-d673299c01c0}</ViewId>
+                            <RelationshipName>lam_agentaction_workorder</RelationshipName>
+                            <RecordsPerPage>6</RecordsPerPage>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableJumpBar>false</EnableJumpBar>
+                            <ChartGridMode>Grid</ChartGridMode>
+                            <VisualizationId />
+                            <IsUserView>false</IsUserView>
+                            <IsUserChart>false</IsUserChart>
+                            <ViewIds />
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="33%" id="2">
+              <sections>
+                <section name="lam_wosec_log" showlabel="false" showbar="false" id="{5e9a8ba0-bc2c-5c24-9ae4-cd27b0e8da87}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Integration Log (Kinaxis / SAP / CQ)" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{1d1e4db3-993f-5064-a071-a2f26bd5af74}" showlabel="true" colspan="1" rowspan="8" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Integration Log (Kinaxis / SAP / CQ)" languagecode="1033" />
+                        </labels>
+                        <control id="lam_wointlog" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                          <parameters>
+                            <TargetEntityType>lam_integrationlog</TargetEntityType>
+                            <ViewId>{92c0edba-be7c-4819-a26a-46951add05e0}</ViewId>
+                            <RelationshipName>lam_integrationlog_workorder</RelationshipName>
+                            <RecordsPerPage>6</RecordsPerPage>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableJumpBar>false</EnableJumpBar>
+                            <ChartGridMode>Grid</ChartGridMode>
+                            <VisualizationId />
+                            <IsUserView>false</IsUserView>
+                            <IsUserChart>false</IsUserChart>
+                            <ViewIds />
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="s5btab_field" verticallayout="true" id="{c32f22c7-cf5d-570f-ba07-6400f6aea04e}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" availableforphone="false" ordinalvalue="3" solutionaction="Added">
+          <labels>
+            <label description="Field desk" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="s5bsec_field" showlabel="false" showbar="false" id="{c831df4a-8132-528f-bdce-2d5d6e48362a}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Field desk" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{9b6a3efe-a065-57ce-842c-4d7be10be6f1}" showlabel="false" colspan="1" rowspan="40" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Field desk" languagecode="1033" />
+                        </labels>
+                        <control id="WebResource_s5bsec_field" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>lam_/html/gap_s5b_wo.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <WebResourceId>{ccd4eb01-f1e8-f111-84ea-0022480b112d}</WebResourceId>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+      <header id="{140469a3-8a80-4182-8c33-d9c5a6ca409a}" columns="111" labelwidth="250" celllabelalignment="Left" celllabelposition="Top">
+        <rows>
+          <row>
+            <cell id="{76aad461-04ee-59b7-9147-6ebc129ba65a}" showlabel="true" locklevel="0" ordinalvalue="10000">
+              <labels>
+                <label description="Service Account" languagecode="1033" solutionaction="Added" />
+              </labels>
+            </cell>
+            <cell id="{6473d19b-2929-ae10-ed74-cd000c787ee7}" showlabel="true" locklevel="0" ordinalvalue="20001">
+              <labels>
+                <label description="Primary Incident Type" languagecode="1033" solutionaction="Added" />
+              </labels>
+            </cell>
+            <cell id="{891c960a-dbea-551b-aa36-1903c9d566c6}" showlabel="true" locklevel="0" ordinalvalue="30002">
+              <labels>
+                <label description="System Status" languagecode="1033" solutionaction="Added" />
+              </labels>
+            </cell>
+          </row>
+        </rows>
+      </header>
+      <Navigation>
+        <NavBar>
+          <NavBarByRelationshipItem Icon="$webresource:msdyn_/Icons/Sitemap/PurchaseOrder_32.png" RelationshipName="msdyn_msdyn_workorder_msdyn_purchaseorder_WorkOrder" Id="nav_msdyn_msdyn_workorder_msdyn_purchaseorder_WorkOrder" Show="false" Sequence="1001" Area="Marketing">
+            <Titles>
+              <Title LCID="1025" Text="????? ??????" solutionaction="Modified" />
+              <Title LCID="1026" Text="??????? ?? ???????" solutionaction="Modified" />
+              <Title LCID="1029" Text="N?kupn? objedn?vky" solutionaction="Modified" />
+              <Title LCID="1030" Text="Indk?bsordrer" solutionaction="Modified" />
+              <Title LCID="1032" Text="??????????? ??????" solutionaction="Modified" />
+              <Title LCID="1037" Text="?????? ???" solutionaction="Modified" />
+              <Title LCID="1081" Text="???? ?????" solutionaction="Modified" />
+              <Title LCID="1050" Text="Narudzbenice" solutionaction="Modified" />
+              <Title LCID="1038" Text="Megrendel?sek" solutionaction="Modified" />
+              <Title LCID="1041" Text="???" solutionaction="Modified" />
+              <Title LCID="1087" Text="????? ????? ???????????" solutionaction="Modified" />
+              <Title LCID="1042" Text="?? ??" solutionaction="Modified" />
+              <Title LCID="1063" Text="Pirkimo uzsakymai" solutionaction="Modified" />
+              <Title LCID="1062" Text="Pirksanas pasutijumi" solutionaction="Modified" />
+              <Title LCID="1045" Text="Zam?wienia zakupu" solutionaction="Modified" />
+              <Title LCID="1048" Text="Comenzi de achizi?ionare" solutionaction="Modified" />
+              <Title LCID="1049" Text="?????? ?? ???????" solutionaction="Modified" />
+              <Title LCID="1051" Text="N?kupn? objedn?vky" solutionaction="Modified" />
+              <Title LCID="1060" Text="Narocilnice" solutionaction="Modified" />
+              <Title LCID="3098" Text="???????????" solutionaction="Modified" />
+              <Title LCID="2074" Text="Porudzbenice" solutionaction="Modified" />
+              <Title LCID="1053" Text="Ink?psorder" solutionaction="Modified" />
+              <Title LCID="1054" Text="??????????" solutionaction="Modified" />
+              <Title LCID="1055" Text="Satin Alma Siparisleri" solutionaction="Modified" />
+              <Title LCID="1058" Text="?????????? ?? ?????????" solutionaction="Modified" />
+              <Title LCID="1066" Text="Don d?t h?ng" solutionaction="Modified" />
+              <Title LCID="2052" Text="????" solutionaction="Modified" />
+              <Title LCID="3076" Text="???" solutionaction="Modified" />
+              <Title LCID="1028" Text="???" solutionaction="Modified" />
+            </Titles>
+          </NavBarByRelationshipItem>
+          <NavBarByRelationshipItem Icon="$webresource:msdyn_/Icons/Sitemap/RMA_32.png" RelationshipName="msdyn_msdyn_workorder_msdyn_rma_WorkOrder" Id="nav_msdyn_msdyn_workorder_msdyn_rma_WorkOrder" Show="false" Sequence="1001" Area="Marketing">
+            <Titles>
+              <Title LCID="1025" Text="??????? ?????? ?????? (RMAs)" solutionaction="Modified" />
+              <Title LCID="1029" Text="Povolen? vr?cen? zboz?" solutionaction="Modified" />
+              <Title LCID="1037" Text="?????? RMA" solutionaction="Modified" />
+              <Title LCID="1038" Text="Vissz?ruenged?lyek" solutionaction="Modified" />
+              <Title LCID="1087" Text="?????????? ????????? ?????????" solutionaction="Modified" />
+              <Title LCID="1048" Text="Autorizari de returnare a marfii" solutionaction="Modified" />
+              <Title LCID="1051" Text="Autoriz?cie vr?tenia tovaru" solutionaction="Modified" />
+              <Title LCID="3098" Text="????????? ??????????" solutionaction="Modified" />
+              <Title LCID="2074" Text="Povracaji snabdevacu" solutionaction="Modified" />
+              <Title LCID="1066" Text="RMA (?y quy?n Tr? l?i H?ng h?a)" solutionaction="Modified" />
+            </Titles>
+          </NavBarByRelationshipItem>
+          <NavBarByRelationshipItem Icon="$webresource:msdyn_/Icons/Sitemap/RTV_32.png" RelationshipName="msdyn_msdyn_workorder_msdyn_rtv_WorkOrder" Id="nav_msdyn_msdyn_workorder_msdyn_rtv_WorkOrder" Show="false" Sequence="1002" Area="Marketing">
+            <Titles>
+              <Title LCID="1025" Text="?????? ??????? ??? ?????? (RTVs)" solutionaction="Modified" />
+              <Title LCID="1027" Text="Devolucions a prove?dor (RTV)" solutionaction="Modified" />
+              <Title LCID="1029" Text="Vr?cen? dodavateli" solutionaction="Modified" />
+              <Title LCID="1035" Text="Toimittajalle teht?v?t palautukset" solutionaction="Modified" />
+              <Title LCID="1037" Text="?????? RTV" solutionaction="Modified" />
+              <Title LCID="1050" Text="Povrati dobavljacu" solutionaction="Modified" />
+              <Title LCID="1038" Text="Vissz?ruk a sz?ll?t?nak" solutionaction="Modified" />
+              <Title LCID="1087" Text="??????????? ???????" solutionaction="Modified" />
+              <Title LCID="1062" Text="RTV (atgriesanas)" solutionaction="Modified" />
+              <Title LCID="1048" Text="Returnari la furnizor" solutionaction="Modified" />
+              <Title LCID="1051" Text="Vr?tenia dod?vatelom" solutionaction="Modified" />
+              <Title LCID="3098" Text="????????? ????????" solutionaction="Modified" />
+              <Title LCID="2074" Text="Povracaji prodavcu" solutionaction="Modified" />
+              <Title LCID="1058" Text="?????????? ?????????????" solutionaction="Modified" />
+              <Title LCID="1066" Text="RTV (Tr? v? cho Nh? cung c?p)" solutionaction="Modified" />
+            </Titles>
+          </NavBarByRelationshipItem>
+          <NavBarByRelationshipItem RelationshipName="msdyn_msdyn_workorder_msdyn_workordercharacteristic_WorkOrder" Id="nav_msdyn_msdyn_workorder_msdyn_workordercharacteristic_WorkOrder" Show="false" Sequence="1002" Area="Service">
+            <Titles>
+              <Title LCID="1025" Text="???????" solutionaction="Modified" />
+              <Title LCID="1026" Text="??????????????" solutionaction="Modified" />
+              <Title LCID="1027" Text="Caracter?stiques" solutionaction="Modified" />
+              <Title LCID="1032" Text="??????????????" solutionaction="Modified" />
+              <Title LCID="3082" Text="Caracter?sticas" solutionaction="Modified" />
+              <Title LCID="1036" Text="Caract?ristiques" solutionaction="Modified" />
+              <Title LCID="1110" Text="Caracter?sticas" solutionaction="Modified" />
+              <Title LCID="1037" Text="????????" solutionaction="Modified" />
+              <Title LCID="1081" Text="?????????" solutionaction="Modified" />
+              <Title LCID="1050" Text="Znacajke" solutionaction="Modified" />
+              <Title LCID="1038" Text="Jellemzok" solutionaction="Modified" />
+              <Title LCID="1041" Text="??" solutionaction="Modified" />
+              <Title LCID="1087" Text="????????????" solutionaction="Modified" />
+              <Title LCID="1042" Text="??" solutionaction="Modified" />
+              <Title LCID="1062" Text="Ipasibas" solutionaction="Modified" />
+              <Title LCID="1046" Text="Caracter?sticas" solutionaction="Modified" />
+              <Title LCID="2070" Text="Caracter?sticas" solutionaction="Modified" />
+              <Title LCID="1049" Text="??????????????" solutionaction="Modified" />
+              <Title LCID="3098" Text="??????????????" solutionaction="Modified" />
+              <Title LCID="1054" Text="?????????" solutionaction="Modified" />
+              <Title LCID="1055" Text="?zellikler" solutionaction="Modified" />
+              <Title LCID="1058" Text="??????????????" solutionaction="Modified" />
+              <Title LCID="1066" Text="D?c di?m" solutionaction="Modified" />
+              <Title LCID="2052" Text="??" solutionaction="Modified" />
+              <Title LCID="3076" Text="??" solutionaction="Modified" />
+              <Title LCID="1028" Text="??" solutionaction="Modified" />
+            </Titles>
+          </NavBarByRelationshipItem>
+          <NavBarByRelationshipItem Icon="$webresource:msdyn_/Icons/Sitemap/Incident_32.png" RelationshipName="msdyn_msdyn_workorder_msdyn_workorderincident_WorkOrder" Id="nav_msdyn_msdyn_workorder_msdyn_workorderincident_WorkOrder" Sequence="1006" Area="Service">
+            <Titles>
+              <Title LCID="1025" Text="???????" solutionaction="Modified" />
+              <Title LCID="1026" Text="?????????" solutionaction="Modified" />
+              <Title LCID="1030" Text="H?ndelser" solutionaction="Modified" />
+              <Title LCID="1031" Text="Vorf?lle" solutionaction="Modified" />
+              <Title LCID="1032" Text="???????????" solutionaction="Modified" />
+              <Title LCID="1037" Text="?????" solutionaction="Modified" />
+              <Title LCID="1081" Text="??????" solutionaction="Modified" />
+              <Title LCID="1038" Text="?gyek" solutionaction="Modified" />
+              <Title LCID="1041" Text="??????" solutionaction="Modified" />
+              <Title LCID="1087" Text="????????" solutionaction="Modified" />
+              <Title LCID="1042" Text="??" solutionaction="Modified" />
+              <Title LCID="1049" Text="?????????" solutionaction="Modified" />
+              <Title LCID="3098" Text="?????????" solutionaction="Modified" />
+              <Title LCID="1054" Text="?????????" solutionaction="Modified" />
+              <Title LCID="1058" Text="?????????" solutionaction="Modified" />
+              <Title LCID="1066" Text="S? c?" solutionaction="Modified" />
+              <Title LCID="2052" Text="??" solutionaction="Modified" />
+              <Title LCID="3076" Text="??" solutionaction="Modified" />
+              <Title LCID="1028" Text="??" solutionaction="Modified" />
+            </Titles>
+          </NavBarByRelationshipItem>
+          <NavBarByRelationshipItem Icon="$webresource:msdyn_/Icons/Sitemap/WorkOrder_32.png" RelationshipName="msdyn_msdyn_workorder_msdyn_workorderproduct_WorkOrder" Id="nav_msdyn_msdyn_workorder_msdyn_workorderproduct_WorkOrder" Area="Service" Sequence="1007">
+            <Titles>
+              <Title LCID="1025" Text="??????????" solutionaction="Modified" />
+              <Title LCID="1026" Text="????????" solutionaction="Modified" />
+              <Title LCID="1032" Text="????????" solutionaction="Modified" />
+              <Title LCID="1037" Text="??????" solutionaction="Modified" />
+              <Title LCID="1081" Text="??????" solutionaction="Modified" />
+              <Title LCID="1038" Text="Term?kek" solutionaction="Modified" />
+              <Title LCID="1041" Text="??" solutionaction="Modified" />
+              <Title LCID="1087" Text="???????" solutionaction="Modified" />
+              <Title LCID="1042" Text="??" solutionaction="Modified" />
+              <Title LCID="1049" Text="????????" solutionaction="Modified" />
+              <Title LCID="3098" Text="?????????" solutionaction="Modified" />
+              <Title LCID="1054" Text="?????????" solutionaction="Modified" />
+              <Title LCID="1055" Text="?r?nler" solutionaction="Modified" />
+              <Title LCID="1058" Text="????????" solutionaction="Modified" />
+              <Title LCID="1066" Text="C?c s?n ph?m" solutionaction="Modified" />
+              <Title LCID="2052" Text="??" solutionaction="Modified" />
+              <Title LCID="3076" Text="??" solutionaction="Modified" />
+              <Title LCID="1028" Text="??" solutionaction="Modified" />
+            </Titles>
+          </NavBarByRelationshipItem>
+          <NavBarByRelationshipItem Icon="$webresource:msdyn_/Icons/Sitemap/WorkOrder_32.png" RelationshipName="msdyn_msdyn_workorder_msdyn_workorderservice_WorkOrder" Id="nav_msdyn_msdyn_workorder_msdyn_workorderservice_WorkOrder" Area="Service" Sequence="1008">
+            <Titles>
+              <Title LCID="1025" Text="???????" solutionaction="Modified" />
+              <Title LCID="1026" Text="??????" solutionaction="Modified" />
+              <Title LCID="1029" Text="Sluzby" solutionaction="Modified" />
+              <Title LCID="1032" Text="?????????" solutionaction="Modified" />
+              <Title LCID="1037" Text="???????" solutionaction="Modified" />
+              <Title LCID="1081" Text="??????" solutionaction="Modified" />
+              <Title LCID="1038" Text="Szolg?ltat?sok" solutionaction="Modified" />
+              <Title LCID="1041" Text="????" solutionaction="Modified" />
+              <Title LCID="1087" Text="?????????" solutionaction="Modified" />
+              <Title LCID="1042" Text="???" solutionaction="Modified" />
+              <Title LCID="1045" Text="Uslugi" solutionaction="Modified" />
+              <Title LCID="1046" Text="Servi?os" solutionaction="Modified" />
+              <Title LCID="2070" Text="Servi?os" solutionaction="Modified" />
+              <Title LCID="1049" Text="???????" solutionaction="Modified" />
+              <Title LCID="1051" Text="Sluzby" solutionaction="Modified" />
+              <Title LCID="3098" Text="??????" solutionaction="Modified" />
+              <Title LCID="1053" Text="Tj?nster" solutionaction="Modified" />
+              <Title LCID="1054" Text="?????????" solutionaction="Modified" />
+              <Title LCID="1058" Text="???????" solutionaction="Modified" />
+              <Title LCID="1066" Text="D?ch v?" solutionaction="Modified" />
+              <Title LCID="2052" Text="??" solutionaction="Modified" />
+              <Title LCID="3076" Text="??" solutionaction="Modified" />
+              <Title LCID="1028" Text="??" solutionaction="Modified" />
+            </Titles>
+          </NavBarByRelationshipItem>
+          <NavBarByRelationshipItem Icon="$webresource:msdyn_/Icons/Sitemap/WorkOrder_32.png" RelationshipName="msdyn_msdyn_workorder_msdyn_workorderservicetask_WorkOrder" Id="nav_msdyn_msdyn_workorder_msdyn_workorderservicetask_WorkOrder" Show="true" Area="Service" Sequence="1010">
+            <Titles>
+              <Title LCID="1025" Text="???? ??????" solutionaction="Modified" />
+              <Title LCID="1026" Text="?????? ?? ??????" solutionaction="Modified" />
+              <Title LCID="1029" Text="?koly souvisej?c? se sluzbami" solutionaction="Modified" />
+              <Title LCID="1032" Text="???????? ?????????" solutionaction="Modified" />
+              <Title LCID="1035" Text="Palveluteht?v?t" solutionaction="Modified" />
+              <Title LCID="1036" Text="T?ches du service" solutionaction="Modified" />
+              <Title LCID="1037" Text="?????? ?????" solutionaction="Modified" />
+              <Title LCID="1081" Text="???? ?????" solutionaction="Modified" />
+              <Title LCID="1050" Text="Usluzni zadaci" solutionaction="Modified" />
+              <Title LCID="1038" Text="Szolg?ltat?si feladatok" solutionaction="Modified" />
+              <Title LCID="1040" Text="Attivit? servizio" solutionaction="Modified" />
+              <Title LCID="1041" Text="???? ???" solutionaction="Modified" />
+              <Title LCID="1087" Text="?????? ????????????" solutionaction="Modified" />
+              <Title LCID="1042" Text="??? ??" solutionaction="Modified" />
+              <Title LCID="1063" Text="Aptarnavimo uzduotys" solutionaction="Modified" />
+              <Title LCID="1046" Text="Tarefas de Servi?o" solutionaction="Modified" />
+              <Title LCID="2070" Text="Tarefas de Servi?o" solutionaction="Modified" />
+              <Title LCID="1048" Text="Activita?i de serviciu" solutionaction="Modified" />
+              <Title LCID="1049" Text="?????? ???????" solutionaction="Modified" />
+              <Title LCID="1051" Text="?lohy sluzieb" solutionaction="Modified" />
+              <Title LCID="3098" Text="???????? ??????" solutionaction="Modified" />
+              <Title LCID="1053" Text="Tj?nsteuppgifter" solutionaction="Modified" />
+              <Title LCID="1054" Text="????????????" solutionaction="Modified" />
+              <Title LCID="1055" Text="Servis G?revleri" solutionaction="Modified" />
+              <Title LCID="1058" Text="???????? ? ??????????????" solutionaction="Modified" />
+              <Title LCID="1066" Text="C?ng vi?c D?ch v?" solutionaction="Modified" />
+              <Title LCID="2052" Text="????" solutionaction="Modified" />
+              <Title LCID="3076" Text="????" solutionaction="Modified" />
+              <Title LCID="1028" Text="????" solutionaction="Modified" />
+            </Titles>
+          </NavBarByRelationshipItem>
+          <NavBarByRelationshipItem RelationshipName="msdyn_msdyn_workorder_bookableresourcebooking_WorkOrder" Id="nav_msdyn_msdyn_workorder_bookableresourcebooking_WorkOrder" Sequence="1011" Area="Service">
+            <Titles>
+              <Title LCID="1025" Text="?????? ???????" solutionaction="Modified" />
+              <Title LCID="1026" Text="?????????? ?? ???????" solutionaction="Modified" />
+              <Title LCID="1029" Text="Rezervace zdroju" solutionaction="Modified" />
+              <Title LCID="1032" Text="????????? ?????" solutionaction="Modified" />
+              <Title LCID="1036" Text="R?servations de ressources" solutionaction="Modified" />
+              <Title LCID="1037" Text="?????? ??????" solutionaction="Modified" />
+              <Title LCID="1081" Text="?????? ??????" solutionaction="Modified" />
+              <Title LCID="1038" Text="Eroforr?s-foglal?sok" solutionaction="Modified" />
+              <Title LCID="1041" Text="??????" solutionaction="Modified" />
+              <Title LCID="1087" Text="??????????? ???????? ????" solutionaction="Modified" />
+              <Title LCID="1042" Text="??? ??" solutionaction="Modified" />
+              <Title LCID="1063" Text="Istekliu rezervavimai" solutionaction="Modified" />
+              <Title LCID="1062" Text="Resursa rezervacijas" solutionaction="Modified" />
+              <Title LCID="1045" Text="Rezerwacje zasob?w" solutionaction="Modified" />
+              <Title LCID="1048" Text="Rezervari resurse" solutionaction="Modified" />
+              <Title LCID="1049" Text="?????????????? ????????" solutionaction="Modified" />
+              <Title LCID="1051" Text="Rezerv?cie zdrojov" solutionaction="Modified" />
+              <Title LCID="3098" Text="??????????? ???????" solutionaction="Modified" />
+              <Title LCID="1054" Text="??????????????" solutionaction="Modified" />
+              <Title LCID="1055" Text="Kaynak Ayirma Islemleri" solutionaction="Modified" />
+              <Title LCID="1058" Text="???????????? ????????" solutionaction="Modified" />
+              <Title LCID="1066" Text="Dang k? Ngu?n l?c" solutionaction="Modified" />
+              <Title LCID="2052" Text="????" solutionaction="Modified" />
+              <Title LCID="3076" Text="????" solutionaction="Modified" />
+              <Title LCID="1028" Text="????" solutionaction="Modified" />
+            </Titles>
+          </NavBarByRelationshipItem>
+          <NavBarByRelationshipItem Icon="$webresource:msdyn_/Icons/Sitemap/WorkOrder_32.png" RelationshipName="msdyn_msdyn_workorder_msdyn_workorderresourcerestriction_WorkOrder" Id="nav_msdyn_msdyn_workorder_msdyn_workorderresourcerestriction_WorkOrder" Show="false" Sequence="1012" Area="Service">
+            <Titles>
+              <Title LCID="1025" Text="???? ???????" solutionaction="Modified" />
+              <Title LCID="1026" Text="??????????? ?? ???????" solutionaction="Modified" />
+              <Title LCID="1029" Text="Omezen? zdroju" solutionaction="Modified" />
+              <Title LCID="1031" Text="Ressourcenbeschr?nkungen" solutionaction="Modified" />
+              <Title LCID="1032" Text="??????????? ?????" solutionaction="Modified" />
+              <Title LCID="1110" Text="Restrici?ns do recurso" solutionaction="Modified" />
+              <Title LCID="1037" Text="?????? ??????" solutionaction="Modified" />
+              <Title LCID="1081" Text="?????? ????????" solutionaction="Modified" />
+              <Title LCID="1050" Text="Ogranicenja resursa" solutionaction="Modified" />
+              <Title LCID="1038" Text="Eroforr?s-korl?toz?sok" solutionaction="Modified" />
+              <Title LCID="1041" Text="??????" solutionaction="Modified" />
+              <Title LCID="1087" Text="?????? ??????????" solutionaction="Modified" />
+              <Title LCID="1042" Text="??? ??" solutionaction="Modified" />
+              <Title LCID="1063" Text="Istekliu apribojimai" solutionaction="Modified" />
+              <Title LCID="1062" Text="Resursu ierobezojumi" solutionaction="Modified" />
+              <Title LCID="1046" Text="Restri??es de Recursos" solutionaction="Modified" />
+              <Title LCID="2070" Text="Restri??es do Recurso" solutionaction="Modified" />
+              <Title LCID="1048" Text="Restric?ii resurse" solutionaction="Modified" />
+              <Title LCID="1049" Text="??????????? ????????" solutionaction="Modified" />
+              <Title LCID="3098" Text="?????????? ???????" solutionaction="Modified" />
+              <Title LCID="2074" Text="Ogranicenja resursa" solutionaction="Modified" />
+              <Title LCID="1053" Text="Resursbegr?nsningar" solutionaction="Modified" />
+              <Title LCID="1054" Text="???????????????????" solutionaction="Modified" />
+              <Title LCID="1055" Text="Kaynak Kisitlamalari" solutionaction="Modified" />
+              <Title LCID="1058" Text="????????? ????????" solutionaction="Modified" />
+              <Title LCID="1066" Text="H?n ch? Ngu?n l?c" solutionaction="Modified" />
+              <Title LCID="2052" Text="????" solutionaction="Modified" />
+              <Title LCID="3076" Text="????" solutionaction="Modified" />
+              <Title LCID="1028" Text="????" solutionaction="Modified" />
+            </Titles>
+          </NavBarByRelationshipItem>
+          <NavBarByRelationshipItem RelationshipName="msdyn_msdyn_workorder_msdyn_payment_WorkOrder" Id="nav_msdyn_msdyn_workorder_msdyn_payment_WorkOrder" Show="false" Sequence="1013" Area="Service">
+            <Titles>
+              <Title LCID="1025" Text="?????? ??????" solutionaction="Modified" />
+              <Title LCID="1026" Text="????????" solutionaction="Modified" />
+              <Title LCID="1032" Text="????????" solutionaction="Modified" />
+              <Title LCID="1037" Text="???????" solutionaction="Modified" />
+              <Title LCID="1081" Text="??????" solutionaction="Modified" />
+              <Title LCID="1050" Text="Placanja" solutionaction="Modified" />
+              <Title LCID="1038" Text="Fizet?sek" solutionaction="Modified" />
+              <Title LCID="1041" Text="??" solutionaction="Modified" />
+              <Title LCID="1087" Text="????????" solutionaction="Modified" />
+              <Title LCID="1042" Text="??" solutionaction="Modified" />
+              <Title LCID="1063" Text="Mokejimai" solutionaction="Modified" />
+              <Title LCID="1062" Text="Maksajumi" solutionaction="Modified" />
+              <Title LCID="1045" Text="Platnosci" solutionaction="Modified" />
+              <Title LCID="1048" Text="Pla?i" solutionaction="Modified" />
+              <Title LCID="1049" Text="???????" solutionaction="Modified" />
+              <Title LCID="1060" Text="Placila" solutionaction="Modified" />
+              <Title LCID="3098" Text="???????" solutionaction="Modified" />
+              <Title LCID="2074" Text="Placanja" solutionaction="Modified" />
+              <Title LCID="1054" Text="???????????" solutionaction="Modified" />
+              <Title LCID="1055" Text="?demeler" solutionaction="Modified" />
+              <Title LCID="1058" Text="??????" solutionaction="Modified" />
+              <Title LCID="1066" Text="Thanh to?n" solutionaction="Modified" />
+              <Title LCID="2052" Text="??" solutionaction="Modified" />
+              <Title LCID="3076" Text="??" solutionaction="Modified" />
+              <Title LCID="1028" Text="??" solutionaction="Modified" />
+            </Titles>
+          </NavBarByRelationshipItem>
+          <NavBarByRelationshipItem RelationshipName="hardcoded_{B7196B13-6B9D-42CD-BD58-B19A3953126F}navConnections" Area="Info" Id="navConnections" Sequence="8504">
+            <Titles>
+              <Title LCID="1025" Text="?????????" solutionaction="Modified" />
+              <Title LCID="1026" Text="??????" solutionaction="Modified" />
+              <Title LCID="1029" Text="Propojen?" solutionaction="Modified" />
+              <Title LCID="1032" Text="?????????" solutionaction="Modified" />
+              <Title LCID="1061" Text="?hendused" solutionaction="Modified" />
+              <Title LCID="1110" Text="Conexi?ns" solutionaction="Modified" />
+              <Title LCID="1037" Text="???????" solutionaction="Modified" />
+              <Title LCID="1081" Text="?????????" solutionaction="Modified" />
+              <Title LCID="1041" Text="????" solutionaction="Modified" />
+              <Title LCID="1087" Text="??????????" solutionaction="Modified" />
+              <Title LCID="1042" Text="??" solutionaction="Modified" />
+              <Title LCID="1063" Text="Rysiai" solutionaction="Modified" />
+              <Title LCID="1045" Text="Polaczenia" solutionaction="Modified" />
+              <Title LCID="1046" Text="Conex?es" solutionaction="Modified" />
+              <Title LCID="2070" Text="Liga??es" solutionaction="Modified" />
+              <Title LCID="1049" Text="???????????" solutionaction="Modified" />
+              <Title LCID="1051" Text="Kontaktn? osoby" solutionaction="Modified" />
+              <Title LCID="3098" Text="????" solutionaction="Modified" />
+              <Title LCID="1054" Text="????????????" solutionaction="Modified" />
+              <Title LCID="1055" Text="Baglantilar" solutionaction="Modified" />
+              <Title LCID="1058" Text="??'????" solutionaction="Modified" />
+              <Title LCID="1066" Text="K?t n?i" solutionaction="Modified" />
+              <Title LCID="2052" Text="??" solutionaction="Modified" />
+              <Title LCID="3076" Text="??" solutionaction="Modified" />
+              <Title LCID="1028" Text="??" solutionaction="Modified" />
+            </Titles>
+          </NavBarByRelationshipItem>
+          <NavBarByRelationshipItem RelationshipName="hardcoded_{B7196B13-6B9D-42CD-BD58-B19A3953126F}navDocument" Area="Info" Id="navDocument" Sequence="9001">
+            <Titles>
+              <Title LCID="1025" Text="?????????" solutionaction="Modified" />
+              <Title LCID="1026" Text="?????????" solutionaction="Modified" />
+              <Title LCID="1032" Text="???????" solutionaction="Modified" />
+              <Title LCID="1037" Text="??????" solutionaction="Modified" />
+              <Title LCID="1081" Text="?????????" solutionaction="Modified" />
+              <Title LCID="1041" Text="??????" solutionaction="Modified" />
+              <Title LCID="1087" Text="????????" solutionaction="Modified" />
+              <Title LCID="1042" Text="??" solutionaction="Modified" />
+              <Title LCID="1049" Text="?????????" solutionaction="Modified" />
+              <Title LCID="3098" Text="?????????" solutionaction="Modified" />
+              <Title LCID="1054" Text="??????" solutionaction="Modified" />
+              <Title LCID="1058" Text="?????????" solutionaction="Modified" />
+              <Title LCID="1066" Text="T?i li?u" solutionaction="Modified" />
+              <Title LCID="2052" Text="??" solutionaction="Modified" />
+              <Title LCID="3076" Text="????" solutionaction="Modified" />
+              <Title LCID="1028" Text="????" solutionaction="Modified" />
+            </Titles>
+          </NavBarByRelationshipItem>
+          <NavBarByRelationshipItem RelationshipName="hardcoded_{B7196B13-6B9D-42CD-BD58-B19A3953126F}navAudit" Area="Info" Id="navAudit" Sequence="9601">
+            <Titles>
+              <Title LCID="1025" Text="??????? ???????" solutionaction="Modified" />
+              <Title LCID="1026" Text="?????????? ?? ??????????" solutionaction="Modified" />
+              <Title LCID="1030" Text="Oversigt over overv?gning" solutionaction="Modified" />
+              <Title LCID="1031" Text="?berwachungsverlauf" solutionaction="Modified" />
+              <Title LCID="1032" Text="???????? ???????" solutionaction="Modified" />
+              <Title LCID="3082" Text="Historial de auditor?a" solutionaction="Modified" />
+              <Title LCID="1110" Text="Historial de auditor?a" solutionaction="Modified" />
+              <Title LCID="1037" Text="????????? ??????" solutionaction="Modified" />
+              <Title LCID="1081" Text="???? ??????" solutionaction="Modified" />
+              <Title LCID="1038" Text="Auditnapl? elozm?nyei" solutionaction="Modified" />
+              <Title LCID="1041" Text="????" solutionaction="Modified" />
+              <Title LCID="1087" Text="??????? ???????" solutionaction="Modified" />
+              <Title LCID="1042" Text="?? ??" solutionaction="Modified" />
+              <Title LCID="1062" Text="Audita vesture" solutionaction="Modified" />
+              <Title LCID="1046" Text="Hist?rico de Auditoria" solutionaction="Modified" />
+              <Title LCID="2070" Text="Hist?rico de Auditoria" solutionaction="Modified" />
+              <Title LCID="1049" Text="?????? ??????" solutionaction="Modified" />
+              <Title LCID="1051" Text="Hist?ria auditov" solutionaction="Modified" />
+              <Title LCID="3098" Text="???????? ??????????" solutionaction="Modified" />
+              <Title LCID="1054" Text="?????????????????" solutionaction="Modified" />
+              <Title LCID="1055" Text="Denetim Ge?misi" solutionaction="Modified" />
+              <Title LCID="1058" Text="?????? ???????????" solutionaction="Modified" />
+              <Title LCID="1066" Text="L?ch s? Ki?m tra" solutionaction="Modified" />
+              <Title LCID="2052" Text="??????" solutionaction="Modified" />
+              <Title LCID="3076" Text="??????" solutionaction="Modified" />
+              <Title LCID="1028" Text="??????" solutionaction="Modified" />
+            </Titles>
+          </NavBarByRelationshipItem>
+          <NavBarByRelationshipItem RelationshipName="hardcoded_{B7196B13-6B9D-42CD-BD58-B19A3953126F}navProcessSessions" Sequence="9700" Area="ProcessCenter" Id="navProcessSessions">
+            <Titles>
+              <Title LCID="1025" Text="?????? ?? ????? ???????" solutionaction="Modified" />
+              <Title LCID="1026" Text="??????? ? ?????? ?????" solutionaction="Modified" />
+              <Title LCID="1029" Text="Procesy v re?ln?m case" solutionaction="Modified" />
+              <Title LCID="1032" Text="??????????? ??????????? ??????" solutionaction="Modified" />
+              <Title LCID="1036" Text="Processus en temps r?el" solutionaction="Modified" />
+              <Title LCID="1037" Text="??????? ???? ???" solutionaction="Modified" />
+              <Title LCID="1081" Text="????-???? ???????????" solutionaction="Modified" />
+              <Title LCID="1038" Text="Val?s ideju folyamatok" solutionaction="Modified" />
+              <Title LCID="1041" Text="?????? ????" solutionaction="Modified" />
+              <Title LCID="1087" Text="???????? ????????? ?????????" solutionaction="Modified" />
+              <Title LCID="1042" Text="??? ????" solutionaction="Modified" />
+              <Title LCID="1062" Text="Reallaika procesi" solutionaction="Modified" />
+              <Title LCID="1048" Text="Procese ?n timp real" solutionaction="Modified" />
+              <Title LCID="1049" Text="???????? ? ???????? ???????" solutionaction="Modified" />
+              <Title LCID="1051" Text="Procesy v?re?lnom case" solutionaction="Modified" />
+              <Title LCID="1060" Text="Procesi v realnem casu" solutionaction="Modified" />
+              <Title LCID="3098" Text="??????? ? ??????? ???????" solutionaction="Modified" />
+              <Title LCID="1054" Text="???????????????????" solutionaction="Modified" />
+              <Title LCID="1055" Text="Ger?ek Zamanli Islemler" solutionaction="Modified" />
+              <Title LCID="1058" Text="??????? ? ?????? ????????? ????" solutionaction="Modified" />
+              <Title LCID="1066" Text="Quy tr?nh trong Th?i gian Th?c" solutionaction="Modified" />
+              <Title LCID="2052" Text="????" solutionaction="Modified" />
+              <Title LCID="3076" Text="????" solutionaction="Modified" />
+              <Title LCID="1028" Text="????" solutionaction="Modified" />
+            </Titles>
+          </NavBarByRelationshipItem>
+          <NavBarByRelationshipItem Icon="$webresource:msdyn_/Icons/Sitemap/PurcahseOrder_32.png" RelationshipName="msdyn_msdyn_workorder_msdyn_purchaseorderreceiptproduct_AssociateToWorkOrder" Sequence="10000" Area="Info" Id="nav_msdyn_msdyn_workorder_msdyn_purchaseorderreceiptproduct_AssociateToWorkOrder" Show="false">
+            <Titles>
+              <Title LCID="1025" Text="?????? ????? ??? ??????" solutionaction="Modified" />
+              <Title LCID="1026" Text="???????? ? ????????? ???????? ?? ????????? ?? ???????" solutionaction="Modified" />
+              <Title LCID="1029" Text="Produkty na potvrzen?ch n?kupn?ch objedn?vek" solutionaction="Modified" />
+              <Title LCID="1030" Text="Produkter i indk?bsordrekvittering" solutionaction="Modified" />
+              <Title LCID="1032" Text="???????? ????????? ??????????? ??????" solutionaction="Modified" />
+              <Title LCID="1036" Text="Produits du re?u de bon de commande" solutionaction="Modified" />
+              <Title LCID="1110" Text="Produtos de confirmaci?n do pedido de compra" solutionaction="Modified" />
+              <Title LCID="1037" Text="?????? ????? ?? ????? ???" solutionaction="Modified" />
+              <Title LCID="1081" Text="???? ????? ???? ??????" solutionaction="Modified" />
+              <Title LCID="1050" Text="Proizvodi na narudzbenici za fakturiranje" solutionaction="Modified" />
+              <Title LCID="1038" Text="Megrendel?s ?tvett term?kei" solutionaction="Modified" />
+              <Title LCID="1041" Text="??????????" solutionaction="Modified" />
+              <Title LCID="1087" Text="????? ????? ???????? ????????? ????????" solutionaction="Modified" />
+              <Title LCID="1042" Text="?? ?? ??? ?? ??" solutionaction="Modified" />
+              <Title LCID="1063" Text="Pirkimo uzsakymo kvito produktai" solutionaction="Modified" />
+              <Title LCID="1062" Text="Pirksanas pasutijuma apliecinajuma preces" solutionaction="Modified" />
+              <Title LCID="1045" Text="Produkty objete przyjeciem zam?wienia zakupu" solutionaction="Modified" />
+              <Title LCID="2070" Text="Produtos da Rece??o da Nota de Encomenda" solutionaction="Modified" />
+              <Title LCID="1048" Text="Produse din chitan?a comenzii de achizi?ionare" solutionaction="Modified" />
+              <Title LCID="1049" Text="???????? ????????? ?????? ?? ???????" solutionaction="Modified" />
+              <Title LCID="1051" Text="Produkty potvrden? n?kupn?ch objedn?vok" solutionaction="Modified" />
+              <Title LCID="1060" Text="Izdelki na potrdilu o prejeti narocilnici" solutionaction="Modified" />
+              <Title LCID="3098" Text="???????? ????????? ?? ???????????" solutionaction="Modified" />
+              <Title LCID="2074" Text="Primljeni proizvodi na porudzbenici" solutionaction="Modified" />
+              <Title LCID="1053" Text="Inleveransprodukter f?r ink?psorder" solutionaction="Modified" />
+              <Title LCID="1054" Text="???????????????????????????????????" solutionaction="Modified" />
+              <Title LCID="1055" Text="Satin Alma Siparisi Giris ?r?nleri" solutionaction="Modified" />
+              <Title LCID="1058" Text="????????, ???????? ?? ??????????? ?? ?????????" solutionaction="Modified" />
+              <Title LCID="1066" Text="S?n ph?m Bi?n nh?n Don d?t h?ng" solutionaction="Modified" />
+              <Title LCID="2052" Text="????????" solutionaction="Modified" />
+              <Title LCID="3076" Text="???????" solutionaction="Modified" />
+              <Title LCID="1028" Text="???????" solutionaction="Modified" />
+            </Titles>
+          </NavBarByRelationshipItem>
+          <NavBarByRelationshipItem Icon="$webresource:msdyn_/Icons/Sitemap/ServiceAgreement_32.png" RelationshipName="msdyn_msdyn_workorder_msdyn_agreementbookingdate_WorkOrder" Area="Info" Id="nav_msdyn_msdyn_workorder_msdyn_agreementbookingdate_WorkOrder" Sequence="10001" Show="false">
+            <Titles>
+              <Title LCID="1025" Text="?????? ??? ?????????" solutionaction="Modified" />
+              <Title LCID="1026" Text="???? ?? ?????????? ?? ????????????" solutionaction="Modified" />
+              <Title LCID="1029" Text="Kalend?rn? data rezervac? smluv" solutionaction="Modified" />
+              <Title LCID="1032" Text="??????????? ???????? ????????" solutionaction="Modified" />
+              <Title LCID="1061" Text="Leppe broneeringu kuup?evad" solutionaction="Modified" />
+              <Title LCID="1035" Text="Sopimuksen varausp?iv?t" solutionaction="Modified" />
+              <Title LCID="1036" Text="Dates de r?servation du contrat" solutionaction="Modified" />
+              <Title LCID="1037" Text="?????? ????? ?????" solutionaction="Modified" />
+              <Title LCID="1081" Text="?????? ?????? ??????" solutionaction="Modified" />
+              <Title LCID="1038" Text="Szerzod?ses foglal?si d?tumok" solutionaction="Modified" />
+              <Title LCID="1041" Text="?????" solutionaction="Modified" />
+              <Title LCID="1087" Text="???????? ???? ??????? ?????? ???????" solutionaction="Modified" />
+              <Title LCID="1042" Text="?? ?? ??" solutionaction="Modified" />
+              <Title LCID="1062" Text="Liguma rezervacijas datumi" solutionaction="Modified" />
+              <Title LCID="1049" Text="???? ?????????????? ?? ??????????" solutionaction="Modified" />
+              <Title LCID="1051" Text="D?tumy rezerv?ci? zml?v" solutionaction="Modified" />
+              <Title LCID="3098" Text="?????? ??????????? ???????" solutionaction="Modified" />
+              <Title LCID="1053" Text="Bokningsdatum f?r avtal" solutionaction="Modified" />
+              <Title LCID="1054" Text="???????????????????" solutionaction="Modified" />
+              <Title LCID="1055" Text="S?zlesme Ayirma Tarihleri" solutionaction="Modified" />
+              <Title LCID="1058" Text="???? ???????????? ?? ??????" solutionaction="Modified" />
+              <Title LCID="1066" Text="Ng?y th?ng Dang k? Th?a thu?n" solutionaction="Modified" />
+              <Title LCID="2052" Text="??????" solutionaction="Modified" />
+              <Title LCID="3076" Text="??????" solutionaction="Modified" />
+              <Title LCID="1028" Text="??????" solutionaction="Modified" />
+            </Titles>
+          </NavBarByRelationshipItem>
+          <NavBarByRelationshipItem Icon="$webresource:msdyn_/Icons/Sitemap/PurcahseOrder_32.png" RelationshipName="msdyn_msdyn_workorder_msdyn_purchaseorderproduct_AssociateToWorkOrder" Area="Info" Id="nav_msdyn_msdyn_workorder_msdyn_purchaseorderproduct_AssociateToWorkOrder" Show="false" Sequence="10001">
+            <Titles>
+              <Title LCID="1025" Text="?????? ??? ??????" solutionaction="Modified" />
+              <Title LCID="1026" Text="???????? ? ????????? ?? ???????" solutionaction="Modified" />
+              <Title LCID="1029" Text="Produkty na n?kupn?ch objedn?vk?ch" solutionaction="Modified" />
+              <Title LCID="1030" Text="Produkter i indk?bsordre" solutionaction="Modified" />
+              <Title LCID="1032" Text="???????? ??????????? ??????" solutionaction="Modified" />
+              <Title LCID="1037" Text="?????? ?????? ???" solutionaction="Modified" />
+              <Title LCID="1081" Text="???? ????? ??????" solutionaction="Modified" />
+              <Title LCID="1050" Text="Proizvodi na narudzbenici" solutionaction="Modified" />
+              <Title LCID="1038" Text="Megrendel?s term?kei" solutionaction="Modified" />
+              <Title LCID="1041" Text="??????" solutionaction="Modified" />
+              <Title LCID="1087" Text="????? ????? ???????? ????????" solutionaction="Modified" />
+              <Title LCID="1042" Text="?? ?? ??" solutionaction="Modified" />
+              <Title LCID="1063" Text="Pirkimo uzsakymo produktai" solutionaction="Modified" />
+              <Title LCID="1062" Text="Pirksanas pasutijuma preces" solutionaction="Modified" />
+              <Title LCID="1045" Text="Produkty objete zam?wieniem zakupu" solutionaction="Modified" />
+              <Title LCID="1048" Text="Produse din comanda de achizi?ionare" solutionaction="Modified" />
+              <Title LCID="1049" Text="???????? ?? ?????? ?? ???????" solutionaction="Modified" />
+              <Title LCID="1051" Text="Produkty n?kupn?ch objedn?vok" solutionaction="Modified" />
+              <Title LCID="1060" Text="Izdelki na narocilnici" solutionaction="Modified" />
+              <Title LCID="3098" Text="????????? ?? ???????????" solutionaction="Modified" />
+              <Title LCID="2074" Text="Proizvodi na porudzbenici" solutionaction="Modified" />
+              <Title LCID="1053" Text="Ink?psorderprodukter" solutionaction="Modified" />
+              <Title LCID="1054" Text="?????????????????????" solutionaction="Modified" />
+              <Title LCID="1055" Text="Satin Alma Siparisi ?r?nleri" solutionaction="Modified" />
+              <Title LCID="1058" Text="???????? ??? ?????????? ?? ?????????" solutionaction="Modified" />
+              <Title LCID="1066" Text="S?n ph?m Don d?t h?ng" solutionaction="Modified" />
+              <Title LCID="2052" Text="??????" solutionaction="Modified" />
+              <Title LCID="3076" Text="?????" solutionaction="Modified" />
+              <Title LCID="1028" Text="?????" solutionaction="Modified" />
+            </Titles>
+          </NavBarByRelationshipItem>
+          <NavBarByRelationshipItem Icon="$webresource:msdyn_/Icons/Sitemap/Inventory_32.png" RelationshipName="msdyn_msdyn_workorder_msdyn_inventoryjournal_AllocatedToWorkOrder" Area="Info" Id="nav_msdyn_msdyn_workorder_msdyn_inventoryjournal_AllocatedToWorkOrder" Sequence="10002" Show="false">
+            <Titles>
+              <Title LCID="1025" Text="????? ????? ???????" solutionaction="Modified" />
+              <Title LCID="1026" Text="??????? ?? ??????????????" solutionaction="Modified" />
+              <Title LCID="1029" Text="Den?ky z?sob" solutionaction="Modified" />
+              <Title LCID="1032" Text="?????????? ??????????" solutionaction="Modified" />
+              <Title LCID="1061" Text="Varude t??lehed" solutionaction="Modified" />
+              <Title LCID="1037" Text="????? ????" solutionaction="Modified" />
+              <Title LCID="1081" Text="?????????? ?????" solutionaction="Modified" />
+              <Title LCID="1038" Text="K?szletnapl?k" solutionaction="Modified" />
+              <Title LCID="1041" Text="?????" solutionaction="Modified" />
+              <Title LCID="1087" Text="????? ??????? ??????????" solutionaction="Modified" />
+              <Title LCID="1042" Text="?? ???" solutionaction="Modified" />
+              <Title LCID="1063" Text="Atsargu zurnalai" solutionaction="Modified" />
+              <Title LCID="1062" Text="Krajumu zurnali" solutionaction="Modified" />
+              <Title LCID="1046" Text="Di?rios de Estoque" solutionaction="Modified" />
+              <Title LCID="2070" Text="Di?rios do Invent?rio" solutionaction="Modified" />
+              <Title LCID="1049" Text="??????? ???????" solutionaction="Modified" />
+              <Title LCID="1051" Text="Denn?ky z?sob" solutionaction="Modified" />
+              <Title LCID="3098" Text="???????? ??????" solutionaction="Modified" />
+              <Title LCID="1054" Text="??????????????????????" solutionaction="Modified" />
+              <Title LCID="1058" Text="??????? ???????" solutionaction="Modified" />
+              <Title LCID="1066" Text="Nh?t k? H?ng t?n kho" solutionaction="Modified" />
+              <Title LCID="2052" Text="?????" solutionaction="Modified" />
+              <Title LCID="3076" Text="????" solutionaction="Modified" />
+              <Title LCID="1028" Text="????" solutionaction="Modified" />
+            </Titles>
+          </NavBarByRelationshipItem>
+          <NavBarByRelationshipItem Icon="$webresource:msdyn_/Icons/Sitemap/Currency_32.png" RelationshipName="msdyn_msdyn_workorder_msdyn_paymentdetail_Workorder" Area="Info" Id="nav_msdyn_msdyn_workorder_msdyn_paymentdetail_Workorder" Sequence="10004" Show="false">
+            <Titles>
+              <Title LCID="1025" Text="?????? ??????" solutionaction="Modified" />
+              <Title LCID="1026" Text="??????????? ?? ?????????" solutionaction="Modified" />
+              <Title LCID="1032" Text="??????????? ????????" solutionaction="Modified" />
+              <Title LCID="1061" Text="Makse ?ksikasi" solutionaction="Modified" />
+              <Title LCID="1037" Text="??? ?????" solutionaction="Modified" />
+              <Title LCID="1081" Text="?????? ?????" solutionaction="Modified" />
+              <Title LCID="1050" Text="Pojedinosti o placanju" solutionaction="Modified" />
+              <Title LCID="1038" Text="Fizet?s r?szletei" solutionaction="Modified" />
+              <Title LCID="1041" Text="?????" solutionaction="Modified" />
+              <Title LCID="1087" Text="????? ???????????" solutionaction="Modified" />
+              <Title LCID="1042" Text="?? ??" solutionaction="Modified" />
+              <Title LCID="1063" Text="Mokejimo informacija" solutionaction="Modified" />
+              <Title LCID="1062" Text="Maksajuma informacija" solutionaction="Modified" />
+              <Title LCID="1045" Text="Szczeg?ly platnosci" solutionaction="Modified" />
+              <Title LCID="1048" Text="Detaliu plata" solutionaction="Modified" />
+              <Title LCID="1049" Text="???????? ? ???????" solutionaction="Modified" />
+              <Title LCID="1051" Text="Podrobnosti o?platbe" solutionaction="Modified" />
+              <Title LCID="1060" Text="Podrobnost placila" solutionaction="Modified" />
+              <Title LCID="3098" Text="?????? ? ???????" solutionaction="Modified" />
+              <Title LCID="2074" Text="Detalji o placanju" solutionaction="Modified" />
+              <Title LCID="1054" Text="?????????????????????" solutionaction="Modified" />
+              <Title LCID="1055" Text="?deme Ayrintisi" solutionaction="Modified" />
+              <Title LCID="1058" Text="???????? ?????????" solutionaction="Modified" />
+              <Title LCID="1066" Text="Chi ti?t Thanh to?n" solutionaction="Modified" />
+              <Title LCID="2052" Text="??????" solutionaction="Modified" />
+              <Title LCID="3076" Text="??????" solutionaction="Modified" />
+              <Title LCID="1028" Text="??????" solutionaction="Modified" />
+            </Titles>
+          </NavBarByRelationshipItem>
+          <NavBarByRelationshipItem Icon="$webresource:msdyn_/Icons/Sitemap/RTV_32.png" RelationshipName="msdyn_msdyn_workorder_msdyn_rtvproduct_WorkOrder" Area="Info" Id="nav_msdyn_msdyn_workorder_msdyn_rtvproduct_WorkOrder" Show="false" Sequence="10005">
+            <Titles>
+              <Title LCID="1025" Text="?????? ??????? ??? ?????? (RTV)" solutionaction="Modified" />
+              <Title LCID="1026" Text="???????? ?? RTV" solutionaction="Modified" />
+              <Title LCID="1029" Text="Produkty vr?cen? dodavateli" solutionaction="Modified" />
+              <Title LCID="1032" Text="???????? RTV" solutionaction="Modified" />
+              <Title LCID="1037" Text="????? RTV" solutionaction="Modified" />
+              <Title LCID="1081" Text="RTV ??????" solutionaction="Modified" />
+              <Title LCID="1050" Text="Proizvodi za vracanje dobavljacu (RTV)" solutionaction="Modified" />
+              <Title LCID="1038" Text="Visszak?ld?tt term?kek" solutionaction="Modified" />
+              <Title LCID="1041" Text="RTV ??" solutionaction="Modified" />
+              <Title LCID="1087" Text="??????????? ???????????? ???????" solutionaction="Modified" />
+              <Title LCID="1042" Text="RTV ??" solutionaction="Modified" />
+              <Title LCID="1045" Text="Produkty objete zwrotem do dostawcy" solutionaction="Modified" />
+              <Title LCID="1049" Text="???????? RTV" solutionaction="Modified" />
+              <Title LCID="1051" Text="Produkty vr?tenia dod?vatelovi" solutionaction="Modified" />
+              <Title LCID="3098" Text="????????? ????????? ????????" solutionaction="Modified" />
+              <Title LCID="2074" Text="Povracaji proizvoda prodavcu" solutionaction="Modified" />
+              <Title LCID="1054" Text="????????? RTV" solutionaction="Modified" />
+              <Title LCID="1055" Text="RTV ?r?nleri" solutionaction="Modified" />
+              <Title LCID="1058" Text="????????, ????????? ?????????????" solutionaction="Modified" />
+              <Title LCID="1066" Text="C?c s?n ph?m RTV" solutionaction="Modified" />
+              <Title LCID="2052" Text="RTV ??" solutionaction="Modified" />
+              <Title LCID="3076" Text="RTV ??" solutionaction="Modified" />
+              <Title LCID="1028" Text="RTV ??" solutionaction="Modified" />
+            </Titles>
+          </NavBarByRelationshipItem>
+          <NavBarByRelationshipItem Icon="$webresource:msdyn_/Icons/Sitemap/WorkOrder_32.png" RelationshipName="msdyn_msdyn_workorder_msdyn_workorder_ParentWorkOrder" Id="nav_msdyn_msdyn_workorder_msdyn_workorder_ParentWorkOrder" Show="true" Sequence="10006" Area="Sales">
+            <Titles>
+              <Title LCID="1025" Text="????? ????? ????????" solutionaction="Modified" />
+              <Title LCID="1026" Text="???????? ??????? ???????" solutionaction="Modified" />
+              <Title LCID="1027" Text="Ordres de treball enlla?ades" solutionaction="Modified" />
+              <Title LCID="1029" Text="Propojen? pracovn? pr?kazy" solutionaction="Modified" />
+              <Title LCID="1030" Text="Sammenk?dede arbejdsordrer" solutionaction="Modified" />
+              <Title LCID="1031" Text="Verkn?pfte Arbeitsauftr?ge" solutionaction="Modified" />
+              <Title LCID="1032" Text="???????????? ??????????? ????????" solutionaction="Modified" />
+              <Title LCID="3082" Text="?rdenes de trabajo vinculadas" solutionaction="Modified" />
+              <Title LCID="1061" Text="Seotud t??k?sud" solutionaction="Modified" />
+              <Title LCID="1035" Text="Linkitetyt ty?tilaukset" solutionaction="Modified" />
+              <Title LCID="1036" Text="Ordres de travail li?s" solutionaction="Modified" />
+              <Title LCID="1037" Text="?????? ????? ???????" solutionaction="Modified" />
+              <Title LCID="1081" Text="???? ??? ?? ????? ?????" solutionaction="Modified" />
+              <Title LCID="1038" Text="Kapcsol?d? munkarendel?sek" solutionaction="Modified" />
+              <Title LCID="1041" Text="???????????" solutionaction="Modified" />
+              <Title LCID="1087" Text="???????????????? ??????? ???????????" solutionaction="Modified" />
+              <Title LCID="1042" Text="??? ?? ??" solutionaction="Modified" />
+              <Title LCID="1063" Text="Susieti darbo uzsakymai" solutionaction="Modified" />
+              <Title LCID="1062" Text="Saistitie darba pasutijumi" solutionaction="Modified" />
+              <Title LCID="1045" Text="Polaczone zlecenia pracy" solutionaction="Modified" />
+              <Title LCID="1046" Text="Ordens de Servi?o Vinculadas" solutionaction="Modified" />
+              <Title LCID="2070" Text="Ordens de Interven??o Associadas" solutionaction="Modified" />
+              <Title LCID="1049" Text="????????? ?????? ?? ??????" solutionaction="Modified" />
+              <Title LCID="1051" Text="Prepojen? objedn?vky pr?c" solutionaction="Modified" />
+              <Title LCID="3098" Text="???????? ????? ??????" solutionaction="Modified" />
+              <Title LCID="1053" Text="L?nkade arbetsorder" solutionaction="Modified" />
+              <Title LCID="1054" Text="?????????????????????" solutionaction="Modified" />
+              <Title LCID="1055" Text="Baglantili Is Emirleri" solutionaction="Modified" />
+              <Title LCID="1058" Text="??'????? ??????-??????????" solutionaction="Modified" />
+              <Title LCID="1066" Text="L?nh S?n xu?t D? li?n k?t" solutionaction="Modified" />
+              <Title LCID="2052" Text="???????" solutionaction="Modified" />
+              <Title LCID="3076" Text="??????" solutionaction="Modified" />
+              <Title LCID="1028" Text="??????" solutionaction="Modified" />
+            </Titles>
+          </NavBarByRelationshipItem>
+          <NavBarByRelationshipItem RelationshipName="msdyn_msdyn_workorder_invoicedetail" Area="Sales" Id="nav_msdyn_msdyn_workorder_invoicedetail" Sequence="10007" Show="false">
+            <Titles>
+              <Title LCID="1025" Text="???? ?????? ?? ????????" solutionaction="Modified" />
+              <Title LCID="1026" Text="???????? ?? ???????????" solutionaction="Modified" />
+              <Title LCID="1029" Text="Produkty na faktur?ch" solutionaction="Modified" />
+              <Title LCID="1032" Text="???????? ??????????" solutionaction="Modified" />
+              <Title LCID="1037" Text="????? ???????" solutionaction="Modified" />
+              <Title LCID="1081" Text="?????? ??????" solutionaction="Modified" />
+              <Title LCID="1038" Text="Sz?mla term?kei" solutionaction="Modified" />
+              <Title LCID="1041" Text="??????" solutionaction="Modified" />
+              <Title LCID="1087" Text="????-??? ????????" solutionaction="Modified" />
+              <Title LCID="1042" Text="?? ?? ??" solutionaction="Modified" />
+              <Title LCID="1063" Text="Saskaitos fakturos produktai" solutionaction="Modified" />
+              <Title LCID="1062" Text="Rekina preces" solutionaction="Modified" />
+              <Title LCID="1048" Text="Produse factura" solutionaction="Modified" />
+              <Title LCID="1049" Text="???????? ??? ?????" solutionaction="Modified" />
+              <Title LCID="1051" Text="Produkty fakt?r" solutionaction="Modified" />
+              <Title LCID="1060" Text="Izdelki na racunu" solutionaction="Modified" />
+              <Title LCID="3098" Text="????????? ?? ???????" solutionaction="Modified" />
+              <Title LCID="1054" Text="?????????????????????" solutionaction="Modified" />
+              <Title LCID="1055" Text="Fatura ?r?nleri" solutionaction="Modified" />
+              <Title LCID="1058" Text="???????? ??? ???????" solutionaction="Modified" />
+              <Title LCID="1066" Text="Th?ng tin h?a don" solutionaction="Modified" />
+              <Title LCID="2052" Text="????" solutionaction="Modified" />
+              <Title LCID="3076" Text="????" solutionaction="Modified" />
+              <Title LCID="1028" Text="????" solutionaction="Modified" />
+            </Titles>
+          </NavBarByRelationshipItem>
+        </NavBar>
+        <NavBarAreas>
+          <NavBarArea Id="Service">
+            <Titles>
+              <Title LCID="1025" Text="????????" solutionaction="Modified" />
+              <Title LCID="1026" Text="???????????" solutionaction="Modified" />
+              <Title LCID="1032" Text="????????????" solutionaction="Modified" />
+              <Title LCID="1061" Text="?ksikasjad" solutionaction="Modified" />
+              <Title LCID="1036" Text="D?tails" solutionaction="Modified" />
+              <Title LCID="1037" Text="?????" solutionaction="Modified" />
+              <Title LCID="1081" Text="?????" solutionaction="Modified" />
+              <Title LCID="1038" Text="R?szletek" solutionaction="Modified" />
+              <Title LCID="1041" Text="??" solutionaction="Modified" />
+              <Title LCID="1087" Text="??????????" solutionaction="Modified" />
+              <Title LCID="1042" Text="?? ??" solutionaction="Modified" />
+              <Title LCID="1063" Text="Issami informacija" solutionaction="Modified" />
+              <Title LCID="1062" Text="Detalizeta informacija" solutionaction="Modified" />
+              <Title LCID="1045" Text="Szczeg?ly" solutionaction="Modified" />
+              <Title LCID="1049" Text="????????" solutionaction="Modified" />
+              <Title LCID="3098" Text="??????" solutionaction="Modified" />
+              <Title LCID="1054" Text="??????????" solutionaction="Modified" />
+              <Title LCID="1055" Text="Ayrintilar" solutionaction="Modified" />
+              <Title LCID="1058" Text="?????????" solutionaction="Modified" />
+              <Title LCID="1066" Text="Chi ti?t" solutionaction="Modified" />
+              <Title LCID="2052" Text="????" solutionaction="Modified" />
+              <Title LCID="3076" Text="??????" solutionaction="Modified" />
+              <Title LCID="1028" Text="??????" solutionaction="Modified" />
+            </Titles>
+          </NavBarArea>
+          <NavBarArea Id="Info">
+            <Titles>
+              <Title LCID="1025" Text="????" solutionaction="Modified" />
+              <Title LCID="1026" Text="????" solutionaction="Modified" />
+              <Title LCID="1027" Text="Com?" solutionaction="Modified" />
+              <Title LCID="1029" Text="Spolecn?" solutionaction="Modified" />
+              <Title LCID="1030" Text="F?lles" solutionaction="Modified" />
+              <Title LCID="1032" Text="?????" solutionaction="Modified" />
+              <Title LCID="3082" Text="Com?n" solutionaction="Modified" />
+              <Title LCID="1061" Text="?ldine" solutionaction="Modified" />
+              <Title LCID="1036" Text="?l?ments communs" solutionaction="Modified" />
+              <Title LCID="1110" Text="Com?n" solutionaction="Modified" />
+              <Title LCID="1037" Text="?????? ???????" solutionaction="Modified" />
+              <Title LCID="1081" Text="???????" solutionaction="Modified" />
+              <Title LCID="1050" Text="Uobicajeno" solutionaction="Modified" />
+              <Title LCID="1038" Text="?ltal?nos" solutionaction="Modified" />
+              <Title LCID="1041" Text="??" solutionaction="Modified" />
+              <Title LCID="1087" Text="?????" solutionaction="Modified" />
+              <Title LCID="1042" Text="??" solutionaction="Modified" />
+              <Title LCID="1063" Text="Iprasta" solutionaction="Modified" />
+              <Title LCID="1062" Text="Kopejs" solutionaction="Modified" />
+              <Title LCID="1045" Text="Wsp?lne" solutionaction="Modified" />
+              <Title LCID="1049" Text="?????" solutionaction="Modified" />
+              <Title LCID="1051" Text="Spolocn?" solutionaction="Modified" />
+              <Title LCID="1060" Text="Obicajno" solutionaction="Modified" />
+              <Title LCID="3098" Text="??????????" solutionaction="Modified" />
+              <Title LCID="2074" Text="Uobicajeno" solutionaction="Modified" />
+              <Title LCID="1054" Text="??????" solutionaction="Modified" />
+              <Title LCID="1058" Text="?????????" solutionaction="Modified" />
+              <Title LCID="1066" Text="Th?ng thu?ng" solutionaction="Modified" />
+              <Title LCID="2052" Text="??" solutionaction="Modified" />
+              <Title LCID="3076" Text="??" solutionaction="Modified" />
+              <Title LCID="1028" Text="??" solutionaction="Modified" />
+            </Titles>
+          </NavBarArea>
+          <NavBarArea Id="Marketing">
+            <Titles>
+              <Title LCID="1025" Text="???????" solutionaction="Modified" />
+              <Title LCID="1026" Text="????????" solutionaction="Modified" />
+              <Title LCID="1029" Text="Z?soby" solutionaction="Modified" />
+              <Title LCID="1032" Text="???????" solutionaction="Modified" />
+              <Title LCID="1037" Text="????" solutionaction="Modified" />
+              <Title LCID="1081" Text="??????????" solutionaction="Modified" />
+              <Title LCID="1038" Text="K?szlet" solutionaction="Modified" />
+              <Title LCID="1041" Text="????" solutionaction="Modified" />
+              <Title LCID="1087" Text="????? ????" solutionaction="Modified" />
+              <Title LCID="1042" Text="??" solutionaction="Modified" />
+              <Title LCID="1062" Text="Krajumi" solutionaction="Modified" />
+              <Title LCID="1046" Text="Invent?rio" solutionaction="Modified" />
+              <Title LCID="2070" Text="Invent?rio" solutionaction="Modified" />
+              <Title LCID="1049" Text="??????" solutionaction="Modified" />
+              <Title LCID="1051" Text="Z?soby" solutionaction="Modified" />
+              <Title LCID="3098" Text="??????" solutionaction="Modified" />
+              <Title LCID="1054" Text="????????????" solutionaction="Modified" />
+              <Title LCID="1058" Text="??????" solutionaction="Modified" />
+              <Title LCID="1066" Text="H?ng t?n kho" solutionaction="Modified" />
+              <Title LCID="2052" Text="??" solutionaction="Modified" />
+              <Title LCID="3076" Text="??" solutionaction="Modified" />
+              <Title LCID="1028" Text="??" solutionaction="Modified" />
+            </Titles>
+          </NavBarArea>
+          <NavBarArea Id="Sales">
+            <Titles>
+              <Title LCID="1025" Text="????" solutionaction="Modified" />
+              <Title LCID="1026" Text="?????" solutionaction="Modified" />
+              <Title LCID="1029" Text="Dals?" solutionaction="Modified" />
+              <Title LCID="1032" Text="????" solutionaction="Modified" />
+              <Title LCID="1037" Text="???" solutionaction="Modified" />
+              <Title LCID="1081" Text="????" solutionaction="Modified" />
+              <Title LCID="1038" Text="Egy?b" solutionaction="Modified" />
+              <Title LCID="1041" Text="???" solutionaction="Modified" />
+              <Title LCID="1087" Text="?????" solutionaction="Modified" />
+              <Title LCID="1042" Text="??" solutionaction="Modified" />
+              <Title LCID="1049" Text="??????" solutionaction="Modified" />
+              <Title LCID="1051" Text="In?" solutionaction="Modified" />
+              <Title LCID="3098" Text="??????" solutionaction="Modified" />
+              <Title LCID="1054" Text="?????" solutionaction="Modified" />
+              <Title LCID="1055" Text="Diger" solutionaction="Modified" />
+              <Title LCID="1058" Text="????" solutionaction="Modified" />
+              <Title LCID="1066" Text="Kh?c" solutionaction="Modified" />
+              <Title LCID="2052" Text="??" solutionaction="Modified" />
+              <Title LCID="3076" Text="??" solutionaction="Modified" />
+              <Title LCID="1028" Text="??" solutionaction="Modified" />
+            </Titles>
+          </NavBarArea>
+          <NavBarArea Id="ProcessCenter">
+            <Titles>
+              <Title LCID="1025" Text="????? ??? ????????" solutionaction="Modified" />
+              <Title LCID="1026" Text="????? ?? ??????" solutionaction="Modified" />
+              <Title LCID="1027" Text="Sessions del proc?s" solutionaction="Modified" />
+              <Title LCID="1029" Text="Relace procesu" solutionaction="Modified" />
+              <Title LCID="1032" Text="???????? ??????????? ??????????" solutionaction="Modified" />
+              <Title LCID="1110" Text="Sesi?ns de proceso" solutionaction="Modified" />
+              <Title LCID="1037" Text="?????? ?????" solutionaction="Modified" />
+              <Title LCID="1081" Text="????????? ????" solutionaction="Modified" />
+              <Title LCID="1038" Text="Feldolgoz?si munkamenetek" solutionaction="Modified" />
+              <Title LCID="1041" Text="???? ?????" solutionaction="Modified" />
+              <Title LCID="1087" Text="????????? ????????" solutionaction="Modified" />
+              <Title LCID="1042" Text="???? ??" solutionaction="Modified" />
+              <Title LCID="1062" Text="Apstrades sesijas" solutionaction="Modified" />
+              <Title LCID="1044" Text="Prosess?kter" solutionaction="Modified" />
+              <Title LCID="1045" Text="Sesje proces?w" solutionaction="Modified" />
+              <Title LCID="1046" Text="Sess?es de Processo" solutionaction="Modified" />
+              <Title LCID="2070" Text="Sess?es de Processo" solutionaction="Modified" />
+              <Title LCID="1049" Text="?????? ????????" solutionaction="Modified" />
+              <Title LCID="1051" Text="Rel?cie procesov" solutionaction="Modified" />
+              <Title LCID="3098" Text="?????? ???????" solutionaction="Modified" />
+              <Title LCID="1054" Text="??????????????????" solutionaction="Modified" />
+              <Title LCID="1055" Text="Islem Oturumlari" solutionaction="Modified" />
+              <Title LCID="1058" Text="?????? ???????" solutionaction="Modified" />
+              <Title LCID="1066" Text="Phi?n Qu? tr?nh" solutionaction="Modified" />
+              <Title LCID="2052" Text="????" solutionaction="Modified" />
+              <Title LCID="3076" Text="??????" solutionaction="Modified" />
+              <Title LCID="1028" Text="??????" solutionaction="Modified" />
+            </Titles>
+          </NavBarArea>
+        </NavBarAreas>
+      </Navigation>
+      <formLibraries>
+        <Library name="lam_/scripts/integration.js" libraryUniqueId="{162ac113-5bad-50cc-a340-a7fecd2a9157}" solutionaction="Added" />
+      </formLibraries>
+      <events>
+        <event name="onload" application="false" active="false">
+          <Handlers>
+            <Handler functionName="Lam.Integration.onLoadHero" libraryName="lam_/scripts/integration.js" handlerUniqueId="{b38864ee-f0f6-5ca4-8cee-81e1491de97b}" enabled="true" parameters="" passExecutionContext="true" ordinalvalue="3" solutionaction="Added" />
+          </Handlers>
+        </event>
+      </events>
+    </form>
+    <LocalizedNames>
+      <LocalizedName description="Work Order - Mobile" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="This form is used for mobile technicians, with appropriate field layout." languagecode="1033" />
+    </Descriptions>
+  </systemform>
+</forms>

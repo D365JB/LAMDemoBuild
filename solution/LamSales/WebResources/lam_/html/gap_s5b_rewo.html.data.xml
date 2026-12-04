@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<WebResource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <WebResourceId>{32273108-f1e8-f111-84ea-0022480b1d3e}</WebResourceId>
+  <Name>lam_/html/gap_s5b_rewo.html</Name>
+  <DisplayName>gap_s5b_rewo.html</DisplayName>
+  <WebResourceType>1</WebResourceType>
+  <IntroducedVersion>1.0.0.0</IntroducedVersion>
+  <IsEnabledForMobileClient>0</IsEnabledForMobileClient>
+  <IsAvailableForMobileOffline>0</IsAvailableForMobileOffline>
+  <IsCustomizable>1</IsCustomizable>
+  <CanBeDeleted>1</CanBeDeleted>
+  <IsHidden>0</IsHidden>
+  <FileName>/WebResources/lam_htmlgap_s5b_rewohtml32273108-F1E8-F111-84EA-0022480B1D3E</FileName>
+</WebResource>

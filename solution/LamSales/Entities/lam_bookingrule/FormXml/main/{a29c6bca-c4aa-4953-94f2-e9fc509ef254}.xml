@@ -1,0 +1,156 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{a29c6bca-c4aa-4953-94f2-e9fc509ef254}</formid>
+    <IntroducedVersion>1.0.0.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab verticallayout="true" id="{ae9ef448-2cd5-4bab-b61a-5c60dcdc433c}" IsUserDefined="1">
+          <labels>
+            <label description="General" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="33%">
+              <sections>
+                <section showlabel="false" showbar="false" IsUserDefined="0" id="{68ae79b2-2b7d-43f0-97d4-386c7c3d66c6}">
+                  <labels>
+                    <label description="General" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{77dd362f-7f92-4e17-8a2d-5a7792815610}">
+                        <labels>
+                          <label description="Rule" languagecode="1033" />
+                        </labels>
+                        <control id="lam_name" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_name" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{a29a1ea8-2071-4172-ae59-597eda4a0abf}">
+                        <labels>
+                          <label description="Owner" languagecode="1033" />
+                        </labels>
+                        <control id="ownerid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="ownerid" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{458a52f7-fa6f-5291-aa4a-9e4966069683}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Customer" languagecode="1033" />
+                        </labels>
+                        <control id="gaps1b_lam_account" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="lam_account" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{a5c7776f-8619-53b6-8587-a3dc948ad45e}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Rule type" languagecode="1033" />
+                        </labels>
+                        <control id="gaps1b_lam_ruletype" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_ruletype" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{5bebcdd4-8598-5091-ae13-6f1a14972ee7}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Rule value" languagecode="1033" />
+                        </labels>
+                        <control id="gaps1b_lam_rulevalue" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_rulevalue" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{64d17d14-837e-5a70-abd0-3a586683b56a}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Effective from" languagecode="1033" />
+                        </labels>
+                        <control id="gaps1b_lam_effectivefrom" classid="{5B773807-9FB2-42db-97C3-7A91EFF8ADFF}" datafieldname="lam_effectivefrom" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{caa6acc1-3307-519c-a06c-b0f0b2defca9}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Effective to" languagecode="1033" />
+                        </labels>
+                        <control id="gaps1b_lam_effectiveto" classid="{5B773807-9FB2-42db-97C3-7A91EFF8ADFF}" datafieldname="lam_effectiveto" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{93f71045-0b83-5b42-9efb-4605e6dc33fa}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Status" languagecode="1033" />
+                        </labels>
+                        <control id="gaps1b_lam_rulestatus" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_rulestatus" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{164d6222-d40f-51ef-8399-bf0454080026}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Approved by" languagecode="1033" />
+                        </labels>
+                        <control id="gaps1b_lam_approvedby" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_approvedby" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{d89792fb-6c99-5f14-b3a2-7119281ebaab}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Change reason" languagecode="1033" />
+                        </labels>
+                        <control id="gaps1b_lam_changereason" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_changereason" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="66%">
+              <sections>
+                <section showlabel="false" showbar="false" id="{8a31d533-4c1c-4beb-8c31-d7304098c884}" IsUserDefined="0" height="auto">
+                  <labels>
+                    <label description="Notes" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell showlabel="false" rowspan="15" auto="false" id="{4fe54edb-f407-4571-ae44-8d103aa3236a}">
+                        <labels>
+                          <label description="Note Text" languagecode="1033" />
+                        </labels>
+                        <control id="notescontrol" classid="{06375649-c143-495e-a496-c962e5b4488e}">
+                          <parameters>
+                            <DefaultTabId>NotesTab</DefaultTabId>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row height="auto" />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Information" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="A form for this entity." languagecode="1033" />
+    </Descriptions>
+  </systemform>
+</forms>

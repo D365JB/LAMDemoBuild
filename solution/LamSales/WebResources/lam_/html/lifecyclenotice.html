@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lifecycle notice</title>
+<!-- Lam Research demo - A07 Lifecycle Notice agent (Field Change form for Part Lifecycle Notices, POC S4 4.4, solution LamService).
+     "Extract" reads the attached notice PDF into one line per part with its impact (open orders, quotes, forecasts, fitted tools).
+     The product manager edits or unticks lines; nothing changes in the catalog until "Approve and apply". -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  .bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .ln { padding: 12px 14px; margin-bottom: 10px; }
+  .ln .h { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .ln .pn { font-weight: 600; }
+  .ln .g { display: grid; grid-template-columns: repeat(5, minmax(110px, 1fr)); gap: 8px; }
+  .ln label { font-size: 11px; color: var(--muted); display: block; }
+  .ln input, .ln select { width: 100%; font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; box-sizing: border-box; }
+  .ln .imp { margin-top: 8px; line-height: 1.45; }
+  .ln .src { margin-top: 6px; font-style: italic; }
+</style>
+</head>
+<body class="lk-embed">
+<div class="bar" id="bar"></div>
+<div id="list"></div>
+<script src="lamkit.js"></script>
+<script>
+var fid = LK.recordId(), esc = LK.esc;
+var NS = { Received: 520000000, Extracted: 520000001, Approved: 520000002, Applied: 520000003, Failed: 520000004 };
+var LIFE = ["Active", "Superseded", "Obsolete", "Dormant"], DISPO = ["Use-up", "Scrap", "Rework", "Replace on failure", "Other"];
+var LS = ["Extracted", "Not in Catalog", "Applied", "Skipped"], LS_TONE = ["ai", "warn", "ok", ""];
+
+function setContext() { load(); }
+
+function load() {
+  if (!LK.X() || !fid) { LK.$("#list").innerHTML = '<div class="lk-empty">Save the notice first.</div>'; return; }
+  Promise.all([
+    LK.X().WebApi.retrieveRecord("lam_fieldchange", fid, "?$select=lam_name,lam_pcn,lam_issuer,lam_noticestatus,lam_approvedby,lam_approvedon"),
+    LK.get("lam_lifecyclenoticeline", "?$select=lam_lifecyclenoticelineid,lam_name,_lam_product_value,lam_newstatus,lam_effectivedate,lam_lasttimebuy," +
+      "lam_replacement,lam_disposition,lam_page,lam_impact,lam_sourcetext,lam_accepted,lam_linestatus&$filter=_lam_fieldchange_value eq " + fid + "&$orderby=lam_page asc,lam_name asc"),
+    LK.get("lam_integrationlog", "?$select=lam_businessstate,lam_logstatus,lam_operation&$filter=_lam_fieldchange_value eq " + fid + " and lam_system eq 520000020&$orderby=createdon desc&$top=1")
+  ]).then(function (r) { render(r[0], r[1], r[2][0]); }).catch(function (e) { LK.$("#list").innerHTML = '<div class="lk-empty">' + esc(e.message) + "</div>"; });
+}
+
+function render(f, rows, last) {
+  var s = f.lam_noticestatus, edit = s === NS.Extracted;
+  var sp = { 520000000: ["", "Received"], 520000001: ["ai", "Extracted: awaiting approval"], 520000002: ["ok", "Approved"], 520000003: ["ok", "Applied"], 520000004: ["bad", "Failed"] }[s] || ["", "Received"];
+  LK.$("#bar").innerHTML = '<span class="lk-pill ' + sp[0] + '">' + sp[1] + "</span>" + (f.lam_pcn ? '<span class="lk-pill">' + esc(f.lam_pcn) + "</span>" : "") +
+    (f.lam_issuer ? '<span class="lk-small lk-muted">' + esc(f.lam_issuer) + "</span>" : "") +
+    (f.lam_approvedby ? '<span class="lk-small lk-muted">Approved by ' + esc(f.lam_approvedby) + " on " + esc(String(f.lam_approvedon || "").slice(0, 10)) + "</span>" : "") +
+    '<span class="lk-grow"></span>' +
+    (s === NS.Received || s === NS.Extracted || s === NS.Failed || s == null ? '<button class="lk-btn ai" id="ext">' + LK.icon("sparkles", { size: 14 }) + (rows.length ? " Re-extract" : " Extract from PDF") + "</button>" : "") +
+    (edit ? '<button class="lk-btn primary" id="app">Approve and apply</button>' : "");
+  if (LK.$("#ext")) { LK.$("#ext").onclick = function () { run("Extract", "Lifecycle notice agent reading the PDF..."); }; }
+  if (LK.$("#app")) { LK.$("#app").onclick = function () { run("Apply", "Applying approved lines to the catalog..."); }; }
+  var head = last && last.lam_businessstate ? '<div class="lk-card ln lk-small">' + esc(last.lam_businessstate) + "</div>" : "";
+  if (!rows.length) { LK.$("#list").innerHTML = head + '<div class="lk-empty">No parts extracted yet. Extract reads the attached notice PDF.</div>'; return; }
+  LK.$("#list").innerHTML = head + rows.map(function (r) {
+    var li = r.lam_linestatus - 520000000, dis = edit && r._lam_product_value ? "" : " disabled";
+    function sel(col, opts, v) { return '<select data-c="' + col + '"' + dis + ">" + opts.map(function (o, i) { return '<option value="' + (520000000 + i) + '"' + (v === 520000000 + i ? " selected" : "") + ">" + o + "</option>"; }).join("") + "</select>"; }
+    function inp(col, type, v) { return '<input data-c="' + col + '" type="' + type + '" value="' + esc(v || "") + '"' + dis + " />"; }
+    return '<div class="lk-card ln" data-id="' + r.lam_lifecyclenoticelineid + '"><div class="h">' +
+      '<input type="checkbox" data-c="lam_accepted"' + (r.lam_accepted ? " checked" : "") + dis + ' style="width:auto" />' +
+      '<span class="pn">' + esc(r.lam_name) + '</span><span class="lk-pill ' + LS_TONE[li] + '">' + LS[li] + "</span>" +
+      '<span class="lk-small lk-muted">page ' + (r.lam_page || "?") + "</span></div>" +
+      '<div class="g"><div><label>New status</label>' + sel("lam_newstatus", LIFE, r.lam_newstatus) + "</div>" +
+      "<div><label>Effective</label>" + inp("lam_effectivedate", "date", String(r.lam_effectivedate || "").slice(0, 10)) + "</div>" +
+      "<div><label>Last-time buy</label>" + inp("lam_lasttimebuy", "date", String(r.lam_lasttimebuy || "").slice(0, 10)) + "</div>" +
+      "<div><label>Replacement</label>" + inp("lam_replacement", "text", r.lam_replacement) + "</div>" +
+      "<div><label>Existing stock</label>" + sel("lam_disposition", DISPO, r.lam_disposition) + "</div></div>" +
+      '<div class="imp lk-small">' + esc(r.lam_impact || "") + "</div>" +
+      (r.lam_sourcetext ? '<div class="src lk-small lk-muted">"' + esc(r.lam_sourcetext) + '"</div>' : "") + "</div>";
+  }).join("") + '<div class="lk-card ln" id="aff"><div class="h"><span class="pn">Affected open spares cases</span></div><div class="lk-small lk-muted">Checking open orders...</div></div>';
+  affected(rows);
+  Array.prototype.forEach.call(document.querySelectorAll(".ln [data-c]"), function (el) {
+    el.onchange = function () {
+      var c = el.getAttribute("data-c"), body = {};
+      body[c] = el.type === "checkbox" ? el.checked : el.tagName === "SELECT" ? parseInt(el.value, 10) : (el.value || null);
+      LK.X().WebApi.updateRecord("lam_lifecyclenoticeline", el.closest(".ln").getAttribute("data-id"), body)
+        .then(function () { LK.toast("Saved"); }, function (e) { LK.toast(e.message); });
+    };
+  });
+}
+
+/* Open spares cases with an unshipped order line for a part on this notice (the CSR sees who to tell before applying).
+   The form can re-render this page while the query runs: write into the current #aff and cache the result per part set. */
+var AFF = { key: null, html: null };
+function affected(rows) {
+  var pids = rows.filter(function (r) { return r._lam_product_value; }).map(function (r) { return r._lam_product_value; });
+  var key = pids.slice().sort().join(",");
+  function wire(b) { Array.prototype.forEach.call(b.querySelectorAll("[data-case]"), function (a) { a.onclick = function (e) { e.preventDefault(); LK.open("incident", a.getAttribute("data-case")); }; }); }
+  function put(html) { AFF.key = key; AFF.html = html; var b = LK.$("#aff"); if (b) { b.innerHTML = html; wire(b); } }
+  if (AFF.key === key && AFF.html) { var b0 = LK.$("#aff"); b0.innerHTML = AFF.html; wire(b0); }
+  if (!pids.length) { put('<div class="h"><span class="pn">Affected open spares cases</span></div><div class="lk-small lk-muted">No catalog parts on this notice.</div>'); return; }
+  var f = pids.map(function (p) { return "_productid_value eq " + p; }).join(" or ");
+  LK.get("salesorderdetail", "?$select=lineitemnumber,quantity,lam_linestatus,lam_commitdate&$expand=productid($select=productnumber),salesorderid($select=lam_sapsoid,_lam_case_value)" +
+    "&$filter=(" + f + ") and lam_linestatus ne 520000004 and lam_linestatus ne 520000005").then(function (ls) {
+    var cids = {};
+    ls.forEach(function (l) { var c = (l.salesorderid || {})._lam_case_value; if (c) { cids[c] = 1; } });
+    var ids = Object.keys(cids);
+    if (!ids.length) { return [ls, []]; }
+    return LK.get("incident", "?$select=incidentid,lam_caseid,title,statecode,_customerid_value&$filter=statecode eq 0 and (" +
+      ids.map(function (i) { return "incidentid eq " + i; }).join(" or ") + ")").then(function (cs) { return [ls, cs]; });
+  }).then(function (r) {
+    var cs = {}; r[1].forEach(function (c) { cs[c.incidentid] = c; });
+    var hits = r[0].filter(function (l) { return cs[(l.salesorderid || {})._lam_case_value]; });
+    put('<div class="h"><span class="pn">Affected open spares cases</span><span class="lk-pill ' + (hits.length ? "warn" : "ok") + '">' + hits.length + "</span></div>" +
+      (hits.length ? '<table style="width:100%;font-size:12.5px;border-collapse:collapse">' + hits.map(function (l) {
+        var c = cs[l.salesorderid._lam_case_value];
+        return '<tr><td style="padding:3px 6px"><a href="#" data-case="' + c.incidentid + '">' + esc(c.lam_caseid) + "</a></td><td>" + esc(c.title) + "</td><td>" +
+          esc((l.productid || {}).productnumber) + " x" + l.quantity + "</td><td>order " + esc(l.salesorderid.lam_sapsoid || "-") + "/" + l.lineitemnumber + "</td><td>" +
+          esc(LK.fv(l, "lam_linestatus")) + "</td><td>commit " + esc(String(l.lam_commitdate || "-").slice(0, 10)) + "</td><td>" + esc(LK.fv(c, "_customerid_value")) + "</td></tr>";
+      }).join("") + "</table>" : '<div class="lk-small lk-muted">No open spares case has an unshipped line for these parts.</div>'));
+  }).catch(function (e) { put('<div class="h"><span class="pn">Affected open spares cases</span></div><div class="lk-small lk-muted">' + esc(e.message) + "</div>"); });
+}
+
+function run(op, label) {
+  var since = new Date(Date.now() - 5000).toISOString();
+  Array.prototype.forEach.call(document.querySelectorAll("button"), function (b) { b.disabled = true; });
+  LK.toast(label);
+  LK.X().WebApi.createRecord("lam_integrationlog", { lam_name: "Lifecycle Notice Agent " + op, lam_system: 520000020, lam_operation: op, lam_direction: 520000000,
+    lam_logstatus: 520000000, lam_retrycount: 0, lam_request: "{}", lam_businessstate: label, "lam_fieldchange@odata.bind": "/lam_fieldchanges(" + fid + ")" }).then(function () {
+    var n = 0, t = setInterval(function () {
+      LK.get("lam_integrationlog", "?$select=lam_logstatus,lam_businessstate&$filter=_lam_fieldchange_value eq " + fid + " and lam_operation eq '" + op +
+        "' and createdon ge " + since + "&$orderby=createdon desc&$top=1").then(function (r) {
+        var l = r[0];
+        if ((l && (l.lam_logstatus === 520000004 || l.lam_logstatus === 520000002)) || ++n > 40) {
+          clearInterval(t);
+          LK.toast(l ? l.lam_businessstate || "Done" : "Still running: refresh in a moment.");
+          load();
+        }
+      });
+    }, 3000);
+  }, function (e) { LK.toast(e.message); load(); });
+}
+load();
+</script>
+</body>
+</html>

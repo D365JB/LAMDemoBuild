@@ -1,0 +1,103 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Workflow WorkflowId="{30913116-4fe7-5bce-b738-bba4dd214e49}" Name="Lam Transactional Opportunity" Description="Tool / service / Reliant / upgrade / evaluation / software transaction, from forecast to booking (S1-S3)." xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <XamlFileName>/Workflows/LamTransactionalOpportunity-30913116-4FE7-5BCE-B738-BBA4DD214E49.xaml</XamlFileName>
+  <Type>1</Type>
+  <Subprocess>0</Subprocess>
+  <Category>4</Category>
+  <Mode>0</Mode>
+  <Scope>4</Scope>
+  <OnDemand>0</OnDemand>
+  <TriggerOnCreate>0</TriggerOnCreate>
+  <TriggerOnDelete>0</TriggerOnDelete>
+  <AsyncAutodelete>0</AsyncAutodelete>
+  <SyncWorkflowLogOnFailure>0</SyncWorkflowLogOnFailure>
+  <StateCode>1</StateCode>
+  <StatusCode>2</StatusCode>
+  <processorder>2</processorder>
+  <RunAs>1</RunAs>
+  <UniqueName>lam_transactionopportunityprocess</UniqueName>
+  <IsTransacted>1</IsTransacted>
+  <IntroducedVersion>1.0.0.0</IntroducedVersion>
+  <IsCustomizable>1</IsCustomizable>
+  <BusinessProcessType>0</BusinessProcessType>
+  <IsCustomProcessingStepAllowedForOtherPublishers>1</IsCustomProcessingStepAllowedForOtherPublishers>
+  <ModernFlowType>0</ModernFlowType>
+  <PrimaryEntity>Opportunity</PrimaryEntity>
+  <LocalizedNames>
+    <LocalizedName languagecode="1033" description="Lam Transactional Opportunity" />
+  </LocalizedNames>
+  <Descriptions>
+    <Description languagecode="1033" description="Tool / service / Reliant / upgrade / evaluation / software transaction, from forecast to booking (S1-S3)." />
+  </Descriptions>
+  <labels>
+    <steplabels id="{cf135018-501d-5c86-ae9b-3012f5e52703}">
+      <label languagecode="1033" description="Research" />
+    </steplabels>
+    <steplabels id="{25fd2513-798d-536d-ae02-b66803501cbc}">
+      <label languagecode="1033" description="Account" />
+    </steplabels>
+    <steplabels id="{3020ff5b-75b6-556a-a7ac-e528d081455b}">
+      <label languagecode="1033" description="Strategic opportunity" />
+    </steplabels>
+    <steplabels id="{5c58e76e-80c8-5f8f-88e9-a93824e42fae}">
+      <label languagecode="1033" description="Fab" />
+    </steplabels>
+    <steplabels id="{fa9864c6-3d3f-505f-9392-2ab398894e4f}">
+      <label languagecode="1033" description="Sizing" />
+    </steplabels>
+    <steplabels id="{e7c522da-9b21-5ffb-8e58-27994a398f16}">
+      <label languagecode="1033" description="Transaction type" />
+    </steplabels>
+    <steplabels id="{2e5a925d-fa25-5a00-b4de-9e8037cc23d3}">
+      <label languagecode="1033" description="Expected value" />
+    </steplabels>
+    <steplabels id="{d20afd20-4bec-5fc9-85e2-994ee2a91868}">
+      <label languagecode="1033" description="Resourcing" />
+    </steplabels>
+    <steplabels id="{36c55866-29f3-59b0-9dfb-0e0dc6324204}">
+      <label languagecode="1033" description="Ship-to" />
+    </steplabels>
+    <steplabels id="{dd8ca62e-0787-5b25-af27-87d4a0e43bde}">
+      <label languagecode="1033" description="Customer requested date" />
+    </steplabels>
+    <steplabels id="{0b5bb530-5338-5e27-a3e9-3580e941fadd}">
+      <label languagecode="1033" description="Qualification" />
+    </steplabels>
+    <steplabels id="{45ad4bd5-7abd-5fb5-937a-9c18068fbf98}">
+      <label languagecode="1033" description="Forecast category" />
+    </steplabels>
+    <steplabels id="{48a3c537-6081-5314-b8aa-f710525fa0bb}">
+      <label languagecode="1033" description="Probability" />
+    </steplabels>
+    <steplabels id="{2ef0257d-4282-5803-9f89-0ac465b6d235}">
+      <label languagecode="1033" description="DTOR" />
+    </steplabels>
+    <steplabels id="{5175b7c7-d74d-550e-b897-7ee24a9fb628}">
+      <label languagecode="1033" description="Deal" />
+    </steplabels>
+    <steplabels id="{a1e41cc3-43ff-5720-b3fb-ea4a93b496d4}">
+      <label languagecode="1033" description="PTOR" />
+    </steplabels>
+    <steplabels id="{73c10be9-6c5a-54d9-be6f-cf9e5516648c}">
+      <label languagecode="1033" description="Committed ship date (Kinaxis)" />
+    </steplabels>
+    <steplabels id="{176456d9-00e1-5004-b2cb-6c31a0899be4}">
+      <label languagecode="1033" description="Gate status / missing info" />
+    </steplabels>
+    <steplabels id="{dc8884ca-4c29-5b89-88d4-8a755c8ec469}">
+      <label languagecode="1033" description="Commercial / Negotiate" />
+    </steplabels>
+    <steplabels id="{19019561-1bca-5f9f-ad1f-4463c7ba7030}">
+      <label languagecode="1033" description="Sales order (SAP)" />
+    </steplabels>
+    <steplabels id="{90802b2c-a880-5ad7-87f4-2ae0418ea41b}">
+      <label languagecode="1033" description="Cost at approval" />
+    </steplabels>
+    <steplabels id="{e7285dc9-a689-5427-922d-c4849c29a449}">
+      <label languagecode="1033" description="Ramp" />
+    </steplabels>
+    <steplabels id="{b0086269-1cad-5742-bb71-f4c340f8cf32}">
+      <label languagecode="1033" description="Booked value" />
+    </steplabels>
+  </labels>
+</Workflow>

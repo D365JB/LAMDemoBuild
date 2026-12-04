@@ -1,0 +1,13 @@
+<environmentvariabledefinition schemaname="lam_IntegrationBaseUrl">
+  <description default="Base URL of the Lam integration service (Container App); A12 topics call /api/kb/search and /api/kb/escalate.">
+    <label description="Base URL of the Lam integration service (Container App); A12 topics call /api/kb/search and /api/kb/escalate." languagecode="1033" />
+  </description>
+  <displayname default="Lam integration service URL">
+    <label description="Lam integration service URL" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

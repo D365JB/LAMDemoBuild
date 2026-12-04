@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Net tool requirement</title>
+<!-- Lam Research demo - Scenario 2.1b. Launched from a strategic opportunity ("Net tool requirement" command). Required tools by quarter,
+     application, node and fab, less the tools reused through Reliant opportunities under this strategic opportunity. -->
+<link rel="stylesheet" href="lamkit.css" />
+</head>
+<body class="lk-embed">
+<div id="out"></div>
+<div id="body"><div class="lk-card"><div class="lk-shimmer"></div></div></div>
+<script src="lamkit.js"></script>
+<script src="s2kit.js"></script>
+<script>
+var E = LK.esc;
+S2.mount(function () {
+  return S2.opp(S2.id()).then(function (p) {
+    if (!p) { return '<div class="lk-empty">Opportunity not found.</div>'; }
+    return Promise.all([S2.related(p),
+      S2.q("lam_toolrequirement", "?$select=lam_toolrequirementid,lam_name,lam_application,lam_node,lam_fab,lam_quarter,lam_required,lam_reused,lam_net,lam_source&$orderby=lam_quarter asc&$filter=_lam_opportunity_value eq " + p.opportunityid),
+      S2.opps("_lam_parentopportunity_value eq " + p.opportunityid + " and lam_transactiontype eq 520000002"),
+      S2.logs([p.opportunityid])]).then(function (r) {
+      var reused = r[2];
+      var tr = S2.table(["Quarter", "Application", "Node", "Fab", "Required", "Reused (Reliant)", "Net new", "Source"], r[1].map(function (t) {
+        return [S2.link("lam_toolrequirement", t.lam_toolrequirementid, t.lam_quarter), E(t.lam_application), E(t.lam_node), E(t.lam_fab), S2.num(t.lam_required),
+          S2.num(t.lam_reused || 0), '<b class="num">' + (t.lam_net == null ? "-" : t.lam_net) + "</b>", '<span class="lk-small">' + E(t.lam_source) + "</span>"];
+      }));
+      var rel = S2.table(["Reliant opportunity", "Original application / node / fab", "New application / node / fab", "Slotting", "SAP order"], reused.map(function (o) {
+        return [S2.link("opportunity", o.opportunityid, o.lam_oppid), E([o.lam_originalapplication, o.lam_originalnode, o.lam_originalfab].join(" / ")),
+          "<b>" + E([o.lam_application, o.lam_node, o.lam_newfab].join(" / ")) + "</b>", S2.pill(LK.fv(o, "lam_slottingapproval")), E(o.lam_orderreference)];
+      }));
+      return S2.header("Strategic opportunity " + p.lam_oppid + " · net tool requirement", E(p.name), "", r[0]) +
+        S2.card("Net tool requirement by quarter, application, node and fab", tr +
+          S2.bar([{ label: "Recompute net tool requirement", icon: "refresh", cls: "primary", payload: { action: "recomputeToolReq", oppid: p.lam_oppid },
+            preview: "Recounts the tools reused through the " + reused.length + " Reliant opportunit" + (reused.length === 1 ? "y" : "ies") + " under <b>" + E(p.lam_oppid) +
+              "</b> (moved from their original application, node and fab to the new one) and updates Reused and Net new on each requirement row." }])) +
+        S2.card("Reused tools (Reliant opportunities under " + E(p.lam_oppid) + ")", rel) + r[3];
+    });
+  });
+});
+</script>
+</body>
+</html>

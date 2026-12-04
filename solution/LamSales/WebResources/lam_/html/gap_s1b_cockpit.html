@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Order desk</title>
+<!-- Lam Research demo - POC gap package s1b (Scenario 1 order/booking): package changes after approval and after booking (UC1.4),
+     multi-line PO with line readiness and early release, VPA releases / holds / volume reopen (UC1.5), forecast roll-up,
+     prospect slotting (UC1.3) and the strategic -> deal -> transaction -> quote -> booking -> order lineage.
+     Actions post lam_integrationlog rows (Deal Desk Agent S1B* operations, Power Automate Approvals SubmitDeal / Decide, PO Intake Agent
+     Intake) that the integration service runs (integration/ext/s1b.py). Tab from the data parameter: {view: deal|po|vpa|forecast|prospect|lineage}. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  body { padding: 18px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 600; color: var(--ink3); padding: 6px 8px; border-bottom: 1px solid #e6e8eb; }
+  td { padding: 7px 8px; border-top: 1px solid #f1f2f4; vertical-align: top; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.tot td { font-weight: 600; border-top: 2px solid #e6e8eb; }
+  input[type=text], input[type=number] { font: inherit; padding: 4px 6px; border: 1px solid #c8ccd1; border-radius: 4px; }
+  a.lnk { color: var(--brand); cursor: pointer; text-decoration: none; }
+  h3 { margin: 0 0 8px; font-size: 15px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .kv { display: grid; grid-template-columns: 160px 1fr; gap: 3px 10px; font-size: 13px; }
+  .kv div:nth-child(odd) { color: var(--ink3); }
+  .tabs { display: flex; gap: 4px; margin-top: 12px; flex-wrap: wrap; }
+  .tabs button { font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 999px; border: 1px solid #d6d9dd; background: #fff; cursor: pointer; }
+  .tabs button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+  pre.f { white-space: pre-wrap; font-family: inherit; font-size: 12.5px; margin: 6px 0 0; background: #f7f8fa; padding: 8px 10px; border-radius: 6px; max-height: 260px; overflow: auto; }
+  .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+  .tree td:first-child { white-space: nowrap; }
+</style>
+</head>
+<body class="lk-embed">
+<div class="lk-card"><div class="lk-row"><div class="lk-grow"><div class="lk-eyebrow" id="eb">Order desk</div>
+  <div style="font-size:22px;font-weight:600" id="ttl">Order desk</div>
+  <div class="lk-muted" id="lead"></div></div>
+  <div id="acts" class="lk-row" style="gap:6px"></div></div>
+  <div class="tabs" id="tabs"></div></div>
+<div id="out"><div class="lk-card" style="margin-top:12px"><div class="lk-shimmer"></div></div></div>
+<script src="lamkit.js"></script>
+<script>
+var D = LK.data(), VIEW = D.view || "deal";
+var W = function () { return LK.X().WebApi; };
+var SYS = { approvals: 520000013, poagent: 520000014, dealdesk: 520000016, kinaxis: 520000002 };
+var LOG = { Sent: 520000000, Completed: 520000004, Failed: 520000002 };
+var BOOK = { Received: 520000000, Validating: 520000001, Held: 520000002, Booked: 520000003, Released: 520000004 };
+var TABS = [["deal", "Package changes"], ["po", "Multi-line PO"], ["terms", "Booking rules & FX"], ["vpa", "Volume agreement"], ["forecast", "Forecast"], ["prospect", "Prospect"], ["lineage", "Lineage"]];
+var OCOLS = "opportunityid,name,lam_oppid,estimatedvalue,lam_approveddealvalue,lam_bookedvalue,lam_dealstatus,lam_paymentterms,lam_discountmin,lam_discountmax,lam_margin,lam_margintarget,lam_costsnapshot,lam_costatapproval,lam_gatestatus,lam_opptype,_lam_deal_value,_lam_parentopportunity_value,msdyn_forecastcategory,lam_publishedcategory,lam_committedvolume,lam_bookedvolume,lam_remainingvolume,lam_pricemin,lam_pricemax,lam_termstart,lam_termend,lam_committedshipdate,lam_customerrequesteddate,lam_orderreference,lam_contractref,_customerid_value,modifiedon";
+var BCOLS = "lam_bookingid,lam_name,lam_ponumber,lam_bookingstatus,lam_bookedvalue,lam_holdreason,lam_sapsoid,lam_agentfindings,lam_poquoteref,lam_pooppref,lam_poamount,_lam_opportunity_value,_lam_quote_value,createdon,modifiedon";
+function E(s) { return LK.esc(s); }
+function M(v) { return v == null ? "-" : Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 }); }
+function q(e, s) { return LK.get(e, s).catch(function () { return []; }); }
+function one(e, s) { return q(e, s).then(function (r) { return r[0] || null; }); }
+function fv(r, c) { return r ? LK.fv(r, c) : ""; }
+function me() { try { return LK.X().Utility.getGlobalContext().userSettings.userName; } catch (e) { return "Order Manager"; } }
+function out(h) { document.getElementById("out").innerHTML = h; }
+function head(eb, t, lead) { document.getElementById("eb").textContent = eb; document.getElementById("ttl").textContent = t; document.getElementById("lead").textContent = lead; }
+function fail(e) { LK.toast("Error: " + (e && e.message || e), 6000); }
+function lnk(entity, id, text) { return id ? '<a class="lnk" data-e="' + entity + '" data-i="' + id + '">' + E(text) + "</a>" : E(text); }
+function card(h, style) { return '<div class="lk-card" style="margin-top:12px' + (style ? ";" + style : "") + '">' + h + "</div>"; }
+function pill(text, tone) { return '<span class="lk-pill ' + (tone || "") + '">' + E(text) + "</span>"; }
+function ts(v) { return v ? new Date(v).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "-"; }
+function opp(id) { return one("opportunity", "?$select=" + OCOLS + "&$filter=lam_oppid eq '" + id + "'"); }
+function bookingByPo(po) { return one("lam_booking", "?$select=" + BCOLS + ",lam_poextract&$filter=lam_ponumber eq '" + po + "'"); }
+function primaryQuote(oid) { return oid ? one("quote", "?$select=quoteid,lam_quoteversionid,totalamount,lam_versiontype,lam_releasehold,lam_releaseddate,lam_changesfromprevious,lam_serviceorderno,lam_customerproject,lam_approvedby&$filter=_opportunityid_value eq " + oid + " and lam_isprimary eq true") : Promise.resolve(null); }
+function tone(st) { st = String(st || ""); return /Approved|Booked|Released|Committed|Won|Active/.test(st) ? "ok" : /Held|Reopened|Rejected|In Approval|Failed/.test(st) ? "warn" : "info"; }
+document.addEventListener("click", function (ev) { var a = ev.target.closest && ev.target.closest("a.lnk"); if (a) { LK.open(a.getAttribute("data-e"), a.getAttribute("data-i")); } });
+
+/* post an integration log and follow it until the service completes it */
+function post(sys, op, reg, request, state) {
+  var body = { lam_name: op, lam_system: SYS[sys], lam_operation: op, lam_direction: 520000000, lam_logstatus: LOG.Sent, lam_retrycount: 0,
+    lam_businessstate: state || (op + " requested by " + me()) };
+  Object.keys(reg).forEach(function (k) { body[k + "@odata.bind"] = "/" + reg[k][0] + "(" + reg[k][1] + ")"; });
+  if (request) { body.lam_request = JSON.stringify(request, null, 1); }
+  LK.toast(state || op, 2500);
+  return W().createRecord("lam_integrationlog", body).then(function (r) { return follow(r.id, 0); });
+}
+function follow(id, n) {
+  return new Promise(function (res) { setTimeout(res, n ? 2500 : 3000); }).then(function () {
+    return W().retrieveRecord("lam_integrationlog", id, "?$select=lam_logstatus,lam_businessstate");
+  }).then(function (l) {
+    if (l.lam_logstatus === LOG.Completed || l.lam_logstatus === LOG.Failed) {
+      LK.toast((l.lam_logstatus === LOG.Failed ? "Not done: " : "") + (l.lam_businessstate || "Done"), 7000);
+      return l;
+    }
+    return n > 40 ? l : follow(id, n + 1);
+  });
+}
+function settle(p, ms) { return p.then(function () { return new Promise(function (r) { setTimeout(r, ms || 4000); }); }).then(render, function (e) { fail(e); render(); }); }
+function act(id, list) { setTimeout(function () { var el = document.getElementById(id); if (el) { LK.buttons(el, list); } }); }
+
+/* approvals waiting on an opportunity, with the D365 approval card shortcut */
+function approvals(oid, elid) {
+  return q("lam_integrationlog", "?$select=lam_integrationlogid,lam_request,lam_businessstate,createdon,lam_logstatus&$filter=_lam_opportunity_value eq " + oid +
+    " and lam_operation eq 'RequestApproval' and lam_logstatus ne " + LOG.Completed + " and lam_logstatus ne " + LOG.Failed + "&$orderby=createdon desc").then(function (r) {
+    if (!r.length) { return ""; }
+    var h = '<table><tr><th>Waiting for</th><th>Why</th><th>Requested</th><th></th></tr>';
+    r.forEach(function (l, i) {
+      var rq = {}; try { rq = JSON.parse(l.lam_request || "{}"); } catch (e) { }
+      h += "<tr><td><b>" + E(rq.role || "approver") + "</b></td><td>" + E((rq.changed && rq.changed.length ? "Changed: " + rq.changed.join(", ") + ". " : "") + (rq.reason || l.lam_businessstate || "")) +
+        '</td><td class="n">' + ts(l.createdon) + '</td><td><span id="' + elid + i + '"></span></td></tr>';
+      act(elid + i, [{ label: "Approve as " + (rq.role || "approver"), cls: "primary sm", icon: "check-circle", fn: function () {
+        settle(post("approvals", "Decide", { lam_opportunity: ["opportunities", oid] }, { requestLogId: l.lam_integrationlogid, outcome: "Approve", responder: me() + " (" + (rq.role || "approver") + ")", comments: "Approved in D365" }, "Approval recorded: " + (rq.role || "")), 6000);
+      } }]);
+    });
+    return card('<div class="lk-eyebrow">Approvals waiting</div>' + h + "</table>", "border-left:3px solid var(--warn)");
+  });
+}
+function oppCard(o, title, extra) {
+  if (!o) { return card('<div class="lk-muted">' + E(title) + " not found.</div>"); }
+  return card('<div class="lk-eyebrow">' + E(title) + "</div><h3>" + lnk("opportunity", o.opportunityid, o.name) + "</h3>" +
+    '<div class="lk-row" style="gap:6px;margin-bottom:8px">' + (o.lam_dealstatus ? pill(fv(o, "lam_dealstatus"), tone(fv(o, "lam_dealstatus"))) : "") +
+    pill("Value " + M(o.estimatedvalue)) + (o.lam_approveddealvalue ? pill("Approved " + M(o.lam_approveddealvalue)) : "") + pill("Booked " + M(o.lam_bookedvalue), "info") + "</div>" +
+    '<div class="kv"><div>Payment terms</div><div>' + E(o.lam_paymentterms || "-") + "</div><div>Max discount</div><div>" + (o.lam_discountmax != null ? o.lam_discountmax + "%" : "-") + "</div>" +
+    "<div>Margin</div><div>" + (o.lam_margin != null ? o.lam_margin + "%" : "-") + " (cost " + M(o.lam_costsnapshot) + ", at approval " + M(o.lam_costatapproval) + ")</div>" + (extra || "") +
+    "<div>Status</div><div>" + E(o.lam_gatestatus || "-") + "</div></div>");
+}
+
+/* ---------- view: package changes (UC1.4) ---------- */
+function vDeal() {
+  head("Scene 1.10 · UC1.4", "Package changes after approval and after booking", "Transactions join or move between approved deals without re-entry; only approvers whose inputs got worse re-approve; config changes re-slot; a change after booking reopens order validation.");
+  Promise.all([opp("70001"), opp("70012"), opp("23457"), opp("23458"),
+    one("lam_slotrequest", "?$select=lam_slotrequestid,lam_name,lam_requesteddate,lam_committedshipdate,lam_slotstatus,lam_kinaxisref,modifiedon&$filter=lam_name eq 'CTL-610047'&$expand=lam_quote($select=lam_quoteversionid)"),
+    q("quote", "?$select=quoteid,lam_quoteversionid,totalamount,lam_isprimary,lam_versiontype,lam_changesfromprevious,lam_approvedby,createdon&$filter=startswith(lam_quoteversionid,'400231_v')&$orderby=createdon asc"),
+    bookingByPo("4500098780"), one("lam_integrationlog", "?$select=lam_response,createdon&$filter=lam_operation eq 'S1BCustomerQuote' and lam_logstatus eq 520000004&$orderby=createdon desc&$top=1")]).then(function (r) {
+    var d1 = r[0], d2 = r[1], t7 = r[2], t8 = r[3], sl = r[4], qs = r[5], b = r[6], cq = null;
+    try { cq = r[7] && JSON.parse(r[7].lam_response || "null"); } catch (e) { }
+    var rows = [t7, t8].filter(Boolean).map(function (t) {
+      var deal = t._lam_deal_value === (d1 || {}).opportunityid ? "70001" : t._lam_deal_value === (d2 || {}).opportunityid ? "70012" : "(none)";
+      return "<tr><td>" + lnk("opportunity", t.opportunityid, "FID " + t.lam_oppid) + "</td><td>" + E(deal) + '</td><td class="n">' + M(t.estimatedvalue) + '</td><td class="n">' + M(t.lam_bookedvalue) +
+        "</td><td>" + E(t.lam_paymentterms || "-") + "</td><td>" + E(t.lam_gatestatus || "") + "</td></tr>";
+    }).join("");
+    var h = '<div class="grid2">' + oppCard(d1, "Approved deal 70001", "") + oppCard(d2, "Deal 70012 (Draft)", "") + "</div>";
+    h += '<div id="appr"></div><div id="fyi"></div>';
+    h += card('<div class="lk-eyebrow">Transactions</div><table><tr><th>Opportunity</th><th>Deal</th><th class="n">Value</th><th class="n">Booked</th><th>Terms</th><th>Status</th></tr>' + rows + "</table>" +
+      '<div class="acts" id="a1"></div>');
+    var qrows = qs.map(function (x) {
+      return "<tr><td>" + lnk("quote", x.quoteid, x.lam_quoteversionid) + "</td><td>" + (x.lam_isprimary ? pill("Primary", "ok") : pill("Superseded")) + " " + E(fv(x, "lam_versiontype")) + '</td><td class="n">' + M(x.totalamount) +
+        "</td><td>" + E(x.lam_changesfromprevious || "") + (x.lam_approvedby ? " (approved by " + E(x.lam_approvedby) + ")" : "") + '</td><td class="n">' + ts(x.createdon) + "</td></tr>";
+    }).join("");
+    h += card('<div class="lk-eyebrow">FID 23457 configuration and slot</div><table><tr><th>Quote</th><th>Version</th><th class="n">Total</th><th>Changes</th><th class="n">Created</th></tr>' + qrows + "</table>" +
+      (sl ? '<div class="kv" style="margin-top:10px"><div>Slot</div><div>' + lnk("lam_slotrequest", sl.lam_slotrequestid, sl.lam_name) + " " + pill(fv(sl, "lam_slotstatus"), tone(fv(sl, "lam_slotstatus"))) + " on " + E((sl.lam_quote || {}).lam_quoteversionid || "-") +
+        "</div><div>Customer requested</div><div>" + E(sl.lam_requesteddate || "-") + "</div><div>Kinaxis committed</div><div><b>" + E(sl.lam_committedshipdate || "-") + "</b>" +
+        (sl.lam_committedshipdate && sl.lam_requesteddate && sl.lam_committedshipdate > sl.lam_requesteddate ? " " + pill("Late: after the requested date", "warn") : "") + " " + E(sl.lam_kinaxisref || "") + "</div></div>" : "") +
+      (cq && cq.document && qs.length && r[7].createdon >= qs[qs.length - 1].createdon ? '<div class="lk-eyebrow" style="margin-top:12px">Customer quote document (' + ts(r[7].createdon) + ')</div><pre class="f">' + E(cq.document) + "</pre>" +
+        '<div class="lk-small lk-muted">Held back from the customer copy: committed ship date ' + E((cq.excludedInternalFields || {}).committedShipDate || "-") + ", cost, margin.</div>" : "") +
+      '<div class="acts" id="a2"></div>');
+    if (b) {
+      h += card('<div class="lk-eyebrow">After booking · PO 4500098780</div><h3>' + lnk("lam_booking", b.lam_bookingid, b.lam_name) + " " + pill(fv(b, "lam_bookingstatus"), tone(fv(b, "lam_bookingstatus"))) + "</h3>" +
+        '<div class="kv"><div>Quote on booking</div><div>' + E(b.lam_poquoteref || "-") + "</div><div>Booked value</div><div>" + M(b.lam_bookedvalue) + "</div><div>SAP order</div><div>" + E(b.lam_sapsoid || "-") +
+        "</div><div>Hold</div><div>" + E(b.lam_holdreason || "-") + "</div><div>Updated</div><div>" + ts(b.modifiedon) + "</div></div>" +
+        (b.lam_agentfindings ? '<pre class="f">' + E(b.lam_agentfindings) + "</pre>" : "") + '<div class="acts" id="a3"></div>');
+    }
+    out(h);
+    if (d1) { approvals(d1.opportunityid, "ap").then(function (x) { document.getElementById("appr").innerHTML = x; }); }
+    if (d1) {
+      q("task", "?$select=activityid,subject,description,createdon,statecode,_ownerid_value&$filter=_regardingobjectid_value eq " + d1.opportunityid + " and startswith(subject,'FYI')&$orderby=createdon desc&$top=4").then(function (fy) {
+        if (!fy.length) return;
+        document.getElementById("fyi").innerHTML = card('<div class="lk-eyebrow">Cost change FYI · sent before the re-approval decision</div><table><tr><th>To</th><th>Notification</th><th class="n">Sent</th></tr>' +
+          fy.map(function (x) { return "<tr><td>" + pill(/Business Development/.test(x.subject) ? "Business Development" : "Finance (Financial ADM)", "info") + "</td><td>" + lnk("task", x.activityid, x.subject) + '<div class="lk-small lk-muted">' + E(x.description || "") + '</div></td><td class="n">' + ts(x.createdon) + "</td></tr>"; }).join("") + "</table>");
+      });
+    }
+    var a1 = [];
+    if (t7 && d1 && t7._lam_deal_value !== d1.opportunityid) { a1.push({ label: "Add FID 23457 to deal 70001", cls: "primary", icon: "add", fn: function () { settle(post("dealdesk", "S1BJoinDeal", { lam_opportunity: ["opportunities", t7.opportunityid] }, { deal: "70001" }, "FID 23457 joining approved deal 70001"), 9000); } }); }
+    if (t8 && d1 && t8._lam_deal_value !== d1.opportunityid) { a1.push({ label: "Move FID 23458 from 70012 to 70001", icon: "arrow-right", fn: function () { settle(post("dealdesk", "S1BJoinDeal", { lam_opportunity: ["opportunities", t8.opportunityid] }, { deal: "70001" }, "FID 23458 moving to deal 70001"), 9000); } }); }
+    act("a1", a1);
+    var a2 = [];
+    if (t7) {
+      if (qs.length < 2) a2.push({ label: "Customer changes configuration (+RF kit)", cls: "primary", icon: "edit", fn: function () { settle(post("dealdesk", "S1BConfigChange", { lam_opportunity: ["opportunities", t7.opportunityid] }, null, "Configuration change on FID 23457"), 12000); } });
+      a2.push({ label: "Customer quote document", icon: "document", fn: function () {
+        settle(primaryQuote(t7.opportunityid).then(function (pq) { return post("dealdesk", "S1BCustomerQuote", { lam_quote: ["quotes", pq.quoteid] }, null, "Generating customer quote " + pq.lam_quoteversionid); }), 1000);
+      } });
+    }
+    act("a2", a2);
+    if (b) {
+      act("a3", [
+        { label: "Run PO intake", icon: "play", fn: function () { settle(intake(b.lam_bookingid), 12000); } },
+        { label: "Change order: no price impact", icon: "edit", fn: function () { settle(post("dealdesk", "S1BChangeOrder", { lam_booking: ["lam_bookings", b.lam_bookingid] }, { price: false }, "Change after booking (no price impact)"), 6000); } },
+        { label: "Change order: price change", icon: "edit", fn: function () { settle(post("dealdesk", "S1BChangeOrder", { lam_booking: ["lam_bookings", b.lam_bookingid] }, { price: true }, "Change after booking (+60,000)"), 6000); } }]);
+    }
+  }, fail);
+}
+function intake(bid) {
+  return W().updateRecord("lam_booking", bid, { lam_bookingstatus: BOOK.Validating }).then(function () {
+    return post("poagent", "Intake", { lam_booking: ["lam_bookings", bid] }, null, "PO queued for the intake agent: extract, validate, book.");
+  });
+}
+
+/* ---------- view: multi-line PO ---------- */
+function vPo() {
+  head("Scene 1.11 · two tools + service on one PO", "PO 4500098779: line readiness", "Each line books against its own quote and opportunity. Tool lines release with the PO packet, or early with a recorded reason; the service line creates the service contract, service order and customer project.");
+  Promise.all([bookingByPo("4500098779"), q("lam_booking", "?$select=" + BCOLS + ",lam_poextract&$filter=startswith(lam_ponumber,'4500098779-')&$orderby=lam_ponumber asc"),
+    opp("12386").then(function (o) { return o ? primaryQuote(o.opportunityid).then(function (x) { return [o, x]; }) : [null, null]; })]).then(function (r) {
+    var p = r[0], kids = r[1], svc = r[2];
+    if (!p) { out(card("PO 4500098779 not loaded - run the reset.")); return; }
+    var ext = {}; try { ext = JSON.parse(p.lam_poextract || "{}"); } catch (e) { }
+    var h = card('<div class="lk-eyebrow">Customer PO</div><h3>' + lnk("lam_booking", p.lam_bookingid, p.lam_name) + " " + pill(fv(p, "lam_bookingstatus"), tone(fv(p, "lam_bookingstatus"))) + "</h3>" +
+      '<div class="kv"><div>Buyer / requisition</div><div>' + E((ext.buyer || "-") + " · " + (ext.requisition || "-")) + "</div><div>PO total</div><div>" + M(ext.total) + " (credit applied " + M(ext.creditApplied) + ", of which spares " + M(ext.sparesCredit) + ")</div>" +
+      "<div>Received / updated</div><div>" + ts(p.createdon) + " / " + ts(p.modifiedon) + "</div><div>Next step</div><div>" + E(p.lam_holdreason || "-") + "</div></div>" +
+      (p.lam_agentfindings ? '<pre class="f">' + E(p.lam_agentfindings) + "</pre>" : "") + '<div class="acts" id="b1"></div>');
+    var rows = kids.map(function (k) {
+      var x = {}; try { x = JSON.parse(k.lam_poextract || "{}"); } catch (e) { }
+      var ln = (x.lines || [{}])[0];
+      return "<tr><td>" + lnk("lam_booking", k.lam_bookingid, k.lam_ponumber) + "</td><td>" + E(ln.material) + "</td><td>" + E(k.lam_poquoteref) + " / " + E(k.lam_pooppref) + '</td><td class="n">' + M(k.lam_poamount) +
+        '</td><td class="n">' + M(k.lam_bookedvalue) + "</td><td>" + pill(fv(k, "lam_bookingstatus"), tone(fv(k, "lam_bookingstatus"))) + (k.lam_holdreason ? '<div class="lk-small lk-muted">' + E(k.lam_holdreason) + "</div>" : "") +
+        "</td><td>" + E(k.lam_sapsoid || "-") + '</td><td class="n">' + ts(k.createdon) + "<br>" + ts(k.modifiedon) + "</td></tr>";
+    }).join("");
+    h += card('<div class="lk-eyebrow">Line bookings</div><table><tr><th>Line booking</th><th>Material</th><th>Quote / opportunity</th><th class="n">PO amount</th><th class="n">Booked</th><th>Status</th><th>SAP</th><th class="n">Created / updated</th></tr>' +
+      (rows || '<tr><td colspan="8" class="lk-muted">Not split yet: run the PO intake.</td></tr>') + "</table>" +
+      '<div class="acts"><span class="lk-small lk-muted">Early release reason</span><input type="text" id="why" size="52" value="Customer fab move-in date pulled in; tool 1 needed on dock before line 20 PO change arrives"><span id="b2"></span></div>');
+    if (svc[0]) {
+      h += card('<div class="lk-eyebrow">Service line · CID 12386</div><div class="kv"><div>Quote</div><div>' + E(svc[1] && svc[1].lam_quoteversionid) + "</div><div>Service contract</div><div>" + E(svc[0].lam_contractref || "-") +
+        "</div><div>SAP service order</div><div>" + E((svc[1] && svc[1].lam_serviceorderno) || "-") + "</div><div>Customer project</div><div>" + E((svc[1] && svc[1].lam_customerproject) || "-") + "</div></div>");
+    }
+    h += '<div id="ents"></div>';
+    out(h);
+    q("entitlement", "?$select=entitlementid,name,lam_entitlementtype,startdate,enddate,statecode,lam_servicelevel,lam_includedlaborparts,lam_approvedexceptions,description,_lam_asset_value,_lam_sourcequoteline_value,createdon&$filter=name eq 'ENT-54690-WAR' or name eq 'ENT-SC-12386-54690'&$orderby=name desc").then(function (en) {
+      var el = document.getElementById("ents"); if (!el) return;
+      el.innerHTML = card('<div class="lk-eyebrow">Entitlements generated at booking (no manual setup)</div>' + (en.length ? '<table><tr><th>Entitlement</th><th>Type</th><th>Tool</th><th>Source quote line</th><th>Coverage</th><th>Term map (sold term → entitlement)</th></tr>' +
+        en.map(function (x) {
+          return "<tr><td>" + lnk("entitlement", x.entitlementid, x.name) + " " + pill(fv(x, "statecode"), tone(fv(x, "statecode"))) + '</td><td>' + E(fv(x, "lam_entitlementtype")) + "</td><td>" + E(fv(x, "_lam_asset_value") || "-") +
+            "</td><td>" + (x._lam_sourcequoteline_value ? lnk("quotedetail", x._lam_sourcequoteline_value, fv(x, "_lam_sourcequoteline_value") || "quote line") : "-") + "</td><td>" + E((x.startdate || "").slice(0, 10) + " to " + (x.enddate || "").slice(0, 10)) +
+            '<div class="lk-small lk-muted">' + E(x.lam_servicelevel || "") + "</div></td><td>" + E(x.description || "") + (x.lam_approvedexceptions ? '<div class="lk-small"><b>Approved exception:</b> ' + E(x.lam_approvedexceptions) + "</div>" : "") + "</td></tr>";
+        }).join("") + "</table>" : '<div class="lk-muted">None yet: generated when line 10 books (warranty) and when the service contract is created (service).</div>'));
+    });
+    var line20 = kids.filter(function (k) { return /-20$/.test(k.lam_ponumber); })[0];
+    var line10 = kids.filter(function (k) { return /-10$/.test(k.lam_ponumber); })[0];
+    var done = p.lam_bookingstatus === BOOK.Released;
+    act("b1", (kids.length ? [] : [{ label: "Run PO intake", cls: "primary", icon: "play", fn: function () { settle(intake(p.lam_bookingid), 20000); } }]).concat(
+      line20 && line20.lam_bookingstatus === BOOK.Held ? [{ label: "Buyer confirms line 20 at 11,000,000", icon: "check-circle", fn: function () { settle(post("dealdesk", "S1BFixLine", { lam_booking: ["lam_bookings", p.lam_bookingid] }, { line: 20, unitPrice: 11000000 }, "PO change for line 20 received"), 15000); } }] : []).concat(
+      kids.length && !done ? [{ label: "Release PO packet", icon: "send", fn: function () { settle(post("dealdesk", "S1BReleasePacket", { lam_booking: ["lam_bookings", p.lam_bookingid] }, null, "Releasing the PO packet"), 9000); } }] : []));
+    if (line10 && line10.lam_bookingstatus === BOOK.Booked) act("b2", [{ label: "Release line 10 early", icon: "send", fn: function () {
+      settle(post("dealdesk", "S1BEarlyRelease", { lam_booking: ["lam_bookings", p.lam_bookingid] }, { line: 10, reason: document.getElementById("why").value, by: me() }, "Early release of line 10"), 9000);
+    } }]);
+  }, fail);
+}
+
+/* ---------- view: VPA (UC1.5) ---------- */
+function vVpa() {
+  head("Scene 1.12 · UC1.5", "Volume purchase agreement VPA-5002", "Business Development creates the agreement from the strategic opportunity; releases inherit its terms; a release outside the agreement is held; volume beyond it reopens the agreement.");
+  Promise.all([opp("90001"), opp("VPA-5001"), opp("VPA-5002"), bookingByPo("4500098781")]).then(function (r) {
+    var s = r[0], v1 = r[1], v = r[2], b = r[3];
+    var vrow = function (x) { return x ? "<tr><td>" + lnk("opportunity", x.opportunityid, x.lam_oppid) + "</td><td>" + pill(fv(x, "lam_dealstatus") || "-", tone(fv(x, "lam_dealstatus"))) + '</td><td class="n">' + (x.lam_committedvolume == null ? "-" : x.lam_committedvolume) + '</td><td class="n">' + (x.lam_bookedvolume == null ? "-" : x.lam_bookedvolume) +
+      '</td><td class="n">' + (x.lam_remainingvolume == null ? "-" : x.lam_remainingvolume) + '</td><td class="n">' + M(x.estimatedvalue) + "</td><td>" + E(fv(x, "msdyn_forecastcategory")) + "</td></tr>" : ""; };
+    var h = card('<div class="lk-eyebrow">Strategic ' + E(s ? s.lam_oppid : "90001") + " · agreements</div><table><tr><th>Agreement</th><th>Status</th><th class=\"n\">Committed</th><th class=\"n\">Booked</th><th class=\"n\">Remaining</th><th class=\"n\">Value</th><th>Forecast</th></tr>" +
+      vrow(v1) + vrow(v) + "</table>" + '<div class="acts" id="c1"></div>');
+    if (v) {
+      h += card('<div class="lk-eyebrow">Agreement terms</div><h3>' + lnk("opportunity", v.opportunityid, v.name) + "</h3>" +
+        '<div class="kv"><div>Price range</div><div>' + M(v.lam_pricemin) + " - " + M(v.lam_pricemax) + " per tool</div><div>Discount range</div><div>" + v.lam_discountmin + "% - " + v.lam_discountmax + "%</div>" +
+        "<div>Margin target</div><div>" + v.lam_margintarget + "%</div><div>Term</div><div>" + E(String(v.lam_termstart || "").slice(0, 10)) + " to " + E(String(v.lam_termend || "").slice(0, 10)) + "</div><div>Payment terms</div><div>" + E(v.lam_paymentterms) +
+        "</div><div>Status</div><div>" + E(v.lam_gatestatus || "-") + "</div></div>" +
+        '<div class="acts"><span class="lk-small lk-muted">Release discount %</span><input type="number" id="disc" value="20" style="width:70px"><span id="c2"></span></div>');
+      h += '<div id="appr"></div><div id="rel"></div><div id="fc"></div>';
+    }
+    if (b) {
+      h += card('<div class="lk-eyebrow">Release PO · 4500098781</div><h3>' + lnk("lam_booking", b.lam_bookingid, b.lam_name) + " " + pill(fv(b, "lam_bookingstatus"), tone(fv(b, "lam_bookingstatus"))) + "</h3>" +
+        '<div class="kv"><div>References</div><div>' + E(b.lam_poquoteref || "-") + "</div><div>Booked value</div><div>" + M(b.lam_bookedvalue) + "</div><div>Hold</div><div>" + E(b.lam_holdreason || "-") + "</div></div>" +
+        (b.lam_agentfindings ? '<pre class="f">' + E(b.lam_agentfindings) + "</pre>" : "") + '<div class="acts" id="c3"></div>');
+    }
+    out(h);
+    var c1 = [];
+    if (!v && s) { c1.push({ label: "Create VPA-5002 from 90001", cls: "primary", icon: "add", fn: function () { settle(post("dealdesk", "S1BCreateVPA", { lam_opportunity: ["opportunities", s.opportunityid] }, null, "Creating VPA-5002"), 8000); } }); }
+    if (v && (v.lam_dealstatus === 520000000)) { c1.push({ label: "Submit VPA-5002 for approval", cls: "primary", icon: "send", fn: function () { settle(post("approvals", "SubmitDeal", { lam_opportunity: ["opportunities", v.opportunityid] }, { reason: "New volume purchase agreement VPA-5002" }, "Submitting VPA-5002"), 6000); } }); }
+    if (v && v.lam_dealstatus === 520000002) { c1.push({ label: "Reopen: volume +1 (material change)", icon: "edit", fn: function () { settle(post("dealdesk", "S1BReopenVPA", { lam_opportunity: ["opportunities", v.opportunityid] }, null, "Reopening VPA-5002"), 6000); } }); }
+    act("c1", c1);
+    if (b) { act("c3", [{ label: "Run PO intake", icon: "play", fn: function () { settle(intake(b.lam_bookingid), 12000); } }]); }
+    if (!v) { return; }
+    act("c2", [{ label: "Create release quote", icon: "add", fn: function () { settle(post("dealdesk", "S1BCreateRelease", { lam_opportunity: ["opportunities", v.opportunityid] }, { discount: Number(document.getElementById("disc").value) }, "Creating a release under VPA-5002"), 9000); } }]);
+    approvals(v.opportunityid, "va").then(function (x) { document.getElementById("appr").innerHTML = x; });
+    q("opportunity", "?$select=" + OCOLS + "&$filter=_lam_deal_value eq " + v.opportunityid + "&$orderby=lam_oppid asc").then(function (rel) {
+      return Promise.all(rel.map(function (o) { return primaryQuote(o.opportunityid); })).then(function (qs) {
+        var t = rel.map(function (o, i) {
+          var x = qs[i] || {};
+          return "<tr><td>" + lnk("opportunity", o.opportunityid, "FID " + o.lam_oppid) + "</td><td>" + lnk("quote", x.quoteid, x.lam_quoteversionid || "-") + '</td><td class="n">' + M(x.totalamount || o.estimatedvalue) +
+            '</td><td class="n">' + (o.lam_margin != null ? o.lam_margin + "%" : "-") + "</td><td>" + (x.lam_releasehold ? pill("Held", "warn") + '<div class="lk-small">' + E(x.lam_releasehold) + "</div>" : x.lam_releaseddate ? pill("Released " + x.lam_releaseddate, "ok") : "-") +
+            "</td><td>" + E(o.lam_paymentterms) + "</td><td>" + E(fv(o, "msdyn_forecastcategory")) + "</td></tr>";
+        }).join("");
+        document.getElementById("rel").innerHTML = card('<div class="lk-eyebrow">Releases</div><table><tr><th>Release</th><th>Quote</th><th class="n">Price</th><th class="n">Margin</th><th>Customer quote</th><th>Terms</th><th>Forecast</th></tr>' +
+          (t || '<tr><td colspan="7" class="lk-muted">No releases yet.</td></tr>') + "</table>");
+      });
+    });
+    q("lam_integrationlog", "?$select=lam_name,lam_businessstate,createdon,lam_logstatus&$filter=_lam_opportunity_value eq " + v.opportunityid + " and (lam_operation eq 'ForecastUpdate' or lam_operation eq 'ForecastPublish')&$orderby=createdon asc").then(function (l) {
+      if (!l.length) { return; }
+      document.getElementById("fc").innerHTML = card('<div class="lk-eyebrow">Forecast feed</div><table>' + l.map(function (x) { return "<tr><td>" + E(x.lam_name) + "</td><td>" + E(x.lam_businessstate) + '</td><td class="n">' + ts(x.createdon) + "</td></tr>"; }).join("") + "</table>");
+    });
+  }, fail);
+}
+
+/* ---------- view: forecast ---------- */
+function vForecast() {
+  head("Forecast", "Customer 1 forecast by category", "Category changes on transactions flow to Kinaxis and Workday Adaptive; agreement volume is forecast from the VPA; planning placeholders are kept out of the committed roll-up.");
+  one("account", "?$select=accountid,name&$filter=lam_mdmid eq '100245'").then(function (a) {
+    return q("opportunity", "?$select=" + OCOLS + "&$filter=_customerid_value eq " + a.accountid + " and statecode eq 0&$orderby=lam_oppid asc").then(function (all) { return [a, all]; });
+  }).then(function (r) {
+    var all = r[1], cats = {}, ph = [], body = "";
+    all.forEach(function (o) {
+      if (o.lam_opptype === 520000003) { ph.push(o); return; }
+      if (o.lam_opptype !== 520000002 && o.lam_opptype !== 520000004) { return; }
+      var c = fv(o, "msdyn_forecastcategory") || "None"; cats[c] = (cats[c] || 0) + (o.estimatedvalue || 0);
+      body += "<tr><td>" + lnk("opportunity", o.opportunityid, o.name) + "</td><td>" + E(fv(o, "lam_opptype")) + "</td><td>" + pill(c, c === "Commit" || c === "Won" ? "ok" : "info") + "</td><td>" + E(fv(o, "lam_publishedcategory") || "-") + '</td><td class="n">' + M(o.estimatedvalue) + '</td><td class="n">' + ts(o.modifiedon) + "</td></tr>";
+    });
+    var sum = Object.keys(cats).map(function (c) { return pill(c + ": " + M(cats[c]), c === "Commit" ? "ok" : "info"); }).join(" ");
+    var h = card('<div class="lk-eyebrow">Roll-up (transactions and agreements)</div><div class="lk-row" style="gap:6px;margin-bottom:8px">' + sum + "</div><table><tr><th>Opportunity</th><th>Type</th><th>Category</th><th>Published to Workday</th><th class=\"n\">Value</th><th class=\"n\">Updated</th></tr>" + body + "</table>" + '<div class="acts" id="d1"></div>');
+    h += card('<div class="lk-eyebrow">Planning placeholders (not in the roll-up)</div><table>' + (ph.map(function (o) { return "<tr><td>" + lnk("opportunity", o.opportunityid, o.name) + '</td><td class="n">' + M(o.estimatedvalue) + "</td><td>" + E(fv(o, "msdyn_forecastcategory")) + "</td></tr>"; }).join("") || '<tr><td class="lk-muted">None</td></tr>') + "</table>");
+    out(h);
+    var t7 = all.filter(function (o) { return o.lam_oppid === "23457"; })[0];
+    if (t7 && t7.msdyn_forecastcategory !== 100000003) {
+      act("d1", [{ label: "Move FID 23457 to Commit", cls: "primary", icon: "arrow-up", fn: function () { settle(W().updateRecord("opportunity", t7.opportunityid, { msdyn_forecastcategory: 100000003 }), 9000); } }]);
+    }
+  }, fail);
+}
+
+/* ---------- view: prospect (UC1.3) ---------- */
+function vProspect() {
+  head("Scene 1.13 · UC1.3", "Prospect: forecast and slot before the customer is active", "Customer 4 is still a prospect in MDM: the opportunity is forecast and slotted; the SAP order and PO booking wait for an active customer.");
+  Promise.all([one("account", "?$select=accountid,name,lam_customerstatus,lam_mdmid,modifiedon&$filter=lam_mdmid eq '100260'"), opp("90004"), opp("23471"),
+    one("lam_slotrequest", "?$select=lam_slotrequestid,lam_name,lam_requesteddate,lam_committedshipdate,lam_slotstatus,lam_kinaxisref&$filter=lam_name eq 'CTL-610048'")]).then(function (r) {
+    var a = r[0], s = r[1], t = r[2], sl = r[3];
+    return (t ? primaryQuote(t.opportunityid) : Promise.resolve(null)).then(function (pq) {
+      return (a ? q("task", "?$select=subject,createdon,statecode,_ownerid_value&$filter=_regardingobjectid_value eq " + a.accountid + " and startswith(subject,'Customer active')") : Promise.resolve([])).then(function (tk) {
+        var h = card('<div class="lk-eyebrow">Customer</div><h3>' + (a ? lnk("account", a.accountid, a.name) + " " + pill(fv(a, "lam_customerstatus"), tone(fv(a, "lam_customerstatus"))) : "Customer 4 not found") + "</h3>" +
+          '<div class="kv"><div>Strategic</div><div>' + (s ? lnk("opportunity", s.opportunityid, s.name) : "-") + "</div><div>Transaction</div><div>" + (t ? lnk("opportunity", t.opportunityid, t.name) + " · " + E(fv(t, "msdyn_forecastcategory")) + " " + M(t.estimatedvalue) : "-") +
+          "</div><div>Quote</div><div>" + (pq ? E(pq.lam_quoteversionid + " (" + fv(pq, "lam_versiontype") + ")") : "-") + "</div><div>Slot</div><div>" + (sl ? lnk("lam_slotrequest", sl.lam_slotrequestid, sl.lam_name) + " " + pill(fv(sl, "lam_slotstatus"), tone(fv(sl, "lam_slotstatus"))) + " requested " + E(sl.lam_requesteddate) + (sl.lam_committedshipdate ? ", committed " + E(sl.lam_committedshipdate) : "") : "-") +
+          "</div><div>Sales rep notified</div><div>" + (tk.length ? tk.map(function (x) { return "Task for " + E(fv(x, "_ownerid_value") || "owner") + ": " + E(x.subject) + " (" + ts(x.createdon) + ")"; }).join("<br>") : "Not yet - when MDM activates the customer") + "</div></div>" + '<div class="acts" id="e1"></div>');
+        out(h);
+        if (sl && sl.lam_slotstatus === 520000000) {
+          act("e1", [{ label: "Request slot from Kinaxis", cls: "primary", icon: "send", fn: function () {
+            settle(W().updateRecord("lam_slotrequest", sl.lam_slotrequestid, { lam_slotstatus: 520000001 }).then(function () {
+              return post("kinaxis", "SlotRequest", { lam_slotrequest: ["lam_slotrequests", sl.lam_slotrequestid], lam_opportunity: ["opportunities", t.opportunityid] }, null, "Slot request for a prospect");
+            }), 9000);
+          } }]);
+        }
+      });
+    });
+  }, fail);
+}
+
+/* ---------- view: lineage ---------- */
+function vLineage() {
+  head("Lineage", "Customer 1: strategic → deal → transaction → quote → booking → order", "One chain from the strategic opportunity to the SAP order, with the customer's booked total computed from the booked transactions.");
+  one("account", "?$select=accountid,name&$filter=lam_mdmid eq '100245'").then(function (a) {
+    return Promise.all([a, q("opportunity", "?$select=" + OCOLS + "&$filter=_customerid_value eq " + a.accountid + "&$orderby=lam_oppid asc"),
+      q("lam_booking", "?$select=" + BCOLS + "&$filter=_lam_account_value eq " + a.accountid),
+      q("msdyn_functionallocation", "?$select=msdyn_name,lam_code&$filter=_lam_account_value eq " + a.accountid),
+      q("msdyn_customerasset", "?$select=msdyn_name&$filter=_msdyn_account_value eq " + a.accountid),
+      q("quote", "?$select=quoteid,lam_quoteversionid,totalamount,_opportunityid_value,lam_isprimary&$filter=_customerid_value eq " + a.accountid + " and lam_isprimary eq true")]);
+  }).then(function (r) {
+    var a = r[0], opps = r[1], bk = r[2], fl = r[3], as = r[4], qs = r[5];
+    var by = {}; opps.forEach(function (o) { by[o.opportunityid] = o; });
+    var booked = opps.filter(function (o) { return o.lam_opptype === 520000002; }).reduce(function (s, o) { return s + (o.lam_bookedvalue || 0); }, 0);
+    var h = card('<div class="lk-eyebrow">Account</div><h3>' + lnk("account", a.accountid, a.name) + "</h3>" + '<div class="lk-row" style="gap:6px">' + pill("Booked (computed from transactions) " + M(booked), "ok") +
+      pill(fl.length + " sites / ship-tos") + pill(as.length + " installed tools") + pill(opps.filter(function (o) { return o.lam_opptype === 520000000; }).length + " strategic opportunities") + "</div>");
+    var rows = "";
+    opps.filter(function (o) { return o.lam_opptype === 520000000; }).forEach(function (s) {
+      rows += '<tr><td><b>Strategic</b></td><td colspan="2">' + lnk("opportunity", s.opportunityid, s.name) + '</td><td class="n">' + M(s.lam_bookedvalue) + "</td><td></td></tr>";
+      opps.filter(function (o) { return o._lam_parentopportunity_value === s.opportunityid && o.lam_opptype !== 520000002; }).forEach(function (d) {
+        rows += '<tr><td style="padding-left:20px">' + E(fv(d, "lam_opptype")) + '</td><td colspan="2">' + lnk("opportunity", d.opportunityid, d.name) + " " + (d.lam_dealstatus ? pill(fv(d, "lam_dealstatus"), tone(fv(d, "lam_dealstatus"))) : "") + '</td><td class="n">' + M(d.lam_bookedvalue) + "</td><td></td></tr>";
+      });
+      opps.filter(function (o) { return o._lam_parentopportunity_value === s.opportunityid && o.lam_opptype === 520000002; }).forEach(function (t) {
+        var dl = by[t._lam_deal_value], qt = qs.filter(function (x) { return x._opportunityid_value === t.opportunityid; })[0];
+        var bs = bk.filter(function (b) { return b._lam_opportunity_value === t.opportunityid; });
+        rows += '<tr><td style="padding-left:40px">Transaction</td><td>' + lnk("opportunity", t.opportunityid, "FID " + t.lam_oppid) + (dl ? '<div class="lk-small lk-muted">deal ' + E(dl.lam_oppid) + "</div>" : "") + "</td><td>" + (qt ? lnk("quote", qt.quoteid, qt.lam_quoteversionid) + " " + M(qt.totalamount) : "-") +
+          '</td><td class="n">' + M(t.lam_bookedvalue) + "</td><td>" + (bs.map(function (b) { return lnk("lam_booking", b.lam_bookingid, "PO " + b.lam_ponumber) + " " + pill(fv(b, "lam_bookingstatus"), tone(fv(b, "lam_bookingstatus"))) + (b.lam_sapsoid ? " → SAP " + E(b.lam_sapsoid) : ""); }).join("<br>") || (t.lam_orderreference ? "SAP " + E(t.lam_orderreference) : "-")) + "</td></tr>";
+      });
+    });
+    h += card('<div class="lk-eyebrow">Chain</div><table class="tree"><tr><th>Level</th><th>Record</th><th>Primary quote</th><th class="n">Booked</th><th>PO / SAP order</th></tr>' + rows + "</table>");
+    out(h);
+  }, fail);
+}
+
+/* ---------- view: booking rules (governed, effective-dated) and a PO in TWD ---------- */
+function vTerms() {
+  head("Scene 1.11 · booking rules and currency", "Customer booking rules and a PO in the customer's currency", "Booking rules are governed versions with effective dates; the version in force on the PO date is applied. A PO in TWD is converted at the supplied exchange rate and booked in the quote currency.");
+  one("account", "?$select=accountid,name,lam_incoterms,lam_warrantyterms,lam_docsrequired,paymenttermscode&$filter=lam_mdmid eq '100245'").then(function (a) {
+    return Promise.all([a, a ? q("lam_bookingrule", "?$select=lam_bookingruleid,lam_name,lam_ruletype,lam_rulevalue,lam_effectivefrom,lam_effectiveto,lam_rulestatus,lam_approvedby,lam_changereason&$filter=_lam_account_value eq " + a.accountid + "&$orderby=lam_ruletype asc,lam_effectivefrom asc") : [],
+      one("lam_booking", "?$select=" + BCOLS + ",lam_poextract,lam_pocurrency,lam_exchangerate,lam_poamountdoc&$filter=lam_ponumber eq '4500098782'")]);
+  }).then(function (r) {
+    var a = r[0], rules = r[1], b = r[2];
+    var rows = rules.map(function (x) {
+      var st = fv(x, "lam_rulestatus");
+      return "<tr><td>" + lnk("lam_bookingrule", x.lam_bookingruleid, x.lam_name) + "</td><td>" + E(fv(x, "lam_ruletype")) + "</td><td>" + E(x.lam_rulevalue) + "</td><td>" + E((x.lam_effectivefrom || "").slice(0, 10)) + "</td><td>" + E((x.lam_effectiveto || "").slice(0, 10) || "open") +
+        "</td><td>" + pill(st, st === "Approved" ? "ok" : st === "In approval" ? "warn" : "") + "</td><td>" + E(x.lam_approvedby || "-") + '<div class="lk-small lk-muted">' + E(x.lam_changereason || "") + "</div></td></tr>";
+    }).join("");
+    var h = card('<div class="lk-eyebrow">Customer booking rules · governed data</div><h3>' + (a ? lnk("account", a.accountid, a.name) : "Customer 1") + "</h3>" +
+      '<table><tr><th>Rule version</th><th>Type</th><th>Value</th><th>Effective from</th><th>Effective to</th><th>Status</th><th>Approved by / reason</th></tr>' + (rows || '<tr><td colspan="7" class="lk-muted">No rule versions - run the reset.</td></tr>') + "</table>" +
+      '<div class="lk-small lk-muted" style="margin-top:6px">Also on the account form, tab <b>Booking rules</b>. A new version is a new row with its own effective date and approver; the old one is superseded, never overwritten.</div>');
+    if (b) {
+      var ext = {}; try { ext = JSON.parse(b.lam_poextract || "{}"); } catch (e) { }
+      if (ext.fx) ext = Object.assign({}, ext, { currency: ext.fx.currency, total: ext.fx.total, exchangeRate: ext.fx.rate, rateSource: ext.fx.rateSource });
+      else if (b.lam_pocurrency && b.lam_pocurrency !== "USD" && ext.currency !== b.lam_pocurrency) ext = Object.assign({}, ext, { currency: b.lam_pocurrency, total: b.lam_poamountdoc, exchangeRate: b.lam_exchangerate });
+      h += card('<div class="lk-eyebrow">PO in the customer\'s currency · 4500098782</div><h3>' + lnk("lam_booking", b.lam_bookingid, b.lam_name) + " " + pill(fv(b, "lam_bookingstatus"), tone(fv(b, "lam_bookingstatus"))) + "</h3>" +
+        '<div class="kv"><div>PO date / quote</div><div>' + E((ext.poDate || "-") + " · " + (ext.quoteRef || "-") + " · " + (ext.oppRef || "-")) + "</div>" +
+        "<div>PO amount (document)</div><div><b>" + E(ext.currency || "-") + " " + M(ext.total) + "</b></div><div>Supplied exchange rate</div><div>" + E(ext.exchangeRate ? ext.exchangeRate + " " + ext.currency + " per USD" : "-") + '<div class="lk-small lk-muted">' + E(ext.rateSource || "") + "</div></div>" +
+        "<div>Stored on the booking</div><div>" + E(b.lam_pocurrency ? b.lam_pocurrency + " " + M(b.lam_poamountdoc) + " at " + b.lam_exchangerate : "- (not booked yet)") + "</div>" +
+        "<div>Booked (quote currency)</div><div><b>USD " + M(b.lam_bookedvalue) + "</b></div><div>SAP order</div><div>" + E(b.lam_sapsoid || "-") + "</div><div>Hold</div><div>" + E(b.lam_holdreason || "-") + "</div></div>" +
+        (b.lam_agentfindings ? '<pre class="f">' + E(b.lam_agentfindings) + "</pre>" : "") + '<div class="acts" id="t1"></div>');
+    }
+    out(h);
+    if (b && b.lam_bookingstatus === BOOK.Received) act("t1", [{ label: "Run PO intake", cls: "primary", icon: "play", fn: function () { settle(intake(b.lam_bookingid), 15000); } }]);
+  }, fail);
+}
+
+function render() {
+  document.getElementById("tabs").innerHTML = TABS.map(function (t) { return '<button data-v="' + t[0] + '" class="' + (t[0] === VIEW ? "on" : "") + '">' + E(t[1]) + "</button>"; }).join("");
+  document.getElementById("acts").innerHTML = "";
+  LK.buttons(document.getElementById("acts"), [{ label: "Refresh", icon: "refresh", fn: render }]);
+  ({ deal: vDeal, po: vPo, terms: vTerms, vpa: vVpa, forecast: vForecast, prospect: vProspect, lineage: vLineage }[VIEW] || vDeal)();
+}
+document.getElementById("tabs").addEventListener("click", function (ev) { var b = ev.target.closest("button[data-v]"); if (b) { VIEW = b.getAttribute("data-v"); render(); } });
+render();
+</script>
+</body>
+</html>

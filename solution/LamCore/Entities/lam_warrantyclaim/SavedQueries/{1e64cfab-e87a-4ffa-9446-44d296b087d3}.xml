@@ -1,0 +1,47 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{1e64cfab-e87a-4ffa-9446-44d296b087d3}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="lam_name" select="1" icon="1" preview="1">
+        <row name="result" id="lam_warrantyclaimid">
+          <cell name="lam_name" width="200" />
+          <cell name="lam_workorder" width="130" />
+          <cell name="lam_asset" width="130" />
+          <cell name="lam_laborhours" width="130" />
+          <cell name="lam_decision" width="130" />
+          <cell name="lam_decisionowner" width="130" />
+          <cell name="lam_cqncrid" width="130" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>2</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="lam_warrantyclaim">
+          <attribute name="lam_warrantyclaimid" />
+          <attribute name="lam_name" />
+          <attribute name="lam_workorder" />
+          <attribute name="lam_asset" />
+          <attribute name="lam_laborhours" />
+          <attribute name="lam_decision" />
+          <attribute name="lam_decisionowner" />
+          <attribute name="lam_cqncrid" />
+          <order attribute="lam_name" descending="false" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="0" />
+          </filter>
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.0.0.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Warranty Claim Associated View" languagecode="1033" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

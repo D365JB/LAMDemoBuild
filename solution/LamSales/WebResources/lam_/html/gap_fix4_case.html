@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Spares case lens</title>
+<!-- Lam Research demo - Scenario 4 fix round (package zzz_fix4). Case lens, opened with data {"case":"SP-4101"} (or on a case record):
+     master data behind the case (account, sold-to / ship-to partners, order, lines, shipments, order changes), the full email thread
+     (inbound and outbound, sent status), parts knowledge (Teamcenter specs, alternates, successor, compatible configs, stock by location,
+     installed-base configuration), source-system calls on the case, validation results, history, and agent actions:
+     call source systems, expedite options, allocation change, faster transport, send emails, shipment emails, close by transaction type. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  .grid2 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; }
+  .box { padding: 14px 16px; margin-bottom: 12px; }
+  .box h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.t th { text-align: left; color: var(--ink3); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  table.t td { padding: 5px 6px; border-bottom: 1px solid #f0f1f3; vertical-align: top; }
+  .kv { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px 12px; }
+  .kv .k { font-size: 11px; color: var(--ink3); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  .kv .v { font-weight: 600; font-size: 13px; margin-top: 1px; }
+  .val { font-size: 12.5px; padding: 4px 0; border-bottom: 1px dashed #eceef1; display: flex; gap: 8px; }
+  .tag { font-weight: 700; font-size: 10.5px; padding: 1px 7px; border-radius: 999px; white-space: nowrap; height: fit-content; }
+  .tag.OK, .tag.Sent, .tag.Received { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, white); }
+  .tag.EXCEPTION, .tag.HOLD { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, white); }
+  .tag.WARN, .tag.ACTION, .tag.Draft { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, white); }
+  .tag.In, .tag.Out { color: var(--brand); background: color-mix(in srgb, var(--brand) 10%, white); }
+  .run { padding: 12px 14px; margin-bottom: 12px; }
+  .mut { color: var(--ink3); font-size: 12px; }
+  .lnk { color: var(--brand); cursor: pointer; text-decoration: underline; }
+  .hist { white-space: pre-wrap; font-size: 12px; max-height: 220px; overflow: auto; background: #fafbfc; border-radius: 8px; padding: 8px 10px; }
+  .btn { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .btn.p { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+  .wb { font-size: 10px; color: var(--brand); font-weight: 700; margin-left: 4px; }
+</style>
+</head>
+<body class="lk-embed">
+<div id="run"></div>
+<div id="app"><div class="lk-card box"><div class="lk-shimmer"></div></div></div>
+<script src="lamkit.js"></script>
+<script>
+(function () {
+  "use strict";
+  var X = LK.X, esc = LK.esc;
+  var SPARES = 520000017, LOG = { Completed: 520000004, Failed: 520000002 };
+  var data = (LK.data && LK.data()) || {}, app = LK.$("#app"), cid = null;
+  function d10(v) { return v ? String(v).slice(0, 10) : "-"; }
+  function n(v) { return v == null ? "-" : Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 }); }
+  function on(sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), function (e) { e.onclick = fn; }); }
+  function kv(k, v, wb) { return '<div><div class="k">' + esc(k) + (wb ? '<span class="wb">WB</span>' : "") + '</div><div class="v">' + (v == null || v === "" ? "-" : v) + "</div></div>"; }
+  function fv(r, f) { return LK.fv(r, f) || ""; }
+
+  function run(op, title, request) {
+    var box = LK.$("#run");
+    box.innerHTML = '<div class="lk-card ai run"><div class="lk-row"><span class="lk-pill ai">' + LK.icon("sparkles", { size: 12 }) +
+      ' Spares Intake Agent</span><b class="lk-grow">' + esc(title) + '</b></div><div class="lk-shimmer" style="margin-top:8px"></div></div>';
+    var body = { lam_name: "Spares " + op, lam_system: SPARES, lam_operation: op, lam_direction: 520000000, lam_logstatus: 520000000,
+      lam_retrycount: 0, lam_businessstate: title, lam_request: JSON.stringify(request || {}) };
+    if (cid) { body["lam_incident@odata.bind"] = "/incidents(" + cid + ")"; }
+    return X().WebApi.createRecord("lam_integrationlog", body).then(function (c) {
+      var t0 = Date.now();
+      (function tick() {
+        X().WebApi.retrieveRecord("lam_integrationlog", c.id, "?$select=lam_logstatus,lam_businessstate").then(function (l) {
+          var done = l.lam_logstatus === LOG.Completed || l.lam_logstatus === LOG.Failed;
+          if (done || Date.now() - t0 > 240000) {
+            var ok = l.lam_logstatus === LOG.Completed;
+            box.innerHTML = '<div class="lk-card run"><div class="lk-row"><span class="lk-pill ' + (ok ? "ok" : done ? "bad" : "warn") + '"><span class="lk-dot"></span>' +
+              (ok ? "Done" : done ? "Failed" : "Still running") + '</span><b class="lk-grow">' + esc(title) + '</b></div><div class="lk-small" style="margin-top:6px">' +
+              esc(l.lam_businessstate || "") + "</div></div>";
+            setTimeout(load, 300);
+          } else { setTimeout(tick, 1500); }
+        });
+      }());
+    });
+  }
+  function vals(text) {
+    return (text || "").split("\n").filter(function (s) { return s.trim(); }).map(function (s) {
+      var m = /^\[(\w+)\]\s*(.*)$/.exec(s), tag = m ? m[1] : "OK";
+      return '<div class="val"><span class="tag ' + esc(tag) + '">' + esc(tag) + "</span><span>" + esc(m ? m[2] : s) + "</span></div>";
+    }).join("");
+  }
+  function plain(html) { var d = document.createElement("div"); d.innerHTML = (html || "").replace(/<\/p>/g, "\n"); return (d.textContent || "").trim(); }
+  function json(s) { try { return JSON.parse(s || "{}"); } catch (e) { return {}; } }
+
+  function findCase() {
+    var rid = LK.recordId && LK.recordId();
+    if (rid) { return Promise.resolve(rid); }
+    return LK.get("incident", "?$select=incidentid&$filter=lam_caseid eq '" + String(data.case || "1234").replace(/'/g, "''") + "'&$top=1").then(function (r) {
+      if (!r.length) { throw new Error("Case " + data.case + " not found"); }
+      return r[0].incidentid;
+    });
+  }
+
+  function load() {
+    return findCase().then(function (id) {
+      cid = id;
+      return X().WebApi.retrieveRecord("incident", id, "?$select=lam_caseid,title,statuscode,statecode,lam_intent,lam_urgency,lam_commitdate,lam_entitlementapplied," +
+        "lam_validationresults,lam_fulfilmenthistory,lam_closurecriteria,_lam_duplicateof_value,caseorigincode,createdon,_customerid_value,_primarycontactid_value,_lam_asset_value");
+    }).then(function (c) {
+      return Promise.all([
+        c._customerid_value ? X().WebApi.retrieveRecord("account", c._customerid_value, "?$select=name,lam_mdmid,lam_customertier,lam_tier,lam_creditstatus,lam_incoterms,lam_sapsoldto,address1_composite,_parentaccountid_value,_ownerid_value,statecode") : null,
+        LK.get("salesorder", "?$select=salesorderid,lam_sapsoid,lam_ordertype,lam_orderstatus,lam_urgency,lam_incoterms,lam_channel,lam_customerpo,paymenttermscode,_lam_buyer_value,_lam_shipto_value,_customerid_value&$filter=_lam_case_value eq " + cid),
+        LK.get("email", "?$select=activityid,subject,directioncode,statecode,statuscode,createdon,actualend,sender,torecipients,description,lam_requesttype,lam_expectedclassification&$filter=_regardingobjectid_value eq " + cid + "&$orderby=createdon asc"),
+        LK.get("lam_integrationlog", "?$select=lam_name,lam_system,lam_operation,lam_businessstate,lam_logstatus,createdon,lam_response&$filter=_lam_incident_value eq " + cid + "&$orderby=createdon desc&$top=60"),
+        LK.get("task", "?$select=subject,statecode,lam_exceptiontype,lam_changetype,lam_orderline,lam_impact,lam_fees,lam_approval,lam_resolution&$filter=_regardingobjectid_value eq " + cid + "&$orderby=createdon asc"),
+        c._customerid_value ? LK.get("annotation", "?$select=subject,notetext&$filter=_objectid_value eq " + c._customerid_value + " and subject eq 'Account owner and team (workbook)'") : [],
+        c._customerid_value ? LK.get("msdyn_functionallocation", "?$select=msdyn_name,lam_partnerid,lam_code,lam_servingplant,msdyn_functionallocationid&$filter=_lam_account_value eq " + c._customerid_value + "&$orderby=lam_partnerid asc") : [],
+        c._lam_asset_value ? X().WebApi.retrieveRecord("msdyn_customerasset", c._lam_asset_value, "?$select=msdyn_name,lam_equipmentid,lam_configasmaintained,lam_configasshipped,lam_toolstatus") : null
+      ]).then(function (r) { return render(c, r); });
+    }).catch(function (e) { app.innerHTML = '<div class="lk-card box">' + esc(e.message || e) + "</div>"; });
+  }
+
+  function render(c, r) {
+    var acct = r[0], orders = r[1], emails = r[2], logs = r[3], tasks = r[4], owner = r[5][0], partners = r[6], asset = r[7];
+    var oids = orders.map(function (o) { return o.salesorderid; });
+    var parent = acct && acct._parentaccountid_value ? X().WebApi.retrieveRecord("account", acct._parentaccountid_value, "?$select=name") : Promise.resolve(null);
+    var buyer = Promise.all(orders.map(function (o) { return o._lam_buyer_value ? X().WebApi.retrieveRecord("contact", o._lam_buyer_value, "?$select=fullname,lam_contactid,employeeid") : null; }));
+    var fs = oids.length ? oids.map(function (i) { return "_salesorderid_value eq " + i; }).join(" or ") : "false";
+    var ss = oids.length ? oids.map(function (i) { return "_lam_salesorder_value eq " + i; }).join(" or ") : "false";
+    var ts = oids.length ? oids.map(function (i) { return "_regardingobjectid_value eq " + i; }).join(" or ") : "false";
+    return Promise.all([parent, buyer,
+      oids.length ? LK.get("salesorderdetail", "?$select=lineitemnumber,quantity,priceperunit,lam_linestatus,requestdeliveryby,lam_commitdate,lam_entitlementresult,lam_pricesource,_salesorderid_value&$expand=productid($select=productid,productnumber,name,lam_alternates,_lam_supersededby_value,lam_compatibleconfigs,lam_stockbyplant,lam_lifecyclestatus)&$filter=" + fs + "&$orderby=lineitemnumber asc") : [],
+      oids.length ? LK.get("lam_shipment", "?$select=lam_name,lam_fromlocation,lam_carrier,lam_tracking,lam_shipdate,lam_deliverydate,lam_shipmentstatus&$filter=" + ss + "&$orderby=lam_name asc") : [],
+      oids.length ? LK.get("task", "?$select=subject,statecode,lam_changetype,lam_orderline,lam_impact,lam_fees,lam_approval,lam_resolution&$filter=" + ts) : []
+    ]).then(function (x) {
+      var par = x[0], buyers = x[1], lines = x[2], ships = x[3], otasks = x[4];
+      var so = orders[0] || {};
+      var tc = {};
+      logs.forEach(function (l) { if (l.lam_operation === "GetPartData") { var j = json(l.lam_response); var pn = (/(\d{3}-\d{5,6}-\d{3})/.exec(l.lam_businessstate || "") || [])[1]; if (pn && !tc[pn]) { tc[pn] = j; } } });
+      var h = '<div class="lk-card box"><h3>' + LK.icon("clipboard", { size: 14 }) + " Case " + esc(c.lam_caseid) + " &middot; " + esc(c.title || "") + ('<span style="float:right;font-weight:400"><input id="f4case" size="9" value="' + esc(c.lam_caseid) + '" title="Case number"> <button class="btn" id="f4go">Open case</button></span>') + "</h3><div class=\"kv\">" +
+        kv("Status", esc(fv(c, "statuscode"))) + kv("Intent", esc(c.lam_intent || "-")) + kv("Urgency / priority", esc(fv(c, "lam_urgency") || "-")) + kv("Commit", d10(c.lam_commitdate)) +
+        kv("Channel", esc(fv(c, "caseorigincode") || "-")) + kv("Opened", d10(c.createdon)) + kv("Duplicate of", esc(fv(c, "_lam_duplicateof_value") || "-")) + kv("Closure", esc((c.lam_closurecriteria || "-").slice(0, 120))) + "</div></div>";
+      h += '<div class="lk-card box"><h3>' + LK.icon("shield", { size: 14 }) + " Entitlement applied</h3><div>" + esc(c.lam_entitlementapplied || "Not evaluated yet") + "</div></div>";
+      if (acct) {
+        h += '<div class="lk-card box"><h3>' + LK.icon("building", { size: 14 }) + " Customer and partners <span class=\"mut\">(WB = workbook value)</span></h3><div class=\"kv\">" +
+          kv("Customer ID", esc(acct.lam_mdmid), 1) + kv("Legal name", '<span class="lnk" data-acct="' + c._customerid_value + '">' + esc(acct.name) + "</span>", 1) +
+          kv("Global parent", esc(par ? par.name : "-"), 1) + kv("Tier", esc(fv(acct, "lam_customertier")), 1) + kv("Service tier", esc(fv(acct, "lam_tier")), 1) +
+          kv("Credit status", esc(fv(acct, "lam_creditstatus")), 1) + kv("Owner and team", esc(owner ? ((/Account owner: (.+?) \(/.exec(owner.notetext) || [])[1] || owner.notetext) : fv(acct, "_ownerid_value")), 1) +
+          kv("Incoterms", esc(fv(acct, "lam_incoterms")), 1) + "</div><div class=\"mut\" style=\"margin-top:6px\">Address: " + esc((acct.address1_composite || "-").replace(/\r?\n/g, ", ")) + "</div>" +
+          '<table class="t" style="margin-top:8px"><tr><th>Partner</th><th>Function / site</th><th>Fab code</th><th>Serving plant</th></tr>' +
+          partners.map(function (p) { return "<tr><td>" + esc(p.lam_partnerid || "") + "</td><td>" + esc(p.msdyn_name) + "</td><td>" + esc(p.lam_code || "") + "</td><td>" + esc(p.lam_servingplant || "") + "</td></tr>"; }).join("") + "</table></div>";
+      }
+      if (orders.length) {
+        h += '<div class="lk-card box"><h3>' + LK.icon("layers", { size: 14 }) + " Order</h3>" + orders.map(function (o, i) {
+          var b = buyers[i];
+          var st = partners.filter(function (p) { return p.msdyn_functionallocationid === o._lam_shipto_value; })[0];
+          return '<div class="kv">' + kv("Order number", esc(o.lam_sapsoid), 1) + kv("Order type", esc(fv(o, "lam_ordertype")), 1) + kv("Status", esc(fv(o, "lam_orderstatus"))) +
+            kv("Sold-to", esc(((partners.filter(function (p) { return /sold/i.test(p.msdyn_name) || /SOLDTO/.test(p.lam_code || ""); })[0] || {}).lam_partnerid) || acct && acct.lam_sapsoldto || "-"), 1) +
+            kv("Ship-to", esc(st ? st.lam_partnerid + " " + (st.lam_code || "") : fv(o, "_lam_shipto_value")), 1) + kv("Channel", esc(fv(o, "lam_channel") || "-"), 1) +
+            kv("Buyer", esc(b ? (b.employeeid ? b.employeeid + " - " : "") + b.fullname + " (" + (b.lam_contactid || "") + ")" : "-"), 1) +
+            kv("Priority", esc(fv(o, "lam_urgency")), 1) + kv("Incoterms", esc(fv(o, "lam_incoterms")), 1) + kv("Payment terms", esc(fv(o, "paymenttermscode")), 1) + kv("Customer PO", esc(o.lam_customerpo || "-")) + "</div>";
+        }).join("<hr/>") +
+          '<table class="t" style="margin-top:8px"><tr><th>Line</th><th>Part</th><th>Qty</th><th>Price</th><th>Entitlement</th><th>Requested</th><th>Commit</th><th>Status</th></tr>' +
+          lines.map(function (l) { var p = l.productid || {}; return "<tr><td>" + l.lineitemnumber + "</td><td>" + esc(p.productnumber) + '<div class="mut">' + esc(p.name || "") + "</div></td><td>" + n(l.quantity) +
+            "</td><td>" + esc(fv(l, "priceperunit") || n(l.priceperunit)) + '<div class="mut">' + esc(fv(l, "lam_pricesource")) + "</div></td><td>" + esc(l.lam_entitlementresult || "-") + "</td><td>" + d10(l.requestdeliveryby) +
+            "</td><td>" + d10(l.lam_commitdate) + "</td><td>" + esc(fv(l, "lam_linestatus")) + "</td></tr>"; }).join("") + "</table>";
+        if (ships.length) {
+          h += '<table class="t" style="margin-top:8px"><tr><th>Shipment</th><th>Ship-from</th><th>Carrier / tracking</th><th>Ship date</th><th>Delivery</th><th>Status</th></tr>' +
+            ships.map(function (s) { return "<tr><td>" + esc(s.lam_name) + "</td><td>" + esc(s.lam_fromlocation || "-") + "</td><td>" + esc((s.lam_carrier || "-") + " " + (s.lam_tracking || "")) + "</td><td>" + d10(s.lam_shipdate) +
+              "</td><td>" + d10(s.lam_deliverydate) + "</td><td>" + esc(fv(s, "lam_shipmentstatus")) + "</td></tr>"; }).join("") + "</table>";
+        }
+        var ch = otasks.concat(tasks).filter(function (t) { return t.lam_changetype != null || /^Order change/.test(t.subject || ""); });
+        if (ch.length) {
+          h += '<table class="t" style="margin-top:8px"><tr><th>Order change</th><th>Type</th><th>Line</th><th>Impact</th><th>Fees</th><th>Approval</th><th>Status</th></tr>' +
+            ch.map(function (t) { var st = /Status: (\w+)/.exec(t.lam_resolution || "") || /Order change status (\w+)/.exec(t.lam_resolution || ""); return "<tr><td>" + esc(t.subject) + "</td><td>" + esc(fv(t, "lam_changetype")) + "</td><td>" + esc(t.lam_orderline || "") +
+              "</td><td>" + esc((t.lam_impact || "").slice(0, 80)) + "</td><td>" + esc(fv(t, "lam_fees")) + "</td><td>" + esc(fv(t, "lam_approval")) + "</td><td>" + esc(st ? st[1] : (t.statecode === 0 ? "Open" : "Complete")) + "</td></tr>"; }).join("") + "</table>";
+        }
+        h += "</div>";
+      }
+      h += '<div class="lk-card box"><h3>' + LK.icon("mail", { size: 14 }) + " Email thread (" + emails.length + ")</h3><table class=\"t\"><tr><th></th><th>Date</th><th>From / to</th><th>Subject</th><th>Type</th><th>Status</th></tr>" +
+        emails.map(function (e) {
+          var out = e.directioncode === true, sent = out && e.statecode === 1;
+          return '<tr><td><span class="tag ' + (out ? "Out" : "In") + '">' + (out ? "OUT" : "IN") + "</span></td><td>" + d10(e.actualend || e.createdon) + "</td><td>" + esc(out ? (e.torecipients || "customer") : (((/^\s*(?:<[^>]+>\s*)*From: ([^<&\n]+?) (?:&lt;|<)/.exec(e.description || "") || [])[1] ? (/^\s*(?:<[^>]+>\s*)*From: ([^<&\n]+?) (?:&lt;|<)/.exec(e.description || "")[1] + " <" + (e.sender || "") + ">") : (e.sender || "")))) +
+            '</td><td><span class="lnk" data-mail="' + e.activityid + '">' + esc(e.subject) + '</span></td><td>' + esc(fv(e, "lam_requesttype") || (e.lam_expectedclassification || "").replace(/^Created by Spares Intake Agent[^:]*: /, "")) +
+            '</td><td><span class="tag ' + (out ? (sent ? "Sent" : "Draft") : "Received") + '">' + (out ? (sent ? "Sent" : "Draft") : "Received") + "</span></td></tr>";
+        }).join("") + "</table></div>";
+      var parts = {};
+      lines.forEach(function (l) { if (l.productid) { parts[l.productid.productnumber] = l.productid; } });
+      var pk = Object.keys(parts);
+      if (pk.length || asset) {
+        h += '<div class="lk-card box"><h3>' + LK.icon("info", { size: 14 }) + " Parts knowledge (Teamcenter / Servigistics / installed base)</h3><table class=\"t\"><tr><th>Part</th><th>Specifications (Teamcenter)</th><th>Successor / alternates</th><th>Compatible configurations</th><th>Stock by location</th></tr>" +
+          pk.map(function (k) { var p = parts[k], t = tc[k] || {}; return "<tr><td>" + esc(k) + '<div class="mut">' + esc(fv(p, "lam_lifecyclestatus")) + "</div></td><td>" + esc(t.specifications || "call source systems to load") +
+            "</td><td>" + esc((fv(p, "_lam_supersededby_value") ? "successor " + fv(p, "_lam_supersededby_value") + "; " : "") + (p.lam_alternates ? "alternate " + p.lam_alternates : "no alternate")) + "</td><td>" + esc(p.lam_compatibleconfigs || "-") +
+            "</td><td>" + esc((p.lam_stockbyplant || "-").replace(/;/g, ", ")) + "</td></tr>"; }).join("") + "</table>" +
+          (asset ? '<div class="mut" style="margin-top:6px">Tool ' + esc(asset.lam_equipmentid + " " + asset.msdyn_name) + " (" + esc(fv(asset, "lam_toolstatus")) + "): configuration as maintained " + esc(asset.lam_configasmaintained || "-") + "</div>" : "") + "</div>";
+      }
+      h += '<div class="grid2"><div class="lk-card box"><h3>' + LK.icon("check", { size: 14 }) + " Validation results</h3>" + (vals(c.lam_validationresults) || '<div class="mut">-</div>') + "</div>" +
+        '<div class="lk-card box"><h3>' + LK.icon("clock", { size: 14 }) + " History</h3><div class=\"hist\">" + esc(c.lam_fulfilmenthistory || "-") + "</div></div></div>";
+      h += '<div class="lk-card box"><h3>' + LK.icon("plug", { size: 14 }) + " Source-system calls on this case (" + logs.length + ")</h3><table class=\"t\"><tr><th>When</th><th>System</th><th>Operation</th><th>Result</th></tr>" +
+        logs.map(function (l) { return "<tr><td>" + esc(String(l.createdon).slice(5, 16).replace("T", " ")) + "</td><td>" + esc(fv(l, "lam_system")) + "</td><td>" + esc(l.lam_operation) + "</td><td>" + esc((l.lam_businessstate || "").slice(0, 160)) + "</td></tr>"; }).join("") + "</table></div>";
+      h += '<div class="lk-card box"><h3>' + LK.icon("sparkles", { size: 14 }) + ' Agent actions</h3><div class="row">' +
+        '<button class="btn p" data-f4="endpoints">Call source systems</button><button class="btn" data-f4="options">Expedite options</button>' +
+        '<button class="btn" data-f4="apply:allocation">Apply allocation change</button><button class="btn" data-f4="apply:transport">Apply faster transport</button>' +
+        '<button class="btn" data-f4="send">Send customer emails</button><button class="btn" data-f4="shipmail">Email each shipment</button></div><div class="row"><span class="mut">Close as:</span>' +
+        ["Order", "Inquiry", "Change", "Cancellation", "Duplicate", "Rejection"].map(function (t) { return '<button class="btn" data-close="' + t + '">' + t + "</button>"; }).join("") + "</div></div>";
+      app.innerHTML = h;
+      on("#f4go", function () { data.case = (document.getElementById("f4case").value || "").trim(); load(); });
+      on("[data-acct]", function () { LK.open("account", this.getAttribute("data-acct")); });
+      on("[data-mail]", function () { LK.open("email", this.getAttribute("data-mail")); });
+      on("[data-f4]", function () {
+        var a = this.getAttribute("data-f4").split(":"), req = { action: a[0], case: c.lam_caseid };
+        if (a[1]) { req.option = a[1]; }
+        run("Fix4Action", this.textContent + " - " + c.lam_caseid, req);
+      });
+      on("[data-close]", function () { var t = this.getAttribute("data-close"); run("S4Action", "Close " + c.lam_caseid + " as " + t, { action: "close", case: c.lam_caseid, type: t }); });
+    });
+  }
+  load();
+}());
+</script>
+</body>
+</html>

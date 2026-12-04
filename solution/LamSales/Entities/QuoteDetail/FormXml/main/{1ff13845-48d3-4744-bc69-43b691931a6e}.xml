@@ -1,0 +1,405 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{1ff13845-48d3-4744-bc69-43b691931a6e}</formid>
+    <IntroducedVersion>5.0.0.0</IntroducedVersion>
+    <FormPresentation>0</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form shownavigationbar="true" showImage="false" maxWidth="1900">
+      <tabs>
+        <tab name="general" verticallayout="true" id="{109982e3-de79-48cc-b9f6-54692e6b3221}" IsUserDefined="0" ordinalvalue="0">
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="quote detail information" showlabel="false" showbar="false" id="{b10abd1a-0622-44f0-826b-5d23cc11f17b}" IsUserDefined="0" ordinalvalue="0">
+                  <rows>
+                    <row>
+                      <cell id="{267b5a6d-75ac-45ed-9ebc-1619a4580a52}" showlabel="true" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Select Product" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                      <cell id="{835c0b42-955b-4a9e-a539-598120cd76ed}" ordinalvalue="20001">
+                        <labels>
+                          <label description="Write-In Product" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{299d78d0-70f6-4013-888a-379a52bdf873}" ordinalvalue="10002">
+                        <labels>
+                          <label description="Existing Product" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                      <cell id="{7b966045-59b5-4fcd-ba2f-ea5c48df0d4f}" ordinalvalue="20003">
+                        <labels>
+                          <label description="Unit" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="pricing" showlabel="true" showbar="true" id="{c698d298-de24-4df2-9d74-615b58944ef5}" IsUserDefined="0" ordinalvalue="1">
+                  <rows>
+                    <row>
+                      <cell id="{654649c6-b808-40ab-a7d9-d66e4ddddcfd}" ordinalvalue="10001">
+                        <labels>
+                          <label description="Price Per Unit" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                      <cell id="{4185a012-89dd-3c47-437e-9b2981e6e892}" showlabel="true" locklevel="1" visible="false" ordinalvalue="20002">
+                        <labels>
+                          <label description="Quote" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{c4b8fa44-f934-469c-b0e0-a5adc1f19c68}" ordinalvalue="10003">
+                        <labels>
+                          <label description="Volume Discount" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                      <cell id="{c3a9ca91-cd34-5738-71d2-ed52b506998e}" showlabel="false" locklevel="1" visible="false" ordinalvalue="20004">
+                        <labels>
+                          <label description="Line Type" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{52aeb14b-3eb3-4301-93d3-ecf8325517a3}" ordinalvalue="10005">
+                        <labels>
+                          <label description="Quantity" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{12eb4313-8f7b-45b3-a4eb-8627d7bab14f}" ordinalvalue="10007">
+                        <labels>
+                          <label description="Amount" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{f68d6478-2a5d-4343-91c9-317f0763fe2e}" ordinalvalue="10009">
+                        <labels>
+                          <label description="Manual Discount" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{1afc4de2-7d37-4089-86c0-29e02a68cf82}" ordinalvalue="10011">
+                        <labels>
+                          <label description="Tax" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{78dc2ac8-f0ae-4f0a-94e5-a4a2f8bab441}" ordinalvalue="10013">
+                        <labels>
+                          <label description="Extended Amount" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="delivery" id="{86020aab-4fae-4348-ba38-4654f1ddbfa5}" IsUserDefined="0" ordinalvalue="2" solutionaction="Modified">
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="delivery information" showlabel="false" showbar="false" id="{c73c8ec3-8b83-4da3-910c-0185c05b5191}" IsUserDefined="0" ordinalvalue="0">
+                  <rows>
+                    <row>
+                      <cell id="{4b6ef5bb-ec22-4c3c-bc4d-9b17b5fba899}" ordinalvalue="20001">
+                        <labels>
+                          <label description="Salesperson" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="address" id="{d8e6ed83-a015-46e8-8563-a283e783a473}" IsUserDefined="0" ordinalvalue="3" solutionaction="Modified">
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="ship to address" showlabel="true" showbar="true" id="{c864599a-81f1-4ab7-8a8d-0a1cc96f1fd4}" IsUserDefined="0" ordinalvalue="0">
+                  <rows>
+                    <row>
+                      <cell colspan="2" id="{ff9e091b-3a42-40f3-b8bb-04df4dd62392}" ordinalvalue="10000">
+                        <labels>
+                          <label description="Ship To" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8853810d-d70a-4470-a918-18967d37f5e4}" ordinalvalue="20010">
+                        <labels>
+                          <label description="Freight Terms" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="editproductpropertiesinlinetab" id="{3F7FF7ED-8EED-4B79-86A9-F21FD8311726}" IsUserDefined="0" showlabel="true" ordinalvalue="4" solutionaction="Modified">
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="productpropertiessection" showlabel="false" showbar="false" locklevel="1" id="{84C87E0F-BF0F-484E-AE44-BDA58224BD02}" IsUserDefined="0" ordinalvalue="0">
+                  <rows>
+                    <row>
+                      <cell id="{9B6DDF6F-94A8-4FCA-B7CC-E64DD99278BB}" showlabel="false" ordinalvalue="10000">
+                        <labels>
+                          <label description="Property Configuration" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="lam_qltab" verticallayout="true" id="{65355d61-9d04-583a-b558-673e1e34fa08}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="1" solutionaction="Added">
+          <labels>
+            <label description="Lam Pricing" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="50%" id="0">
+              <sections>
+                <section name="lam_qlsec_price" showlabel="true" showbar="false" id="{a0cb825e-a2a0-501a-85c9-87f183291147}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Target -&gt; Offered -&gt; Final" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{34194388-bf7d-51dc-b3b4-f55ef13e0ae5}" showlabel="true" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="List Price" languagecode="1033" />
+                        </labels>
+                        <control id="lam_listprice" classid="{533B9E00-756B-4312-95A0-DC888637AC78}" datafieldname="lam_listprice" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{36162c27-026e-5abb-8a22-0e8dd188cb7c}" showlabel="true" locklevel="0" ordinalvalue="10001">
+                        <labels>
+                          <label description="Target Price" languagecode="1033" />
+                        </labels>
+                        <control id="lam_targetprice" classid="{533B9E00-756B-4312-95A0-DC888637AC78}" datafieldname="lam_targetprice" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{16c927a0-025e-5b65-a00e-1a53d8fbfdc8}" showlabel="true" locklevel="0" ordinalvalue="10002">
+                        <labels>
+                          <label description="Target Price Source" languagecode="1033" />
+                        </labels>
+                        <control id="lam_targetpricesource" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_targetpricesource" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{c969c853-d6eb-57fa-9f93-9fa25b70e5e3}" showlabel="true" locklevel="0" ordinalvalue="10003">
+                        <labels>
+                          <label description="Price Method" languagecode="1033" />
+                        </labels>
+                        <control id="lam_pricemethod" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_pricemethod" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{5735c1f7-db73-5b92-8910-6bf1b7649f65}" showlabel="true" locklevel="0" ordinalvalue="10004">
+                        <labels>
+                          <label description="Discount % vs List" languagecode="1033" />
+                        </labels>
+                        <control id="lam_discountpct" classid="{C3EFE0C3-0EC6-42be-8349-CBD9079DFD8E}" datafieldname="lam_discountpct" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{a0e6b026-f029-5e95-b62a-617bc4b61789}" showlabel="true" locklevel="0" ordinalvalue="10005">
+                        <labels>
+                          <label description="Offered Price" languagecode="1033" />
+                        </labels>
+                        <control id="lam_offeredprice" classid="{533B9E00-756B-4312-95A0-DC888637AC78}" datafieldname="lam_offeredprice" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{d80963a5-bf53-5e77-9625-4145efd18e1d}" showlabel="true" locklevel="0" ordinalvalue="10006">
+                        <labels>
+                          <label description="Offered Price (Each Round)" languagecode="1033" />
+                        </labels>
+                        <control id="lam_pricerounds" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_pricerounds" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{99a38002-a24c-5da0-b120-312e90be4cbd}" showlabel="true" locklevel="0" ordinalvalue="10007">
+                        <labels>
+                          <label description="Final Price" languagecode="1033" />
+                        </labels>
+                        <control id="lam_finalprice" classid="{533B9E00-756B-4312-95A0-DC888637AC78}" datafieldname="lam_finalprice" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8fa52f55-18d3-5468-9887-fb439505176d}" showlabel="true" locklevel="0" ordinalvalue="10008">
+                        <labels>
+                          <label description="Override Approver" languagecode="1033" />
+                        </labels>
+                        <control id="lam_overrideapprover" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_overrideapprover" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{a09a1f55-eb2c-55d2-a063-cc245f814127}" showlabel="true" locklevel="0" ordinalvalue="10009">
+                        <labels>
+                          <label description="Override Reason" languagecode="1033" />
+                        </labels>
+                        <control id="lam_pricereason" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_pricereason" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{7a97657f-ca9c-5c17-af61-bd177a380383}" showlabel="true" locklevel="0" ordinalvalue="10010">
+                        <labels>
+                          <label description="Credits on the Quote" languagecode="1033" />
+                        </labels>
+                        <control id="lam_creditamount" classid="{533B9E00-756B-4312-95A0-DC888637AC78}" datafieldname="lam_creditamount" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8da03f94-82db-58a3-b226-20bc18753733}" showlabel="true" locklevel="0" ordinalvalue="10011">
+                        <labels>
+                          <label description="Credit Type" languagecode="1033" />
+                        </labels>
+                        <control id="lam_credittype" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_credittype" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="50%" id="1">
+              <sections>
+                <section name="lam_qlsec_cfg" showlabel="true" showbar="false" id="{01dc1829-f9ce-56ff-8598-7852b8252c75}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Configuration &amp; Coverage" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{1aef6b22-f46c-57d6-8ac4-48ed75730c34}" showlabel="true" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Tool Configuration" languagecode="1033" />
+                        </labels>
+                        <control id="lam_toolconfiguration" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_toolconfiguration" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{10226bb0-f446-56c7-9174-c98bc2a57079}" showlabel="true" locklevel="0" ordinalvalue="10001">
+                        <labels>
+                          <label description="Refurbished/Used" languagecode="1033" />
+                        </labels>
+                        <control id="lam_refurbished" classid="{67FAC785-CD58-4f9f-ABB3-4B7DDC6ED5ED}" datafieldname="lam_refurbished" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{31c3211c-94c6-5c56-9b4b-6ae4e280b5a6}" showlabel="true" locklevel="0" ordinalvalue="10002">
+                        <labels>
+                          <label description="Upgrade Location" languagecode="1033" />
+                        </labels>
+                        <control id="lam_onsite" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_onsite" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{fcc5e58a-e2c8-56f5-9f1f-e53f1dd6eb35}" showlabel="true" locklevel="0" ordinalvalue="10003">
+                        <labels>
+                          <label description="Covered Tool" languagecode="1033" />
+                        </labels>
+                        <control id="lam_coveredtool" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_coveredtool" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{ee83fb04-45cf-523b-9353-20207616c4dc}" showlabel="true" locklevel="0" ordinalvalue="10004">
+                        <labels>
+                          <label description="Covered Quote Line" languagecode="1033" />
+                        </labels>
+                        <control id="lam_coveredquoteline" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="lam_coveredquoteline" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{eda2770e-6d10-5a14-a1a5-b631432e0148}" showlabel="true" locklevel="0" ordinalvalue="10005">
+                        <labels>
+                          <label description="Commercial Model" languagecode="1033" />
+                        </labels>
+                        <control id="lam_commercialmodel" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_commercialmodel" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{7e3d3445-7db1-5e10-8aaa-543f90049729}" showlabel="true" locklevel="0" ordinalvalue="10006">
+                        <labels>
+                          <label description="Standard Features" languagecode="1033" />
+                        </labels>
+                        <control id="lam_standardfeatures" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_standardfeatures" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{543b8826-edcc-57b9-b8d9-a9ab8e8d71d1}" showlabel="true" locklevel="0" ordinalvalue="10007">
+                        <labels>
+                          <label description="Optional Features" languagecode="1033" />
+                        </labels>
+                        <control id="lam_optionalfeatures" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_optionalfeatures" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{f7ff283a-4e0d-58af-a408-be29f4d1656c}" showlabel="true" locklevel="0" ordinalvalue="10008">
+                        <labels>
+                          <label description="Service Level" languagecode="1033" />
+                        </labels>
+                        <control id="lam_servicelevel" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_servicelevel" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8c117737-9381-55f4-90cf-b6d8ce84fb38}" showlabel="true" locklevel="0" ordinalvalue="10009">
+                        <labels>
+                          <label description="Contract Price Terms" languagecode="1033" />
+                        </labels>
+                        <control id="lam_contractpriceterms" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_contractpriceterms" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{0dbae82f-a3f9-57c8-a410-0d99319ae21f}" showlabel="true" locklevel="0" ordinalvalue="10010">
+                        <labels>
+                          <label description="Equipment IDs" languagecode="1033" />
+                        </labels>
+                        <control id="lam_equipmentids" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_equipmentids" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+      <events>
+        <event name="onload" application="true" active="true">
+          <Handlers>
+            <Handler functionName="Lam.QuoteLine.onLoad" libraryName="lam_/scripts/quote.js" handlerUniqueId="{82dd3b08-d63e-526a-8a65-973d29958224}" enabled="true" parameters="" passExecutionContext="true" ordinalvalue="1" solutionaction="Added" />
+          </Handlers>
+        </event>
+      </events>
+      <formLibraries>
+        <Library name="lam_/scripts/quote.js" libraryUniqueId="{7c58905d-ff7c-5e4b-aa94-6864f0e1f606}" solutionaction="Added" />
+      </formLibraries>
+    </form>
+    <LocalizedNames>
+      <LocalizedName description="Information" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="A form for this entity." languagecode="1033" />
+    </Descriptions>
+  </systemform>
+</forms>

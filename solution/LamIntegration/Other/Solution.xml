@@ -1,0 +1,137 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ImportExportXml version="9.2.26113.135" SolutionPackageVersion="9.2" languagecode="1033" generatedBy="CrmLive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" OrganizationVersion="9.2.26113.135" OrganizationSchemaType="Full" CRMServerServiceabilityVersion="9.2.26113.00148">
+  <SolutionManifest>
+    <UniqueName>LamIntegration</UniqueName>
+    <LocalizedNames>
+      <LocalizedName description="Lam Integration" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="Webhook + steps to the Lam integration service (simulated SAP, Kinaxis, MDM). Depends on LamCore." languagecode="1033" />
+    </Descriptions>
+    <Version>1.0.0.0</Version>
+    <Managed>0</Managed>
+    <Publisher>
+      <UniqueName>lamresearchdemo</UniqueName>
+      <LocalizedNames>
+        <LocalizedName description="Lam Research Demo" languagecode="1033" />
+      </LocalizedNames>
+      <Descriptions />
+      <EMailAddress xsi:nil="true"></EMailAddress>
+      <SupportingWebsiteUrl xsi:nil="true"></SupportingWebsiteUrl>
+      <CustomizationPrefix>lam</CustomizationPrefix>
+      <CustomizationOptionValuePrefix>52000</CustomizationOptionValuePrefix>
+      <Addresses>
+        <Address>
+          <AddressNumber>1</AddressNumber>
+          <AddressTypeCode>1</AddressTypeCode>
+          <City xsi:nil="true"></City>
+          <County xsi:nil="true"></County>
+          <Country xsi:nil="true"></Country>
+          <Fax xsi:nil="true"></Fax>
+          <FreightTermsCode xsi:nil="true"></FreightTermsCode>
+          <ImportSequenceNumber xsi:nil="true"></ImportSequenceNumber>
+          <Latitude xsi:nil="true"></Latitude>
+          <Line1 xsi:nil="true"></Line1>
+          <Line2 xsi:nil="true"></Line2>
+          <Line3 xsi:nil="true"></Line3>
+          <Longitude xsi:nil="true"></Longitude>
+          <Name xsi:nil="true"></Name>
+          <PostalCode xsi:nil="true"></PostalCode>
+          <PostOfficeBox xsi:nil="true"></PostOfficeBox>
+          <PrimaryContactName xsi:nil="true"></PrimaryContactName>
+          <ShippingMethodCode>1</ShippingMethodCode>
+          <StateOrProvince xsi:nil="true"></StateOrProvince>
+          <Telephone1 xsi:nil="true"></Telephone1>
+          <Telephone2 xsi:nil="true"></Telephone2>
+          <Telephone3 xsi:nil="true"></Telephone3>
+          <TimeZoneRuleVersionNumber xsi:nil="true"></TimeZoneRuleVersionNumber>
+          <UPSZone xsi:nil="true"></UPSZone>
+          <UTCOffset xsi:nil="true"></UTCOffset>
+          <UTCConversionTimeZoneCode xsi:nil="true"></UTCConversionTimeZoneCode>
+        </Address>
+        <Address>
+          <AddressNumber>2</AddressNumber>
+          <AddressTypeCode>1</AddressTypeCode>
+          <City xsi:nil="true"></City>
+          <County xsi:nil="true"></County>
+          <Country xsi:nil="true"></Country>
+          <Fax xsi:nil="true"></Fax>
+          <FreightTermsCode xsi:nil="true"></FreightTermsCode>
+          <ImportSequenceNumber xsi:nil="true"></ImportSequenceNumber>
+          <Latitude xsi:nil="true"></Latitude>
+          <Line1 xsi:nil="true"></Line1>
+          <Line2 xsi:nil="true"></Line2>
+          <Line3 xsi:nil="true"></Line3>
+          <Longitude xsi:nil="true"></Longitude>
+          <Name xsi:nil="true"></Name>
+          <PostalCode xsi:nil="true"></PostalCode>
+          <PostOfficeBox xsi:nil="true"></PostOfficeBox>
+          <PrimaryContactName xsi:nil="true"></PrimaryContactName>
+          <ShippingMethodCode>1</ShippingMethodCode>
+          <StateOrProvince xsi:nil="true"></StateOrProvince>
+          <Telephone1 xsi:nil="true"></Telephone1>
+          <Telephone2 xsi:nil="true"></Telephone2>
+          <Telephone3 xsi:nil="true"></Telephone3>
+          <TimeZoneRuleVersionNumber xsi:nil="true"></TimeZoneRuleVersionNumber>
+          <UPSZone xsi:nil="true"></UPSZone>
+          <UTCOffset xsi:nil="true"></UTCOffset>
+          <UTCConversionTimeZoneCode xsi:nil="true"></UTCConversionTimeZoneCode>
+        </Address>
+      </Addresses>
+    </Publisher>
+    <RootComponents>
+      <RootComponent type="29" id="{769b0658-cb66-5be2-949d-33f801a3ff17}" behavior="0" />
+      <RootComponent type="29" id="{bb5217a6-65ec-515f-840e-200f594f1fac}" behavior="0" />
+      <RootComponent type="92" id="{24f6c0cc-317e-5e5f-903f-b0cad90f734e}" behavior="0" />
+      <RootComponent type="92" id="{9a9ffa64-3ac5-578d-9233-3976b2c06b95}" behavior="0" />
+      <RootComponent type="92" id="{cb04b260-4ace-5eb6-9ca0-fcbc7964aa96}" behavior="0" />
+      <RootComponent type="95" id="{0f6f886e-4fb6-5e2f-a605-329d352519eb}" behavior="0" />
+    </RootComponents>
+    <MissingDependencies>
+      <MissingDependency>
+        <Required type="1" schemaName="lam_integrationlog" displayName="Integration Log" solution="Active" />
+        <Dependent type="92" displayName="Outbound Lam system call queued (Sent) -&gt; orchestrator" id="{cb04b260-4ace-5eb6-9ca0-fcbc7964aa96}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="lam_slotrequest" displayName="Slot Request" solution="Active" />
+        <Dependent type="92" displayName="Slot request submitted -&gt; Kinaxis slot request" id="{9a9ffa64-3ac5-578d-9233-3976b2c06b95}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="opportunity" displayName="Opportunity" solution="msdynce_Sales (9.0.4.0076)">
+          <package appName="msdynce_Sales" version="9.0.26112.10012">msdynce_SalesAnchor (9.0.26112.10012)</package>
+        </Required>
+        <Dependent type="92" displayName="Forecast category changed -&gt; Kinaxis + Workday Adaptive; evaluation gates/outcome changed -&gt; SAP release, conversion or return" id="{24f6c0cc-317e-5e5f-903f-b0cad90f734e}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="2" schemaName="lam_acceptanceresult" displayName="Acceptance Result" parentSchemaName="opportunity" parentDisplayName="Opportunity" solution="Active" />
+        <Dependent type="92" displayName="Forecast category changed -&gt; Kinaxis + Workday Adaptive; evaluation gates/outcome changed -&gt; SAP release, conversion or return" id="{24f6c0cc-317e-5e5f-903f-b0cad90f734e}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="2" schemaName="lam_buyoutpo" displayName="Buy-out PO" parentSchemaName="opportunity" parentDisplayName="Opportunity" solution="Active" />
+        <Dependent type="92" displayName="Forecast category changed -&gt; Kinaxis + Workday Adaptive; evaluation gates/outcome changed -&gt; SAP release, conversion or return" id="{24f6c0cc-317e-5e5f-903f-b0cad90f734e}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="2" schemaName="lam_evaloutcome" displayName="Outcome" parentSchemaName="opportunity" parentDisplayName="Opportunity" solution="Active" />
+        <Dependent type="92" displayName="Forecast category changed -&gt; Kinaxis + Workday Adaptive; evaluation gates/outcome changed -&gt; SAP release, conversion or return" id="{24f6c0cc-317e-5e5f-903f-b0cad90f734e}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="2" schemaName="lam_shippingapproval" displayName="Shipping Approval Status" parentSchemaName="opportunity" parentDisplayName="Opportunity" solution="Active" />
+        <Dependent type="92" displayName="Forecast category changed -&gt; Kinaxis + Workday Adaptive; evaluation gates/outcome changed -&gt; SAP release, conversion or return" id="{24f6c0cc-317e-5e5f-903f-b0cad90f734e}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="2" schemaName="lam_slotstatus" displayName="Status" parentSchemaName="lam_slotrequest" parentDisplayName="Slot Request" solution="Active" />
+        <Dependent type="92" displayName="Slot request submitted -&gt; Kinaxis slot request" id="{9a9ffa64-3ac5-578d-9233-3976b2c06b95}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="2" schemaName="lam_slottingapproval" displayName="Slotting Approval Status" parentSchemaName="opportunity" parentDisplayName="Opportunity" solution="Active" />
+        <Dependent type="92" displayName="Forecast category changed -&gt; Kinaxis + Workday Adaptive; evaluation gates/outcome changed -&gt; SAP release, conversion or return" id="{24f6c0cc-317e-5e5f-903f-b0cad90f734e}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="2" schemaName="msdyn_forecastcategory" displayName="Forecast category" parentSchemaName="opportunity" parentDisplayName="Opportunity" solution="msdyn_Forecasting (9.0.26083.10003)">
+          <package appName="msdyn_SalesIntegrationsAndAddOns" version="9.0.26112.10003">msdyn_SalesIntegrationsAddOns (9.0.26112.10003)</package>
+        </Required>
+        <Dependent type="92" displayName="Forecast category changed -&gt; Kinaxis + Workday Adaptive; evaluation gates/outcome changed -&gt; SAP release, conversion or return" id="{24f6c0cc-317e-5e5f-903f-b0cad90f734e}" />
+      </MissingDependency>
+    </MissingDependencies>
+  </SolutionManifest>
+</ImportExportXml>

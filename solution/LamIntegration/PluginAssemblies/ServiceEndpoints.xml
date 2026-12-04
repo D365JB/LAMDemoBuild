@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ServiceEndpoints xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <ServiceEndpoint ServiceEndpointId="{0f6f886e-4fb6-5e2f-a605-329d352519eb}" Name="Lam Integration Service">
+    <ConnectionMode>1</ConnectionMode>
+    <Contract>8</Contract>
+    <Description>Lam integration service (Azure Container Apps): mocks + orchestrator with retries and lam_integrationlog.</Description>
+    <Path></Path>
+    <SolutionNamespace></SolutionNamespace>
+    <UserClaim>1</UserClaim>
+    <IsCustomizable>1</IsCustomizable>
+    <AuthType>4</AuthType>
+    <MessageFormat>2</MessageFormat>
+    <NamespaceFormat>1</NamespaceFormat>
+    <Url>https://lamdemo-lamint-rypr5v.gentleglacier-2866a3f7.eastus2.azurecontainerapps.io/api/dataverse/webhook</Url>
+    <UseKeyVaultConfiguration>0</UseKeyVaultConfiguration>
+  </ServiceEndpoint>
+</ServiceEndpoints>

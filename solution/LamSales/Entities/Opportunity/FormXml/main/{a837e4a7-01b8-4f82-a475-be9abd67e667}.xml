@@ -1,0 +1,895 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{a837e4a7-01b8-4f82-a475-be9abd67e667}</formid>
+    <IntroducedVersion>8.8.0.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form shownavigationbar="true" showImage="false" maxWidth="1920" headerdensity="HighWithControls">
+      <tabs>
+        <tab name="Summary" verticallayout="true" id="{b6a005fd-5964-4427-b39b-6750e1a5fa6f}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="1" solutionaction="Modified">
+          <columns>
+            <column width="33%" id="0">
+              <sections>
+                <section name="opportunity_information" showlabel="true" showbar="true" id="{5d1cf874-b807-4158-b230-1a13c1db73ad}" columns="1" IsUserDefined="0" locklevel="0" labelwidth="130" celllabelalignment="Left" celllabelposition="Left" ordinalvalue="0">
+                  <rows>
+                    <row>
+                      <cell colspan="1" id="{439e0732-3f3a-409d-98ba-83d3251cb64b}" showlabel="true" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Topic" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{181e7f45-3819-40c3-bdf3-1c892d53f35d}" ordinalvalue="10001">
+                        <labels>
+                          <label description="Contact" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{b0e21400-f671-46d7-a9c3-1a6c61e4ef1c}" showlabel="true" locklevel="0" ordinalvalue="10002">
+                        <labels>
+                          <label description="Budget amount" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{4c69d917-e84e-4c9d-ba14-f7bb5bc0a51f}" ordinalvalue="10003">
+                        <labels>
+                          <label description="Currency" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{7f5a51a0-115c-4f72-a2f3-7d963e7fa664}" showlabel="true" locklevel="0" ordinalvalue="10004">
+                        <labels>
+                          <label description="Purchase Timeframe" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{f9bdae13-ecd5-4eb7-b71f-f14b9619f7c5}" showlabel="true" locklevel="0" ordinalvalue="10005">
+                        <labels>
+                          <label description="Purchase Process" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="Opportunity_details" showlabel="true" showbar="true" id="{f961b0a9-2637-4fd3-a4d7-8e55b5246727}" layout="varwidth" columns="1" celllabelposition="Top" IsUserDefined="0" locklevel="0" labelwidth="130" celllabelalignment="Left" ordinalvalue="1">
+                  <rows>
+                    <row>
+                      <cell id="{07b47c33-7e62-805b-d500-d3e3766903a6}" showlabel="true" locklevel="0" rowspan="5" ordinalvalue="10000">
+                        <labels>
+                          <label description="Description" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{74794dae-95cf-413e-9472-699e76e1e1a0}" rowspan="3" showlabel="true" locklevel="0" ordinalvalue="10001">
+                        <labels>
+                          <label description="Current Situation" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{ee5d4aa4-e0b5-4822-ba14-49c1c8430a86}" rowspan="3" showlabel="true" locklevel="0" ordinalvalue="10002">
+                        <labels>
+                          <label description="Customer Need" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{6862197e-b146-47ce-afc2-3f02b06ca0c4}" rowspan="3" showlabel="true" locklevel="0" ordinalvalue="10003">
+                        <labels>
+                          <label description="Proposed Solution" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="Product_Line_Items" verticallayout="true" id="{79548060-31f7-4646-8c08-0296ecd4113b}" visible="true" expanded="true" IsUserDefined="0" ordinalvalue="4" solutionaction="Modified">
+          <columns>
+            <column width="80%" id="0">
+              <sections>
+                <section name="opportunityproducts" showlabel="false" showbar="false" id="{2b1ed7f7-3ebb-42f3-809f-94eba9f94fb2}" height="auto" IsUserDefined="0" layout="varheight" columns="11" ordinalvalue="0">
+                  <rows>
+                    <row>
+                      <cell id="{ba131dc7-aa7c-4d8b-9c94-421ed8a7ddaf}" ordinalvalue="10000">
+                        <labels>
+                          <label description="Price List" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{0B8DF861-AE32-4C79-9C4E-2ECAA9F74712}" ordinalvalue="10002">
+                        <labels>
+                          <label description="Revenue" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell colspan="2" rowspan="4" showlabel="false" auto="true" id="{22177595-7784-43da-9af2-50e9115b956e}" ordinalvalue="10004">
+                        <control id="opportunityproductsGrid" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" uniqueid="{65B8B4C5-6BE3-DB88-E63A-B75BB49673E3}" indicationOfSubgrid="true" solutionaction="Modified" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="totals" showlabel="false" showbar="false" locklevel="0" id="{736e5dc8-6758-42ee-8e28-812ec6f75abd}" IsUserDefined="0" layout="varwidth" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" ordinalvalue="2">
+                  <rows>
+                    <row>
+                      <cell id="{D96BA356-1581-46E0-937C-49033D55E3A2}" ordinalvalue="10006">
+                        <labels>
+                          <label description="Total Amount" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="QUOTES" verticallayout="true" id="{af8380da-5492-4a69-8a36-b1beff121e95}" IsUserDefined="0" locklevel="0" showlabel="true" expanded="true" ordinalvalue="5" solutionaction="Modified">
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="opportunityquotes" showlabel="false" showbar="false" id="{40e2e47e-716a-4fe8-9fc0-e0341303c7a3}" height="auto" IsUserDefined="0" layout="varheight" columns="11" ordinalvalue="0">
+                  <rows>
+                    <row>
+                      <cell colspan="2" rowspan="4" showlabel="false" auto="true" id="{dcb63b8d-f689-44b1-a009-292bff328340}" ordinalvalue="10000">
+                        <labels>
+                          <label description="Quotes" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="FieldService" id="{9b4c804b-e760-8e4b-ac62-e05b1313beeb}" IsUserDefined="0" locklevel="0" showlabel="true" expanded="true" ordinalvalue="6" solutionaction="Modified">
+          <columns>
+            <column width="50%" id="0">
+              <sections>
+                <section name="tab_4_section_1" showlabel="false" showbar="false" locklevel="0" id="{874a6537-44cb-2e44-6037-db3dcad8c123}" IsUserDefined="0" layout="varwidth" columns="1" labelwidth="115" ordinalvalue="0">
+                  <rows>
+                    <row>
+                      <cell id="{3171dc7c-474e-d43d-c352-50673e11bc04}" showlabel="true" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Work Order Type" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="documents_sharepoint" id="{2A23BF76-D291-43BA-980B-738D39C68770}" IsUserDefined="0" locklevel="0" showlabel="true" expanded="true" ordinalvalue="7" solutionaction="Modified" />
+        <tab name="lam_tab_hero" verticallayout="true" id="{6ad1accf-6a86-57c6-81f8-80a9083a7b24}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="0" solutionaction="Added">
+          <labels>
+            <label description="Overview" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="lam_osec_hero" showlabel="false" showbar="false" id="{4a22462d-cd64-53ce-97cb-a36b69daa8b6}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Overview" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{0fd365e9-6b13-5add-9a1e-e299960e77ad}" showlabel="false" colspan="1" rowspan="30" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Overview" languagecode="1033" />
+                        </labels>
+                        <control id="WebResource_lam_osec_hero" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>lam_/html/oppoverview.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <WebResourceId>{49b5eb64-82e7-f111-84ea-0022480b1d3e}</WebResourceId>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="lam_tab" verticallayout="true" id="{80e817d6-e4ca-5757-9cef-e0b33be5aa62}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="2" solutionaction="Added">
+          <labels>
+            <label description="Lam" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="33%" id="0">
+              <sections>
+                <section name="lam_sec_class" showlabel="true" showbar="false" id="{a6637098-85a6-56cd-8738-fdbe28c55455}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Classification" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{933e4a66-d20e-5c38-88ba-6f4d23ccb2dc}" showlabel="true" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Lam Opportunity ID" languagecode="1033" />
+                        </labels>
+                        <control id="lam_oppid" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_oppid" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{b743d046-618a-5b3b-9094-7413f135a1a6}" showlabel="true" locklevel="0" ordinalvalue="10001">
+                        <labels>
+                          <label description="Lam Opportunity Type" languagecode="1033" />
+                        </labels>
+                        <control id="lam_opptype" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_opptype" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{2a8cad29-406d-58ee-b6bb-c4e67e2736ef}" showlabel="true" locklevel="0" ordinalvalue="10002">
+                        <labels>
+                          <label description="Transaction Type" languagecode="1033" />
+                        </labels>
+                        <control id="lam_transactiontype" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_transactiontype" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{5ecb8461-d106-5746-93f2-4f0d067879c1}" showlabel="true" locklevel="0" ordinalvalue="10003">
+                        <labels>
+                          <label description="Lam Stage" languagecode="1033" />
+                        </labels>
+                        <control id="lam_stage" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_stage" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{442bacbb-194a-5c76-bc9a-91b755b0a008}" showlabel="true" locklevel="0" ordinalvalue="10004">
+                        <labels>
+                          <label description="Strategic Opportunity" languagecode="1033" />
+                        </labels>
+                        <control id="lam_parentopportunity" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="lam_parentopportunity" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{0c76bf02-5280-579b-bbaf-5a483dca7ae0}" showlabel="true" locklevel="0" ordinalvalue="10005">
+                        <labels>
+                          <label description="Deal" languagecode="1033" />
+                        </labels>
+                        <control id="lam_deal" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="lam_deal" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{0a0b5115-3aa3-55a0-a8e9-221903224d49}" showlabel="true" locklevel="0" ordinalvalue="10006">
+                        <labels>
+                          <label description="Fab" languagecode="1033" />
+                        </labels>
+                        <control id="lam_functionallocation" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="lam_functionallocation" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{1a6c2630-c0a7-568f-a56c-fb3704012654}" showlabel="true" locklevel="0" ordinalvalue="10007">
+                        <labels>
+                          <label description="Technology Node" languagecode="1033" />
+                        </labels>
+                        <control id="lam_node" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_node" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{24d479f9-ab60-5ebd-91e2-e6da83760b32}" showlabel="true" locklevel="0" ordinalvalue="10008">
+                        <labels>
+                          <label description="Application" languagecode="1033" />
+                        </labels>
+                        <control id="lam_application" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_application" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{6b919a92-d115-52f6-a28a-3ea4c3bdc742}" showlabel="true" locklevel="0" ordinalvalue="10009">
+                        <labels>
+                          <label description="Region" languagecode="1033" />
+                        </labels>
+                        <control id="lam_region" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_region" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="33%" id="1">
+              <sections>
+                <section name="lam_sec_gate" showlabel="true" showbar="false" id="{9820537d-746e-58b8-8ef9-4d0e36ff82d4}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Gates &amp; Commitments" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{ade4d89b-3080-518b-8c41-7a0f2c2d7bfd}" showlabel="true" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Gate Status" languagecode="1033" />
+                        </labels>
+                        <control id="lam_gatestatus" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_gatestatus" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{ae15514e-eccc-550b-bc15-18dc973ad0b9}" showlabel="true" locklevel="0" ordinalvalue="10001">
+                        <labels>
+                          <label description="Margin Target %" languagecode="1033" />
+                        </labels>
+                        <control id="lam_margintarget" classid="{C3EFE0C3-0EC6-42be-8349-CBD9079DFD8E}" datafieldname="lam_margintarget" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{6f83c968-1618-551a-b822-5e07543e0b58}" showlabel="true" locklevel="0" ordinalvalue="10002">
+                        <labels>
+                          <label description="Committed Volume" languagecode="1033" />
+                        </labels>
+                        <control id="lam_committedvolume" classid="{C6D124CA-7EDA-4a60-AEA9-7FB8D318B68F}" datafieldname="lam_committedvolume" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{45baf1ef-cedd-5c9c-8aca-d63e58ccaa48}" showlabel="true" locklevel="0" ordinalvalue="10003">
+                        <labels>
+                          <label description="Booked Volume" languagecode="1033" />
+                        </labels>
+                        <control id="lam_bookedvolume" classid="{C6D124CA-7EDA-4a60-AEA9-7FB8D318B68F}" datafieldname="lam_bookedvolume" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{35ea541f-6b82-5def-a23c-1df9b7241c03}" showlabel="true" locklevel="0" ordinalvalue="10004">
+                        <labels>
+                          <label description="Remaining Volume" languagecode="1033" />
+                        </labels>
+                        <control id="lam_remainingvolume" classid="{C6D124CA-7EDA-4a60-AEA9-7FB8D318B68F}" datafieldname="lam_remainingvolume" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{05be5bbb-fe9a-5d70-812c-b998ab8e1e1c}" showlabel="true" locklevel="0" ordinalvalue="10005">
+                        <labels>
+                          <label description="Booked Value" languagecode="1033" />
+                        </labels>
+                        <control id="lam_bookedvalue" classid="{533B9E00-756B-4312-95A0-DC888637AC78}" datafieldname="lam_bookedvalue" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{b622ce5f-5a1b-5f5f-88e2-4fa6c89773b5}" showlabel="true" locklevel="0" ordinalvalue="10006">
+                        <labels>
+                          <label description="Committed Ship Date" languagecode="1033" />
+                        </labels>
+                        <control id="lam_committedshipdate" classid="{5B773807-9FB2-42db-97C3-7A91EFF8ADFF}" datafieldname="lam_committedshipdate" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{50fa91c6-dca5-5b2c-ad94-3e5f38e2dfec}" showlabel="true" locklevel="0" ordinalvalue="10007">
+                        <labels>
+                          <label description="Sales Order (SAP)" languagecode="1033" />
+                        </labels>
+                        <control id="lam_orderreference" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_orderreference" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="lam_sec_fcst" showlabel="true" showbar="false" id="{7b79b0a7-a6b8-5a85-8b42-7ca5614ac1e1}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="1">
+                  <labels>
+                    <label description="Forecast Publication (Kinaxis / Workday Adaptive)" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{188d4f9a-a982-535a-806f-0de8dc8d064a}" showlabel="true" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Period" languagecode="1033" />
+                        </labels>
+                        <control id="lam_forecastperiod" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_forecastperiod" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{e954ef10-803b-5b87-b97b-86c866b9be0f}" showlabel="true" locklevel="0" ordinalvalue="10001">
+                        <labels>
+                          <label description="Last Published Category" languagecode="1033" />
+                        </labels>
+                        <control id="lam_publishedcategory" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_publishedcategory" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{3241870a-42da-54f2-b909-7e4df9f14724}" showlabel="true" locklevel="0" ordinalvalue="10002">
+                        <labels>
+                          <label description="Publication History" languagecode="1033" />
+                        </labels>
+                        <control id="lam_forecastpublished" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_forecastpublished" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="lam_sec_dealdesk" showlabel="true" showbar="false" id="{e147837c-d22e-5ccb-a546-88e6f0889d51}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="2">
+                  <labels>
+                    <label description="Deal Approval &amp; Deal Desk (services)" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{f1e50592-ea63-5155-be5e-65c1645c62e3}" showlabel="true" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Deal Status" languagecode="1033" />
+                        </labels>
+                        <control id="lam_dealstatus" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_dealstatus" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{ddecd53b-6e33-50c0-9c0c-315bf32bc24b}" showlabel="true" locklevel="0" ordinalvalue="10001">
+                        <labels>
+                          <label description="Approval Route" languagecode="1033" />
+                        </labels>
+                        <control id="lam_approvalroute" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_approvalroute" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{ba3be55f-6ee0-5fcf-b8b5-5a299843182e}" showlabel="true" locklevel="0" ordinalvalue="10002">
+                        <labels>
+                          <label description="Margin %" languagecode="1033" />
+                        </labels>
+                        <control id="lam_margin" classid="{C3EFE0C3-0EC6-42be-8349-CBD9079DFD8E}" datafieldname="lam_margin" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{4f2f1431-fa6c-5284-82b2-e69945aa1c86}" showlabel="true" locklevel="0" ordinalvalue="10003">
+                        <labels>
+                          <label description="Margin % (Low Case)" languagecode="1033" />
+                        </labels>
+                        <control id="lam_marginlow" classid="{C3EFE0C3-0EC6-42be-8349-CBD9079DFD8E}" datafieldname="lam_marginlow" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{3587e27f-da58-578f-8b68-9de9b4313854}" showlabel="true" locklevel="0" ordinalvalue="10004">
+                        <labels>
+                          <label description="Margin % (High Case)" languagecode="1033" />
+                        </labels>
+                        <control id="lam_marginhigh" classid="{C3EFE0C3-0EC6-42be-8349-CBD9079DFD8E}" datafieldname="lam_marginhigh" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{40b17083-dd6b-5631-8c16-8871ecb601e4}" showlabel="true" locklevel="0" ordinalvalue="10005">
+                        <labels>
+                          <label description="Payment Terms" languagecode="1033" />
+                        </labels>
+                        <control id="lam_paymentterms" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_paymentterms" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{442674a0-69dc-50cf-ae8a-930545ff832f}" showlabel="true" locklevel="0" ordinalvalue="10006">
+                        <labels>
+                          <label description="Non-standard Clauses" languagecode="1033" />
+                        </labels>
+                        <control id="lam_nonstandardclauses" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_nonstandardclauses" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{21fdeb4e-42db-5513-b624-539a64cb0ab5}" showlabel="true" locklevel="0" ordinalvalue="10007">
+                        <labels>
+                          <label description="Deal Desk Summary (agent)" languagecode="1033" />
+                        </labels>
+                        <control id="lam_dealdesksummary" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_dealdesksummary" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="34%" id="2">
+              <sections>
+                <section name="lam_sec_related" showlabel="true" showbar="false" id="{72c5785b-8d42-505b-a5d5-b220a9603e15}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Related Opportunities" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{810bcfda-080e-5f93-b1a2-877ed99bd571}" showlabel="true" colspan="1" rowspan="8" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Transactional Opportunities (children)" languagecode="1033" />
+                        </labels>
+                        <control id="lam_transactions" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                          <parameters>
+                            <TargetEntityType>opportunity</TargetEntityType>
+                            <ViewId>{00000000-0000-0000-00aa-000010001203}</ViewId>
+                            <RelationshipName>lam_opportunity_parentopportunity</RelationshipName>
+                            <RecordsPerPage>6</RecordsPerPage>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableJumpBar>false</EnableJumpBar>
+                            <ChartGridMode>Grid</ChartGridMode>
+                            <VisualizationId />
+                            <IsUserView>false</IsUserView>
+                            <IsUserChart>false</IsUserChart>
+                            <ViewIds />
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row>
+                      <cell id="{c69215b7-770d-5c33-9808-a621d5008603}" showlabel="true" colspan="1" rowspan="8" auto="false" locklevel="0" ordinalvalue="10001">
+                        <labels>
+                          <label description="Opportunities under this Deal" languagecode="1033" />
+                        </labels>
+                        <control id="lam_dealopps" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                          <parameters>
+                            <TargetEntityType>opportunity</TargetEntityType>
+                            <ViewId>{00000000-0000-0000-00aa-000010001203}</ViewId>
+                            <RelationshipName>lam_opportunity_deal</RelationshipName>
+                            <RecordsPerPage>6</RecordsPerPage>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableJumpBar>false</EnableJumpBar>
+                            <ChartGridMode>Grid</ChartGridMode>
+                            <VisualizationId />
+                            <IsUserView>false</IsUserView>
+                            <IsUserChart>false</IsUserChart>
+                            <ViewIds />
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="lam_tab_int" verticallayout="true" id="{e5aa2edd-8e58-56c3-b0f2-ea49d486192b}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="3" solutionaction="Added">
+          <labels>
+            <label description="Integrations" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="40%" id="0">
+              <sections>
+                <section name="lam_sec_lam_slots" showlabel="false" showbar="false" id="{28c5f99d-efbe-57ed-934d-4b1b6a4353dd}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Slot Requests (Kinaxis)" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{6384fc43-3d72-5a41-89b8-fc1b21be5e3f}" showlabel="true" colspan="1" rowspan="8" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Slot Requests (Kinaxis)" languagecode="1033" />
+                        </labels>
+                        <control id="lam_slots" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                          <parameters>
+                            <TargetEntityType>lam_slotrequest</TargetEntityType>
+                            <ViewId>{889c91ce-dbc1-4df3-afc8-965a1ce9c548}</ViewId>
+                            <RelationshipName>lam_slotrequest_opportunity</RelationshipName>
+                            <RecordsPerPage>6</RecordsPerPage>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableJumpBar>false</EnableJumpBar>
+                            <ChartGridMode>Grid</ChartGridMode>
+                            <VisualizationId />
+                            <IsUserView>false</IsUserView>
+                            <IsUserChart>false</IsUserChart>
+                            <ViewIds />
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="60%" id="1">
+              <sections>
+                <section name="lam_sec_lam_intlog" showlabel="false" showbar="false" id="{3597559a-b132-5aae-b0f0-536f981b4789}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Integration Log (SAP / Kinaxis / MDM)" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{0a203a53-0725-5d31-bde6-77fa92e2c921}" showlabel="true" colspan="1" rowspan="8" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Integration Log (SAP / Kinaxis / MDM)" languagecode="1033" />
+                        </labels>
+                        <control id="lam_intlog" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                          <parameters>
+                            <TargetEntityType>lam_integrationlog</TargetEntityType>
+                            <ViewId>{92c0edba-be7c-4819-a26a-46951add05e0}</ViewId>
+                            <RelationshipName>lam_integrationlog_opportunity</RelationshipName>
+                            <RecordsPerPage>6</RecordsPerPage>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableJumpBar>false</EnableJumpBar>
+                            <ChartGridMode>Grid</ChartGridMode>
+                            <VisualizationId />
+                            <IsUserView>false</IsUserView>
+                            <IsUserChart>false</IsUserChart>
+                            <ViewIds />
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="gapzf1_evidence" verticallayout="true" id="{ccf7eda9-92fe-5877-8292-e75f66f8b10a}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="8" solutionaction="Added">
+          <labels>
+            <label description="Evidence" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="gapzf1_sec_evidence" showlabel="false" showbar="false" id="{d28b25fc-112e-59a8-a0fe-c8eef1ef841c}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Evidence" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{13fce27a-b0c5-53ad-92ea-0f09986268a1}" showlabel="false" colspan="1" rowspan="30" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Evidence" languagecode="1033" />
+                        </labels>
+                        <control id="WebResource_gapzf1_sec_evidence" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>lam_/html/gap_zzz_fix1_evidence.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <WebResourceId>{b8769390-4de9-f111-84ea-0022480b1d3e}</WebResourceId>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="dealpkg_opp" verticallayout="true" id="{73f903e6-0d8d-547b-a0ae-297541084c88}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="9" solutionaction="Added">
+          <labels>
+            <label description="Deal hierarchy" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="dealpkg_opp_s" showlabel="false" showbar="false" id="{8cc8cf82-1a59-521b-8236-0fcbcf066a91}" IsUserDefined="0" columns="1" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Deal hierarchy" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{2d2892f6-00f1-5f48-81b0-045d3c669ff3}" showlabel="false" colspan="1" rowspan="26" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Deal hierarchy" languagecode="1033" />
+                        </labels>
+                        <control id="dealpkg_opp_wr" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>lam_/html/dealspkg.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <WebResourceId>{fdd80355-5eee-f111-84ea-0022480b112d}</WebResourceId>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+      <header id="{ee909091-5a89-403e-bf82-f34512080f08}" celllabelposition="Top" columns="1111" labelwidth="115">
+        <rows>
+          <row>
+            <cell id="{2b3d423b-0b02-e8e1-8a0d-76c19978665d}" showlabel="true" locklevel="0" ordinalvalue="10000">
+              <labels>
+                <label description="Account" languagecode="1033" solutionaction="Added" />
+              </labels>
+            </cell>
+            <cell id="{e8813fe3-3ad9-4afd-94c2-52e8d1627a59}" ordinalvalue="20001">
+              <labels>
+                <label description="Est. close date" languagecode="1033" solutionaction="Added" />
+              </labels>
+            </cell>
+            <cell id="{4343680f-7e56-4968-90fe-814e52f6e2a7}" ordinalvalue="30002">
+              <labels>
+                <label description="Est. revenue" languagecode="1033" solutionaction="Added" />
+              </labels>
+            </cell>
+            <cell id="{d9002ebe-3d57-445d-8fb7-459cfb40f437}" ordinalvalue="40003">
+              <labels>
+                <label description="Owner" languagecode="1033" solutionaction="Added" />
+              </labels>
+            </cell>
+          </row>
+        </rows>
+      </header>
+      <events>
+        <event name="onload" application="true" active="true">
+          <Handlers>
+            <Handler functionName="Lam.Opportunity.onLoad" libraryName="lam_/scripts/opportunity.js" handlerUniqueId="{9cfa1dcd-8862-5d50-b81f-1581ab5d07ae}" enabled="true" parameters="" passExecutionContext="true" ordinalvalue="3" solutionaction="Added" />
+          </Handlers>
+        </event>
+      </events>
+      <controlDescriptions>
+        <controlDescription forControl="{65B8B4C5-6BE3-DB88-E63A-B75BB49673E3}" solutionaction="Modified">
+          <customControl id="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" formFactor="0">
+            <parameters>
+              <TargetEntityType>opportunityproduct</TargetEntityType>
+              <ViewId>{01010DE7-749E-4FE6-8037-ACA560A4FCBE}</ViewId>
+              <RelationshipName>product_opportunities</RelationshipName>
+              <AutoExpand>Auto</AutoExpand>
+              <EnableQuickFind>false</EnableQuickFind>
+              <EnableViewPicker>false</EnableViewPicker>
+              <EnableJumpBar>false</EnableJumpBar>
+              <RecordsPerPage>25</RecordsPerPage>
+              <MaxRowsBeforeScroll>8</MaxRowsBeforeScroll>
+              <HeaderColorCode>#F3F3F3</HeaderColorCode>
+              <IsUserView>false</IsUserView>
+              <ViewIds>{01010DE7-749E-4FE6-8037-ACA560A4FCBE}</ViewIds>
+              <ChartGridMode>All</ChartGridMode>
+              <VisualizationId />
+              <IsUserChart>false</IsUserChart>
+              <EnableChartPicker>true</EnableChartPicker>
+            </parameters>
+          </customControl>
+          <customControl id="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" formFactor="1">
+            <parameters>
+              <TargetEntityType>opportunityproduct</TargetEntityType>
+              <ViewId>{01010DE7-749E-4FE6-8037-ACA560A4FCBE}</ViewId>
+              <RelationshipName>product_opportunities</RelationshipName>
+              <AutoExpand>Auto</AutoExpand>
+              <EnableQuickFind>false</EnableQuickFind>
+              <EnableViewPicker>false</EnableViewPicker>
+              <EnableJumpBar>false</EnableJumpBar>
+              <RecordsPerPage>25</RecordsPerPage>
+              <MaxRowsBeforeScroll>8</MaxRowsBeforeScroll>
+              <HeaderColorCode>#F3F3F3</HeaderColorCode>
+              <IsUserView>false</IsUserView>
+              <ViewIds>{01010DE7-749E-4FE6-8037-ACA560A4FCBE}</ViewIds>
+              <ChartGridMode>All</ChartGridMode>
+              <VisualizationId />
+              <IsUserChart>false</IsUserChart>
+              <EnableChartPicker>true</EnableChartPicker>
+            </parameters>
+          </customControl>
+          <customControl formFactor="2" name="Microsoft.PowerApps.PowerAppsOneGrid">
+            <parameters>
+              <data-set name="Items">
+                <ViewId>{01010DE7-749E-4FE6-8037-ACA560A4FCBE}</ViewId>
+                <IsUserView>false</IsUserView>
+                <RelationshipName>product_opportunities</RelationshipName>
+                <TargetEntityType>opportunityproduct</TargetEntityType>
+                <EnableViewPicker>false</EnableViewPicker>
+                <FilteredViewIds>{C9AA8500-1B5C-E611-8113-00155DB93108},{01010DE7-749E-4FE6-8037-ACA560A4FCBE}</FilteredViewIds>
+              </data-set>
+              <EnableEditing static="true" type="Enum">yes</EnableEditing>
+              <DisableChildItemsEditing static="true" type="Enum">no</DisableChildItemsEditing>
+              <EnableFiltering static="true" type="Enum">yes</EnableFiltering>
+              <EnableSorting static="true" type="Enum">yes</EnableSorting>
+              <EnableGrouping static="true" type="Enum">yes</EnableGrouping>
+              <EnableAggregation static="true" type="Enum">no</EnableAggregation>
+              <EnableColumnMoving static="true" type="Enum">yes</EnableColumnMoving>
+              <EnableMultipleSelection static="true" type="Enum">yes</EnableMultipleSelection>
+              <EnableRangeSelection static="true" type="Enum">yes</EnableRangeSelection>
+              <EnableJumpBar static="true" type="Enum">no</EnableJumpBar>
+              <EnablePagination static="true" type="Enum">yes</EnablePagination>
+              <EnableDropdownColor static="true" type="Enum">yes</EnableDropdownColor>
+              <EnableStatusIcons static="true" type="Enum">yes</EnableStatusIcons>
+              <EnableTypeIcons static="true" type="Enum">no</EnableTypeIcons>
+              <NavigationTypesAllowed static="true" type="Enum">all</NavigationTypesAllowed>
+              <ReflowBehavior static="true" type="Enum">Reflow</ReflowBehavior>
+              <ShowAvatar static="true" type="Enum">yes</ShowAvatar>
+              <ShowFooter static="true" type="Enum">yes</ShowFooter>
+              <ShowColumnHeaders static="true" type="Enum">yes</ShowColumnHeaders>
+              <ContextualLookupColumnFilters static="true" type="Enum">yes</ContextualLookupColumnFilters>
+              <LookupFilterBeginsWith static="true" type="Enum">no</LookupFilterBeginsWith>
+              <UseFirstColumnForLookupEdits static="true" type="Enum">no</UseFirstColumnForLookupEdits>
+              <DateTimeFormat static="true" type="Enum">none</DateTimeFormat>
+              <DateOnlyFormat static="true" type="Enum">none</DateOnlyFormat>
+              <EnableStatusColumn static="true" type="Enum">yes</EnableStatusColumn>
+            </parameters>
+          </customControl>
+          <customControl formFactor="-1" name="MscrmControls.Grid.GridControl">
+            <parameters>
+              <data-set name="Grid">
+                <ViewId>{01010DE7-749E-4FE6-8037-ACA560A4FCBE}</ViewId>
+                <columnsDefaultView />
+                <IsUserView>false</IsUserView>
+                <RelationshipName>product_opportunities</RelationshipName>
+                <TargetEntityType>opportunityproduct</TargetEntityType>
+                <EnableViewPicker>false</EnableViewPicker>
+                <FilteredViewIds>{01010DE7-749E-4FE6-8037-ACA560A4FCBE}</FilteredViewIds>
+              </data-set>
+              <data-set name="SubGrid">
+                <ViewId>{E175DFBF-8EAE-4AF2-9DD2-68C43C14D40F}</ViewId>
+                <IsUserView>false</IsUserView>
+                <TargetEntityType>opportunityproduct</TargetEntityType>
+                <SubGridParentId>parentbundleidref</SubGridParentId>
+              </data-set>
+              <EnableGroupBy static="true" type="Enum">yes</EnableGroupBy>
+              <EnableEditing static="true" type="Enum">yes</EnableEditing>
+              <ReflowBehavior static="true" type="Enum">GridOnly</ReflowBehavior>
+              <EnableFiltering static="true" type="Enum">yes</EnableFiltering>
+              <HideNestedGridColumnHeader static="true" type="Enum">yes</HideNestedGridColumnHeader>
+            </parameters>
+          </customControl>
+        </controlDescription>
+      </controlDescriptions>
+      <formLibraries>
+        <Library name="lam_/scripts/opportunity.js" libraryUniqueId="{a90a6b56-e964-5326-810b-3a25525710b0}" solutionaction="Added" />
+        <Library name="lam_/scripts/integration.js" libraryUniqueId="{162ac113-5bad-50cc-a340-a7fecd2a9157}" solutionaction="Added" />
+      </formLibraries>
+    </form>
+    <LocalizedNames>
+      <LocalizedName description="Opportunity" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="Updated default Opportunity form " languagecode="1033" />
+    </Descriptions>
+  </systemform>
+</forms>

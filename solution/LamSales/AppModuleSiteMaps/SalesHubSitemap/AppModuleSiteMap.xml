@@ -1,0 +1,520 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AppModuleSiteMap xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <SiteMapUniqueName>SalesHubSitemap</SiteMapUniqueName>
+  <EnableCollapsibleGroups>False</EnableCollapsibleGroups>
+  <ShowHome>True</ShowHome>
+  <ShowPinned>True</ShowPinned>
+  <ShowRecents>True</ShowRecents>
+  <SiteMap IntroducedVersion="7.0.0.0">
+    <Area Id="Enterprise_Sales" ResourceId="Area_Sales" DescriptionResourceId="Sales_Description" Icon="/WebResources/msdyn_/Images/Area_Default_Icon.png" ShowGroups="true" IntroducedVersion="7.0.0.0" ordinalvalue="1" solutionaction="Modified">
+      <Group IntroducedVersion="7.0.0.0" Id="My_Work" ResourceId="Group_MyWork" DescriptionResourceId="My_Work_Description" IsProfile="false" ToolTipResourseId="My_Work_ToolTip" ordinalvalue="0">
+        <SubArea Id="CopilotSitemapSalesHub" VectorIcon="$webresource:msft_/icons/nav/robot_purple.svg" Icon="$webresource:msft_/icons/nav/robot_purple.svg" Url="/main.aspx?pagetype=control&amp;controlName=PowerApps.Copilot" Client="All" AvailableOffline="false" PassParams="false" Sku="All,Live,SPLA" ordinalvalue="0" solutionaction="Modified" />
+        <SubArea Id="SalesAccelerationInstance" VectorIcon="$webresource:msft_/icons/nav/gauge_orange.svg" Icon="$webresource:msft_/icons/nav/gauge_orange.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.AcceleratedSales.AnchorShellControl" Client="All" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="1" solutionaction="Modified" />
+        <SubArea Id="SalesAccelerationInstance_ViralTrial" VectorIcon="$webresource:msft_/icons/nav/gauge_orange.svg" Icon="$webresource:msft_/icons/nav/gauge_orange.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.AcceleratedSales.AnchorShellControl" Client="All" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="5" solutionaction="Modified" />
+        <SubArea Id="Activity" VectorIcon="$webresource:msft_/icons/nav/clipboard_teal.svg" Icon="$webresource:msft_/icons/nav/clipboard_teal.svg" Entity="activitypointer" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="6" solutionaction="Modified" />
+        <SubArea Id="Dashboards" ResourceId="Homepage_Dashboards" DescriptionResourceId="Dashboards_Description" VectorIcon="$webresource:msft_/icons/nav/grid_purple.svg" Icon="$webresource:msft_/icons/nav/grid_purple.svg" Url="/workplace/home_dashboards.aspx" DefaultDashboard="2701de60-8f2a-48a4-8262-4a35ca7441fa" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="7" solutionaction="Modified" />
+        <SubArea Id="SalesResearchAgent" VectorIcon="$webresource:msft_/icons/nav/robot_purple.svg" Icon="$webresource:msft_/icons/nav/robot_purple.svg" Url="/main.aspx?pagetype=control&amp;controlName=msdyn_ProjectSophiaControl.ProjectSophiaControl&amp;data={&quot;hostname&quot;:&quot;Dynamics365Sales&quot;}" Client="Web" AvailableOffline="false" PassParams="false" ordinalvalue="8" solutionaction="Modified" />
+        <SubArea Id="subarea_b94356f5" ResourceId="SitemapDesigner.NewSubArea" VectorIcon="/WebResources/msft_/icons/nav/grid_purple.svg" Icon="/WebResources/msft_/icons/nav/grid_purple.svg" Url="$webresource:lam_/html/presenter.html" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="2" solutionaction="Added">
+          <Titles>
+            <Title LCID="1033" Title="Presenter" ordinalvalue="0" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="subarea_bc2d4040" ResourceId="SitemapDesigner.NewSubArea" VectorIcon="/WebResources/msft_/icons/nav/shield_check_red.svg" Icon="/WebResources/msft_/icons/nav/shield_check_red.svg" Url="$webresource:lam_/html/commandcenter.html" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="3" solutionaction="Added">
+          <Titles>
+            <Title LCID="1033" Title="Command Center" ordinalvalue="0" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="subarea_5eac87aa" ResourceId="SitemapDesigner.NewSubArea" VectorIcon="/WebResources/msft_/icons/nav/clipboard_cyan.svg" Icon="/WebResources/msft_/icons/nav/clipboard_cyan.svg" Url="$webresource:lam_/html/pointake.html" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="4" solutionaction="Added">
+          <Titles>
+            <Title LCID="1033" Title="PO Intake Board" ordinalvalue="0" />
+          </Titles>
+        </SubArea>
+      </Group>
+      <Group Id="Customers" ResourceId="Group_Customers" DescriptionResourceId="Customers_Description" IsProfile="false" ToolTipResourseId="Customers_ToolTip" ordinalvalue="1">
+        <SubArea Id="Account" VectorIcon="$webresource:msft_/icons/nav/building_blue.svg" Icon="$webresource:msft_/icons/nav/building_blue.svg" Entity="account" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="0" solutionaction="Modified" />
+        <SubArea Id="Contact" VectorIcon="$webresource:msft_/icons/nav/person_teal.svg" Icon="$webresource:msft_/icons/nav/person_teal.svg" Entity="contact" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="1" solutionaction="Modified" />
+        <SubArea Id="Lead" VectorIcon="$webresource:msft_/icons/nav/funnel_orange.svg" Icon="$webresource:msft_/icons/nav/funnel_orange.svg" Entity="lead" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="2" solutionaction="Added">
+          <Titles>
+            <Title LCID="1033" Title="Leads" ordinalvalue="0" />
+            <Title LCID="1025" Title="العملاء المتوقعون" ordinalvalue="1" />
+            <Title LCID="1026" Title="Потенциални клиенти" ordinalvalue="2" />
+            <Title LCID="1027" Title="Clients potencials" ordinalvalue="3" />
+            <Title LCID="1029" Title="Zájemci" ordinalvalue="4" />
+            <Title LCID="1030" Title="Kundeemner" ordinalvalue="5" />
+            <Title LCID="1031" Title="Leads" ordinalvalue="6" />
+            <Title LCID="1032" Title="Υποψήφιοι πελάτες" ordinalvalue="7" />
+            <Title LCID="3082" Title="Clientes potenciales" ordinalvalue="8" />
+            <Title LCID="1061" Title="Müügivihjed" ordinalvalue="9" />
+            <Title LCID="1069" Title="Bezerogaiak" ordinalvalue="10" />
+            <Title LCID="1035" Title="Liidit" ordinalvalue="11" />
+            <Title LCID="1036" Title="Prospects" ordinalvalue="12" />
+            <Title LCID="1110" Title="Clientes potenciais" ordinalvalue="13" />
+            <Title LCID="1037" Title="הפניות" ordinalvalue="14" />
+            <Title LCID="1081" Title="लीड" ordinalvalue="15" />
+            <Title LCID="1050" Title="Potencijalni klijenti" ordinalvalue="16" />
+            <Title LCID="1038" Title="Érdeklődők" ordinalvalue="17" />
+            <Title LCID="1057" Title="Prospek" ordinalvalue="18" />
+            <Title LCID="1040" Title="Lead" ordinalvalue="19" />
+            <Title LCID="1041" Title="リード" ordinalvalue="20" />
+            <Title LCID="1087" Title="Ықтимал тұтынушылар" ordinalvalue="21" />
+            <Title LCID="1042" Title="잠재 고객" ordinalvalue="22" />
+            <Title LCID="1063" Title="Galimi klientai" ordinalvalue="23" />
+            <Title LCID="1062" Title="Potenciālie klienti" ordinalvalue="24" />
+            <Title LCID="1086" Title="Bakal Pelanggan" ordinalvalue="25" />
+            <Title LCID="1044" Title="Kundeemner" ordinalvalue="26" />
+            <Title LCID="1043" Title="Potentiële klanten" ordinalvalue="27" />
+            <Title LCID="1045" Title="Potencjalni klienci" ordinalvalue="28" />
+            <Title LCID="1046" Title="Clientes Potenciais" ordinalvalue="29" />
+            <Title LCID="2070" Title="Oportunidades Potenciais" ordinalvalue="30" />
+            <Title LCID="1048" Title="Clienți potențiali" ordinalvalue="31" />
+            <Title LCID="1049" Title="Интересы" ordinalvalue="32" />
+            <Title LCID="1051" Title="Potenciálni zákazníci" ordinalvalue="33" />
+            <Title LCID="1060" Title="Možne stranke" ordinalvalue="34" />
+            <Title LCID="3098" Title="Потенцијални клијенти" ordinalvalue="35" />
+            <Title LCID="2074" Title="Potencijalni klijenti" ordinalvalue="36" />
+            <Title LCID="1053" Title="Leads" ordinalvalue="37" />
+            <Title LCID="1054" Title="ลูกค้าเป้าหมาย" ordinalvalue="38" />
+            <Title LCID="1055" Title="Müşteri Adayları" ordinalvalue="39" />
+            <Title LCID="1058" Title="Потенційні клієнти" ordinalvalue="40" />
+            <Title LCID="1066" Title="Khách hàng tiềm năng" ordinalvalue="41" />
+            <Title LCID="2052" Title="潜在顾客" ordinalvalue="42" />
+            <Title LCID="3076" Title="潛在客戶" ordinalvalue="43" />
+            <Title LCID="1028" Title="潛在客戶" ordinalvalue="44" />
+          </Titles>
+        </SubArea>
+      </Group>
+      <Group Id="Sales" ResourceId="Area_Sales" DescriptionResourceId="Sales_Description" IsProfile="false" ToolTipResourseId="Sales_ToolTip" ordinalvalue="2" solutionaction="Removed" />
+      <Group Id="Collateral" ResourceId="Area_Collateral" DescriptionResourceId="Area_Collateral_Description" IsProfile="false" ToolTipResourseId="Area_Collateral_Sales_ToolTip" ordinalvalue="2" solutionaction="Modified">
+        <Titles>
+          <Title LCID="1033" Title="Pipeline" solutionaction="Modified" />
+        </Titles>
+        <SubArea Id="Quote" VectorIcon="$webresource:msft_/icons/nav/doc_check_purple.svg" Icon="$webresource:msft_/icons/nav/doc_check_purple.svg" Entity="quote" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="1" solutionaction="Modified" />
+        <SubArea Id="Order" VectorIcon="$webresource:msft_/icons/nav/cart_green.svg" Icon="$webresource:msft_/icons/nav/cart_green.svg" Entity="salesorder" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="2" solutionaction="Modified" />
+        <SubArea Icon="/_imgs/imagestrips/transparent_spacer.gif" Id="Invoice" AvailableOffline="false" PassParams="false" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" Sku="All,OnPremise,Live,SPLA" Entity="invoice" ordinalvalue="2" solutionaction="Removed" />
+        <SubArea Icon="/_imgs/imagestrips/transparent_spacer.gif" Id="Product" AvailableOffline="false" PassParams="false" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" Sku="All,OnPremise,Live,SPLA" Entity="product" ordinalvalue="3" solutionaction="Removed" />
+        <SubArea Icon="/_imgs/imagestrips/transparent_spacer.gif" Id="Salesliterature" AvailableOffline="false" PassParams="false" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" Sku="All,OnPremise,Live,SPLA" Entity="salesliterature" ordinalvalue="4" solutionaction="Removed" />
+        <SubArea Id="Opportunity" VectorIcon="$webresource:msft_/icons/nav/target_gold.svg" Icon="$webresource:msft_/icons/nav/target_gold.svg" Entity="opportunity" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="0" solutionaction="Added">
+          <Titles>
+            <Title LCID="1033" Title="Opportunities" ordinalvalue="0" />
+            <Title LCID="1025" Title="الفرص" ordinalvalue="1" />
+            <Title LCID="1026" Title="Възможности" ordinalvalue="2" />
+            <Title LCID="1027" Title="Oportunitats" ordinalvalue="3" />
+            <Title LCID="1029" Title="Příležitosti" ordinalvalue="4" />
+            <Title LCID="1030" Title="Salgsmuligheder" ordinalvalue="5" />
+            <Title LCID="1031" Title="Verkaufschancen" ordinalvalue="6" />
+            <Title LCID="1032" Title="Ευκαιρίες" ordinalvalue="7" />
+            <Title LCID="3082" Title="Oportunidades" ordinalvalue="8" />
+            <Title LCID="1061" Title="Müügivõimalused" ordinalvalue="9" />
+            <Title LCID="1069" Title="Abaguneak" ordinalvalue="10" />
+            <Title LCID="1035" Title="Mahdollisuudet" ordinalvalue="11" />
+            <Title LCID="1036" Title="Opportunités" ordinalvalue="12" />
+            <Title LCID="1110" Title="Oportunidades" ordinalvalue="13" />
+            <Title LCID="1037" Title="הזדמנויות" ordinalvalue="14" />
+            <Title LCID="1081" Title="अवसर" ordinalvalue="15" />
+            <Title LCID="1050" Title="Prilike" ordinalvalue="16" />
+            <Title LCID="1038" Title="Lehetőségek" ordinalvalue="17" />
+            <Title LCID="1057" Title="Peluang" ordinalvalue="18" />
+            <Title LCID="1040" Title="Opportunità" ordinalvalue="19" />
+            <Title LCID="1041" Title="営業案件" ordinalvalue="20" />
+            <Title LCID="1087" Title="Мүмкіндіктер" ordinalvalue="21" />
+            <Title LCID="1042" Title="영업 기회" ordinalvalue="22" />
+            <Title LCID="1063" Title="Galimybės" ordinalvalue="23" />
+            <Title LCID="1062" Title="Iespējas" ordinalvalue="24" />
+            <Title LCID="1086" Title="Peluang" ordinalvalue="25" />
+            <Title LCID="1044" Title="Salgsmuligheter" ordinalvalue="26" />
+            <Title LCID="1043" Title="Verkoopkansen" ordinalvalue="27" />
+            <Title LCID="1045" Title="Szanse sprzedaży" ordinalvalue="28" />
+            <Title LCID="1046" Title="Oportunidades" ordinalvalue="29" />
+            <Title LCID="2070" Title="Oportunidades" ordinalvalue="30" />
+            <Title LCID="1048" Title="Oportunități" ordinalvalue="31" />
+            <Title LCID="1049" Title="Возможные сделки" ordinalvalue="32" />
+            <Title LCID="1051" Title="Príležitosti" ordinalvalue="33" />
+            <Title LCID="1060" Title="Priložnosti" ordinalvalue="34" />
+            <Title LCID="3098" Title="Могућности за пословање" ordinalvalue="35" />
+            <Title LCID="2074" Title="Mogućnosti za poslovanje" ordinalvalue="36" />
+            <Title LCID="1053" Title="Affärsmöjligheter" ordinalvalue="37" />
+            <Title LCID="1054" Title="โอกาสทางการขาย" ordinalvalue="38" />
+            <Title LCID="1055" Title="Fırsatlar" ordinalvalue="39" />
+            <Title LCID="1058" Title="Потенційні угоди" ordinalvalue="40" />
+            <Title LCID="1066" Title="Các cơ hội" ordinalvalue="41" />
+            <Title LCID="2052" Title="商机" ordinalvalue="42" />
+            <Title LCID="3076" Title="商機" ordinalvalue="43" />
+            <Title LCID="1028" Title="商機" ordinalvalue="44" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="subarea_34d1e3ed" VectorIcon="/WebResources/msft_/icons/nav/calendar_cyan.svg" Icon="/WebResources/msft_/icons/nav/calendar_cyan.svg" Entity="lam_booking" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="3" solutionaction="Added">
+          <Titles>
+            <Title LCID="1033" Title="Bookings (PO Intake)" ordinalvalue="0" />
+          </Titles>
+        </SubArea>
+      </Group>
+      <Group Id="Marketing" ResourceId="Area_Marketing" DescriptionResourceId="Marketing_Description" ToolTipResourseId="Marketing_ToolTip" IntroducedVersion="9.0.0.0" ordinalvalue="4" solutionaction="Removed" />
+      <Group Id="Goals" ResourceId="Area_Goals" DescriptionResourceId="Area_Goals_Description" IsProfile="false" ToolTipResourseId="Area_Goals_ToolTip" ordinalvalue="4" solutionaction="Modified">
+        <Titles>
+          <Title LCID="1033" Title="Other" solutionaction="Modified" />
+        </Titles>
+        <SubArea Icon="/_imgs/imagestrips/transparent_spacer.gif" Id="Goal" AvailableOffline="false" PassParams="false" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" Sku="All,OnPremise,Live,SPLA" Entity="goal" ordinalvalue="0" solutionaction="Removed" />
+        <SubArea Id="ForecastInstance" VectorIcon="$webresource:msft_/icons/nav/chart_bar_indigo.svg" Icon="$webresource:msft_/icons/nav/chart_bar_indigo.svg" Url="/main.aspx?pagetype=control&amp;controlName=ForecastingControls.FieldControls.ForecastGridPage" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="Live" ordinalvalue="2" solutionaction="Modified" />
+        <SubArea Id="Case" VectorIcon="$webresource:msft_/icons/nav/headset_red.svg" Icon="$webresource:msft_/icons/nav/headset_red.svg" Entity="incident" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="0" solutionaction="Added">
+          <Titles>
+            <Title LCID="1033" Title="Cases" ordinalvalue="0" />
+            <Title LCID="1025" Title="الحالات" ordinalvalue="1" />
+            <Title LCID="1026" Title="Случаи" ordinalvalue="2" />
+            <Title LCID="1027" Title="Casos" ordinalvalue="3" />
+            <Title LCID="1029" Title="Případy" ordinalvalue="4" />
+            <Title LCID="1030" Title="Sager" ordinalvalue="5" />
+            <Title LCID="1031" Title="Anfragen" ordinalvalue="6" />
+            <Title LCID="1032" Title="Υποθέσεις" ordinalvalue="7" />
+            <Title LCID="3082" Title="Casos" ordinalvalue="8" />
+            <Title LCID="1061" Title="Teenindusjuhtumid" ordinalvalue="9" />
+            <Title LCID="1069" Title="Kasuak" ordinalvalue="10" />
+            <Title LCID="1035" Title="Palvelupyynnöt" ordinalvalue="11" />
+            <Title LCID="1036" Title="Incidents" ordinalvalue="12" />
+            <Title LCID="1110" Title="Casos" ordinalvalue="13" />
+            <Title LCID="1037" Title="אירועים" ordinalvalue="14" />
+            <Title LCID="1081" Title="मामले" ordinalvalue="15" />
+            <Title LCID="1050" Title="Slučajevi" ordinalvalue="16" />
+            <Title LCID="1038" Title="Esetek" ordinalvalue="17" />
+            <Title LCID="1057" Title="Kasus" ordinalvalue="18" />
+            <Title LCID="1040" Title="Casi" ordinalvalue="19" />
+            <Title LCID="1041" Title="サポート案件" ordinalvalue="20" />
+            <Title LCID="1087" Title="Істер" ordinalvalue="21" />
+            <Title LCID="1042" Title="서비스 케이스" ordinalvalue="22" />
+            <Title LCID="1063" Title="Atvejai" ordinalvalue="23" />
+            <Title LCID="1062" Title="Pieteikumi" ordinalvalue="24" />
+            <Title LCID="1086" Title="Kes" ordinalvalue="25" />
+            <Title LCID="1044" Title="Saker" ordinalvalue="26" />
+            <Title LCID="1043" Title="Aanvragen" ordinalvalue="27" />
+            <Title LCID="1045" Title="Sprawy" ordinalvalue="28" />
+            <Title LCID="1046" Title="Ocorrências" ordinalvalue="29" />
+            <Title LCID="2070" Title="Incidentes" ordinalvalue="30" />
+            <Title LCID="1048" Title="Cazuri" ordinalvalue="31" />
+            <Title LCID="1049" Title="Обращения" ordinalvalue="32" />
+            <Title LCID="1051" Title="Prípady" ordinalvalue="33" />
+            <Title LCID="1060" Title="Primeri" ordinalvalue="34" />
+            <Title LCID="3098" Title="Предмети" ordinalvalue="35" />
+            <Title LCID="2074" Title="Predmeti" ordinalvalue="36" />
+            <Title LCID="1053" Title="Ärenden" ordinalvalue="37" />
+            <Title LCID="1054" Title="กรณีและปัญหา" ordinalvalue="38" />
+            <Title LCID="1055" Title="Servis Talepleri" ordinalvalue="39" />
+            <Title LCID="1058" Title="Інциденти" ordinalvalue="40" />
+            <Title LCID="1066" Title="Các trường hợp" ordinalvalue="41" />
+            <Title LCID="2052" Title="服务案例" ordinalvalue="42" />
+            <Title LCID="3076" Title="案例" ordinalvalue="43" />
+            <Title LCID="1028" Title="案例" ordinalvalue="44" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="Competitor" VectorIcon="$webresource:msft_/icons/nav/shield_check_maroon.svg" Icon="$webresource:msft_/icons/nav/shield_check_maroon.svg" Entity="competitor" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="1" solutionaction="Added">
+          <Titles>
+            <Title LCID="1033" Title="Competitors" ordinalvalue="0" />
+            <Title LCID="1025" Title="المنافسون" ordinalvalue="1" />
+            <Title LCID="1026" Title="Конкуренти" ordinalvalue="2" />
+            <Title LCID="1027" Title="Competidors" ordinalvalue="3" />
+            <Title LCID="1029" Title="Konkurence" ordinalvalue="4" />
+            <Title LCID="1030" Title="Konkurrenter" ordinalvalue="5" />
+            <Title LCID="1031" Title="Mitbewerber" ordinalvalue="6" />
+            <Title LCID="1032" Title="Ανταγωνιστές" ordinalvalue="7" />
+            <Title LCID="3082" Title="Competidores" ordinalvalue="8" />
+            <Title LCID="1061" Title="Konkurendid" ordinalvalue="9" />
+            <Title LCID="1069" Title="Lehiakideak" ordinalvalue="10" />
+            <Title LCID="1035" Title="Kilpailijat" ordinalvalue="11" />
+            <Title LCID="1036" Title="Concurrents" ordinalvalue="12" />
+            <Title LCID="1110" Title="Competidores" ordinalvalue="13" />
+            <Title LCID="1037" Title="מתחרים" ordinalvalue="14" />
+            <Title LCID="1081" Title="प्रतिस्पर्धी" ordinalvalue="15" />
+            <Title LCID="1050" Title="Konkurenti" ordinalvalue="16" />
+            <Title LCID="1038" Title="Versenytársak" ordinalvalue="17" />
+            <Title LCID="1057" Title="Pesaing" ordinalvalue="18" />
+            <Title LCID="1040" Title="Concorrenti" ordinalvalue="19" />
+            <Title LCID="1041" Title="競合企業" ordinalvalue="20" />
+            <Title LCID="1087" Title="Бәсекелестер" ordinalvalue="21" />
+            <Title LCID="1042" Title="경쟁 업체" ordinalvalue="22" />
+            <Title LCID="1063" Title="Konkurentai" ordinalvalue="23" />
+            <Title LCID="1062" Title="Konkurenti" ordinalvalue="24" />
+            <Title LCID="1086" Title="Pesaing" ordinalvalue="25" />
+            <Title LCID="1044" Title="Konkurrenter" ordinalvalue="26" />
+            <Title LCID="1043" Title="Concurrenten" ordinalvalue="27" />
+            <Title LCID="1045" Title="Konkurenci" ordinalvalue="28" />
+            <Title LCID="1046" Title="Concorrentes" ordinalvalue="29" />
+            <Title LCID="2070" Title="Concorrentes" ordinalvalue="30" />
+            <Title LCID="1048" Title="Concurenți" ordinalvalue="31" />
+            <Title LCID="1049" Title="Конкуренты" ordinalvalue="32" />
+            <Title LCID="1051" Title="Konkurenti" ordinalvalue="33" />
+            <Title LCID="1060" Title="Konkurenčna podjetja" ordinalvalue="34" />
+            <Title LCID="3098" Title="Конкуренти" ordinalvalue="35" />
+            <Title LCID="2074" Title="Konkurenti" ordinalvalue="36" />
+            <Title LCID="1053" Title="Konkurrenter" ordinalvalue="37" />
+            <Title LCID="1054" Title="คู่แข่ง" ordinalvalue="38" />
+            <Title LCID="1055" Title="Rakipler" ordinalvalue="39" />
+            <Title LCID="1058" Title="Конкуренти" ordinalvalue="40" />
+            <Title LCID="1066" Title="Đối thủ cạnh tranh" ordinalvalue="41" />
+            <Title LCID="2052" Title="竞争对手" ordinalvalue="42" />
+            <Title LCID="3076" Title="競爭者" ordinalvalue="43" />
+            <Title LCID="1028" Title="競爭者" ordinalvalue="44" />
+          </Titles>
+        </SubArea>
+      </Group>
+      <Group Id="Service" ResourceId="SitemapDesigner.NewGroup" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown" ordinalvalue="3" solutionaction="Modified">
+        <Titles>
+          <Title LCID="1033" Title="Catalog" solutionaction="Modified" />
+        </Titles>
+        <SubArea Icon="/_imgs/imagestrips/transparent_spacer.gif" Id="Case" AvailableOffline="false" PassParams="false" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" Sku="All,OnPremise,Live,SPLA" Entity="incident" ordinalvalue="0" solutionaction="Removed" />
+        <SubArea Id="Product" VectorIcon="$webresource:msft_/icons/nav/box_indigo.svg" Icon="$webresource:msft_/icons/nav/box_indigo.svg" Entity="product" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="0" solutionaction="Added">
+          <Titles>
+            <Title LCID="1033" Title="Products" ordinalvalue="0" />
+            <Title LCID="1025" Title="‏‏المنتجات" ordinalvalue="1" />
+            <Title LCID="1026" Title="Продукти" ordinalvalue="2" />
+            <Title LCID="1027" Title="Productes" ordinalvalue="3" />
+            <Title LCID="1029" Title="Produkty" ordinalvalue="4" />
+            <Title LCID="1030" Title="Produkter" ordinalvalue="5" />
+            <Title LCID="1031" Title="Produkte" ordinalvalue="6" />
+            <Title LCID="1032" Title="Προϊόντα" ordinalvalue="7" />
+            <Title LCID="3082" Title="Productos" ordinalvalue="8" />
+            <Title LCID="1061" Title="Tooted" ordinalvalue="9" />
+            <Title LCID="1069" Title="Produktuak" ordinalvalue="10" />
+            <Title LCID="1035" Title="Tuotteet" ordinalvalue="11" />
+            <Title LCID="1036" Title="Produits" ordinalvalue="12" />
+            <Title LCID="1110" Title="Produtos" ordinalvalue="13" />
+            <Title LCID="1037" Title="‏‏מוצרים" ordinalvalue="14" />
+            <Title LCID="1081" Title="उत्पाद" ordinalvalue="15" />
+            <Title LCID="1050" Title="Proizvodi" ordinalvalue="16" />
+            <Title LCID="1038" Title="Termékek" ordinalvalue="17" />
+            <Title LCID="1057" Title="Produk" ordinalvalue="18" />
+            <Title LCID="1040" Title="Prodotti" ordinalvalue="19" />
+            <Title LCID="1041" Title="製品" ordinalvalue="20" />
+            <Title LCID="1087" Title="Өнімдер" ordinalvalue="21" />
+            <Title LCID="1042" Title="제품" ordinalvalue="22" />
+            <Title LCID="1063" Title="Produktai" ordinalvalue="23" />
+            <Title LCID="1062" Title="Preces" ordinalvalue="24" />
+            <Title LCID="1086" Title="Produk" ordinalvalue="25" />
+            <Title LCID="1044" Title="Produkter" ordinalvalue="26" />
+            <Title LCID="1043" Title="Producten" ordinalvalue="27" />
+            <Title LCID="1045" Title="Produkty" ordinalvalue="28" />
+            <Title LCID="1046" Title="Produtos" ordinalvalue="29" />
+            <Title LCID="2070" Title="Produtos" ordinalvalue="30" />
+            <Title LCID="1048" Title="Produse" ordinalvalue="31" />
+            <Title LCID="1049" Title="Продукты" ordinalvalue="32" />
+            <Title LCID="1051" Title="Produkty" ordinalvalue="33" />
+            <Title LCID="1060" Title="Izdelki" ordinalvalue="34" />
+            <Title LCID="3098" Title="Производи" ordinalvalue="35" />
+            <Title LCID="2074" Title="Proizvodi" ordinalvalue="36" />
+            <Title LCID="1053" Title="Produkter" ordinalvalue="37" />
+            <Title LCID="1054" Title="ผลิตภัณฑ์" ordinalvalue="38" />
+            <Title LCID="1055" Title="Ürünler" ordinalvalue="39" />
+            <Title LCID="1058" Title="Продукти" ordinalvalue="40" />
+            <Title LCID="1066" Title="Các sản phẩm" ordinalvalue="41" />
+            <Title LCID="2052" Title="产品" ordinalvalue="42" />
+            <Title LCID="3076" Title="產品" ordinalvalue="43" />
+            <Title LCID="1028" Title="產品" ordinalvalue="44" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="subarea_2f64546c" VectorIcon="/WebResources/msft_/icons/nav/tag_gold.svg" Icon="/WebResources/msft_/icons/nav/tag_gold.svg" Entity="pricelevel" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="1" solutionaction="Added" />
+        <SubArea Id="subarea_53e7e1e5" VectorIcon="/WebResources/msft_/icons/nav/shield_check_green.svg" Icon="/WebResources/msft_/icons/nav/shield_check_green.svg" Entity="lam_specresponse" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="2" solutionaction="Added" />
+      </Group>
+    </Area>
+    <Area Id="Sales_Settings_Area" ResourceId="Area_Sales_Settings" VectorIcon="$webresource:Sales/_imgs/saleAdminSetting/SettingsIcon.svg" Icon="$webresource:Sales/_imgs/saleAdminSetting/SettingsIcon.svg" IntroducedVersion="9.0.0" ordinalvalue="2" solutionaction="Modified">
+      <Group Id="DigitalSalesGroup" ResourceId="Group_DigitalSales" DescriptionResourceId="DigitalSales_Description" IsProfile="false" ToolTipResourseId="DigitalSales_ToolTip" ordinalvalue="0">
+        <SubArea IntroducedVersion="9.0.0" Icon="$webresource:msft_/icons/nav/lightbulb_gold.svg" VectorIcon="$webresource:msft_/icons/nav/lightbulb_gold.svg" Id="GetStarted" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.DigitalSales.DigitalSales" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" Sku="All,OnPremise,Live,SPLA" PassParams="false" AvailableOffline="false" ordinalvalue="0" solutionaction="Modified" />
+      </Group>
+      <Group Id="GeneralSettingsGroup" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown" ordinalvalue="1" solutionaction="Modified">
+        <SubArea Id="GSOverview" DescriptionResourceId="PDF_Generation_Settings_Dsc" VectorIcon="$webresource:msft_/icons/nav/lightbulb_gold.svg" Icon="$webresource:msft_/icons/nav/lightbulb_gold.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.FieldControls.CCFadminsettings&amp;data={&quot;id&quot;:&quot;overview&quot;,&quot;ismanage&quot;:&quot;overview&quot;}" IntroducedVersion="9.0.0" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="0" solutionaction="Modified" />
+        <SubArea Id="AICommandCenter" VectorIcon="$webresource:msft_/icons/nav/grid_purple.svg" Icon="$webresource:msft_/icons/nav/grid_purple.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.CopilotTrustCenter.CopilotTrustCenterHubControl&amp;data={&quot;product&quot;:&quot;sales&quot;}" IntroducedVersion="9.0.0" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="1" solutionaction="Modified" />
+        <SubArea Id="SalesCopilot" VectorIcon="$webresource:msft_/icons/nav/robot_purple.svg" Icon="$webresource:msft_/icons/nav/robot_purple.svg" Url="/main.aspx?pagetype=control&amp;controlName=msdyn_Sales.Controls.CopilotSettingsControl" IntroducedVersion="9.0.0" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="2" solutionaction="Modified" />
+        <SubArea Id="SalesCEFInsights" VectorIcon="$webresource:msft_/icons/nav/chart_bar_purple.svg" Icon="$webresource:msft_/icons/nav/chart_bar_purple.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.CEF.CEFInsightsWidget" IntroducedVersion="9.0.0" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="3" solutionaction="Modified" />
+        <SubArea IntroducedVersion="9.0.0" Icon="$webresource:msft_/icons/nav/lightbulb_gold.svg" VectorIcon="$webresource:msft_/icons/nav/lightbulb_gold.svg" Id="SellerGuidance" Url="/main.aspx?pagetype=control&amp;controlName=msdyn_MscrmControls.Sales.SellerGuidance.AdminSettings" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="4" solutionaction="Modified" />
+        <SubArea IntroducedVersion="9.0.0" Icon="$webresource:msft_/icons/nav/robot_purple.svg" VectorIcon="$webresource:msft_/icons/nav/robot_purple.svg" Id="VivaSales" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.VivaSalesAdminSetting.VivaSalesAdminSetting" DescriptionResourceId="Viva_Sales_Setting_Dsc" AvailableOffline="false" PassParams="false" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" Sku="All,OnPremise,Live,SPLA" ordinalvalue="5" solutionaction="Modified" />
+        <SubArea Id="LeadnManage" DescriptionResourceId="PDF_Generation_Settings_Dsc" VectorIcon="$webresource:msft_/icons/nav/funnel_orange.svg" Icon="$webresource:msft_/icons/nav/funnel_orange.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.FieldControls.CCFadminsettings&amp;data={&quot;id&quot;:&quot;overview&quot;,&quot;ismanage&quot;:&quot;lno&quot;}" IntroducedVersion="9.0.0" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="true" Sku="All,OnPremise,Live,SPLA" ordinalvalue="6" solutionaction="Modified" />
+        <SubArea Id="ProductivityTools" DescriptionResourceId="PDF_Generation_Settings_Dsc" VectorIcon="$webresource:msft_/icons/nav/puzzle_indigo.svg" Icon="$webresource:msft_/icons/nav/puzzle_indigo.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.FieldControls.CCFadminsettings&amp;data={&quot;id&quot;:&quot;overview&quot;,&quot;ismanage&quot;:&quot;pt&quot;}" IntroducedVersion="9.0.0" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="true" Sku="All,OnPremise,Live,SPLA" ordinalvalue="7" solutionaction="Modified" />
+        <SubArea Id="ChatnCollab" VectorIcon="$webresource:msft_/icons/nav/chat_cyan.svg" Icon="$webresource:msft_/icons/nav/chat_cyan.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.TeamsCollaborationAdmin.TeamsCollaborationAdmin" IntroducedVersion="9.0.0" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="true" Sku="All,OnPremise,Live,SPLA" ordinalvalue="8" solutionaction="Modified" />
+        <SubArea Id="TeamsMeetings" VectorIcon="$webresource:msft_/icons/nav/phone_navy.svg" Icon="$webresource:msft_/icons/nav/phone_navy.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.TeamsMeetingIntegrationAdmin.TeamsMeetingIntegrationAdmin" IntroducedVersion="9.0.0" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="true" Sku="All,OnPremise,Live,SPLA" ordinalvalue="9" solutionaction="Modified" />
+        <SubArea Id="LinkedinIntegration" DescriptionResourceId="PDF_Generation_Settings_Dsc" VectorIcon="$webresource:msft_/icons/nav/link_blue.svg" Icon="$webresource:msft_/icons/nav/link_blue.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.FieldControls.CCFadminsettings&amp;data={&quot;id&quot;:&quot;overview&quot;,&quot;ismanage&quot;:&quot;li&quot;}" IntroducedVersion="9.0.0" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="true" Sku="All,OnPremise,Live,SPLA" ordinalvalue="10" solutionaction="Modified" />
+        <SubArea Id="OrgChart" DescriptionResourceId="Org_Chart_Setting_Dsc" VectorIcon="$webresource:msft_/icons/nav/briefcase_indigo.svg" Icon="$webresource:msft_/icons/nav/briefcase_indigo.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.OrgChartV2.OrgChartAdminControl" IntroducedVersion="9.0.0" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="11" solutionaction="Modified" />
+        <SubArea Id="HierarchyConfiguration" VectorIcon="$webresource:msft_/icons/nav/briefcase_indigo.svg" Icon="$webresource:msft_/icons/nav/briefcase_indigo.svg" IntroducedVersion="9.0.0" Entity="msdyn_hierarchyconfiguration" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="12" solutionaction="Modified" />
+        <SubArea Id="SalesReporting" DescriptionResourceId="PDF_Generation_Settings_Dsc" VectorIcon="$webresource:msft_/icons/nav/chart_bar_purple.svg" Icon="$webresource:msft_/icons/nav/chart_bar_purple.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.FieldControls.CCFadminsettings&amp;data={&quot;id&quot;:&quot;overview&quot;,&quot;ismanage&quot;:&quot;srep&quot;}" IntroducedVersion="9.0.0" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="true" Sku="All,OnPremise,Live,SPLA" ordinalvalue="13" solutionaction="Modified" />
+        <SubArea Id="TeamsCallsIntegration" VectorIcon="$webresource:msft_/icons/nav/phone_navy.svg" Icon="$webresource:msft_/icons/nav/phone_navy.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.TeamsDialerSettings.DialerSettingsHostControl&amp;data={&quot;id&quot;:&quot;overview&quot;,&quot;ismanage&quot;:&quot;tc&quot;}" IntroducedVersion="9.0.0" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="true" Sku="All,OnPremise,Live,SPLA" ordinalvalue="14" solutionaction="Modified" />
+        <SubArea Id="DealManagerSettings" VectorIcon="$webresource:msft_/icons/nav/target_gold.svg" Icon="$webresource:msft_/icons/nav/target_gold.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.Sales.DealManagerSettings.DealManagerSettings" IntroducedVersion="9.0.0" Client="Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,Live,OnPremise,SPLA" ordinalvalue="15" solutionaction="Modified" />
+        <SubArea Id="ComplianceProfiles" VectorIcon="$webresource:msft_/icons/nav/lock_slate.svg" Icon="$webresource:msft_/icons/nav/lock_slate.svg" IntroducedVersion="9.0.0" Entity="msdynmkt_compliancesettings4" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="16" solutionaction="Modified" />
+        <SubArea Id="GridEnhancements" ResourceId="GridEnhancements_Title" DescriptionResourceId="GridEnhancements_Description" VectorIcon="$webresource:msft_/icons/nav/grid_slate.svg" Icon="$webresource:msft_/icons/nav/grid_slate.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.Sales.AppExtensions.GridEnhancementsSettings" Client="Web" AvailableOffline="false" PassParams="false" Sku="Live" ordinalvalue="17" solutionaction="Modified" />
+        <SubArea Id="SalesSMSProvider" VectorIcon="$webresource:msft_/icons/nav/link_cyan.svg" Icon="$webresource:msft_/icons/nav/link_cyan.svg" Url="/main.aspx?pagetype=entitylist&amp;etn=msdyn_channelinstanceaccount&amp;viewid=f585f914-1a4a-ed11-bba2-000d3a98dd1f" IntroducedVersion="9.0.0" Client="All,Web" AvailableOffline="false" PassParams="true" Sku="All,OnPremise,Live,SPLA" ordinalvalue="18" solutionaction="Modified" />
+      </Group>
+      <Group Id="LeadHygieneDataimprovement" ResourceId="SitemapDesigner.NewGroup" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown" ordinalvalue="2">
+        <SubArea Id="LeadHygieneDuplicateDetection" ResourceId="SitemapDesigner.NewSubArea" VectorIcon="$webresource:msft_/icons/nav/shield_check_slate.svg" Icon="$webresource:msft_/icons/nav/shield_check_slate.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.LeadHygiene.LeadHygieneSettingsControl" Client="All,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="0" solutionaction="Modified" />
+        <SubArea Id="DataHygieneFieldsValidation" ResourceId="SitemapDesigner.NewSubArea" VectorIcon="$webresource:msft_/icons/nav/envelope_blue.svg" Icon="$webresource:msft_/icons/nav/envelope_blue.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.LeadHygiene.LeadHygieneSettingsControl&amp;data={&quot;area&quot;:&quot;datavalidation&quot;}" Client="All,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="1" solutionaction="Modified" />
+        <SubArea Id="StructuredTemplatesControl" ResourceId="SitemapDesigner.NewSubArea" VectorIcon="$webresource:msft_/icons/nav/puzzle_slate.svg" Icon="$webresource:msft_/icons/nav/puzzle_slate.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.RichTextEditor.StructuredTemplatesControl" Client="All,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="2" solutionaction="Modified" />
+      </Group>
+      <Group Id="PlaybookManagementGroup" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown" ordinalvalue="3" solutionaction="Modified">
+        <SubArea Id="PlaybookTemplate" VectorIcon="$webresource:msft_/icons/nav/puzzle_slate.svg" Icon="$webresource:msft_/icons/nav/puzzle_slate.svg" Entity="msdyn_playbooktemplate" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="0" solutionaction="Modified" />
+        <SubArea Id="PlaybookCategory" VectorIcon="$webresource:msft_/icons/nav/layers_indigo.svg" Icon="$webresource:msft_/icons/nav/layers_indigo.svg" Entity="msdyn_playbookcategory" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="true" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="1" solutionaction="Modified" />
+      </Group>
+      <Group Id="SalesSettingsGrp" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown" ordinalvalue="4" solutionaction="Modified">
+        <SubArea Id="Sales_Territories" VectorIcon="$webresource:msft_/icons/nav/map_pin_green.svg" Icon="$webresource:msft_/icons/nav/map_pin_green.svg" Entity="territory" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="0" solutionaction="Modified" />
+        <SubArea IntroducedVersion="9.0.0" Icon="$webresource:msft_/icons/nav/puzzle_indigo.svg" VectorIcon="$webresource:msft_/icons/nav/puzzle_indigo.svg" Id="PlayBookSettings" Url="/main.aspx?pagetype=inlinedialog&amp;name=PlayBookSettingsMDD" DescriptionResourceId="Play_Book_Settings_Dsc" AvailableOffline="false" PassParams="false" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" Sku="All,OnPremise,Live,SPLA" ordinalvalue="1" solutionaction="Modified" />
+        <SubArea Id="MarketingSettings" DescriptionResourceId="Marketing_Settings_Dsc" VectorIcon="$webresource:msft_/icons/nav/gear_slate.svg" Icon="$webresource:msft_/icons/nav/gear_slate.svg" Url="/main.aspx?pagetype=inlinedialog&amp;name=MarketingSettingsMDD" IntroducedVersion="9.0.0" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="2" solutionaction="Modified" />
+      </Group>
+      <Group Id="ProductCatalogGrp" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown" ordinalvalue="5" solutionaction="Modified">
+        <SubArea Id="Sales_Settings" ResourceId="Sales_Settings_Rsrc" DescriptionResourceId="Sales_Settings_Dsc" VectorIcon="$webresource:msft_/icons/nav/gear_slate.svg" Icon="$webresource:msft_/icons/nav/gear_slate.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.FieldControls.CCFadminsettings&amp;data={&quot;id&quot;:&quot;product_catalog&quot;,&quot;ismanage&quot;:&quot;product_catalog&quot;}" IntroducedVersion="9.0.0" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="0" solutionaction="Modified" />
+        <SubArea Id="Family_Products" VectorIcon="$webresource:msft_/icons/nav/box_indigo.svg" Icon="$webresource:msft_/icons/nav/box_indigo.svg" Entity="product" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="1" solutionaction="Modified" />
+        <SubArea Id="Discount_Lists" VectorIcon="$webresource:msft_/icons/nav/tag_gold.svg" Icon="$webresource:msft_/icons/nav/tag_gold.svg" Entity="discounttype" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="2" solutionaction="Modified" />
+        <SubArea Id="Price_Lists" VectorIcon="$webresource:msft_/icons/nav/tag_gold.svg" Icon="$webresource:msft_/icons/nav/tag_gold.svg" Entity="pricelevel" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="3" solutionaction="Modified" />
+        <SubArea Id="Unit_Groups" VectorIcon="$webresource:msft_/icons/nav/layers_slate.svg" Icon="$webresource:msft_/icons/nav/layers_slate.svg" Entity="uomschedule" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="4" solutionaction="Modified" />
+      </Group>
+      <Group Id="GoalManagementGrp" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown" ordinalvalue="6" solutionaction="Modified">
+        <SubArea Id="Goal_Settings" DescriptionResourceId="Goal_Settings_Dsc" VectorIcon="$webresource:msft_/icons/nav/chart_bar_purple.svg" Icon="$webresource:msft_/icons/nav/chart_bar_purple.svg" Url="/main.aspx?pagetype=inlinedialog&amp;name=GoalSettingMDD" IntroducedVersion="9.0.0" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="0" solutionaction="Modified" />
+        <SubArea Icon="/_imgs/imagestrips/transparent_spacer.gif" Id="Goals" AvailableOffline="false" PassParams="false" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" Sku="All,OnPremise,Live,SPLA" Entity="goal" ordinalvalue="1" solutionaction="Removed" />
+        <SubArea Id="Goal_Metrics" VectorIcon="$webresource:msft_/icons/nav/chart_bar_purple.svg" Icon="$webresource:msft_/icons/nav/chart_bar_purple.svg" Entity="metric" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="2" solutionaction="Modified" />
+        <SubArea Id="Rollup_Queries" VectorIcon="$webresource:msft_/icons/nav/chart_bar_purple.svg" Icon="$webresource:msft_/icons/nav/chart_bar_purple.svg" Entity="goalrollupquery" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="3" solutionaction="Modified" />
+        <SubArea Id="ForecastConfiguration" VectorIcon="$webresource:msft_/icons/nav/chart_bar_indigo.svg" Icon="$webresource:msft_/icons/nav/chart_bar_indigo.svg" Url="/main.aspx?pagetype=control&amp;controlName=ForecastingControls.FieldControls.CCFForecastConfig" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="Live" ordinalvalue="4" solutionaction="Modified" />
+        <SubArea Id="Goals_fc00d714" VectorIcon="$webresource:msft_/icons/nav/chart_bar_purple.svg" Icon="$webresource:msft_/icons/nav/chart_bar_purple.svg" Entity="goal" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="1" solutionaction="Added">
+          <Titles>
+            <Title LCID="1033" Title="Goals" ordinalvalue="0" />
+            <Title LCID="1025" Title="الأهداف" ordinalvalue="1" />
+            <Title LCID="1026" Title="Цели" ordinalvalue="2" />
+            <Title LCID="1027" Title="Objectius" ordinalvalue="3" />
+            <Title LCID="1029" Title="Cíle" ordinalvalue="4" />
+            <Title LCID="1030" Title="Mål" ordinalvalue="5" />
+            <Title LCID="1031" Title="Ziele" ordinalvalue="6" />
+            <Title LCID="1032" Title="Στόχοι" ordinalvalue="7" />
+            <Title LCID="3082" Title="Objetivos" ordinalvalue="8" />
+            <Title LCID="1061" Title="Eesmärgid" ordinalvalue="9" />
+            <Title LCID="1069" Title="Xedeak" ordinalvalue="10" />
+            <Title LCID="1035" Title="Tavoitteet" ordinalvalue="11" />
+            <Title LCID="1036" Title="Objectifs" ordinalvalue="12" />
+            <Title LCID="1110" Title="Obxectivos" ordinalvalue="13" />
+            <Title LCID="1037" Title="מטרות" ordinalvalue="14" />
+            <Title LCID="1081" Title="लक्ष्य" ordinalvalue="15" />
+            <Title LCID="1050" Title="Ciljevi" ordinalvalue="16" />
+            <Title LCID="1038" Title="Célkitűzések" ordinalvalue="17" />
+            <Title LCID="1057" Title="Sasaran" ordinalvalue="18" />
+            <Title LCID="1040" Title="Obiettivi" ordinalvalue="19" />
+            <Title LCID="1041" Title="目標" ordinalvalue="20" />
+            <Title LCID="1087" Title="Мақсаттар" ordinalvalue="21" />
+            <Title LCID="1042" Title="목표" ordinalvalue="22" />
+            <Title LCID="1063" Title="Tikslai" ordinalvalue="23" />
+            <Title LCID="1062" Title="Mērķi" ordinalvalue="24" />
+            <Title LCID="1086" Title="Matlamat" ordinalvalue="25" />
+            <Title LCID="1044" Title="Mål" ordinalvalue="26" />
+            <Title LCID="1043" Title="Doelstellingen" ordinalvalue="27" />
+            <Title LCID="1045" Title="Cele" ordinalvalue="28" />
+            <Title LCID="1046" Title="Metas" ordinalvalue="29" />
+            <Title LCID="2070" Title="Objetivos" ordinalvalue="30" />
+            <Title LCID="1048" Title="Obiective" ordinalvalue="31" />
+            <Title LCID="1049" Title="Цели" ordinalvalue="32" />
+            <Title LCID="1051" Title="Ciele" ordinalvalue="33" />
+            <Title LCID="1060" Title="Cilji" ordinalvalue="34" />
+            <Title LCID="3098" Title="Циљеви" ordinalvalue="35" />
+            <Title LCID="2074" Title="Ciljevi" ordinalvalue="36" />
+            <Title LCID="1053" Title="Mål" ordinalvalue="37" />
+            <Title LCID="1054" Title="เป้าหมาย" ordinalvalue="38" />
+            <Title LCID="1055" Title="Hedefler" ordinalvalue="39" />
+            <Title LCID="1058" Title="Цілі" ordinalvalue="40" />
+            <Title LCID="1066" Title="Mục tiêu" ordinalvalue="41" />
+            <Title LCID="2052" Title="目标" ordinalvalue="42" />
+            <Title LCID="3076" Title="目標" ordinalvalue="43" />
+            <Title LCID="1028" Title="目標" ordinalvalue="44" />
+          </Titles>
+        </SubArea>
+      </Group>
+      <Group Id="AppExtensionsGrp" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown" ordinalvalue="7" solutionaction="Modified">
+        <SubArea Id="Data_IConfiguration" VectorIcon="$webresource:msft_/icons/nav/gear_slate.svg" Icon="$webresource:msft_/icons/nav/gear_slate.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.Sales.AppExtensions.PreferredPartnerApps" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="0" solutionaction="Modified" />
+      </Group>
+    </Area>
+    <Area Id="Sales_Insights_Settings_Area" ResourceId="Area_Sales_Insights_Settings" VectorIcon="$webresource:Sales/_imgs/saleAdminSetting/SettingsIcon.svg" Icon="$webresource:Sales/_imgs/saleAdminSetting/SettingsIcon.svg" IntroducedVersion="9.0.0" ordinalvalue="3" solutionaction="Modified">
+      <Group Id="SalesInsightsGrp" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown" ordinalvalue="0" solutionaction="Modified">
+        <SubArea Id="Global_Settings" VectorIcon="$webresource:msft_/icons/nav/gear_slate.svg" Icon="$webresource:msft_/icons/nav/gear_slate.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.UnifiedConfigCustomControl.UnifiedConfigCustomControl" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="0" solutionaction="Modified" />
+        <SubArea Id="Personal_Settings" VectorIcon="$webresource:msft_/icons/nav/gear_slate.svg" Icon="$webresource:msft_/icons/nav/gear_slate.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.UnifiedConfigWrapperControl.UnifiedConfigWrapperControl" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="1" solutionaction="Modified" />
+      </Group>
+    </Area>
+    <Area Id="Sales_Personal_Settings_Area" ResourceId="Area_Sales_Personal_Settings" VectorIcon="$webresource:Sales/_imgs/saleAdminSetting/SettingsIcon.svg" Icon="$webresource:Sales/_imgs/saleAdminSetting/SettingsIcon.svg" IntroducedVersion="9.0.0" ordinalvalue="5" solutionaction="Modified">
+      <Group Id="SalesPersonalSettingsGrp" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown" ordinalvalue="0" solutionaction="Modified">
+        <SubArea Id="Sales_Personal_Insights" VectorIcon="$webresource:msft_/icons/nav/chart_bar_purple.svg" Icon="$webresource:msft_/icons/nav/chart_bar_purple.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.UnifiedConfigWrapperControl.UnifiedConfigWrapperControl" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="0" solutionaction="Modified" />
+        <SubArea Id="Email_Templates" VectorIcon="$webresource:msft_/icons/nav/puzzle_slate.svg" Icon="$webresource:msft_/icons/nav/puzzle_slate.svg" Entity="template" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="1" solutionaction="Modified" />
+        <SubArea Id="Email_Signatures" VectorIcon="$webresource:msft_/icons/nav/envelope_blue.svg" Icon="$webresource:msft_/icons/nav/envelope_blue.svg" Entity="emailsignature" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="2" solutionaction="Modified" />
+        <SubArea Id="SalesRoutingPersonalSettingsCalendar" VectorIcon="$webresource:msft_/icons/nav/calendar_blue.svg" Icon="$webresource:msft_/icons/nav/calendar_blue.svg" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.AcceleratedSales.CalendarControl" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="3" solutionaction="Modified" />
+        <SubArea Id="SalesSMSTemplates" VectorIcon="$webresource:msft_/icons/nav/puzzle_slate.svg" Icon="$webresource:msft_/icons/nav/puzzle_slate.svg" Url="/main.aspx?pagetype=entitylist&amp;etn=msdyn_salesocsmstemplate" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="4" solutionaction="Modified" />
+        <SubArea Id="msdyn_SalesAgentsPersonalSettings" VectorIcon="$webresource:msft_/icons/nav/robot_purple.svg" Icon="$webresource:msft_/icons/nav/robot_purple.svg" Url="/main.aspx?pagetype=control&amp;controlName=msdyn_Sales.Agents.AgentPersonalSettingsControl" Client="All,Web" AvailableOffline="false" PassParams="false" Sku="All,Live,SPLA" ordinalvalue="5" solutionaction="Modified" />
+      </Group>
+    </Area>
+    <Area Id="Sales_Omnichannel_Dialer_Settings_Area" ResourceId="Area_Sales_Omnichannel_Dialer_Settings" ShowGroups="true" Icon="$webresource:Sales/_imgs/saleAdminSetting/SettingsIcon.svg" DescriptionResourceId="Sales_Omnichannel_Dialer_Settings_Area_Description" IntroducedVersion="9.0.0.0" ordinalvalue="4">
+      <Group Id="Omnichannel_Dialer_Settings_GRP" ResourceId="Group_Sales_Omnichannel_Dialer_Settings" ordinalvalue="0">
+        <SubArea IntroducedVersion="9.0.0.0" ResourceId="SubArea_Sales_Omnichannel_Dialer_Settings_Channels" Icon="$webresource:msft_/icons/nav/link_cyan.svg" VectorIcon="$webresource:msft_/icons/nav/link_cyan.svg" Id="Channels" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.ModernAdmin.OCAdminConfigurationControl&amp;data={&quot;settingType&quot;:&quot;enablechannels&quot;}" AvailableOffline="false" PassParams="true" Client="Web" Sku="Live" ordinalvalue="0" solutionaction="Modified" />
+        <SubArea IntroducedVersion="9.0.0.0" ResourceId="SubArea_Sales_Omnichannel_Dialer_Settings_ChannelProviders" Icon="$webresource:msft_/icons/nav/link_cyan.svg" VectorIcon="$webresource:msft_/icons/nav/link_cyan.svg" Id="ChannelProviders" Url="/main.aspx?pagetype=entitylist&amp;etn=msdyn_ciprovider&amp;viewid=633c9e21-2171-4500-b2de-e26712495930&amp;viewType=1039" AvailableOffline="false" PassParams="true" Client="Web" Sku="Live" ordinalvalue="1" solutionaction="Modified" />
+        <SubArea IntroducedVersion="9.0.0.0" ResourceId="SubArea_Sales_Omnichannel_Dialer_Settings_PhoneNumbers" Icon="$webresource:msft_/icons/nav/phone_green.svg" VectorIcon="$webresource:msft_/icons/nav/phone_green.svg" Id="PhoneNumbers" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.ModernAdmin.PhoneNumbersControl" AvailableOffline="false" PassParams="true" Client="Web" Sku="Live" ordinalvalue="2" solutionaction="Modified" />
+        <SubArea IntroducedVersion="9.0.0.0" ResourceId="SubArea_Sales_Omnichannel_Dialer_Settings_OutboundInboundProfiles" Icon="$webresource:msft_/icons/nav/phone_green.svg" VectorIcon="$webresource:msft_/icons/nav/phone_green.svg" Id="OutboundInboundProfiles" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.ModernAdmin.OCVoiceOutboundProfileControl" AvailableOffline="false" PassParams="true" Client="Web" Sku="Live" ordinalvalue="3" solutionaction="Modified" />
+        <SubArea IntroducedVersion="9.0.0.0" ResourceId="SubArea_Sales_Omnichannel_Dialer_Settings_Users" Icon="$webresource:msft_/icons/nav/people_navy.svg" VectorIcon="$webresource:msft_/icons/nav/people_navy.svg" Id="Users" Url="/main.aspx?pagetype=entitylist&amp;etn=systemuser&amp;viewid=30561b8d-8dbd-e811-8149-000d3a45c66e&amp;viewType=1039" AvailableOffline="false" PassParams="true" Client="Web" Sku="Live" ordinalvalue="4" solutionaction="Modified" />
+        <SubArea IntroducedVersion="9.0.0.0" ResourceId="SubArea_Sales_Omnichannel_Dialer_Settings_Queues" Icon="$webresource:msft_/icons/nav/list_indigo.svg" VectorIcon="$webresource:msft_/icons/nav/list_indigo.svg" Id="Queues" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.ModernAdmin.OCGlobalSettingsControl&amp;data={&quot;settingType&quot;:&quot;queues&quot;}" AvailableOffline="false" PassParams="true" Client="Web" Sku="Live" ordinalvalue="5" solutionaction="Modified" />
+        <SubArea IntroducedVersion="9.0.0.0" ResourceId="SubArea_Sales_Omnichannel_Dialer_Settings_Workstreams" Icon="$webresource:msft_/icons/nav/flow_indigo.svg" VectorIcon="$webresource:msft_/icons/nav/flow_indigo.svg" Id="Workstreams" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.ModernAdmin.OCWorkstreamListControl" AvailableOffline="false" PassParams="true" Client="Web" Sku="Live" ordinalvalue="6" solutionaction="Modified" />
+        <SubArea IntroducedVersion="9.0.0.0" ResourceId="SubArea_Sales_Omnichannel_Dialer_Settings_CopilotSummaries" Icon="$webresource:msft_/icons/nav/robot_purple.svg" VectorIcon="$webresource:msft_/icons/nav/robot_purple.svg" Id="CopilotSummaries" Url="/main.aspx?pagetype=control&amp;controlName=MscrmControls.ModernAdmin.InsightsReportSettingsControl&amp;data={&quot;settingType&quot;:&quot;summarizerProductivity&quot;}" AvailableOffline="false" PassParams="true" Client="Web" Sku="Live" ordinalvalue="7" solutionaction="Modified" />
+      </Group>
+    </Area>
+    <Area Id="HLP" ResourceId="Sales_Area_Help" DescriptionResourceId="Sales_Help_Area_Description" Icon="/_imgs/icn_help16.png" ShowGroups="true" IntroducedVersion="7.0.0.0" ordinalvalue="6" solutionaction="Modified">
+      <Group Id="HLP_GRP" ResourceId="Sales_Group_Help" DescriptionResourceId="Sales_Help_Description" IntroducedVersion="7.0.0.0" IsProfile="false" ToolTipResourseId="Help_ToolTip" ordinalvalue="0" solutionaction="Modified">
+        <SubArea Id="Help_Resource_Center" ResourceId="Sales_Area_CustomerCenter" DescriptionResourceId="ResourceCenter_Area_Description" VectorIcon="$webresource:msft_/icons/nav/globe_teal.svg" Icon="$webresource:msft_/icons/nav/globe_teal.svg" Url="https://go.microsoft.com/fwlink/p/?linkid=853224" IntroducedVersion="7.0.0.0" AvailableOffline="false" PassParams="false" ToolTipResourseId="ResourceCenter_Area_ToolTip" ordinalvalue="0" solutionaction="Modified" />
+        <SubArea Id="Sales_Dynamics_365_Community" ResourceId="Sales_D365_Community" VectorIcon="$webresource:msft_/icons/nav/globe_teal.svg" Icon="$webresource:msft_/icons/nav/globe_teal.svg" Url="https://community.dynamics.com/365/sales" IntroducedVersion="9.1.0.0" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="1" solutionaction="Modified" />
+        <SubArea Id="Sales_submit_an_Idea" ResourceId="Sales_Submit_an_Idea" VectorIcon="$webresource:msft_/icons/nav/lightbulb_gold.svg" Icon="$webresource:msft_/icons/nav/lightbulb_gold.svg" Url="https://experience.dynamics.com/ideas/categories/?forum=5f82c7ac-92b0-e811-a96a-000d3a1bece3&amp;forumName=Dynamics 365 Sales" IntroducedVersion="9.1.0.0" Client="All,Outlook,OutlookLaptopClient,OutlookWorkstationClient,Web" AvailableOffline="false" PassParams="false" Sku="All,OnPremise,Live,SPLA" ordinalvalue="2" solutionaction="Modified" />
+      </Group>
+    </Area>
+    <Area Id="area_fdc063f0" ResourceId="SitemapDesigner.NewTitle" DescriptionResourceId="SitemapDesigner.NewTitle" ShowGroups="true" IntroducedVersion="7.0.0.0" ordinalvalue="0" solutionaction="Added">
+      <Titles>
+        <Title LCID="1033" Title="Home" />
+      </Titles>
+      <Group Id="group_89b45ce2" ResourceId="SitemapDesigner.NewGroup" DescriptionResourceId="SitemapDesigner.NewGroup" IntroducedVersion="7.0.0.0" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown" ordinalvalue="0">
+        <Titles>
+          <Title LCID="1033" Title="Home" />
+        </Titles>
+        <SubArea Id="lam_sa_commandcenter" VectorIcon="$webresource:msft_/icons/nav/grid_purple.svg" Icon="$webresource:msft_/icons/nav/grid_purple.svg" Url="$webresource:lam_/html/commandcenter.html" AvailableOffline="false" PassParams="false" ordinalvalue="0">
+          <Titles>
+            <Title LCID="1033" Title="Command Center" ordinalvalue="0" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_pointake" VectorIcon="$webresource:msft_/icons/nav/clipboard_cyan.svg" Icon="$webresource:msft_/icons/nav/clipboard_cyan.svg" Url="$webresource:lam_/html/pointake.html" AvailableOffline="false" PassParams="false" ordinalvalue="1">
+          <Titles>
+            <Title LCID="1033" Title="PO Intake Board" ordinalvalue="0" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_gap_s1b_cockpit" VectorIcon="$webresource:msft_/icons/nav/cart_green.svg" Icon="$webresource:msft_/icons/nav/cart_green.svg" Url="$webresource:lam_/html/gap_s1b_cockpit.html" AvailableOffline="false" PassParams="false" ordinalvalue="2">
+          <Titles>
+            <Title LCID="1033" Title="Order cockpit (S1)" ordinalvalue="0" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_gap_s2_variants" VectorIcon="$webresource:msft_/icons/nav/layers_indigo.svg" Icon="$webresource:msft_/icons/nav/layers_indigo.svg" Url="$webresource:lam_/html/gap_s2_variants.html" AvailableOffline="false" PassParams="false" ordinalvalue="3">
+          <Titles>
+            <Title LCID="1033" Title="Scenario 2 console" ordinalvalue="0" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_gap_s3_desk" VectorIcon="$webresource:msft_/icons/nav/handshake_navy.svg" Icon="$webresource:msft_/icons/nav/handshake_navy.svg" Url="$webresource:lam_/html/gap_s3_desk.html" AvailableOffline="false" PassParams="false" ordinalvalue="4">
+          <Titles>
+            <Title LCID="1033" Title="Contract Desk (S3)" ordinalvalue="0" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_gap_s4_console" VectorIcon="$webresource:msft_/icons/nav/box_brown.svg" Icon="$webresource:msft_/icons/nav/box_brown.svg" Url="$webresource:lam_/html/gap_s4_console.html" AvailableOffline="false" PassParams="false" ordinalvalue="5">
+          <Titles>
+            <Title LCID="1033" Title="Spares desk (S4)" ordinalvalue="0" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_gap_s5a_macro" VectorIcon="$webresource:msft_/icons/nav/calendar_teal.svg" Icon="$webresource:msft_/icons/nav/calendar_teal.svg" Url="$webresource:lam_/html/gap_s5a_macro.html" AvailableOffline="false" PassParams="false" ordinalvalue="6">
+          <Titles>
+            <Title LCID="1033" Title="Install macro-schedule (S5)" ordinalvalue="0" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_gap_cross_kpi" VectorIcon="$webresource:msft_/icons/nav/chart_bar_purple.svg" Icon="$webresource:msft_/icons/nav/chart_bar_purple.svg" Url="$webresource:lam_/html/gap_cross_kpi.html" AvailableOffline="false" PassParams="false" ordinalvalue="7">
+          <Titles>
+            <Title LCID="1033" Title="POC measures" ordinalvalue="0" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_gap_fix4_measures" VectorIcon="$webresource:msft_/icons/nav/gauge_orange.svg" Icon="$webresource:msft_/icons/nav/gauge_orange.svg" Url="$webresource:lam_/html/gap_fix4_measures.html" AvailableOffline="false" PassParams="false" ordinalvalue="8">
+          <Titles>
+            <Title LCID="1033" Title="Spares measures (S4)" ordinalvalue="0" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_gap_fix4_case" VectorIcon="$webresource:msft_/icons/nav/headset_red.svg" Icon="$webresource:msft_/icons/nav/headset_red.svg" Url="$webresource:lam_/html/gap_fix4_case.html" AvailableOffline="false" PassParams="false" ordinalvalue="9">
+          <Titles>
+            <Title LCID="1033" Title="Spares case lens (S4)" ordinalvalue="0" />
+          </Titles>
+        </SubArea>
+      </Group>
+    </Area>
+  </SiteMap>
+  <LocalizedNames>
+    <LocalizedName description="Sales Hub" languagecode="1033" />
+  </LocalizedNames>
+</AppModuleSiteMap>

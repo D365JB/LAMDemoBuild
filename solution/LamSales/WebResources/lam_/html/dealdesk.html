@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Deal desk</title>
+<!-- Lam Research demo - dynamic deal packaging for any strategic opportunity (integration/ext/s1c_dealpkg.py).
+     data: {mode: "create"|"cockpit", id: opportunityid}. create = pick the strategic's transactions and create a deal (Deal Desk Agent CreateDeal);
+     cockpit = every deal under a strategic (or one deal): value, cost/margin, approvals, transactions, add/move, send the customer package. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  body { padding: 18px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 600; color: var(--ink3); padding: 6px 8px; border-bottom: 1px solid #e6e8eb; }
+  td { padding: 7px 8px; border-top: 1px solid #f1f2f4; vertical-align: middle; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.tot td { font-weight: 600; border-top: 2px solid #e6e8eb; }
+  tr.off td { color: var(--ink3); }
+  input[type=text], input[type=number], select { font: inherit; padding: 5px 7px; border: 1px solid #c8ccd1; border-radius: 4px; }
+  a.lnk { color: var(--brand); cursor: pointer; text-decoration: none; }
+  h3 { margin: 0 0 8px; font-size: 15px; }
+  .form { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin-top: 10px; }
+  .form label { display: block; font-size: 12px; color: var(--ink3); margin-bottom: 3px; }
+  .form input, .form select { width: 100%; box-sizing: border-box; }
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .stat { background: #f7f8fa; border-radius: 8px; padding: 10px 12px; }
+  .stat b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 12px; color: var(--ink3); }
+  .acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .dh { display: flex; gap: 10px; align-items: flex-start; }
+  .warnbox { background: #fff7e6; border-left: 3px solid var(--warn); padding: 8px 10px; font-size: 13px; margin-top: 8px; }
+</style>
+</head>
+<body class="lk-embed">
+<div class="lk-card"><div class="lk-row"><div class="lk-grow"><div class="lk-eyebrow" id="eb">Deal desk</div>
+  <div style="font-size:22px;font-weight:600" id="ttl">Deal desk</div>
+  <div class="lk-muted" id="lead"></div></div>
+  <div id="hacts" class="lk-row" style="gap:6px"></div></div></div>
+<div id="out"><div class="lk-card" style="margin-top:12px"><div class="lk-shimmer"></div></div></div>
+<script src="lamkit.js"></script>
+<script>
+var D = LK.data(), MODE = D.mode || "cockpit", ID = String(D.id || "").replace(/[{}]/g, "").toLowerCase();
+var W = function () { return LK.X().WebApi; };
+var SYS = { approvals: 520000013, dealdesk: 520000016, sap: 520000000 };
+var LOG = { Sent: 520000000, Completed: 520000004, Failed: 520000002 };
+var TYPE = { Strategic: 520000000, Deal: 520000001, Transaction: 520000002, VPA: 520000004 };
+var DS = { Draft: 520000000, InApproval: 520000001, Approved: 520000002, Reopened: 520000003, Rejected: 520000004 };
+var OCOLS = "opportunityid,name,lam_oppid,estimatedvalue,lam_approveddealvalue,lam_bookedvalue,lam_dealstatus,lam_paymentterms,lam_discountmax,lam_margin,lam_costsnapshot,lam_costatapproval,lam_gatestatus,lam_opptype,_lam_deal_value,_lam_parentopportunity_value,_customerid_value,statecode";
+var busy = false;
+function E(s) { return LK.esc(s); }
+function M(v) { return v == null ? "-" : Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 }); }
+function q(e, s) { return LK.get(e, s).catch(function () { return []; }); }
+function fv(r, c) { return r ? LK.fv(r, c) : ""; }
+function me() { try { return LK.X().Utility.getGlobalContext().userSettings.userName; } catch (e) { return "Deal desk"; } }
+function out(h) { document.getElementById("out").innerHTML = h; }
+function head(eb, t, lead) { document.getElementById("eb").textContent = eb; document.getElementById("ttl").textContent = t; document.getElementById("lead").textContent = lead; }
+function fail(e) { busy = false; LK.toast("Error: " + (e && e.message || e), 6000); }
+function lnk(entity, id, text) { return id ? '<a class="lnk" data-e="' + entity + '" data-i="' + id + '">' + E(text) + "</a>" : E(text); }
+function card(h, style) { return '<div class="lk-card" style="margin-top:12px' + (style ? ";" + style : "") + '">' + h + "</div>"; }
+function pill(text, tone) { return '<span class="lk-pill ' + (tone || "") + '">' + E(text) + "</span>"; }
+function tone(st) { st = String(st || ""); return /Approved/.test(st) ? "ok" : /Reopened|Rejected|In Approval/.test(st) ? "warn" : "info"; }
+function act(id, list) { setTimeout(function () { var el = document.getElementById(id); if (el) { LK.buttons(el, list); } }); }
+function getOpp(id) { return W().retrieveRecord("opportunity", id, "?$select=" + OCOLS); }
+document.addEventListener("click", function (ev) { var a = ev.target.closest && ev.target.closest("a.lnk"); if (a) { LK.open(a.getAttribute("data-e"), a.getAttribute("data-i")); } });
+
+/* integration log helpers: post, then follow until the service completes it */
+function post(sys, op, reg, request, state) {
+  var body = { lam_name: op, lam_system: SYS[sys], lam_operation: op, lam_direction: 520000000, lam_logstatus: LOG.Sent, lam_retrycount: 0,
+    lam_businessstate: state || (op + " requested by " + me()) };
+  Object.keys(reg).forEach(function (k) { body[k + "@odata.bind"] = "/" + reg[k][0] + "(" + reg[k][1] + ")"; });
+  if (request) { body.lam_request = JSON.stringify(request, null, 1); }
+  LK.toast(state || op, 2500);
+  return W().createRecord("lam_integrationlog", body).then(function (r) { return follow(r.id, 0); });
+}
+function follow(id, n) {
+  return new Promise(function (res) { setTimeout(res, n ? 2000 : 2500); }).then(function () {
+    return W().retrieveRecord("lam_integrationlog", id, "?$select=lam_logstatus,lam_businessstate,lam_response");
+  }).then(function (l) {
+    if (l.lam_logstatus === LOG.Completed || l.lam_logstatus === LOG.Failed) {
+      LK.toast((l.lam_logstatus === LOG.Failed ? "Not done: " : "") + (l.lam_businessstate || "Done"), 7000);
+      try { l.res = JSON.parse(l.lam_response || "{}"); } catch (e) { l.res = {}; }
+      return l;
+    }
+    return n > 45 ? l : follow(id, n + 1);
+  });
+}
+function run(p) { busy = true; return p.then(function () { busy = false; render(); }, function (e) { fail(e); render(); }); }
+
+/* quotes + discount per transaction */
+function quoteInfo(oids) {
+  if (!oids.length) { return Promise.resolve({}); }
+  var f = oids.map(function (i) { return "_opportunityid_value eq " + i; }).join(" or ");
+  return q("quote", "?$select=quoteid,lam_quoteversionid,totalamount,_opportunityid_value&$filter=lam_isprimary eq true and (" + f + ")").then(function (qs) {
+    var map = {};
+    qs.forEach(function (x) { map[x._opportunityid_value] = { q: x, disc: 0 }; });
+    if (!qs.length) { return map; }
+    var g = qs.map(function (x) { return "_quoteid_value eq " + x.quoteid; }).join(" or ");
+    return q("quotedetail", "?$select=lam_discountpct,_quoteid_value&$filter=" + g).then(function (ls) {
+      qs.forEach(function (x) {
+        var d = ls.filter(function (l) { return l._quoteid_value === x.quoteid; }).map(function (l) { return l.lam_discountpct || 0; });
+        map[x._opportunityid_value].disc = d.length ? Math.max.apply(null, d) : 0;
+      });
+      return map;
+    });
+  });
+}
+function txnsOf(sid) {
+  return q("opportunity", "?$select=" + OCOLS + "&$filter=_lam_parentopportunity_value eq " + sid + "   and statecode eq 0 and lam_opptype eq " + TYPE.Transaction + "&$orderby=lam_oppid");
+}
+function dealsOf(sid) {
+  return q("opportunity", "?$select=" + OCOLS + "&$filter=_lam_parentopportunity_value eq " + sid + " and statecode eq 0 and (lam_opptype eq " + TYPE.Deal + " or lam_opptype eq " + TYPE.VPA + ")&$orderby=lam_oppid");
+}
+
+/* ---------- create a deal from a strategic ---------- */
+function vCreate(s) {
+  head("Deal desk · " + (s.lam_oppid || ""), "Create deal", "Pick the transactional opportunities to package for " + fv(s, "_customerid_value").replace(/\.$/, "") + ". The Deal Desk Agent validates each one, inherits the deal terms and gets the SAP S/4 cost.");
+  txnsOf(s.opportunityid).then(function (ts) {
+    var deals = {};
+    return quoteInfo(ts.map(function (t) { return t.opportunityid; })).then(function (qi) {
+      if (!ts.length) { out(card('<div class="lk-empty">No open transactional opportunities under ' + E(s.name) + '. Use "Create transactions" first.</div>')); return; }
+      var h = '<table><tr><th></th><th>Opportunity</th><th>Type</th><th class="n">Value</th><th>Primary quote</th><th class="n">Max discount</th><th>Current deal</th></tr>';
+      ts.forEach(function (t, i) {
+        var x = qi[t.opportunityid];
+        h += '<tr><td><input type="checkbox" class="pk" data-i="' + i + '"' + (t._lam_deal_value ? "" : " checked") + '></td><td><b>' + E(t.lam_oppid) + "</b> " + lnk("opportunity", t.opportunityid, t.name) +
+          "</td><td>" + E(fv(t, "lam_opptype")) + '</td><td class="n">' + M(t.estimatedvalue) + "</td><td>" + (x ? E(x.q.lam_quoteversionid) : '<span class="lk-muted">none</span>') +
+          '</td><td class="n">' + (x ? x.disc + "%" : "-") + "</td><td>" + (t._lam_deal_value ? pill(fv(t, "_lam_deal_value") + " (will move)", "warn") : '<span class="lk-muted">unassigned</span>') + "</td></tr>";
+      });
+      h += '<tr class="tot"><td></td><td colspan="2">Deal value (<span id="cnt">0</span> selected)</td><td class="n" id="sum">0</td><td></td><td class="n" id="mx">-</td><td></td></tr></table>';
+      var f = '<div class="form"><div><label>Deal name</label><input type="text" id="dn" value="' + E((s.name || "").replace(/^\S+\s+-\s+/, "") + " package") + '"></div>' +
+        '<div><label>Payment terms</label><select id="pt">' + ["Net 30", "Net 45", "Net 60", "Net 90"].map(function (p) { return "<option" + (p === (s.lam_paymentterms || "Net 60") ? " selected" : "") + ">" + p + "</option>"; }).join("") + "</select></div>" +
+        '<div><label>Max discount % (blank = highest quote discount)</label><input type="number" id="md" step="0.5" min="0" max="100"></div></div>' +
+        '<div class="acts" style="margin-top:12px"><label style="font-size:13px"><input type="checkbox" id="sub" checked> Submit for approval once the SAP S/4 cost is in</label><span class="lk-grow"></span><span id="ca"></span></div>';
+      out(card('<div class="lk-eyebrow">Transactional opportunities under ' + E(s.lam_oppid) + "</div>" + h) + card('<div class="lk-eyebrow">Deal terms</div>' + f));
+      function sel() { return Array.prototype.filter.call(document.querySelectorAll(".pk"), function (c) { return c.checked; }).map(function (c) { return ts[+c.getAttribute("data-i")]; }); }
+      function tot() {
+        var p = sel(), v = 0, m = 0;
+        p.forEach(function (t) { v += t.estimatedvalue || 0; var x = qi[t.opportunityid]; if (x) { m = Math.max(m, x.disc); } });
+        document.getElementById("cnt").textContent = p.length; document.getElementById("sum").textContent = M(v); document.getElementById("mx").textContent = p.length ? m + "%" : "-";
+      }
+      document.querySelectorAll(".pk").forEach(function (c) { c.onchange = tot; }); tot();
+      act("ca", [{ label: "Create deal", cls: "primary", icon: "check-circle", fn: function () {
+        var p = sel();
+        if (busy) { return; }
+        if (!p.length) { LK.toast("Select at least one transaction"); return; }
+        var md = document.getElementById("md").value, submit = document.getElementById("sub").checked;
+        var dn = document.getElementById("dn").value, pt = document.getElementById("pt").value;
+        busy = true;
+        out(card('<div class="lk-eyebrow">Deal Desk Agent</div><h3 id="st">Creating the deal and validating ' + p.length + ' transaction(s)...</h3><div class="lk-shimmer"></div>'));
+        function step(t) { var el = document.getElementById("st"); if (el) { el.textContent = t; } }
+        post("dealdesk", "CreateDeal", { lam_opportunity: ["opportunities", s.opportunityid] },
+          { name: dn, transactions: p.map(function (t) { return t.opportunityid; }), paymentterms: pt,
+            discountmax: md === "" ? null : Number(md), requestedBy: me() }, "Creating deal from " + s.lam_oppid).then(function (l) {
+          if (l.lam_logstatus !== LOG.Completed || !l.res.dealId) { throw new Error(l.lam_businessstate || "Deal not created"); }
+          var did = l.res.dealId;
+          step("Deal " + l.res.deal + " created. Getting the cost from SAP S/4...");
+          return (l.res.costLog ? follow(l.res.costLog, 0) : Promise.resolve()).then(function () {
+            if (!submit) { return; }
+            step("Submitting deal " + l.res.deal + " for approval...");
+            return post("approvals", "SubmitDeal", { lam_opportunity: ["opportunities", did] }, null, "Deal submitted: evaluating approval rules.");
+          }).then(function () { busy = false; MODE = "cockpit"; ID = s.opportunityid; render(); });
+        }).catch(function (e) { busy = false; fail(e); MODE = "create"; render(); });
+      } }]);
+    });
+  });
+}
+
+/* ---------- cockpit: all deals under a strategic, or one deal ---------- */
+function approvalsWaiting(oid, elid) {
+  return q("lam_integrationlog", "?$select=lam_integrationlogid,lam_request,lam_businessstate,createdon&$filter=_lam_opportunity_value eq " + oid +
+    " and lam_operation eq 'RequestApproval' and lam_logstatus ne " + LOG.Completed + " and lam_logstatus ne " + LOG.Failed + "&$orderby=createdon desc").then(function (r) {
+    if (!r.length) { return ""; }
+    var h = '<div class="warnbox"><b>Approvals waiting</b><table style="margin-top:4px">';
+    r.forEach(function (l, i) {
+      var rq = {}; try { rq = JSON.parse(l.lam_request || "{}"); } catch (e) { }
+      h += "<tr><td><b>" + E(rq.role || "approver") + "</b></td><td>" + E(rq.reason || l.lam_businessstate || "") + '</td><td><span id="' + elid + i + '"></span></td></tr>';
+      act(elid + i, [{ label: "Approve as " + (rq.role || "approver"), cls: "primary sm", icon: "check-circle", fn: function () {
+        if (busy) { return; }
+        run(post("approvals", "Decide", { lam_opportunity: ["opportunities", oid] }, { requestLogId: l.lam_integrationlogid, outcome: "Approve", responder: me(), comments: "Approved in the Deal desk" }, "Approval recorded: " + (rq.role || "")).then(function () { return new Promise(function (r) { setTimeout(r, 3000); }); }));
+      } }]);
+    });
+    return h + "</table></div>";
+  });
+}
+function dealCard(d, i, txns, qi, deals) {
+  var st = fv(d, "lam_dealstatus") || "Draft", s = d.lam_dealstatus, mine = txns.filter(function (t) { return t._lam_deal_value === d.opportunityid; });
+  var h = '<div class="dh"><div class="lk-grow"><div class="lk-eyebrow">' + E(fv(d, "lam_opptype")) + " " + E(d.lam_oppid) + "</div><h3>" + lnk("opportunity", d.opportunityid, d.name) + "</h3>" +
+    '<div class="lk-row" style="gap:6px;margin-bottom:6px">' + pill(st, tone(st)) + pill("Value " + M(d.estimatedvalue)) + (d.lam_approveddealvalue ? pill("Approved " + M(d.lam_approveddealvalue), "ok") : "") +
+    pill("Booked " + M(d.lam_bookedvalue), "info") + pill("Margin " + (d.lam_margin != null ? d.lam_margin + "%" : "-")) + pill((d.lam_paymentterms || "-") + " · max disc " + (d.lam_discountmax != null ? d.lam_discountmax + "%" : "-")) + "</div>" +
+    '<div class="lk-muted" style="font-size:12.5px">' + E(d.lam_gatestatus || "") + '</div></div><div class="acts" id="da' + i + '"></div></div>';
+  h += '<span id="ap' + i + '"></span>';
+  h += '<table style="margin-top:8px"><tr><th>Transaction</th><th class="n">Value</th><th>Primary quote</th><th class="n">Discount</th><th class="n">Booked</th><th>Move to</th></tr>';
+  if (!mine.length) { h += '<tr class="off"><td colspan="6">No transactions in this deal.</td></tr>'; }
+  mine.forEach(function (t) { h += txnRow(t, qi, deals, d.opportunityid); });
+  h += "</table>";
+  var list = [];
+  if (s == null || s === DS.Draft || s === DS.Reopened || s === DS.Rejected) {
+    list.push({ label: "Get cost", cls: "", fn: function () { if (!busy) { run(post("sap", "GetCost", { lam_opportunity: ["opportunities", d.opportunityid] }, null, "Getting SAP S/4 cost for " + d.lam_oppid)); } } });
+    list.push({ label: "Submit for approval", cls: "primary", fn: function () { if (!busy) { run(post("approvals", "SubmitDeal", { lam_opportunity: ["opportunities", d.opportunityid] }, null, "Deal submitted: evaluating approval rules.")); } } });
+  }
+  if (s != null && s !== DS.Draft) { list.push({ label: s === DS.InApproval ? "Review & decide" : "Approval history", cls: "", fn: function () { LK.approval(d.opportunityid).then(render, render); } }); }
+  if (s === DS.Approved) {
+    list.push({ label: "Send deal package", cls: "primary", icon: "send", fn: function () {
+      if (busy) { return; }
+      run(post("dealdesk", "SendDealPackage", { lam_opportunity: ["opportunities", d.opportunityid] }, { requestedBy: me() }, "Building the customer package for " + d.lam_oppid));
+    } });
+  }
+  act("da" + i, list);
+  if (D.send && s === DS.Approved && d.opportunityid === ID) { D.send = false; setTimeout(list[list.length - 1].fn, 300); }
+  approvalsWaiting(d.opportunityid, "aw" + i + "_").then(function (x) { var el = document.getElementById("ap" + i); if (el) { el.innerHTML = x; } });
+  return card(h, s === DS.Approved ? "border-left:3px solid var(--ok)" : s === DS.InApproval || s === DS.Reopened ? "border-left:3px solid var(--warn)" : "");
+}
+function txnRow(t, qi, deals, cur) {
+  var x = qi[t.opportunityid], opts = '<option value="">' + (cur ? "Keep" : "Add to deal...") + "</option>" +
+    deals.filter(function (d) { return d.opportunityid !== cur && d.lam_dealstatus !== DS.Rejected; }).map(function (d) { return '<option value="' + E(d.lam_oppid) + '">' + E(d.lam_oppid) + "</option>"; }).join("");
+  return "<tr><td><b>" + E(t.lam_oppid) + "</b> " + lnk("opportunity", t.opportunityid, t.name) + '</td><td class="n">' + M(t.estimatedvalue) + "</td><td>" +
+    (x ? lnk("quote", x.q.quoteid, x.q.lam_quoteversionid) : '<span class="lk-muted">none</span>') + '</td><td class="n">' + (x ? x.disc + "%" : "-") + '</td><td class="n">' + M(t.lam_bookedvalue) +
+    '</td><td><select class="mv" data-t="' + t.opportunityid + '" data-n="' + E(t.lam_oppid) + '">' + opts + "</select></td></tr>";
+}
+function vCockpit(root) {
+  var strategic = root.lam_opptype === TYPE.Strategic, sid = strategic ? root.opportunityid : root._lam_parentopportunity_value;
+  var dealsP = strategic ? dealsOf(sid) : Promise.resolve([root]);
+  var txnsP = strategic ? txnsOf(sid) : q("opportunity", "?$select=" + OCOLS + "&$filter=_lam_deal_value eq " + root.opportunityid + " and statecode eq 0&$orderby=lam_oppid");
+  head("Order cockpit · " + (root.lam_oppid || ""), strategic ? "Deals for " + root.name : root.name,
+    strategic ? "Every deal packaged from this strategic opportunity: status, cost and margin, approvals, transactions and booked value. Move transactions between deals; send approved packages to the customer."
+      : "This deal's transactions, approvals and booked value. Send the package to the customer once approved.");
+  var ha = [{ label: "Refresh", cls: "", icon: "refresh", fn: render }];
+  if (strategic) { ha.unshift({ label: "Create deal", cls: "primary", icon: "add", fn: function () { MODE = "create"; render(); } }); }
+  act("hacts", ha);
+  Promise.all([dealsP, txnsP, sid && !strategic ? dealsOf(sid) : dealsP]).then(function (r) {
+    var deals = r[0], txns = r[1], peers = r[2];
+    return quoteInfo(txns.map(function (t) { return t.opportunityid; })).then(function (qi) {
+      var tv = 0, av = 0, bv = 0;
+      deals.forEach(function (d) { tv += d.estimatedvalue || 0; av += d.lam_dealstatus === DS.Approved ? (d.lam_approveddealvalue || d.estimatedvalue || 0) : 0; bv += d.lam_bookedvalue || 0; });
+      var free = strategic ? txns.filter(function (t) { return !t._lam_deal_value; }) : [];
+      var fv2 = free.reduce(function (a, t) { return a + (t.estimatedvalue || 0); }, 0);
+      var h = card('<div class="stats"><div class="stat"><b>' + deals.length + '</b><span>Deal' + (deals.length === 1 ? "" : "s") + '</span></div><div class="stat"><b>' + M(tv) + '</b><span>Deal value</span></div>' +
+        '<div class="stat"><b>' + M(av) + '</b><span>Approved</span></div><div class="stat"><b>' + M(bv) + '</b><span>Booked</span></div><div class="stat"><b>' + M(fv2) + "</b><span>Not in a deal (" + free.length + ")</span></div></div>");
+      if (!deals.length) { h += card('<div class="lk-empty">No deals yet under this strategic opportunity. Use Create deal.</div>'); }
+      deals.forEach(function (d, i) { h += dealCard(d, i, txns, qi, peers); });
+      if (free.length) {
+        h += card('<div class="lk-eyebrow">Transactions not in a deal</div><table><tr><th>Transaction</th><th class="n">Value</th><th>Primary quote</th><th class="n">Discount</th><th class="n">Booked</th><th>Add to</th></tr>' +
+          free.map(function (t) { return txnRow(t, qi, peers, null); }).join("") + "</table>");
+      }
+      out(h);
+      document.querySelectorAll("select.mv").forEach(function (sl) {
+        sl.onchange = function () {
+          var to = sl.value; if (!to || busy) { return; }
+          run(post("dealdesk", "S1BJoinDeal", { lam_opportunity: ["opportunities", sl.getAttribute("data-t")] }, { deal: to, requestedBy: me() },
+            sl.getAttribute("data-n") + " joining deal " + to + ": validating against the deal").then(function () { return new Promise(function (r) { setTimeout(r, 4000); }); }));
+        };
+      });
+    });
+  }).catch(fail);
+}
+
+function render() {
+  if (!ID) { out(card('<div class="lk-empty">No opportunity.</div>')); return; }
+  getOpp(ID).then(function (o) {
+    if (MODE === "create" && o.lam_opptype === TYPE.Strategic) { act("hacts", [{ label: "Order cockpit", cls: "", fn: function () { MODE = "cockpit"; render(); } }]); vCreate(o); }
+    else { vCockpit(o); }
+  }).catch(fail);
+}
+render();
+</script>
+</body>
+</html>

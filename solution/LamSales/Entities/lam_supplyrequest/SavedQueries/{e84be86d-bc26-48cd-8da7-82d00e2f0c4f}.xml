@@ -1,0 +1,45 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{e84be86d-bc26-48cd-8da7-82d00e2f0c4f}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="lam_name" select="1" icon="1" preview="1">
+        <row name="result" id="lam_supplyrequestid">
+          <cell name="lam_name" width="160" />
+          <cell name="lam_product" width="160" />
+          <cell name="lam_qty" width="160" />
+          <cell name="lam_needdate" width="160" />
+          <cell name="lam_supplycommitdate" width="160" />
+          <cell name="lam_srstatus" width="160" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>0</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="lam_supplyrequest">
+          <attribute name="lam_supplyrequestid" />
+          <attribute name="lam_name" />
+          <attribute name="lam_product" />
+          <attribute name="lam_qty" />
+          <attribute name="lam_needdate" />
+          <attribute name="lam_supplycommitdate" />
+          <attribute name="lam_srstatus" />
+          <order attribute="lam_name" descending="false" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="0" />
+          </filter>
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.0.0.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Active Supply Requests" languagecode="1033" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

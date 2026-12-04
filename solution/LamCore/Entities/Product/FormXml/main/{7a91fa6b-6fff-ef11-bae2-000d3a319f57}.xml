@@ -1,0 +1,75 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{7a91fa6b-6fff-ef11-bae2-000d3a319f57}</formid>
+    <IntroducedVersion>1.0.0.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form showImage="true" enablerelatedinformation="true" headerdensity="HighWithControls">
+      <tabs>
+        <tab name="product_details" verticallayout="true" id="{176BD68C-CE4F-42A3-8793-42400D385DC0}" IsUserDefined="0" locklevel="0" showlabel="true" expanded="true" labelid="{d2aa12f3-49dd-4ecf-b07d-398a500fe084}" ordinalvalue="0">
+          <columns>
+            <column width="50%" id="0">
+              <sections>
+                <section name="lam_psec_config" showlabel="true" showbar="false" id="{f3518c6c-73f1-523c-9ba6-fc47a3362bdf}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="1" solutionaction="Added">
+                  <labels>
+                    <label description="Lam Configuration (CPQ)" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{6d1bd894-a1a6-566d-ad2f-ef2223b137d5}" showlabel="true" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Material Number" languagecode="1033" />
+                        </labels>
+                        <control id="lam_materialnumber" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_materialnumber" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{e3b80781-eb37-56fc-9463-079a83e14ff3}" showlabel="true" locklevel="0" ordinalvalue="10001">
+                        <labels>
+                          <label description="Configuration Rules" languagecode="1033" />
+                        </labels>
+                        <control id="lam_configrules" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_configrules" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{874fb64f-78a7-5dfa-a7be-6ac98205403e}" showlabel="true" locklevel="0" ordinalvalue="10002">
+                        <labels>
+                          <label description="Tool Model" languagecode="1033" />
+                        </labels>
+                        <control id="lam_toolmodel" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="lam_toolmodel" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{5c703790-5146-5ec7-9b74-07de45ec0cb7}" showlabel="true" locklevel="0" ordinalvalue="10003">
+                        <labels>
+                          <label description="Product Type" languagecode="1033" />
+                        </labels>
+                        <control id="lam_producttype" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_producttype" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+      <footer id="{4dae86f0-f31e-42b5-b654-05c4a7434670}" celllabelposition="Top" columns="111" labelwidth="115" celllabelalignment="Left">
+        <rows>
+          <row>
+            <cell id="{ba62a1c1-dca4-49ce-82d9-a5c909068503}" showlabel="false" labelid="{afca2fde-5f9a-48af-8809-a8b2b4ad6332}" ordinalvalue="10000" solutionaction="Removed" />
+            <cell id="{95cd5b86-0e16-4484-9bd8-a2f807d75011}" showlabel="false" labelid="{b516c032-7100-425a-be7d-9d4ec4d2b782}" ordinalvalue="20001" solutionaction="Removed" />
+            <cell id="{d4ff0774-1540-4abb-84bc-c8544442d49b}" showlabel="false" labelid="{052206cc-9482-439d-9b2b-13052a6860d5}" ordinalvalue="30002" solutionaction="Removed" />
+          </row>
+        </rows>
+      </footer>
+    </form>
+    <LocalizedNames>
+      <LocalizedName description="PDS Product" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="A form for creating/editing a PDS Product." languagecode="1033" />
+    </Descriptions>
+  </systemform>
+</forms>

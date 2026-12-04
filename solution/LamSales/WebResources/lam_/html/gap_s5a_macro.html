@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Install macro-schedule</title>
+<!-- Lam Research demo - POC gap package s5a (UC5.1-03/04, SE-01): portfolio view of every tool install (parent Tool Install WOs) on one
+     timeline with parts and labour risk and % complete; the SAP shipment confirmation that creates a new install record. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  body { padding: 18px; }
+  .row { display: grid; grid-template-columns: 300px 1fr 110px; align-items: center; border-top: 1px solid #f1f2f4; min-height: 58px; }
+  .row.ax { border-top: 0; min-height: 30px; }
+  .lab { padding: 6px 10px; min-width: 0; } .lab b { cursor: pointer; color: var(--brand); }
+  .trk { position: relative; height: 40px; background-image: linear-gradient(to right, #eceef1 1px, transparent 1px); background-size: calc(100% / 6) 100%; }
+  .ax .trk { background: none; }
+  .bar { position: absolute; top: 9px; height: 22px; border-radius: 6px; background: linear-gradient(180deg, #2b88d8, #0f6cbd); overflow: hidden; color: #fff;
+    font-size: 11px; font-weight: 600; padding: 0 7px; display: flex; align-items: center; white-space: nowrap; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(255,255,255,.28); }
+  .m { position: absolute; top: 0; font-size: 11px; color: var(--ink3); padding-left: 4px; }
+  .today { position: absolute; top: 0; bottom: 0; border-left: 2px solid var(--bad); opacity: .6; }
+</style>
+</head>
+<body class="lk-embed">
+<div class="lk-card"><div class="lk-row"><div class="lk-grow"><div class="lk-eyebrow">Field Service &middot; installs</div>
+  <div style="font-size:22px;font-weight:600">Install macro-schedule</div>
+  <div class="lk-muted">Every tool install across customers: target window, % complete, parts and labour risk. Click a WO for its micro-schedule.</div></div>
+  <div id="acts" class="lk-row" style="gap:6px"></div></div></div>
+<div id="out"></div>
+<div class="lk-card" style="margin-top:12px" id="g"><div class="lk-shimmer"></div></div>
+<script src="lamkit.js"></script>
+<script>
+var DAY = 864e5, CLOSED = [690970003, 690970004];
+function E(s) { return LK.esc(s); }
+function q(e, s) { return LK.get(e, s).catch(function () { return []; }); }
+function render() {
+  q("msdyn_workorder", "?$select=msdyn_workorderid,msdyn_name,lam_moveindate,msdyn_datewindowend,msdyn_timefrompromised,lam_partshortages,msdyn_systemstatus," +
+    "lam_schedulestatus,_msdyn_serviceaccount_value,_msdyn_customerasset_value,_msdyn_workordertype_value,_msdyn_parentworkorder_value&$orderby=lam_moveindate asc").then(function (all) {
+    var ins = all.filter(function (w) { return LK.fv(w, "_msdyn_workordertype_value") === "Tool Install" && !w._msdyn_parentworkorder_value && (w.lam_moveindate || w.msdyn_timefrompromised); });
+    var kids = all.filter(function (w) { return w._msdyn_parentworkorder_value; });
+    return Promise.all(ins.map(function (w) {
+      return Promise.all([
+        q("msdyn_workorderservicetask", "?$select=msdyn_lineorder,lam_headcount&$filter=_msdyn_workorder_value eq " + w.msdyn_workorderid),
+        q("lam_integrationlog", "?$select=lam_operation,lam_request&$filter=_lam_workorder_value eq " + w.msdyn_workorderid + " and (lam_operation eq 'PreShipmentShortage' or lam_operation eq 'InstallResourceDemand')")
+      ]).then(function (r) { w.tasks = r[0]; w.logs = r[1]; w.kids = kids.filter(function (k) { return k._msdyn_parentworkorder_value === w.msdyn_workorderid; }); return w; });
+    }));
+  }).then(function (ins) {
+    var t0 = Date.UTC(2026, 11, 1), t1 = Date.UTC(2027, 5, 1), span = t1 - t0, pos = function (ms) { return Math.max(0, Math.min(100, 100 * (ms - t0) / span)); };
+    var h = '<div class="row ax"><div class="lab lk-eyebrow">Install WO</div><div class="trk">';
+    for (var m = 0; m < 6; m++) { var ms = Date.UTC(2026, 11 + m, 1); h += '<span class="m" style="left:' + pos(ms) + '%">' + new Date(ms).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }) + "</span>"; }
+    h += '</div><div class="lab lk-eyebrow">Risk</div></div>';
+    ins.forEach(function (w) {
+      var s = new Date(w.lam_moveindate || w.msdyn_timefrompromised || Date.now()).getTime(), e = w.msdyn_datewindowend ? new Date(w.msdyn_datewindowend).getTime() : s + 45 * DAY;
+      var done = w.kids.filter(function (k) { return CLOSED.indexOf(k.msdyn_systemstatus) >= 0; }).length;
+      var pct = CLOSED.indexOf(w.msdyn_systemstatus) >= 0 ? 100 : (w.kids.length ? Math.round(100 * done / w.kids.length) : 0);
+      var sh = w.logs.filter(function (g) { return g.lam_operation === "PreShipmentShortage"; })[0], open = 0;
+      try { open = (JSON.parse(sh.lam_request).shortages || []).length - (/RECEIVED/.test(w.lam_partshortages || "") ? 1 : 0); } catch (x) { open = /^No shortages/.test(w.lam_partshortages || "No") ? 0 : (w.lam_partshortages ? 1 : 0); }
+      var labour = !w.tasks.length ? "No plan yet" : (w.logs.some(function (g) { return g.lam_operation === "InstallResourceDemand"; }) ? "Demand in Workday" : "Demand not sent");
+      var risk = [open ? '<span class="lk-pill warn">' + open + " part(s) short</span>" : '<span class="lk-pill ok">Parts OK</span>',
+        '<span class="lk-pill ' + (labour === "Demand in Workday" ? "ok" : "warn") + '">' + E(labour) + "</span>"].join(" ");
+      h += '<div class="row"><div class="lab"><b data-id="' + w.msdyn_workorderid + '">WO ' + E(w.msdyn_name) + "</b> \u00b7 " + E(LK.fv(w, "_msdyn_customerasset_value")) +
+        '<div class="lk-small lk-faint">' + E(LK.fv(w, "_msdyn_serviceaccount_value")) + " \u00b7 " + E(LK.fv(w, "lam_schedulestatus") || "Not planned") + "</div></div>" +
+        '<div class="trk"><span class="today" style="left:' + pos(Date.now()) + '%"></span><div class="bar" style="left:' + pos(s) + "%;width:" + Math.max(3, pos(e) - pos(s)) + '%"><i style="width:' + pct + '%"></i>' +
+        pct + "% \u00b7 " + LK.day(s) + " \u2013 " + LK.day(e) + '</div></div><div class="lab lk-small">' + risk + "</div></div>";
+    });
+    LK.$("#g").innerHTML = ins.length ? h : '<div class="lk-empty">No tool installs.</div>';
+    Array.prototype.forEach.call(document.querySelectorAll("b[data-id]"), function (b) { b.onclick = function () { LK.open("msdyn_workorder", b.getAttribute("data-id")); }; });
+  });
+}
+function shipment() {
+  LK.toast("SAP shipment confirmation for 97325...");
+  var body = { lam_name: "SAP S/4HANA ShipmentConfirmed 97325", lam_system: 520000018, lam_operation: "ShipmentConfirmed", lam_direction: 520000000, lam_logstatus: 520000000,
+    lam_retrycount: 0, lam_businessstate: "Shipment confirmation 97325", lam_request: JSON.stringify({ equipment: "97325", delivery: "80012345", shipDate: "2027-02-01" }) };
+  LK.X().WebApi.createRecord("lam_integrationlog", body).then(function (r) {
+    (function poll() {
+      LK.X().WebApi.retrieveRecord("lam_integrationlog", r.id, "?$select=lam_logstatus,lam_businessstate").then(function (g) {
+        if (g.lam_logstatus === 520000004 || g.lam_logstatus === 520000002) {
+          LK.$("#out").innerHTML = '<div class="lk-card ' + (g.lam_logstatus === 520000004 ? "hl-ok" : "hl-bad") + '" style="margin-top:12px">' + E(g.lam_businessstate) + "</div>";
+          render();
+        } else { setTimeout(poll, 2000); }
+      });
+    })();
+  });
+}
+LK.buttons(LK.$("#acts"), [{ label: "Simulate SAP shipment confirmation 97325", icon: "truck", cls: "primary", fn: shipment }, { label: "Refresh", icon: "refresh", fn: render }]);
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Workflow WorkflowId="{e4efd7f0-e34e-5e5b-a512-f96ffc222d79}" Name="Lam Deal" Description="Deal (pricing guardrails across tools and services) from draft to approval (S1 use case 1.4, S3)." xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <XamlFileName>/Workflows/LamDeal-E4EFD7F0-E34E-5E5B-A512-F96FFC222D79.xaml</XamlFileName>
+  <Type>1</Type>
+  <Subprocess>0</Subprocess>
+  <Category>4</Category>
+  <Mode>0</Mode>
+  <Scope>4</Scope>
+  <OnDemand>0</OnDemand>
+  <TriggerOnCreate>0</TriggerOnCreate>
+  <TriggerOnDelete>0</TriggerOnDelete>
+  <AsyncAutodelete>0</AsyncAutodelete>
+  <SyncWorkflowLogOnFailure>0</SyncWorkflowLogOnFailure>
+  <StateCode>1</StateCode>
+  <StatusCode>2</StatusCode>
+  <processorder>3</processorder>
+  <RunAs>1</RunAs>
+  <UniqueName>lam_dealprocess</UniqueName>
+  <IsTransacted>1</IsTransacted>
+  <IntroducedVersion>1.0.0.0</IntroducedVersion>
+  <IsCustomizable>1</IsCustomizable>
+  <BusinessProcessType>0</BusinessProcessType>
+  <IsCustomProcessingStepAllowedForOtherPublishers>1</IsCustomProcessingStepAllowedForOtherPublishers>
+  <ModernFlowType>0</ModernFlowType>
+  <PrimaryEntity>Opportunity</PrimaryEntity>
+  <LocalizedNames>
+    <LocalizedName languagecode="1033" description="Lam Deal" />
+  </LocalizedNames>
+  <Descriptions>
+    <Description languagecode="1033" description="Deal (pricing guardrails across tools and services) from draft to approval (S1 use case 1.4, S3)." />
+  </Descriptions>
+  <labels>
+    <steplabels id="{6946a783-e082-58af-ad2e-a4af026c4086}">
+      <label languagecode="1033" description="Draft" />
+    </steplabels>
+    <steplabels id="{edbb2e33-f0ba-5bcf-865e-8ff0bedc850b}">
+      <label languagecode="1033" description="Strategic opportunity" />
+    </steplabels>
+    <steplabels id="{ae06f50f-74e5-5501-b44c-c58b0ac1e0bb}">
+      <label languagecode="1033" description="Deal type" />
+    </steplabels>
+    <steplabels id="{54a57c66-a52c-5a72-b15b-f202b9e96a54}">
+      <label languagecode="1033" description="Committed volume" />
+    </steplabels>
+    <steplabels id="{7d5b5cdb-04a1-57dc-93fb-53ee6eb8a424}">
+      <label languagecode="1033" description="Deal Analysis" />
+    </steplabels>
+    <steplabels id="{ccd227a4-ea95-5eb9-9e50-e98e53865ad5}">
+      <label languagecode="1033" description="Cost at deal analysis (SAP S/4)" />
+    </steplabels>
+    <steplabels id="{8e5d0f0b-8ae6-56bd-a42e-160dcdaa7a35}">
+      <label languagecode="1033" description="Margin %" />
+    </steplabels>
+    <steplabels id="{3e4918cb-c245-5c21-947d-78be3e0c7840}">
+      <label languagecode="1033" description="Discount min %" />
+    </steplabels>
+    <steplabels id="{1013c6f6-eed1-5603-9fff-71a64a88e8d4}">
+      <label languagecode="1033" description="Discount max %" />
+    </steplabels>
+    <steplabels id="{7c0af1f0-f5b3-52c6-83a6-f7367f1678a6}">
+      <label languagecode="1033" description="Approval" />
+    </steplabels>
+    <steplabels id="{cda7012c-79f8-53e1-8b51-96e95ff80d14}">
+      <label languagecode="1033" description="Approval route" />
+    </steplabels>
+    <steplabels id="{d1a79fc7-7300-5495-b21d-1fae78449830}">
+      <label languagecode="1033" description="Deal status" />
+    </steplabels>
+    <steplabels id="{4bc0c05f-8474-5864-9d3d-d21d0254882c}">
+      <label languagecode="1033" description="Approved" />
+    </steplabels>
+    <steplabels id="{db5e99d5-e5af-5833-8fcf-24e6246d29d4}">
+      <label languagecode="1033" description="Approved deal value" />
+    </steplabels>
+    <steplabels id="{068994cc-2d8a-541e-9160-015d7c45edcc}">
+      <label languagecode="1033" description="Approved scope" />
+    </steplabels>
+    <steplabels id="{bc5e915d-1b1b-57a8-858c-73bd0f43be6e}">
+      <label languagecode="1033" description="Cost at financial approval" />
+    </steplabels>
+  </labels>
+</Workflow>

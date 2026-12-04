@@ -1,0 +1,424 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ImportExportXml version="9.2.26113.135" SolutionPackageVersion="9.2" languagecode="1033" generatedBy="CrmLive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" OrganizationVersion="9.2.26113.135" OrganizationSchemaType="Full" CRMServerServiceabilityVersion="9.2.26113.00148">
+  <SolutionManifest>
+    <UniqueName>LamApp</UniqueName>
+    <LocalizedNames>
+      <LocalizedName description="Lam App" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="Lam Demo model-driven app + sitemap. Depends on LamCore, LamSales." languagecode="1033" />
+    </Descriptions>
+    <Version>1.0.0.0</Version>
+    <Managed>0</Managed>
+    <Publisher>
+      <UniqueName>lamresearchdemo</UniqueName>
+      <LocalizedNames>
+        <LocalizedName description="Lam Research Demo" languagecode="1033" />
+      </LocalizedNames>
+      <Descriptions />
+      <EMailAddress xsi:nil="true"></EMailAddress>
+      <SupportingWebsiteUrl xsi:nil="true"></SupportingWebsiteUrl>
+      <CustomizationPrefix>lam</CustomizationPrefix>
+      <CustomizationOptionValuePrefix>52000</CustomizationOptionValuePrefix>
+      <Addresses>
+        <Address>
+          <AddressNumber>1</AddressNumber>
+          <AddressTypeCode>1</AddressTypeCode>
+          <City xsi:nil="true"></City>
+          <County xsi:nil="true"></County>
+          <Country xsi:nil="true"></Country>
+          <Fax xsi:nil="true"></Fax>
+          <FreightTermsCode xsi:nil="true"></FreightTermsCode>
+          <ImportSequenceNumber xsi:nil="true"></ImportSequenceNumber>
+          <Latitude xsi:nil="true"></Latitude>
+          <Line1 xsi:nil="true"></Line1>
+          <Line2 xsi:nil="true"></Line2>
+          <Line3 xsi:nil="true"></Line3>
+          <Longitude xsi:nil="true"></Longitude>
+          <Name xsi:nil="true"></Name>
+          <PostalCode xsi:nil="true"></PostalCode>
+          <PostOfficeBox xsi:nil="true"></PostOfficeBox>
+          <PrimaryContactName xsi:nil="true"></PrimaryContactName>
+          <ShippingMethodCode>1</ShippingMethodCode>
+          <StateOrProvince xsi:nil="true"></StateOrProvince>
+          <Telephone1 xsi:nil="true"></Telephone1>
+          <Telephone2 xsi:nil="true"></Telephone2>
+          <Telephone3 xsi:nil="true"></Telephone3>
+          <TimeZoneRuleVersionNumber xsi:nil="true"></TimeZoneRuleVersionNumber>
+          <UPSZone xsi:nil="true"></UPSZone>
+          <UTCOffset xsi:nil="true"></UTCOffset>
+          <UTCConversionTimeZoneCode xsi:nil="true"></UTCConversionTimeZoneCode>
+        </Address>
+        <Address>
+          <AddressNumber>2</AddressNumber>
+          <AddressTypeCode>1</AddressTypeCode>
+          <City xsi:nil="true"></City>
+          <County xsi:nil="true"></County>
+          <Country xsi:nil="true"></Country>
+          <Fax xsi:nil="true"></Fax>
+          <FreightTermsCode xsi:nil="true"></FreightTermsCode>
+          <ImportSequenceNumber xsi:nil="true"></ImportSequenceNumber>
+          <Latitude xsi:nil="true"></Latitude>
+          <Line1 xsi:nil="true"></Line1>
+          <Line2 xsi:nil="true"></Line2>
+          <Line3 xsi:nil="true"></Line3>
+          <Longitude xsi:nil="true"></Longitude>
+          <Name xsi:nil="true"></Name>
+          <PostalCode xsi:nil="true"></PostalCode>
+          <PostOfficeBox xsi:nil="true"></PostOfficeBox>
+          <PrimaryContactName xsi:nil="true"></PrimaryContactName>
+          <ShippingMethodCode>1</ShippingMethodCode>
+          <StateOrProvince xsi:nil="true"></StateOrProvince>
+          <Telephone1 xsi:nil="true"></Telephone1>
+          <Telephone2 xsi:nil="true"></Telephone2>
+          <Telephone3 xsi:nil="true"></Telephone3>
+          <TimeZoneRuleVersionNumber xsi:nil="true"></TimeZoneRuleVersionNumber>
+          <UPSZone xsi:nil="true"></UPSZone>
+          <UTCOffset xsi:nil="true"></UTCOffset>
+          <UTCConversionTimeZoneCode xsi:nil="true"></UTCConversionTimeZoneCode>
+        </Address>
+      </Addresses>
+    </Publisher>
+    <RootComponents>
+      <RootComponent type="62" schemaName="lam_demo_sitemap" behavior="0" />
+      <RootComponent type="80" schemaName="lam_demo" behavior="0" />
+    </RootComponents>
+    <MissingDependencies>
+      <MissingDependency>
+        <Required type="1" schemaName="bookableresource" displayName="Bookable Resource" solution="msdynce_Scheduling (9.0.0.0)">
+          <package appName="msdynce_Scheduling" version="9.0.7.3">Scheduling_Anchor (9.0.7.3)</package>
+        </Required>
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="bookableresourcebooking" displayName="Bookable Resource Booking" solution="msdynce_Scheduling (9.0.0.0)">
+          <package appName="msdynce_Scheduling" version="9.0.7.3">Scheduling_Anchor (9.0.7.3)</package>
+        </Required>
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="entitlement" displayName="Entitlement" solution="msdynce_Service (9.0.5.56)">
+          <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
+        </Required>
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="incident" displayName="Case" solution="msdynce_Service (9.0.5.56)">
+          <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
+        </Required>
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="lam_agentaction" displayName="Agent Action" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="lam_approvalrule" displayName="Approval Rule" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="lam_booking" displayName="Booking" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="lam_customerstatusrule" displayName="Customer Status Rule" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="lam_fieldchange" displayName="Field Change" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="lam_ibchangereview" displayName="IB Change Review" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="lam_integrationlog" displayName="Integration Log" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="lam_shipment" displayName="Shipment" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="lam_slotrequest" displayName="Slot Request" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="lam_sparesforecastline" displayName="Spares Forecast Line" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="lam_specresponse" displayName="Spec Response" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="lam_warrantyclaim" displayName="Warranty Claim" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="lead" displayName="Lead" solution="msdynce_LeadManagement (9.0.4.0066)">
+          <package appName="msdynce_LeadManagement" version="9.0.26112.10001">msdynce_LeadManagementAnchor (9.0.26112.10001)</package>
+        </Required>
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="msdyn_agreement" displayName="Agreement" solution="FieldService (8.8.0.88)">
+          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+        </Required>
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="msdyn_customerasset" displayName="Customer Asset" solution="msdyn_AssetCommon (1.0.3578.1)">
+          <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
+          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+        </Required>
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3578.1)">
+          <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
+          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+        </Required>
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="msdyn_workorder" displayName="Work Order" solution="FieldService (8.8.0.88)">
+          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+        </Required>
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="opportunity" displayName="Opportunity" solution="msdynce_Sales (9.0.4.0076)">
+          <package appName="msdynce_Sales" version="9.0.26112.10012">msdynce_SalesAnchor (9.0.26112.10012)</package>
+        </Required>
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="pricelevel" displayName="Price List" solution="msdynce_ProductManagement (9.0.4.0066)">
+          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+        </Required>
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="product" displayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
+          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+        </Required>
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="quote" displayName="Quote" solution="msdynce_Sales (9.0.4.0076)">
+          <package appName="msdynce_Sales" version="9.0.26112.10012">msdynce_SalesAnchor (9.0.26112.10012)</package>
+        </Required>
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="salesorder" displayName="Order" solution="msdynce_Sales (9.0.4.0076)">
+          <package appName="msdynce_Sales" version="9.0.26112.10012">msdynce_SalesAnchor (9.0.26112.10012)</package>
+        </Required>
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="29" displayName="Lam Transactional Opportunity" solution="Active" id="{30913116-4fe7-5bce-b738-bba4dd214e49}" />
+        <Dependent type="80" schemaName="lam_demo" displayName="Lam Demo" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="29" displayName="Lam Deal" solution="Active" id="{e4efd7f0-e34e-5e5b-a512-f96ffc222d79}" />
+        <Dependent type="80" schemaName="lam_demo" displayName="Lam Demo" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="29" displayName="Lam Strategic Opportunity" solution="Active" id="{e94b7573-a72e-5dc6-8009-713f3987fda1}" />
+        <Dependent type="80" schemaName="lam_demo" displayName="Lam Demo" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="60" displayName="Lam POC Measures (S1-S5)" solution="Active" id="{c063fd64-eee8-f111-84ea-0022480b1c7f}" />
+        <Dependent type="80" schemaName="lam_demo" displayName="Lam Demo" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="lam_/html/commandcenter.html" displayName="lam_/html/commandcenter.html" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="lam_/html/gap_cross_kpi.html" displayName="lam_/html/gap_cross_kpi.html" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="lam_/html/gap_fix4_case.html" displayName="lam_/html/gap_fix4_case.html" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="lam_/html/gap_fix4_measures.html" displayName="lam_/html/gap_fix4_measures.html" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="lam_/html/gap_s1b_cockpit.html" displayName="lam_/html/gap_s1b_cockpit.html" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="lam_/html/gap_s3_desk.html" displayName="lam_/html/gap_s3_desk.html" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="lam_/html/gap_s4_console.html" displayName="lam_/html/gap_s4_console.html" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="lam_/html/gap_s5a_macro.html" displayName="lam_/html/gap_s5a_macro.html" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="lam_/html/pointake.html" displayName="lam_/html/pointake.html" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="lam_/icons/app.svg" displayName="lam_/icons/app.svg" solution="Active" />
+        <Dependent type="80" schemaName="lam_demo" displayName="Lam Demo" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msdyn_/fps/Icons/Entity/SchedulerSetting.svg" displayName="msdyn_/fps/Icons/Entity/SchedulerSetting.svg" solution="MicrosoftDynamicsScheduling (3.12.0.448)">
+          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="msdynce_CoreServiceScheduling" version="9.0.26103.2001">msdynce_CoreServiceSchedulingAnchor (9.0.26103.2001)</package>
+        </Required>
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/book_teal.svg" displayName="msft_/icons/nav/book_teal.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/box_brown.svg" displayName="msft_/icons/nav/box_brown.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/box_indigo.svg" displayName="msft_/icons/nav/box_indigo.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/building_blue.svg" displayName="msft_/icons/nav/building_blue.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/calendar_blue.svg" displayName="msft_/icons/nav/calendar_blue.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/calendar_green.svg" displayName="msft_/icons/nav/calendar_green.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/calendar_teal.svg" displayName="msft_/icons/nav/calendar_teal.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/cart_green.svg" displayName="msft_/icons/nav/cart_green.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/chart_bar_purple.svg" displayName="msft_/icons/nav/chart_bar_purple.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/chart_bar_red.svg" displayName="msft_/icons/nav/chart_bar_red.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/clipboard_cyan.svg" displayName="msft_/icons/nav/clipboard_cyan.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/clipboard_teal.svg" displayName="msft_/icons/nav/clipboard_teal.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/doc_check_purple.svg" displayName="msft_/icons/nav/doc_check_purple.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/doc_check_teal.svg" displayName="msft_/icons/nav/doc_check_teal.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/envelope_blue.svg" displayName="msft_/icons/nav/envelope_blue.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/flag_gold.svg" displayName="msft_/icons/nav/flag_gold.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/flag_red.svg" displayName="msft_/icons/nav/flag_red.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/funnel_orange.svg" displayName="msft_/icons/nav/funnel_orange.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/gauge_orange.svg" displayName="msft_/icons/nav/gauge_orange.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/grid_purple.svg" displayName="msft_/icons/nav/grid_purple.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/handshake_navy.svg" displayName="msft_/icons/nav/handshake_navy.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/headset_red.svg" displayName="msft_/icons/nav/headset_red.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/link_slate.svg" displayName="msft_/icons/nav/link_slate.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/map_pin_teal.svg" displayName="msft_/icons/nav/map_pin_teal.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/people_orange.svg" displayName="msft_/icons/nav/people_orange.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/person_teal.svg" displayName="msft_/icons/nav/person_teal.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/robot_purple.svg" displayName="msft_/icons/nav/robot_purple.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/shield_check_green.svg" displayName="msft_/icons/nav/shield_check_green.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/shield_check_red.svg" displayName="msft_/icons/nav/shield_check_red.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/shield_check_teal.svg" displayName="msft_/icons/nav/shield_check_teal.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/tag_gold.svg" displayName="msft_/icons/nav/tag_gold.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/target_gold.svg" displayName="msft_/icons/nav/target_gold.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msft_/icons/nav/truck_orange.svg" displayName="msft_/icons/nav/truck_orange.svg" solution="Active" />
+        <Dependent type="62" schemaName="lam_demo_sitemap" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="SettingDefinition" displayName="AppChannel" solution="msdyn_AppFrameworkInfraExtensions (1.0.0.28)" id.uniquename="AppChannel">
+          <package appName="PowerAppsAppFramework Package" version="1.0.0.30">PowerAppsAppFramework_Anchor (1.0.0.30)</package>
+        </Required>
+        <Dependent type="AppSetting" displayName="parentappmoduleid.uniquename=lam_demo,settingdefinitionid.uniquename=AppChannel" id.parentappmoduleid.uniquename="lam_demo" id.settingdefinitionid.uniquename="AppChannel" />
+      </MissingDependency>
+    </MissingDependencies>
+  </SolutionManifest>
+</ImportExportXml>

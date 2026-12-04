@@ -1,0 +1,36 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AppModule>
+  <UniqueName>lam_demo</UniqueName>
+  <IntroducedVersion>1.0.0.0</IntroducedVersion>
+  <WebResourceId>b9145a6f-82e7-f111-84ea-70a8a5b246f4</WebResourceId>
+  <OptimizedFor></OptimizedFor>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+  <FormFactor>1</FormFactor>
+  <ClientType>4</ClientType>
+  <NavigationType>0</NavigationType>
+  <AppModuleComponents>
+    <AppModuleComponent type="1" schemaName="entity" />
+    <AppModuleComponent type="29" id="{e94b7573-a72e-5dc6-8009-713f3987fda1}" />
+    <AppModuleComponent type="29" id="{30913116-4fe7-5bce-b738-bba4dd214e49}" />
+    <AppModuleComponent type="29" id="{e4efd7f0-e34e-5e5b-a512-f96ffc222d79}" />
+    <AppModuleComponent type="60" id="{c063fd64-eee8-f111-84ea-0022480b1c7f}" />
+    <AppModuleComponent type="62" schemaName="lam_demo_sitemap" />
+  </AppModuleComponents>
+  <AppModuleRoleMaps>
+    <Role id="{627090ff-40a3-4053-8790-584edc5be201}" />
+    <Role id="{119f245c-3cc8-4b62-b31c-d1a046ced15d}" />
+  </AppModuleRoleMaps>
+  <LocalizedNames>
+    <LocalizedName description="Lam Demo" languagecode="1033" />
+  </LocalizedNames>
+  <Descriptions>
+    <Description description="Lam Research DT R2 POC: Sales -&gt; Supply/Integration -&gt; Service -&gt; Field Service." languagecode="1033" />
+  </Descriptions>
+  <appsettings>
+    <appsetting settingdefinitionid.uniquename="AppChannel">
+      <iscustomizable>1</iscustomizable>
+      <value>1</value>
+    </appsetting>
+  </appsettings>
+</AppModule>

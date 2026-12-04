@@ -1,0 +1,14 @@
+<environmentvariabledefinition schemaname="lam_PriceMethod">
+  <defaultvalue>Override</defaultvalue>
+  <description default="Override | Discount - the price method sellers use on quote lines (configurable).">
+    <label description="Override | Discount - the price method sellers use on quote lines (configurable)." languagecode="1033" />
+  </description>
+  <displayname default="Quote price method">
+    <label description="Quote price method" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

@@ -1,0 +1,41 @@
+<appaction uniquename="lam_opportunity_scenario2">
+  <appmoduleid>
+    <uniquename>lam_demo</uniquename>
+  </appmoduleid>
+  <buttonaccessibilitytext default="Scenario 2">
+    <label description="Scenario 2" languagecode="1033" />
+  </buttonaccessibilitytext>
+  <buttonlabeltext default="Scenario 2">
+    <label description="Scenario 2" languagecode="1033" />
+  </buttonlabeltext>
+  <buttontooltipdescription default="Open this opportunity's Scenario 2 page: Upgrades (Upgrade), Evaluation (Evaluation), Software (Software), Refurb / Upgrade (Reliant), Rules &amp; Revisions (deal) or Net Tool Requirement (strategic).">
+    <label description="Open this opportunity's Scenario 2 page: Upgrades (Upgrade), Evaluation (Evaluation), Software (Software), Refurb / Upgrade (Reliant), Rules &amp; Revisions (deal) or Net Tool Requirement (strategic)." languagecode="1033" />
+  </buttontooltipdescription>
+  <buttontooltiptitle default="Scenario 2">
+    <label description="Scenario 2" languagecode="1033" />
+  </buttontooltiptitle>
+  <context>1</context>
+  <contextentity>
+    <logicalname>opportunity</logicalname>
+  </contextentity>
+  <contextvalue>opportunity</contextvalue>
+  <fonticon>$webresource:lam_/icons/entity/commandcenter.svg</fonticon>
+  <hidden>0</hidden>
+  <iscustomizable>1</iscustomizable>
+  <isdisabled>0</isdisabled>
+  <isgrouptitlehidden>0</isgrouptitlehidden>
+  <location>0</location>
+  <name>lam_opportunity_scenario2</name>
+  <onclickeventjavascriptfunctionname>Lam.S2.openOppScenario2</onclickeventjavascriptfunctionname>
+  <onclickeventjavascriptparameters>[{"type": 5, "value": null}]</onclickeventjavascriptparameters>
+  <onclickeventjavascriptwebresourceid>
+    <webresourceid>fc4c7f19-9eee-f111-84eb-6045bd018636</webresourceid>
+  </onclickeventjavascriptwebresourceid>
+  <onclickeventtype>2</onclickeventtype>
+  <origin>0</origin>
+  <sequence>12.0000000000</sequence>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+  <type>0</type>
+  <visibilitytype>2</visibilitytype>
+</appaction>

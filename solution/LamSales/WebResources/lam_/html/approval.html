@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Deal approval</title>
+<!-- Lam Research demo - deal approval card (Act I). Opened as a dialog from the Command Center, the Opportunity Overview
+     or the Approve ribbon (data={"id": opportunityid}). Shows the route, why this role is asked, what changed since the
+     last approval and the deal-desk read; Approve / Reject here completes the same Power Automate approval the approver
+     also has in Teams and Outlook - whichever answer lands first wins (integration op approvals.decide). -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  html, body { background: var(--bg); }
+  body { padding: 0; min-height: 100vh; display: flex; flex-direction: column; }
+  .wrap { flex: 1; padding: 22px 24px 8px; }
+  .hd { display: flex; align-items: flex-start; gap: 16px; }
+  .hd .nm { font-size: 22px; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; margin-top: 4px; }
+  .hd .who { color: var(--ink2); margin-top: 3px; }
+  .hd .val { text-align: right; flex: none; }
+  .hd .val .v { font-size: 26px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; }
+  .hd .val .lk-pill { margin-top: 6px; }
+
+  /* Route stepper */
+  .route { display: flex; align-items: flex-start; margin: 22px 0 6px; }
+  .step { flex: 1; min-width: 0; position: relative; text-align: center; }
+  .step:not(:last-child)::after { content: ""; position: absolute; top: 15px; left: calc(50% + 20px); right: calc(-50% + 20px); height: 2px;
+    background: var(--line); border-radius: 1px; }
+  .step.done:not(:last-child)::after { background: var(--ok); }
+  .dot { width: 32px; height: 32px; border-radius: 50%; margin: 0 auto; display: flex; align-items: center; justify-content: center;
+    border: 2px solid var(--line); background: #fff; color: var(--ink3); position: relative; z-index: 1; }
+  .step.done .dot { background: var(--ok); border-color: var(--ok); color: #fff; animation: lk-pop .45s cubic-bezier(.2,1.6,.4,1) both; }
+  .step.bad .dot { background: var(--bad); border-color: var(--bad); color: #fff; }
+  .step.cur .dot { border-color: var(--warn); color: var(--warn); box-shadow: 0 0 0 0 rgba(188,75,9,.45); animation: ring 2s infinite; }
+  .step.kept .dot { background: var(--ok-tint); border-color: var(--ok-tint); color: var(--ok); }
+  @keyframes ring { 0% { box-shadow: 0 0 0 0 rgba(188,75,9,.4); } 70% { box-shadow: 0 0 0 10px rgba(188,75,9,0); } 100% { box-shadow: 0 0 0 0 rgba(188,75,9,0); } }
+  .step .r { font-weight: 600; margin-top: 8px; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
+  .step .s { font-size: 11.5px; color: var(--ink3); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
+  .step.cur .s { color: var(--warn); font-weight: 600; }
+
+  .sec { margin-top: 16px; }
+  .why li { margin: 0 0 6px; padding-left: 26px; position: relative; list-style: none; }
+  .why li .lk-i { position: absolute; left: 0; top: 2px; color: var(--warn); }
+  .why ul { margin: 10px 0 0; padding: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+  .tile { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fff; }
+  .tile.chg { border-color: #f3c9a8; background: linear-gradient(#fff, #fff) padding-box; box-shadow: inset 3px 0 0 var(--warn); }
+  .tile .k { font-size: 11px; color: var(--ink3); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .v { font-size: 17px; font-weight: 600; letter-spacing: -.02em; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .w { font-size: 11.5px; color: var(--ink3); margin-top: 1px; display: flex; align-items: center; gap: 3px; }
+  .tile.chg .w { color: var(--warn); font-weight: 600; }
+
+  .desk { white-space: pre-wrap; color: var(--ink2); margin-top: 8px; font-size: 12.5px; }
+  .desk b { color: var(--ink); }
+  .flag { display: inline-flex; align-items: center; gap: 5px; color: var(--bad); font-weight: 600; }
+
+  /* Sticky decision bar */
+  .bar { position: sticky; bottom: 0; background: rgba(247,248,250,.86); backdrop-filter: saturate(180%) blur(18px); -webkit-backdrop-filter: saturate(180%) blur(18px);
+    border-top: 1px solid var(--line); padding: 12px 24px 14px; }
+  .bar textarea { min-height: 42px; height: 42px; font-size: 13px; transition: height .2s ease; }
+  .bar textarea:focus { height: 72px; }
+  .bar .acts { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .bar .hint { flex: 1; min-width: 0; font-size: 11.5px; color: var(--ink3); display: flex; align-items: center; gap: 6px; }
+  .lk-btn.reject { color: var(--bad); border-color: #f1c4c8; }
+  .lk-btn.reject:hover { background: var(--bad-tint); }
+  .lk-btn.approve { background: var(--ok); border-color: var(--ok); color: #fff; box-shadow: 0 1px 3px rgba(16,124,16,.35); }
+  .lk-btn.approve:hover { background: #0e6b0e; }
+  kbd { font-family: inherit; font-size: 10.5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; background: #fff; color: var(--ink2); }
+
+  /* Result state */
+  .done-view { text-align: center; padding: 40px 24px 10px; animation: lk-in .35s ease both; }
+  .done-view .lk-check { width: 72px; height: 72px; margin: 0 auto 16px; }
+  .done-view .lk-check.bad { background: var(--bad); }
+  .done-view h2 { font-size: 22px; letter-spacing: -.02em; }
+  .done-view p { color: var(--ink2); margin: 6px auto 0; max-width: 420px; }
+  .busy { display: flex; align-items: center; gap: 10px; color: var(--ink2); }
+  .busy i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--brand); border-top-color: transparent; animation: lk-spin .8s linear infinite; }
+</style>
+</head>
+<body class="lk-dialog">
+<div class="wrap" id="root"><div class="lk-shimmer" style="margin-top:30px"></div></div>
+<div class="bar" id="bar" style="display:none">
+  <textarea class="lk-input" id="cmt" placeholder="Add a comment for the deal team (optional)"></textarea>
+  <div class="acts">
+    <div class="hint"><span data-icon="teams" data-size="14"></span><span id="hint">Also in Teams &amp; Outlook &middot; first answer wins</span></div>
+    <button class="lk-btn reject lg" id="no"><span data-icon="x" data-size="15"></span> Reject</button>
+    <button class="lk-btn approve lg" id="yes"><span data-icon="check" data-size="15"></span> Approve <kbd style="margin-left:4px;background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35);color:#fff">Ctrl&#8629;</kbd></button>
+  </div>
+</div>
+
+<script src="lamkit.js"></script>
+<script>
+(function () {
+  "use strict";
+  var X = LK.X, esc = LK.esc, money = LK.money;
+  var DEAL = { 520000000: ["Draft", ""], 520000001: ["In approval", "warn"], 520000002: ["Approved", "ok"], 520000003: ["Reopened", "warn"], 520000004: ["Rejected", "bad"] };
+  var COLS = "name,lam_oppid,estimatedvalue,lam_margin,lam_dealstatus,lam_approvalroute,lam_gatestatus,lam_dealdesksummary,lam_approvalsnapshot,_parentaccountid_value";
+  var oid = LK.recordId(), opp, snap, pending, logs, busy = false;
+
+  function me() { try { return X().Utility.getGlobalContext().userSettings.userName || "Approver"; } catch (e) { return "Approver"; } }
+  function parse(s) { try { return JSON.parse(s || "{}") || {}; } catch (e) { return {}; } }
+  function pct(v) { return v == null ? "-" : Number(v).toFixed(1).replace(/\.0$/, "") + "%"; }
+  function fmt(k, v) {
+    if (v == null || v === "") { return "-"; }
+    if (k === "Deal Value") { return money(v); }
+    if (/Margin|Discount/.test(k)) { return pct(v); }
+    if (k === "Payment Terms") { return v ? "Net " + v : "Standard"; }
+    if (k === "Legal") { return v ? v + " clause" + (v > 1 ? "s" : "") : "Standard"; }
+    if (k === "Price Band") { return v ? pct(v) + " outside" : "Inside band"; }
+    return String(v);
+  }
+
+  function load() {
+    return Promise.all([
+      X().WebApi.retrieveRecord("opportunity", oid, "?$select=" + COLS),
+      LK.get("lam_integrationlog", "?$select=lam_logstatus,lam_request,lam_businessstate,createdon,modifiedon&$filter=_lam_opportunity_value eq " + oid +
+        " and lam_system eq 520000013 and lam_operation eq 'RequestApproval'&$orderby=createdon desc&$top=20")
+    ]).then(function (r) {
+      opp = r[0]; logs = r[1]; snap = parse(opp.lam_approvalsnapshot); snap.roles = snap.roles || {};
+      pending = opp.lam_dealstatus === 520000001 ? logs.filter(function (l) { return l.lam_logstatus !== 520000004; })[0] : null;
+      render();
+    });
+  }
+
+  function header() {
+    var st = DEAL[opp.lam_dealstatus] || ["Not submitted", ""];
+    return '<div class="hd"><div class="lk-grow"><div class="lk-eyebrow">Deal approval' + (opp.lam_oppid ? " &middot; " + esc(opp.lam_oppid) : "") + '</div>' +
+      '<div class="nm">' + esc(opp.name) + '</div><div class="who">' + esc(LK.fv(opp, "_parentaccountid_value")) + '</div></div>' +
+      '<div class="val"><div class="v">' + money(opp.estimatedvalue) + '</div><div class="lk-faint lk-small">' + (opp.lam_margin != null ? "margin " + pct(opp.lam_margin) : "") +
+      '</div><span class="lk-pill ' + st[1] + '"><span class="lk-dot"></span>' + st[0] + "</span></div></div>";
+  }
+
+  function route() {
+    var names = (opp.lam_approvalroute || "").split(/\s*->\s*/).filter(function (n) { return n && n !== "Auto-approved"; });
+    var pend = snap.pending || [], cur = pending ? parse(pending.lam_request).role : null;
+    Object.keys(snap.roles).forEach(function (r) { if (names.indexOf(r) < 0) { names.unshift(r); } });
+    if (!names.length) { return ""; }
+    return '<div class="route">' + names.map(function (n) {
+      var a = snap.roles[n], cls, ic, sub;
+      if (n === cur) { cls = "cur"; ic = "clock"; sub = "Waiting \u00b7 sent " + LK.ago(pending.createdon); }
+      else if (opp.lam_dealstatus === 520000004 && pend.indexOf(n) < 0 && !a) { cls = "bad"; ic = "x"; sub = "Rejected"; }
+      else if (pend.indexOf(n) >= 0) { cls = ""; ic = "circle"; sub = "Up next"; }
+      else if (a) {
+        cls = (opp.lam_approvalroute || "").indexOf(n) >= 0 ? "done" : "kept"; ic = "check";
+        sub = [cls === "kept" ? "Kept" : "", a.approver ? a.approver.split(" ")[0] : "", a.approvedOn ? LK.ago(a.approvedOn) : ""].filter(Boolean).join(" \u00b7 ") || "Approved";
+      }
+      else { cls = ""; ic = "circle"; sub = "Not required"; }
+      return '<div class="step ' + cls + '"><div class="dot">' + LK.icon(ic, { size: 15 }) + '</div><div class="r">' + esc(n) + '</div><div class="s">' + esc(sub) + "</div></div>";
+    }).join("") + "</div>";
+  }
+
+  function desk() {
+    var t = opp.lam_dealdesksummary;
+    if (!t) { return ""; }
+    var below = /BELOW FLOOR/i.test(t);
+    var body = esc(t).replace(/\s*\|\s*/g, "\n").replace(/BELOW FLOOR/gi, "").replace(/(\$[\d,.]+[MK]?|\d+(\.\d+)?%)/g, "<b>$1</b>");
+    return '<div class="lk-card ai sec"><div class="lk-row"><span class="lk-h3" style="color:var(--ai)">' + LK.icon("sparkles", { size: 15 }) + ' Deal desk read</span><span class="lk-grow"></span>' +
+      (below ? '<span class="flag">' + LK.icon("alert-triangle", { size: 14 }) + "Below margin floor</span>" : '<span class="lk-pill ok">' + LK.icon("shield-check", { size: 12 }) + "Within guardrails</span>") +
+      '</div><div class="desk">' + body.trim() + "</div></div>";
+  }
+
+  function ask() {
+    var rq = parse(pending.lam_request), inputs = rq.inputs || {}, changed = rq.changed || [], prev = (snap.roles[rq.role] || {}).inputs || {};
+    var rules = (rq.rules || []).map(function (r) { return "<li>" + LK.icon("scale", { size: 15 }) + esc(r) + "</li>"; }).join("");
+    var tiles = Object.keys(inputs).filter(function (k) { return inputs[k] != null; }).map(function (k) {
+      var c = changed.indexOf(k) >= 0, was = prev[k];
+      return '<div class="tile' + (c ? " chg" : "") + '"><div class="k">' + esc(k) + '</div><div class="v">' + esc(fmt(k, inputs[k])) + "</div>" +
+        (was != null && was !== inputs[k] ? '<div class="w">' + LK.icon(c ? "arrow-down" : "arrow-right", { size: 11 }) + "was " + esc(fmt(k, was)) + "</div>" :
+          '<div class="w">' + (c ? "changed" : "&nbsp;") + "</div>") + "</div>";
+    }).join("");
+    return '<div class="lk-card sec why"><div class="lk-row"><span class="lk-h2">Why you\u2019re seeing this</span><span class="lk-grow"></span><span class="lk-pill warn">' + esc(rq.role) + "</span></div>" +
+      (rules ? "<ul>" + rules + "</ul>" : '<div class="lk-muted" style="margin-top:8px">' + esc(snap.reason || "Deal approval") + "</div>") +
+      (changed.length ? '<div class="lk-small lk-muted" style="margin-top:4px">Changed since your last approval</div><div class="chips">' +
+        changed.map(function (c) { return '<span class="lk-pill warn">' + LK.icon("refresh", { size: 11 }) + esc(c) + "</span>"; }).join("") + "</div>" : "") +
+      '</div><div class="sec"><div class="lk-eyebrow">What you are approving</div><div class="tiles">' + tiles + "</div></div>" + desk();
+  }
+
+  function history() {
+    var st = DEAL[opp.lam_dealstatus] || ["Not submitted", ""];
+    var ic = { ok: "check", bad: "x", warn: "clock" }[st[1]] || "info";
+    var items = logs.map(function (l) {
+      var rq = parse(l.lam_request), t = l.lam_logstatus === 520000004 ? LK.tone(l.lam_businessstate) || "ok" : LK.LOGTONE[l.lam_logstatus];
+      return '<li><span class="ic ' + t + '">' + (t === "run" ? "" : LK.icon(t === "bad" ? "x" : t === "warn" ? "clock" : "check", { size: 12 })) + '</span><div class="t">' + esc(rq.role || "Approval") +
+        '</div><div class="d">' + esc(l.lam_businessstate || "") + '</div><div class="m">' + LK.ago(l.modifiedon) + "</div></li>";
+    }).join("");
+    return '<div class="lk-card sec hl-' + (st[1] || "warn") + '"><div class="lk-row"><span class="lk-pill ' + st[1] + '">' + LK.icon(ic, { size: 12 }) + st[0] +
+      '</span></div><div class="lk-muted" style="margin-top:8px">' + esc(opp.lam_gatestatus || "This deal has not been submitted for approval yet.") + "</div></div>" + desk() +
+      (items ? '<div class="sec"><div class="lk-eyebrow" style="margin-bottom:10px">Approval history</div><ul class="lk-tl">' + items + "</ul></div>" : "");
+  }
+
+  function render() {
+    LK.$("#root").innerHTML = header() + route() + (pending ? ask() : history());
+    LK.$("#bar").style.display = pending ? "" : "none";
+    if (pending) {
+      var rq = parse(pending.lam_request);
+      LK.$("#hint").textContent = (pending.lam_logstatus === 520000001 ? "Also waiting in Teams & Outlook" : "Answering for " + rq.role) + " \u00b7 first answer wins";
+    }
+  }
+
+  function decide(outcome) {
+    if (busy || !pending) { return; }
+    busy = true;
+    var rq = parse(pending.lam_request), who = me();
+    LK.$("#bar").innerHTML = '<div class="busy"><i></i>Recording your ' + (outcome === "Approve" ? "approval" : "rejection") + " and routing the deal\u2026</div>";
+    X().WebApi.createRecord("lam_integrationlog", {
+      lam_name: "Deal approval decision (D365)", lam_system: 520000013, lam_operation: "Decide", lam_direction: 520000000,
+      lam_logstatus: 520000000, lam_retrycount: 0, "lam_opportunity@odata.bind": "/opportunities(" + oid + ")",
+      lam_request: JSON.stringify({ requestLogId: pending.lam_integrationlogid, outcome: outcome, comments: LK.$("#cmt").value || "", responder: who, role: rq.role }),
+      lam_businessstate: outcome + " submitted in D365 by " + who + " (" + rq.role + ")."
+    }).then(function (r) { return poll(r.id, Date.now()); }).then(function (log) {
+      if (log.lam_httpstatus === 409) { return load().then(function () { resetBar(); LK.toast("Already answered in Teams - the card is up to date."); }); }
+      return new Promise(function (res) { setTimeout(res, 1200); }).then(load).then(function () { done(outcome, rq.role); });
+    }).catch(function (e) {
+      LK.toast(e.message || "Could not record the decision", 5000);
+      return load().catch(function () { /* keep the last view */ }).then(function () {
+        if (pending) { resetBar(); } else { done(outcome, rq.role); }
+      });
+    });
+  }
+
+  /* Puts the Approve / Reject bar back after a failed or superseded decision, so the card never sits on the spinner */
+  function resetBar() {
+    busy = false;
+    LK.$("#bar").innerHTML = BAR;
+    LK.hydrate(LK.$("#bar"));
+    bindBar();
+    render();
+  }
+
+  function poll(id, t0) {
+    return X().WebApi.retrieveRecord("lam_integrationlog", id, "?$select=lam_logstatus,lam_httpstatus,lam_businessstate").then(function (l) {
+      if (l.lam_logstatus === 520000004 || l.lam_logstatus === 520000002) { return l; }
+      if (Date.now() - t0 > 30000) { throw new Error("The decision is still processing. Try again in a moment, or approve in Teams."); }
+      return new Promise(function (res) { setTimeout(res, 1500); }).then(function () { return poll(id, t0); });
+    });
+  }
+
+  function done(outcome, role) {
+    var ok = outcome === "Approve", st = opp.lam_dealstatus, next = (snap.pending || [])[0];
+    var title = !ok ? "Deal rejected" : st === 520000002 ? "Deal approved" : "Approved \u00b7 on to " + (next || "the next approver");
+    var line = !ok ? "The deal team has your comments. The deal goes back to them for rework." :
+      st === 520000002 ? "Every required role has signed off. The deal is cleared to quote and book." :
+      (next || "The next approver") + " has it now, in Teams, Outlook and on this card. You\u2019ll see it move on the Command Center.";
+    LK.$("#bar").style.display = "none";
+    LK.$("#root").innerHTML = header() + route() + '<div class="done-view"><div class="lk-check' + (ok ? "" : " bad") + '">' + LK.icon(ok ? "check" : "x", { size: 34 }) +
+      "</div><h2>" + esc(title) + "</h2><p>" + esc(line) + '</p><div class="lk-row" style="justify-content:center;margin-top:20px">' +
+      '<button class="lk-btn" id="hist">Show history</button><button class="lk-btn primary" id="close">Done</button></div></div>';
+    LK.$("#close").onclick = LK.closeDialog;
+    LK.$("#hist").onclick = function () { resetBar(); };
+    LK.$("#root").setAttribute("data-role", role);
+  }
+
+  if (!X()) { LK.$("#root").innerHTML = '<div class="lk-empty">Open this card from the Lam Demo app.</div>'; return; }
+  if (!oid) { LK.$("#root").innerHTML = '<div class="lk-empty">No opportunity was passed to the approval card.</div>'; return; }
+  var BAR = LK.$("#bar").innerHTML;
+  function bindBar() {
+    LK.$("#yes").onclick = function () { decide("Approve"); };
+    LK.$("#no").onclick = function () {
+      if (!LK.$("#cmt").value.trim()) { LK.$("#cmt").focus(); LK.$("#cmt").placeholder = "Tell the deal team why (required to reject)"; LK.toast("Add a reason so the deal team can rework it"); return; }
+      decide("Reject");
+    };
+  }
+  bindBar();
+  document.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && e.key === "Enter" && pending) { decide("Approve"); } });
+  load().catch(function (e) { LK.$("#root").innerHTML = '<div class="lk-empty">' + esc(e.message) + "</div>"; });
+  setInterval(function () { if (!busy && !document.hidden) { load(); } }, 15000);
+}());
+</script>
+</body>
+</html>

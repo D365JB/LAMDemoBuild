@@ -1,0 +1,239 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{3af3400e-f6de-4472-a8f7-07c37dc9f326}</formid>
+    <IntroducedVersion>1.0.0.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab name="lam_tab_details" verticallayout="true" id="{77b7939f-0d64-5cde-925b-7f1335ba95a6}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true">
+          <labels>
+            <label description="Details" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="50%">
+              <sections>
+                <section name="lam_details_a" showlabel="true" showbar="false" id="{0bc301ad-d0c5-540d-99e3-61b1098544de}" IsUserDefined="0" columns="1" labelwidth="140" celllabelalignment="Left" celllabelposition="Left" locklevel="0">
+                  <labels>
+                    <label description="Details" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{233995a0-e6e2-5bbe-94e3-cab1c7438e6f}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Name" languagecode="1033" />
+                        </labels>
+                        <control id="lam_name" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_name" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{11f9f1c5-225d-5f1d-9947-1d43433608cf}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Agent" languagecode="1033" />
+                        </labels>
+                        <control id="lam_agent" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_agent" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{48f6d315-972a-5ba8-90f3-afbf6f66984a}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Confidence" languagecode="1033" />
+                        </labels>
+                        <control id="lam_confidence" classid="{C3EFE0C3-0EC6-42be-8349-CBD9079DFD8E}" datafieldname="lam_confidence" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{800d1fc3-390b-5066-87ca-d841dd8550d9}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Human Decision" languagecode="1033" />
+                        </labels>
+                        <control id="lam_humandecision" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_humandecision" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{d2f8bdfe-493e-5024-822b-cce1d8ba4efa}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Regarding" languagecode="1033" />
+                        </labels>
+                        <control id="lam_regardingref" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_regardingref" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{518d3902-ee2f-5b2b-8aac-534b135fc314}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Booking" languagecode="1033" />
+                        </labels>
+                        <control id="lam_booking" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="lam_booking" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{69af0c94-0596-5dce-b0db-16b6de41d718}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Case" languagecode="1033" />
+                        </labels>
+                        <control id="lam_incident" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="lam_incident" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{bc3a83e8-7523-5efc-8af5-286eaff161c3}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Work Order" languagecode="1033" />
+                        </labels>
+                        <control id="lam_workorder" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="lam_workorder" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="50%">
+              <sections>
+                <section name="lam_details_b" showlabel="true" showbar="false" id="{42f585ef-e1d7-55f0-af68-b02f73974657}" IsUserDefined="0" columns="1" labelwidth="140" celllabelalignment="Left" celllabelposition="Left" locklevel="0">
+                  <labels>
+                    <label description="More" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{c949be08-cbd3-5a41-9fe1-8883754832a7}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Field Change" languagecode="1033" />
+                        </labels>
+                        <control id="lam_fieldchange" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="lam_fieldchange" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{48856c6c-cf34-51f2-a752-a60c09344840}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="AI Path" languagecode="1033" />
+                        </labels>
+                        <control id="lam_path" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_path" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{0fb4542c-a6e2-511a-bef5-f6b14c14aefd}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Model" languagecode="1033" />
+                        </labels>
+                        <control id="lam_model" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_model" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{323362c5-e966-5718-a6ff-db50f53f3861}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Latency (ms)" languagecode="1033" />
+                        </labels>
+                        <control id="lam_latencyms" classid="{C6D124CA-7EDA-4a60-AEA9-7FB8D318B68F}" datafieldname="lam_latencyms" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{4df07df8-3638-5ee2-87f5-a4d77960b856}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Prompt Version" languagecode="1033" />
+                        </labels>
+                        <control id="lam_promptversion" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_promptversion" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{7be98445-470b-595a-9994-350a6e0165d3}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Correlation ID" languagecode="1033" />
+                        </labels>
+                        <control id="lam_correlationid" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_correlationid" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{d289bbbc-c7c2-5d0d-84e2-bd940e66d0f7}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Owner" languagecode="1033" />
+                        </labels>
+                        <control id="ownerid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="ownerid" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="lam_details_text" showlabel="true" showbar="false" id="{cf41f900-d31a-5774-8db6-bce436818b05}" IsUserDefined="0" columns="1" labelwidth="140" celllabelalignment="Left" celllabelposition="Left" locklevel="0">
+                  <labels>
+                    <label description="Text" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{b13b36c3-5541-549a-b38d-766c78f0a2ca}" showlabel="true" locklevel="0" auto="false">
+                        <labels>
+                          <label description="Input" languagecode="1033" />
+                        </labels>
+                        <control id="lam_input" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_input" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{901c47ca-486c-591a-8baf-ff89e14b5123}" showlabel="true" locklevel="0" auto="false">
+                        <labels>
+                          <label description="Output" languagecode="1033" />
+                        </labels>
+                        <control id="lam_output" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_output" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{60e59f8c-4d1b-5371-8da8-dfedaf665bf4}" showlabel="true" locklevel="0" auto="false">
+                        <labels>
+                          <label description="Reviewer Note" languagecode="1033" />
+                        </labels>
+                        <control id="lam_reviewnote" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_reviewnote" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{4d7e6400-7357-5723-83d7-e03c472518da}" showlabel="true" locklevel="0" auto="false">
+                        <labels>
+                          <label description="Citations" languagecode="1033" />
+                        </labels>
+                        <control id="lam_citations" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_citations" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="lam_tab_timeline" verticallayout="true" id="{30553d54-b0f0-5fb4-85dd-dcbeeb2baea0}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true">
+          <labels>
+            <label description="Timeline" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section name="lam_timeline" showlabel="true" showbar="false" id="{d2cb414e-b4a7-5d87-b3a1-0435bcb09095}" IsUserDefined="0" columns="1" labelwidth="140" celllabelalignment="Left" celllabelposition="Left" locklevel="0">
+                  <labels>
+                    <label description="Timeline" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{9b386909-e080-5c20-a057-10a191dbe5cd}" showlabel="false" rowspan="15" auto="false">
+                        <labels>
+                          <label description="Timeline" languagecode="1033" />
+                        </labels>
+                        <control id="notescontrol" classid="{06375649-c143-495e-a496-c962e5b4488e}">
+                          <parameters>
+                            <DefaultTabId>NotesTab</DefaultTabId>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Information" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="A form for this entity." languagecode="1033" />
+    </Descriptions>
+  </systemform>
+</forms>

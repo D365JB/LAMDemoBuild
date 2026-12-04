@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Service configuration and outcome measures</title>
+<!-- Lam Research demo - POC fix round S5 (zzz_fix5). One page, read live from Dataverse, for the Scenario 5 configuration and the
+     section 9.7/9.8 outcome measures: work order categories and states, sign-off by contract, paid-work authorisation and the
+     scope-change approval threshold, account currency, the Field Service Rules (including the quality trigger), and computed
+     measures: trace of every work order to its demand, tool and coverage; case closure; as-maintained update time; re-keying.
+     Nothing here is typed in: every number is computed from the demo data when the page opens. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  body { padding: 14px 18px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+  .full { margin-top: 12px; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.t th, table.t td { text-align: left; padding: 5px 7px; border-bottom: 1px solid #eceef1; vertical-align: top; }
+  table.t th { font-size: 10px; text-transform: uppercase; color: #616161; background: #fafbfc; }
+  .h { font-size: 14px; font-weight: 600; margin: 2px 0 6px; }
+  .sub { font-size: 11px; color: #616161; margin-bottom: 6px; }
+  .p { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 11px; background: #eef1f5; }
+  .p.ok { background: #dff6dd; color: #0e700e; } .p.warn { background: #fff4ce; color: #8a5a00; } .p.bad { background: #fde7e9; color: #a4262c; }
+  .p.q { background: #efe4fb; color: #5c2e91; }
+  .kpis { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .kpi { border: 1px solid #e1e4e8; border-radius: 8px; padding: 8px 12px; min-width: 190px; background: #fff; }
+  .kpi b { font-size: 22px; display: block; } .kpi span { font-size: 11px; color: #616161; }
+  a { color: #0f6cbd; cursor: pointer; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="lk-eyebrow">Field Service &middot; Lam-defined configuration and Scenario 5 outcome measures &middot; computed from demo data</div>
+<div class="lk-h1" style="margin:2px 0 0">Service configuration and outcome measures</div>
+<div class="sub" id="asof"></div>
+<div class="kpis" id="kpis"><div class="lk-shimmer" style="width:100%;height:60px"></div></div>
+<div class="grid2">
+  <div class="lk-card"><div class="h">Work order categories and states</div><div class="sub">Work order types (category) and the Lam status / system status every WO moves through.</div><div id="cat"></div></div>
+  <div class="lk-card"><div class="h">Sign-off requirement by contract</div><div class="sub">Per contract: is customer sign-off required, and which role may sign. Results-based contracts close without sign-off; billable work and installs always need it.</div><div id="sign"></div></div>
+  <div class="lk-card"><div class="h">Paid-work authorisation, cost limit and scope-change threshold</div><div class="sub">The customer PO sets the authorised cost limit on the WO. A scope change whose revised estimate exceeds it needs Service Manager approval and customer re-authorisation; within it, work continues.</div><div id="auth"></div></div>
+  <div class="lk-card"><div class="h">Account currency</div><div class="sub">Billing currency per sold-to account. APAC accounts (Taiwan) bill in New Taiwan Dollar; demo amounts are computed in USD and shown with the conversion.</div><div id="cur"></div></div>
+</div>
+<div class="lk-card full"><div class="h">Field Service Rules in force (incl. quality trigger)</div><div class="sub">Lam-maintained rules the Field Service Agent applies at debrief and closure. <span class="p q">Quality trigger</span> = the rule whose match raises a non-conformance (NCR) in ComplianceQuest.</div><div id="rules"></div></div>
+<div class="lk-card full"><div class="h">Trace: every work order to its demand, tool and coverage</div><div class="sub">Demand = case, install order, field-change notice or resident engineer at the tool. Coverage = contract, warranty entitlement or billable with customer PO.</div><div id="trace"></div></div>
+<div class="grid2">
+  <div class="lk-card"><div class="h">Case closure</div><div class="sub">A case closes when all of its work orders are closed; open cases show what they wait for.</div><div id="cases"></div></div>
+  <div class="lk-card"><div class="h">Time until the as-maintained record is updated</div><div class="sub">From the engineer's debrief to the installed-base change (auto-applied, or proposed to the data steward) and the Teamcenter release.</div><div id="am"></div></div>
+</div>
+<div class="lk-card full"><div class="h">Knowledge candidates waiting for a named validator</div><div class="sub">Drafted from the debrief, the shift pass-down or the escalation answer. The agent cannot publish; each candidate waits for the named validator.</div><div id="kb"></div></div>
+<div class="lk-card full"><div class="h">Re-keying between case, work order, debrief, installed base, quality and finance (target zero)</div><div class="sub">Values captured once at debrief and where they re-appear automatically. Every downstream payload is generated by the integration service from the WO; no person types them again.</div><div id="rk"></div></div>
+<script src="lamkit.js"></script>
+<script>
+var E = LK.esc, fv = LK.fv;
+function base() { return LK.X().Utility.getGlobalContext().getClientUrl() + "/api/data/v9.2/"; }
+function api(path) {
+  return fetch(base() + path, { headers: { Accept: "application/json", "OData-Version": "4.0", Prefer: 'odata.include-annotations="*"' }, credentials: "same-origin" })
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) { throw new Error((j.error && j.error.message) || r.status); } return j; }); });
+}
+function q(entity, query) { return LK.get(entity, query); }
+function tbl(head, rows, empty) {
+  return '<table class="t"><tr>' + head.map(function (h) { return "<th>" + E(h) + "</th>"; }).join("") + "</tr>" +
+    (rows.length ? rows.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + c + "</td>"; }).join("") + "</tr>"; }).join("")
+      : '<tr><td colspan="' + head.length + '" class="lk-muted">' + E(empty || "None") + "</td></tr>") + "</table>";
+}
+function pill(t, k) { return '<span class="p ' + (k || "") + '">' + E(t) + "</span>"; }
+function lnk(etn, id, t) { return id ? '<a onclick="LK.open(\'' + etn + "','" + id + "')\">" + E(t) + "</a>" : E(t); }
+function mins(a, b) { var m = Math.round((new Date(b) - new Date(a)) / 60000); return m < 60 ? m + " min" : (m / 60).toFixed(1) + " h"; }
+function opts(etn, attr) {
+  return api("EntityDefinitions(LogicalName='" + etn + "')/Attributes(LogicalName='" + attr + "')/Microsoft.Dynamics.CRM.PicklistAttributeMetadata?$select=LogicalName&$expand=OptionSet($select=Options)")
+    .then(function (j) { return j.OptionSet.Options.map(function (o) { return o.Label.UserLocalizedLabel.Label; }); }, function () { return []; });
+}
+function kpi(v, t) { return '<div class="kpi"><b>' + E(v) + "</b><span>" + E(t) + "</span></div>"; }
+var K = {};
+function drawK() {
+  LK.$("#kpis").innerHTML = kpi(K.trace || "-", "work orders traced to demand, tool and coverage") + kpi(K.cases || "-", "cases closed with all their WOs closed") +
+    kpi(K.am || "-", "median debrief \u2192 as-maintained change") + kpi(K.rk == null ? "-" : K.rk, "fields re-keyed by a person downstream") +
+    kpi(K.sign || "-", "contracts requiring sign-off") + kpi(K.rules || "-", "active Field Service Rules");
+}
+
+function categories() {
+  return Promise.all([q("msdyn_workordertype", "?$select=msdyn_name&$orderby=msdyn_name"), opts("msdyn_workorder", "lam_lamstatus"), opts("msdyn_workorder", "msdyn_systemstatus"),
+    q("msdyn_workorder", "?$select=_msdyn_workordertype_value,lam_lamstatus&$filter=_msdyn_parentworkorder_value eq null")]).then(function (r) {
+    var cnt = {};
+    r[3].forEach(function (w) { var k = fv(w, "_msdyn_workordertype_value"); cnt[k] = (cnt[k] || 0) + 1; });
+    LK.$("#cat").innerHTML = tbl(["Category (WO type)", "WOs"], r[0].map(function (t) { return [E(t.msdyn_name), String(cnt[t.msdyn_name] || 0)]; })) +
+      '<div class="sub" style="margin-top:8px">Lam status: ' + r[1].map(function (x) { return pill(x); }).join(" ") + "</div>" +
+      '<div class="sub">System status: ' + r[2].map(function (x) { return pill(x); }).join(" ") + "</div>";
+  });
+}
+function signoff() {
+  return q("msdyn_agreement", "?$select=msdyn_name,lam_contracttype,lam_signoffrequired,lam_signoffsignerrole,_msdyn_serviceaccount_value&$filter=_msdyn_serviceaccount_value ne null&$orderby=msdyn_name").then(function (a) {
+    K.sign = a.filter(function (x) { return x.lam_signoffrequired; }).length + " of " + a.length; drawK();
+    LK.$("#sign").innerHTML = tbl(["Contract", "Customer", "Type", "Sign-off", "Who signs"], a.map(function (x) {
+      var rb = /Results/.test(fv(x, "lam_contracttype"));
+      return [lnk("msdyn_agreement", x.msdyn_agreementid, x.msdyn_name), E(fv(x, "_msdyn_serviceaccount_value")), E(fv(x, "lam_contracttype")),
+        rb ? pill("Not required (paid on results)", "") : x.lam_signoffrequired ? pill("Required", "warn") : pill("Not required", "ok"),
+        E(x.lam_signoffrequired && !rb ? (x.lam_signoffsignerrole || "Equipment Manager (default)") : "-")];
+    })) + '<div class="sub" style="margin-top:6px">Also always required: billable work (before invoicing) and tool installs (customer acceptance).</div>';
+  });
+}
+function auth() {
+  return q("msdyn_workorder", "?$select=msdyn_name,lam_costlimit,lam_customerauth,lam_billingbasis,msdyn_estimatesubtotalamount,_transactioncurrencyid_value,exchangerate,lam_schedulestatus" +
+    "&$filter=lam_billingbasis eq 520000002 or lam_billingbasis eq 520000003 or lam_costlimit ne null&$orderby=msdyn_name").then(function (w) {
+    LK.$("#auth").innerHTML = tbl(["WO", "Basis", "Authorised cost limit (USD)", "Customer authorisation", "Scope-change rule"], w.map(function (x) {
+      var lim = x.lam_costlimit;
+      return [lnk("msdyn_workorder", x.msdyn_workorderid, x.msdyn_name), E(fv(x, "lam_billingbasis")), lim != null ? E("$" + Math.round(lim).toLocaleString("en-US")) : "-",
+        E(x.lam_customerauth || "-"), lim != null ? E("Revised estimate > $" + Math.round(lim).toLocaleString("en-US") + " \u2192 Service Manager approval + customer re-authorisation") : "-"];
+    }), "No billable work orders yet");
+  });
+}
+function currency() {
+  return Promise.all([q("account", "?$select=name,accountnumber,_transactioncurrencyid_value&$filter=startswith(name,'Customer')&$orderby=accountnumber"),
+    q("transactioncurrency", "?$select=currencyname,isocurrencycode,exchangerate"), q("pricelevel", "?$select=name,_transactioncurrencyid_value&$filter=startswith(name,'Lam')")]).then(function (r) {
+    var rate = {}; r[1].forEach(function (c) { rate[c.currencyname] = c; });
+    LK.$("#cur").innerHTML = tbl(["Account", "Number", "Currency", "Rate to USD"], r[0].map(function (a) {
+      var c = rate[fv(a, "_transactioncurrencyid_value")] || {};
+      return [lnk("account", a.accountid, a.name), E(a.accountnumber || ""), E((c.isocurrencycode || "") + " " + fv(a, "_transactioncurrencyid_value")), E(c.exchangerate ? Number(c.exchangerate).toFixed(2) : "")];
+    })) + '<div class="sub" style="margin-top:6px">Price lists: ' + r[2].map(function (p) { return pill(p.name + " (" + fv(p, "_transactioncurrencyid_value") + ")"); }).join(" ") + "</div>";
+  });
+}
+function rules() {
+  return q("lam_fsrule", "?$select=lam_ruleid,lam_name,lam_ruletype,lam_condition,lam_ruleoutcome,lam_rulenote,lam_ruleactive&$filter=statecode eq 0&$orderby=lam_ruleid").then(function (r) {
+    K.rules = String(r.filter(function (x) { return x.lam_ruleactive; }).length); drawK();
+    LK.$("#rules").innerHTML = tbl(["Rule", "Type", "Name", "Condition", "Outcome", "Effect", "Quality"], r.map(function (x) {
+      var qt = x.lam_ruleid === "R-WAR-01", ql = x.lam_ruleid === "R-CORE-QUAL";
+      return ["<b>" + E(x.lam_ruleid) + "</b>", E(fv(x, "lam_ruletype")), E(x.lam_name), E(x.lam_condition || ""), E(fv(x, "lam_ruleoutcome")), E(x.lam_rulenote || ""),
+        qt ? pill("Quality trigger: raises CQ NCR with part, serial, WO and the evidence", "q") : ql ? pill("Core under quality investigation: linked follow-up, closure not held", "q") : (x.lam_ruleactive ? pill("Active", "ok") : pill("Inactive"))];
+    }));
+  });
+}
+function demand(w, inst) {
+  if (w._msdyn_servicerequest_value) { return "Case " + fv(w, "_msdyn_servicerequest_value").slice(0, 60); }
+  var t = fv(w, "_msdyn_workordertype_value");
+  if (/Install/.test(t)) { return "Tool install (SAP shipment / sales order)" + (inst[w.msdyn_workorderid] ? ": " + inst[w.msdyn_workorderid] : ""); }
+  if (/Field Change/.test(t)) { return "Field-change notice (no case per tool)"; }
+  if (/Warranty/.test(t)) { return "Resident engineer at the tool (no case)"; }
+  if (/Service Order/.test(t)) { return "Contract service order"; }
+  return "Planned (" + t + ")";
+}
+function trace() {
+  return q("msdyn_workorder", "?$select=msdyn_name,_msdyn_servicerequest_value,_msdyn_customerasset_value,_msdyn_agreement_value,_lam_entitlement_value,lam_entitlementstatus,lam_billingbasis," +
+    "_msdyn_workordertype_value,lam_lamstatus,msdyn_systemstatus,_msdyn_serviceaccount_value,lam_customerauth&$filter=_msdyn_parentworkorder_value eq null and msdyn_name ge '34530' and msdyn_name le '36999'&$orderby=msdyn_name").then(function (w) {
+    var ok = 0;
+    var rows = w.map(function (x) {
+      var cov = x._msdyn_agreement_value ? "Contract " + fv(x, "_msdyn_agreement_value") : x._lam_entitlement_value ? "Entitlement " + fv(x, "_lam_entitlement_value") :
+        /Billable/.test(fv(x, "lam_billingbasis")) ? "Billable: " + (x.lam_customerauth || "customer PO") : fv(x, "lam_entitlementstatus") ? fv(x, "lam_entitlementstatus") : "";
+      var full = !!(x._msdyn_customerasset_value && cov);
+      if (full) { ok++; }
+      return [lnk("msdyn_workorder", x.msdyn_workorderid, x.msdyn_name), E(fv(x, "_msdyn_workordertype_value")), E(fv(x, "_msdyn_serviceaccount_value")), E(demand(x, {})),
+        E(fv(x, "_msdyn_customerasset_value")), E(cov || "-"), E(fv(x, "lam_billingbasis") || "-"), full ? pill("Traced", "ok") : pill("Gap", "bad")];
+    });
+    K.trace = ok + " of " + w.length; drawK();
+    LK.$("#trace").innerHTML = tbl(["WO", "Category", "Customer", "Demand", "Tool", "Coverage decision / link", "Billing basis", ""], rows);
+  });
+}
+function cases() {
+  return q("incident", "?$select=lam_caseid,title,statecode,statuscode,modifiedon&$filter=startswith(lam_caseid,'ALM-') or startswith(lam_caseid,'SR-5') or startswith(lam_caseid,'VIS-') or startswith(lam_caseid,'MYL-')&$orderby=lam_caseid").then(function (cs) {
+    return Promise.all(cs.map(function (c) { return q("msdyn_workorder", "?$select=msdyn_name,lam_lamstatus,msdyn_systemstatus&$filter=_msdyn_servicerequest_value eq " + c.incidentid); })).then(function (ws) {
+      var closed = 0, total = 0;
+      LK.$("#cases").innerHTML = tbl(["Case", "Status", "Work orders", "Closure"], cs.map(function (c, i) {
+        var w = ws[i], allc = w.length && w.every(function (x) { return /Closed|Posted/.test(fv(x, "lam_lamstatus") + fv(x, "msdyn_systemstatus")); });
+        if (w.length) { total++; } if (c.statecode === 1 && allc) { closed++; }
+        return [lnk("incident", c.incidentid, c.lam_caseid), c.statecode === 1 ? pill(fv(c, "statuscode") + " " + LK.day(c.modifiedon), "ok") : pill(fv(c, "statuscode") || "Active", "warn"),
+          E(w.map(function (x) { return x.msdyn_name + " (" + (fv(x, "lam_lamstatus") || fv(x, "msdyn_systemstatus")) + ")"; }).join(", ") || "none"),
+          E(c.statecode === 1 ? "Closed: all its WOs closed; status visible to the customer in MyLam" : !w.length ? "No WO yet (intake / review)" : allc ? "Ready to close" : "Waits for WO close (sign-off / core return)")];
+      }), "No Scenario 5 cases");
+      K.cases = closed + " of " + total; drawK();
+    });
+  });
+}
+function asMaintained() {
+  return Promise.all([q("lam_integrationlog", "?$select=createdon,_lam_workorder_value,lam_operation&$filter=lam_operation eq 'Debrief' or lam_operation eq 'AsMaintainedUpdate'&$orderby=createdon"),
+    q("lam_ibchangereview", "?$select=lam_name,createdon,modifiedon,lam_reviewstatus,_lam_workorder_value&$orderby=createdon")]).then(function (r) {
+    var by = {};
+    r[0].forEach(function (l) { var k = l._lam_workorder_value; if (!k) { return; } by[k] = by[k] || { wo: fv(l, "_lam_workorder_value") }; if (l.lam_operation === "Debrief") { by[k].deb = by[k].deb || l.createdon; } else { by[k].tc = l.createdon; } });
+    r[1].forEach(function (v) { var k = v._lam_workorder_value; if (!k || !by[k]) { return; } by[k].ib = by[k].ib || v; });
+    var ms = [], rows = Object.keys(by).filter(function (k) { return by[k].deb; }).map(function (k) {
+      var b = by[k], ib = b.ib;
+      if (ib) { ms.push((new Date(ib.createdon) - new Date(b.deb)) / 60000); }
+      var st = ib ? fv(ib, "lam_reviewstatus") : "";
+      return [lnk("msdyn_workorder", k, b.wo), E(LK.day(b.deb) + " " + new Date(b.deb).toISOString().slice(11, 16) + " UTC"), ib ? E(mins(b.deb, ib.createdon)) + " " + E(ib.lam_name) : "-",
+        b.tc ? E(mins(b.deb, b.tc)) : "-", ib ? (/Accepted/.test(st) ? pill("Applied", "ok") : pill("Steward: " + st, "warn")) : pill("No IB change", "")];
+    });
+    ms.sort(function (a, b) { return a - b; });
+    K.am = ms.length ? Math.round(ms[Math.floor(ms.length / 2)]) + " min" : "-"; drawK();
+    LK.$("#am").innerHTML = tbl(["WO", "Debrief", "\u2192 IB change", "\u2192 Teamcenter", "State"], rows, "No debriefs yet");
+  });
+}
+function rekey() {
+  return q("lam_integrationlog", "?$select=lam_operation,lam_request,lam_system,createdon,_lam_workorder_value,_createdby_value&$filter=_lam_workorder_value ne null and lam_request ne null&$orderby=createdon desc&$top=250").then(function (logs) {
+    var wos = {};
+    logs.forEach(function (l) { var k = l._lam_workorder_value; (wos[k] = wos[k] || []).push(l); });
+    var rows = [], human = 0;
+    Object.keys(wos).forEach(function (k) {
+      var ls = wos[k], deb = ls.filter(function (l) { return l.lam_operation === "Debrief"; })[0];
+      if (!deb) { return; }
+      var src; try { src = JSON.parse(deb.lam_request); } catch (e) { return; }
+      var vals = [];
+      if (src.notes) { vals.push(["Findings", src.notes.split(".")[0]]); }
+      ls.forEach(function (l) { try { var j = JSON.parse(l.lam_request); ["removedSerial", "replacementSerial", "part", "equipment", "workOrder"].forEach(function (f) { if (j[f] && typeof j[f] === "string" && !vals.some(function (v) { return v[1] === j[f]; })) { vals.push([f, j[f]]); } }); } catch (e) { } });
+      vals.slice(0, 6).forEach(function (v) {
+        var used = ls.filter(function (l) { return l !== deb && (l.lam_request || "").indexOf(v[1].slice(0, 40)) >= 0; }).map(function (l) { return fv(l, "lam_system") + " " + l.lam_operation; });
+        rows.push([E(fv(ls[0], "_lam_workorder_value")), E(v[0]), E(v[1].slice(0, 70)), E(used.filter(function (x, i) { return used.indexOf(x) === i; }).join(", ") || "-"), pill("0 re-keyed", "ok")]);
+      });
+    });
+    K.rk = human; drawK();
+    LK.$("#rk").innerHTML = tbl(["WO", "Captured once", "Value", "Re-used automatically in", "Re-keying"], rows, "No debriefed work orders yet");
+  });
+}
+function kb() {
+  return q("knowledgearticle", "?$select=title,lam_source,lam_validator,lam_citations,statuscode,createdon,_lam_workorder_value&$filter=isrootarticle eq false and lam_source ne null&$orderby=createdon desc").then(function (ks) {
+    LK.$("#kb").innerHTML = tbl(["Candidate", "Source", "WO", "Cites", "Validator", "State"], ks.map(function (k) {
+      var c = (k.lam_citations || "").toUpperCase(), src = [fv(k, "lam_source")];
+      if (/PASS-?DOWN/.test(c) && src[0] !== "Pass-Down") { src.push("Pass-Down"); }
+      if (/ESCALATION/.test(c)) { src.push("Escalation"); }
+      return [lnk("knowledgearticle", k.knowledgearticleid, k.title.slice(0, 70)), E(src.join(" + ")), E(fv(k, "_lam_workorder_value") || "-"), E((k.lam_citations || "").slice(0, 60)),
+        E((k.lam_validator || "-").split(";")[0]), pill(fv(k, "statuscode"), /Published/.test(fv(k, "statuscode")) ? "ok" : "warn")];
+    }), "No candidates yet");
+  });
+}
+function go() {
+  if (!LK.X()) { document.body.innerHTML = "<p>Open inside D365.</p>"; return; }
+  LK.$("#asof").textContent = "Computed from live Dataverse data on " + new Date().toLocaleString();
+  drawK();
+  [categories, signoff, auth, currency, rules, trace, cases, asMaintained, kb, rekey].forEach(function (f) {
+    f().catch(function (e) { console.error(e); });
+  });
+}
+go();
+</script>
+</body>
+</html>

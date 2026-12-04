@@ -33,6 +33,22 @@ push instead, put `[deploy integration]` in the commit message.
 The workflow signs in as the managed identity `id-lamdemo-github-deploy` (rg-lamdemo-integration; Dataverse application
 user with System Customizer). It trusts only this repository's `main` branch, so branches and pull requests never deploy.
 
+## Morning readout of changes made directly in forge
+
+Forms, views, flows, the app menu and other solution components are not deployed by the pipeline, so an edit made in the
+maker portal or app designer would otherwise go unnoticed. **Actions → Forge morning readout** runs every weekday at 05:30 ET
+(or on demand). It exports the Lam solutions (LamCore, LamSales, LamApp, LamIntegration, LamAgents, Scenario01–05) into
+`solution/` and, when anything differs from `main`, opens one pull request titled **Forge changes for review**. Its description
+is the readout: who changed what in forge since the last accepted readout, and every component that differs.
+
+- **Merge** it to accept forge's changes into `main`. Nothing is deployed; forge already has them.
+- **Close** it to reject them, then undo the change in forge or have it made through the repository.
+- An unmerged pull request is refreshed each morning with everything since the last merge.
+- If a change should also survive a rebuild, add it to the provisioning script that creates that component
+  (for example the app menu lives in `provision/provision_app.py`).
+
+Run it yourself with `python provision\snapshot_solutions.py --org https://forge-lam.crm.dynamics.com` (needs `pac`).
+
 ## Working rules (several builders share one org and one container app)
 
 forge-lam and the integration service are shared. Whatever is published or deployed last is what everyone runs,

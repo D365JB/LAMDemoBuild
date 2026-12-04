@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Opportunity overview</title>
+<!-- Lam Research demo - Opportunity "Overview" tab (Scenes 1.1-1.6, solution LamSales). One glance: where the opportunity is in Lam's
+     8-stage journey, what the current gate still needs (read live from the BPF steps - click to jump to the field), the numbers that
+     matter, ONE primary next action, and the child transactions / quotes / slots as cards. opportunity.js passes the form context in
+     through setContext(); without it the page still renders read-only from the Web API. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  .hero { padding: 18px 20px; }
+  .ttl { font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+  .meta { color: var(--ink2); margin-top: 3px; }
+  .acts { display: flex; gap: 8px; flex: none; }
+  .gate { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px dashed #d0a36b; background: var(--warn-tint); color: var(--warn);
+    border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .chip.ok { border: 1px solid transparent; background: var(--ok-tint); color: var(--ok); cursor: default; }
+  .mini { padding: 12px 14px; cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; }
+  .mini:hover { transform: translateY(-1px); box-shadow: 0 2px 4px rgba(0,0,0,.06), 0 10px 24px rgba(0,0,0,.08); }
+  .mini .n { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini .v { font-size: 17px; font-weight: 600; margin-top: 6px; letter-spacing: -.01em; }
+  .sect { display: flex; align-items: baseline; justify-content: space-between; margin: 18px 2px 8px; }
+  .vol { margin-top: 8px; }
+  .desk { white-space: pre-wrap; color: var(--ink2); font-size: 12.5px; max-height: 7.5em; overflow: hidden; }
+  .desk.open { max-height: none; }
+</style>
+</head>
+<body class="lk-embed">
+<div class="lk-card hero" id="hero"><div class="lk-shimmer"></div></div>
+<div class="lk-grid c4" id="stats" style="margin-top:12px"></div>
+<div id="desk"></div>
+<div id="kids"></div>
+<script src="lamkit.js"></script>
+<script>
+var fc = null, Lam = null;
+/* called by Lam.Opportunity.onLoad with the form context and the Lam script namespace */
+function setContext(formContext, lam) {
+  fc = formContext; Lam = lam;
+  /* the form re-creates this iframe after saves; handlers from a dead frame unhook themselves instead of throwing */
+  var onData = function () { if (LK.X()) { render(); } else { try { formContext.data.removeOnLoad(onData); } catch (e) { } } };
+  var onStage = function () { if (LK.X()) { setTimeout(function () { if (LK.X()) { render(); } }, 600); } else { try { formContext.data.process.removeOnStageChange(onStage); } catch (e) { } } };
+  fc.data.addOnLoad(onData);
+  if (fc.data.process && fc.data.process.addOnStageChange) { fc.data.process.addOnStageChange(onStage); }
+  render();
+}
+var STAGES = ["Research", "Sizing", "Resourcing", "Qualification", "DTOR", "PTOR", "Commercial / Negotiate", "Ramp"];
+var oid = LK.recordId();
+var OPP = "name,lam_oppid,lam_opptype,lam_transactiontype,lam_stage,estimatedvalue,estimatedclosedate,lam_margin,lam_margintarget,lam_marginlow,lam_marginhigh," +
+  "lam_bookedvalue,lam_committedvolume,lam_bookedvolume,lam_remainingvolume,lam_committedshipdate,lam_orderreference,lam_dealstatus,lam_approvalroute," +
+  "lam_dealdesksummary,lam_gatestatus,_parentaccountid_value,_lam_functionallocation_value,lam_node,lam_application,_lam_parentopportunity_value,_lam_deal_value,_lam_coveredtoolopp_value";
+
+function gateItems() {
+  if (!fc || !fc.data.process) { return null; }
+  var st = fc.data.process.getActiveStage();
+  if (!st) { return null; }
+  var miss = [], total = 0;
+  st.getSteps().forEach(function (s) {
+    var a = s.getAttribute && s.getAttribute();
+    if (!a) { return; }
+    total++;
+    var attr = fc.getAttribute(a);
+    if (attr && (attr.getValue() === null || attr.getValue() === "")) { miss.push({ name: s.getName(), attr: a, req: s.isRequired() }); }
+  });
+  return { stage: st.getName(), miss: miss, total: total };
+}
+
+function act(label, cls, fn) { return { label: label, cls: cls, fn: fn }; }
+/* POC gap s1a views (lam_/html/gap_s1a.html) as a dialog over the form; on close re-read the gate approvals and redraw */
+function gap(view, title, id) {
+  return LK.X().Navigation.navigateTo({ pageType: "webresource", webresourceName: "lam_/html/gap_s1a.html", data: JSON.stringify({ view: view, id: id === undefined ? oid : id }) },
+    { target: 2, position: 1, width: { value: 82, unit: "%" }, height: { value: 88, unit: "%" }, title: title }).then(after, after);
+  function after() { if (Lam && Lam.Opportunity && Lam.Opportunity.refreshGates) { Lam.Opportunity.refreshGates(fc); } fc.data.refresh(false); render(); }
+}
+/* Deal desk (lam_/html/dealdesk.html): create a deal from a strategic, or the order cockpit of a strategic / deal */
+function desk(mode, title, send) {
+  return LK.X().Navigation.navigateTo({ pageType: "webresource", webresourceName: "lam_/html/dealdesk.html", data: JSON.stringify({ mode: mode, id: oid, send: !!send }) },
+    { target: 2, position: 1, width: { value: 86, unit: "%" }, height: { value: 90, unit: "%" }, title: title }).then(after, after);
+  function after() { fc.data.refresh(false); render(); }
+}
+function actions(o) {
+  var t = LK.fv(o, "lam_opptype"), list = [], I = Lam && Lam.Integration, O = Lam && Lam.Opportunity;
+  if (!fc) { return list; }
+  if (t === "Strategic" && O) { list.push(act("Create transactions", "primary", function () { O.createTransactions(fc); })); }
+  if (t === "Strategic") {
+    list.push(act("Create deal", "", function () { desk("create", "Create deal"); }));
+    list.push(act("Order cockpit", "", function () { desk("cockpit", "Order cockpit"); }));
+    list.push(act("Stage gates", "", function () { gap("gates", "Stage gates and approvers"); }));
+    list.push(act("Booked roll-up", "", function () { gap("rollup", "Booked value by strategic opportunity"); }));
+    if (o.lam_oppid === "90006") { list.push(act("Tools & services", "", function () { gap("onequote", "One quote for the tool and its services"); })); }
+  }
+  if (o.lam_oppid === "23470") { list.push(act("Release quote 400162", "", function () { gap("release", "Release quote to the customer", ""); })); }
+  if (o.lam_oppid === "23477") { list.push(act("First-of-kind steps", "primary", function () { gap("toolb", "Tool B: first of kind"); })); }
+  if (t === "Transaction" && I) {
+    list.push(act("Request slot", "primary", function () { I.newSlotRequest(fc); }));
+    list.push(act("Get cost", "", function () { I.getCost(fc); }));
+  }
+  if ((t === "Deal" || t === "Volume Purchase Agreement") && I) {
+    if (I.canSubmitDeal(fc)) { list.push(act("Submit for approval", "primary", function () { I.submitDeal(fc); })); }
+    if (o.lam_dealstatus === 520000001) { list.push(act("Review & decide", "primary", function () { LK.approval(oid).then(render, render); })); }
+    else if (o.lam_dealstatus != null && o.lam_dealstatus !== 520000000) { list.push(act("Approval history", "", function () { LK.approval(oid).then(render, render); })); }
+    list.push(act("Get cost", "", function () { I.getCost(fc); }));
+    list.push(act("Order cockpit", "", function () { desk("cockpit", "Order cockpit"); }));
+    if (o.lam_dealstatus === 520000002) { list.push(act("Send deal package", "primary", function () { desk("cockpit", "Send deal package", true); })); }
+  }
+  var g = gateItems();
+  if (g && g.miss.filter(function (m) { return m.req; }).length === 0 && fc.data.process.getActivePath().getLength() > 1) {
+    list.push(act("Next stage \u2192", list.length ? "" : "primary", function () { fc.data.process.moveNext(function (r) { if (r !== "success") { LK.toast("Gate not met"); } }); }));
+  }
+  return list;
+}
+
+function render() {
+  if (!oid) { LK.$("#hero").innerHTML = '<div class="lk-empty">Save the opportunity to see its overview.</div>'; return; }
+  var X = LK.X();
+  if (!X || !X.WebApi) { return; }
+  X.WebApi.retrieveRecord("opportunity", oid, "?$select=" + OPP).then(function (o) {
+    var stage = o.lam_stage != null ? o.lam_stage - 520000000 : -1, g = gateItems();
+    if (g && STAGES.indexOf(g.stage) >= 0) { stage = STAGES.indexOf(g.stage); }
+    var type = LK.fv(o, "lam_opptype"), deal = LK.fv(o, "lam_dealstatus");
+    var meta = [LK.fv(o, "_parentaccountid_value"), LK.fv(o, "_lam_functionallocation_value"), LK.fv(o, "lam_node"), LK.fv(o, "lam_application")]
+      .filter(Boolean).join(" \u00b7 ");
+    var h = '<div class="lk-row" style="align-items:flex-start"><div class="lk-grow">' +
+      '<div class="lk-row wrap" style="gap:6px;margin-bottom:6px"><span class="lk-pill info">' + LK.esc(type || "Opportunity") + '</span>' +
+      (o.lam_transactiontype != null ? '<span class="lk-pill">' + LK.esc(LK.fv(o, "lam_transactiontype")) + '</span>' : "") +
+      (deal ? '<span class="lk-pill ' + LK.tone(deal) + '"><span class="lk-dot"></span>' + LK.esc(deal) + '</span>' : "") +
+      (o._lam_coveredtoolopp_value ? '<span class="lk-pill">Covers tool: ' + LK.esc(LK.fv(o, "_lam_coveredtoolopp_value")) + '</span>' : "") +
+      '<span class="lk-faint lk-small">' + LK.esc(o.lam_oppid || "") + '</span></div>' +
+      '<div class="ttl">' + LK.esc(o.name) + '</div><div class="meta">' + LK.esc(meta) + '</div></div><div class="acts" id="acts"></div></div>';
+    h += '<div class="lk-journey" style="margin-top:16px">' + STAGES.map(function (s, i) {
+      return '<div class="st ' + (i < stage ? "done" : i === stage ? "cur" : "") + '" title="' + LK.esc(s) + '"><div class="bar"></div><div class="nm">' +
+        LK.esc(s.replace("Commercial / Negotiate", "Negotiate")) + '</div></div>'; }).join("") + '</div>';
+    if (g) {
+      h += '<div class="gate">' + (g.miss.length ? '<span class="lk-small lk-muted" style="align-self:center">To pass <b>' + LK.esc(g.stage) + '</b>:</span>' +
+        g.miss.map(function (m) { return '<span class="chip" data-a="' + LK.esc(m.attr) + '">' + LK.icon("circle", { size: 12 }) + ' ' + LK.esc(m.name) + '</span>'; }).join("")
+        : '<span class="chip ok">' + LK.icon("check", { size: 12 }) + ' ' + LK.esc(g.stage) + ' gate complete</span>') + '</div>' +
+        (/approv/i.test(o.lam_gatestatus || "") ? '<div class="lk-small lk-muted" style="margin-top:6px">' + LK.esc(o.lam_gatestatus) + '</div>' : "");
+    } else if (o.lam_gatestatus) {
+      h += '<div class="lk-small lk-muted" style="margin-top:10px">' + LK.esc(o.lam_gatestatus) + '</div>';
+    }
+    LK.$("#hero").innerHTML = h;
+    actions(o).forEach(function (a) {
+      var b = document.createElement("button");
+      b.className = "lk-btn " + a.cls; b.textContent = a.label; b.onclick = a.fn;
+      LK.$("#acts").appendChild(b);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".chip[data-a]"), function (c) {
+      c.onclick = function () { var ctl = fc && fc.getControl(c.getAttribute("data-a")); if (ctl) { ctl.setFocus(); } };
+    });
+
+    var stats = [];
+    stats.push(['Est. revenue', LK.money(o.estimatedvalue), o.estimatedclosedate ? "Close " + LK.day(o.estimatedclosedate) : "", ""]);
+    if (o.lam_margin != null) {
+      var mt = o.lam_margintarget, ok = mt == null || o.lam_margin >= mt;
+      stats.push(["Margin", o.lam_margin.toFixed(1) + "%", mt != null ? "Target " + mt + "%" + (o.lam_marginlow != null ? " \u00b7 range " + o.lam_marginlow.toFixed(1) + "\u2013" + o.lam_marginhigh.toFixed(1) + "%" : "") : "", ok ? "ok" : "bad"]);
+    } else if (o.lam_margintarget != null) { stats.push(["Margin target", o.lam_margintarget + "%", "", ""]); }
+    if (o.lam_committedvolume) {
+      var pct = Math.min(100, Math.round(100 * (o.lam_bookedvolume || 0) / o.lam_committedvolume));
+      stats.push(["Volume booked", (o.lam_bookedvolume || 0) + " / " + o.lam_committedvolume, '<div class="lk-meter vol"><i style="width:' + pct + '%"></i></div>', ""]);
+    }
+    if (o.lam_bookedvalue) { stats.push(["Booked", LK.money(o.lam_bookedvalue), o.lam_orderreference ? "SAP " + o.lam_orderreference : (type === "Strategic" ? "Sum of booked transactions + VPA" : ""), "ok"]); }
+    if (o.lam_committedshipdate) { stats.push(["Ship committed", LK.day(o.lam_committedshipdate), "Kinaxis", ""]); }
+    if (o.lam_approvalroute) { stats.push(["Approvals", (o.lam_approvalroute.match(/->|\u2192|,/g) || []).length + 1 + "", o.lam_approvalroute.slice(0, 60), ""]); }
+    LK.$("#stats").innerHTML = stats.slice(0, 4).map(function (s) {
+      return '<div class="lk-card lk-stat ' + s[3] + '"><div class="l">' + LK.esc(s[0]) + '</div><div class="v">' + LK.esc(s[1]) + '</div><div class="s">' +
+        (s[2].indexOf("<div") === 0 ? s[2] : LK.esc(s[2])) + '</div></div>'; }).join("");
+    LK.$("#desk").innerHTML = o.lam_dealdesksummary ? '<div class="sect"><span class="lk-eyebrow">Deal desk \u00b7 AI summary</span><a class="lk-link lk-small" id="dmore">Show all</a></div>' +
+      '<div class="lk-card ai"><div class="desk" id="dtext">' + LK.esc(o.lam_dealdesksummary) + '</div></div>' : "";
+    if (LK.$("#dmore")) { LK.$("#dmore").onclick = function () { LK.$("#dtext").classList.add("open"); this.remove(); }; }
+    kids(type);
+  }, function (e) { LK.$("#hero").innerHTML = '<div class="lk-empty">' + LK.esc(e.message) + '</div>'; });
+}
+
+function card(entity, id, name, pill, value, sub) {
+  return '<div class="lk-card mini" data-e="' + entity + '" data-id="' + id + '"><div class="lk-row"><div class="n lk-grow">' + LK.esc(name) + '</div>' +
+    (pill ? '<span class="lk-pill ' + LK.tone(pill) + '">' + LK.esc(pill) + '</span>' : "") + '</div><div class="v">' + LK.esc(value || "") + '</div>' +
+    '<div class="lk-small lk-faint">' + LK.esc(sub || "") + '</div></div>';
+}
+function kids(type) {
+  var sel = "?$select=name,lam_stage,estimatedvalue,lam_opptype,lam_transactiontype,lam_bookedvalue,statecode&$orderby=name asc&$top=12&$filter=";
+  Promise.all([
+    LK.get("opportunity", sel + "_lam_parentopportunity_value eq " + oid + " or _lam_deal_value eq " + oid),
+    LK.get("quote", "?$select=name,quotenumber,totalamount,lam_versiontype,lam_quoteversionid,statecode,modifiedon&$orderby=modifiedon desc&$top=6&$filter=_opportunityid_value eq " + oid),
+    LK.get("lam_slotrequest", "?$select=lam_name,lam_slotstatus,lam_requesteddate,lam_committedshipdate&$orderby=createdon desc&$top=6&$filter=_lam_opportunity_value eq " + oid).catch(function () { return []; })
+  ]).then(function (r) {
+    var h = "";
+    if (r[0].length) {
+      h += '<div class="sect"><span class="lk-eyebrow">' + (type === "Strategic" ? "Transactions" : "Opportunities under this deal") + ' \u00b7 ' + r[0].length + '</span></div><div class="lk-grid c3">' +
+        r[0].map(function (k) { return card("opportunity", k.opportunityid, k.name, LK.fv(k, "lam_stage"), LK.money(k.lam_bookedvalue || k.estimatedvalue),
+          [LK.fv(k, "lam_opptype"), LK.fv(k, "lam_transactiontype")].filter(Boolean).join(" \u00b7 ")); }).join("") + '</div>';
+    }
+    if (r[1].length) {
+      h += '<div class="sect"><span class="lk-eyebrow">Quotes \u00b7 ' + r[1].length + '</span></div><div class="lk-grid c3">' +
+        r[1].map(function (q) { return card("quote", q.quoteid, q.lam_quoteversionid || q.name, LK.fv(q, "lam_versiontype") || LK.fv(q, "statecode"),
+          LK.money(q.totalamount), q.quotenumber + " \u00b7 updated " + LK.ago(q.modifiedon)); }).join("") + '</div>';
+    }
+    if (r[2].length) {
+      h += '<div class="sect"><span class="lk-eyebrow">Slots \u00b7 Kinaxis</span></div><div class="lk-grid c3">' +
+        r[2].map(function (s) { return card("lam_slotrequest", s.lam_slotrequestid, s.lam_name, LK.fv(s, "lam_slotstatus"),
+          s.lam_committedshipdate ? "Ship " + LK.day(s.lam_committedshipdate) : "Requested " + LK.day(s.lam_requesteddate), ""); }).join("") + '</div>';
+    }
+    LK.$("#kids").innerHTML = h;
+    Array.prototype.forEach.call(document.querySelectorAll(".mini"), function (m) {
+      m.onclick = function () { LK.open(m.getAttribute("data-e"), m.getAttribute("data-id")); };
+    });
+  });
+}
+render();
+</script>
+</body>
+</html>

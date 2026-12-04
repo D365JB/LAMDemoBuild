@@ -1,0 +1,238 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Field desk</title>
+<!-- Lam Research demo - POC gap package s5b (UC5.4 field parts request, UC5.5 resident-engineer warranty WO, T&M capture, D-03/K-03 context).
+     Everything the engineer does in the field from one WO tab; each action is a Field Service Agent operation (lam_integrationlog S5b*) that the
+     integration service runs against Dataverse + SAP / Teamcenter / ComplianceQuest / Workday. Close-out (service report, sign-off, close,
+     core receipt) stays on the Overview tab (package s5a). -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  body { padding: 14px; }
+  .g2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 12px; margin-top: 12px; }
+  @media (max-width: 1100px) { .g2 { grid-template-columns: 1fr; } }
+  label { display: block; font-size: 12px; color: var(--ink3); margin: 8px 0 3px; font-weight: 600; }
+  select, textarea, input { width: 100%; box-sizing: border-box; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
+  textarea { min-height: 54px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th { text-align: left; color: var(--ink3); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  td { padding: 5px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  .lines input { padding: 3px 6px; }
+  .res { margin-top: 8px; font-size: 12.5px; }
+  .h { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-weight: 600; }
+  .sub { font-size: 12px; color: var(--ink3); }
+  .ans { background: var(--bg2, #f6f7f9); border-radius: 6px; padding: 8px; margin-top: 6px; font-size: 12.5px; }
+</style>
+</head>
+<body class="lk-embed">
+<div class="lk-card"><div class="lk-row"><div class="lk-grow"><div class="lk-eyebrow">Field Service &middot; field desk</div>
+  <div style="font-size:20px;font-weight:600" id="ttl">Work order</div><div class="lk-muted" id="sub"></div></div><div id="pills" class="lk-row wrap" style="gap:6px;justify-content:flex-end"></div></div>
+  <div id="kv" style="margin-top:8px"></div></div>
+<div class="g2">
+<div>
+  <div class="lk-card" id="c-parts"><div class="h"><span data-icon="package"></span>Request parts from the field</div>
+    <div class="sub">Check the part first: supersession, approved alternates and stocking plants come from Teamcenter / SAP.</div>
+    <div class="lk-row" style="gap:6px;margin-top:6px"><input id="pchk" value="716-23455-020" style="max-width:220px" /><span id="pchkb"></span></div>
+    <div id="pchkr" class="res"></div>
+    <table class="lines" style="margin-top:10px"><thead><tr><th>Part</th><th class="n">Qty</th><th>Removed s/n</th></tr></thead><tbody id="lines">
+      <tr><td><input value="716-23989-009" /></td><td class="n"><input value="1" style="width:50px" /></td><td><input value="SH-88123" /></td></tr>
+      <tr><td><input value="716-99232-001" /></td><td class="n"><input value="2" style="width:50px" /></td><td><input value="" placeholder="not serialised" /></td></tr>
+    </tbody></table>
+    <div class="lk-row" style="gap:8px"><div style="flex:1"><label>Urgency</label><select id="urg"><option>Machine Down</option><option>Critical</option><option>Standard</option></select></div>
+      <div style="flex:2"><label>Why it is needed (required)</label><input id="why" value="HER cracked at the outer edge; quartz cover rings worn - tool down" /></div></div>
+    <label>Condition of the removed part</label><input id="cond" value="HER s/n SH-88123 cracked at 380 RF-hours; cover rings worn at the inner lip" />
+    <div id="pacts" style="margin-top:8px"></div><div id="pres" class="res"></div>
+    <div id="ptab" style="margin-top:8px"></div></div>
+
+  <div class="lk-card" style="margin-top:12px"><div class="h"><span data-icon="receipt"></span>Time, travel and expenses</div>
+    <div class="sub">Labor comes from the bookings; parts from the WO. Each line is attributed warranty or billable by the configured rules.</div>
+    <div class="lk-row" style="gap:8px"><div style="flex:1"><label>Travel (h)</label><input id="trv" value="4" /></div><div style="flex:1"><label>Other expenses (USD)</label><input id="exp" value="2000" /></div>
+      <div style="flex:2"><label>Expense note</label><input id="expn" value="Hotel, rental car and airfare (2 engineers, 1 night)" /></div></div>
+    <div id="tacts" style="margin-top:8px"></div><div id="tres" class="res"></div><div id="ctab" style="margin-top:8px"></div></div>
+
+  <div class="lk-card" style="margin-top:12px"><div class="h"><span data-icon="clipboard"></span>Debrief</div>
+    <div class="sub">One debrief updates the installed base, raises the warranty claim and the quality record, confirms the service in SAP, bills the uncovered work and proposes knowledge.</div>
+    <label>What was found and done</label><textarea id="dbn">Silicon HER (hot edge ring) cracked at the outer edge after 380 RF-hours; particles on the wafer edge. Quartz cover rings worn at the inner lip. Engineer pinched fingers removing the cover ring (no lost time).</textarea>
+    <div class="lk-row" style="gap:8px"><div style="flex:1"><label>Removed serial</label><input id="dbs" value="SH-88123" /></div><div style="flex:1"><label>Confirmed by</label><select id="dbw"></select></div></div>
+    <div id="dacts" style="margin-top:8px"></div><div id="dres" class="res"></div>
+    <div class="sub" style="margin-top:8px">Core return receipt or waiver, service report, customer sign-off and closing the WO: <b>Overview</b> tab.</div></div>
+</div>
+<div>
+  <div class="lk-card"><div class="h"><span data-icon="lifebuoy"></span>Ask an expert</div>
+    <textarea id="aq">Replacing the HER and quartz cover rings: chamber lift safety - do I need the cobot, a confined-space permit or the two-person rule?</textarea>
+    <div id="aacts" style="margin-top:8px"></div><div id="ares" class="res"></div></div>
+  <div class="lk-card" style="margin-top:12px"><div class="h"><span data-icon="users"></span>Shift pass-down</div>
+    <textarea id="pd">HER and cover rings ordered (Machine Down). Chamber vented and cleaned; clamp ring off. Next shift: install HER + both rings, torque to procedure, run particle check.</textarea>
+    <div class="lk-row" style="gap:8px"><div style="flex:1"><label>From</label><select id="pdf"></select></div><div style="flex:1"><label>To</label><select id="pdt"></select></div></div>
+    <div id="pdacts" style="margin-top:8px"></div><div id="pdres" class="res"></div></div>
+  <div class="lk-card" style="margin-top:12px"><div class="h"><span data-icon="factory"></span>Other tools at this site</div><div id="sib"><div class="lk-shimmer"></div></div></div>
+  <div class="lk-card" style="margin-top:12px"><div class="h"><span data-icon="flag"></span>Open field-change notices for this tool</div><div id="fcs"><div class="lk-shimmer"></div></div></div>
+  <div class="lk-card" style="margin-top:12px"><div class="h"><span data-icon="sliders"></span>Rules in force</div><div id="rules"></div></div>
+</div>
+</div>
+<script src="lamkit.js"></script>
+<script>
+var id = LK.recordId(), W = null, A = null, ENG = [];
+var ST = ["Captured", "Requested", "Ordered", "Shipped", "Return open", "Return received", "Billed", "Credited", "Consumed"];
+var LT = ["Part", "Labor", "Travel", "Expense", "Core return"], CV = ["Warranty", "Billable", "Entitled"];
+var OUT = ["Auto-apply", "Steward review", "Hold closure", "Linked follow-up", "Warranty", "Billable", "No change"];
+var RT = ["Installed base update", "Core return closure", "Warranty attribution"];
+function E(s) { return LK.esc(s); }
+function q(e, s) { return LK.get(e, s).catch(function () { return []; }); }
+function pill(t, tone, ic) { return '<span class="lk-pill ' + (tone || "") + '">' + (ic ? LK.icon(ic, { size: 12 }) : "") + E(t) + "</span>"; }
+function usd(n) { return (n || 0).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }); }
+function eqOf(name) { return String(name || "").split(" - ")[0].trim(); }
+function idx(v) { return v == null ? -1 : v - 520000000; }
+
+function run(op, req, out, msg, then) {
+  out.innerHTML = pill(msg, "ai", "sparkles");
+  return LK.X().WebApi.createRecord("lam_integrationlog", { lam_name: "Field Service Agent " + op, lam_system: 520000018, lam_operation: op, lam_direction: 520000000,
+    lam_logstatus: 520000000, lam_retrycount: 0, lam_businessstate: msg, lam_request: JSON.stringify(req || {}),
+    "lam_workorder@odata.bind": "/msdyn_workorders(" + id + ")" }).then(function (r) {
+    (function poll() {
+      LK.X().WebApi.retrieveRecord("lam_integrationlog", r.id, "?$select=lam_logstatus,lam_businessstate,lam_response").then(function (g) {
+        if (g.lam_logstatus !== 520000004 && g.lam_logstatus !== 520000002) { setTimeout(poll, 2000); return; }
+        var res = {}; try { res = JSON.parse(g.lam_response) || {}; } catch (x) { res = {}; }
+        var ok = g.lam_logstatus === 520000004;
+        out.innerHTML = '<div class="lk-card ' + (ok ? "hl-ok" : "hl-bad") + '" style="padding:8px">' + E(g.lam_businessstate) + "</div>";
+        if (then) { then(res, ok, out); }
+        render();
+      });
+    })();
+  }).catch(function (e) { out.innerHTML = '<div class="lk-card hl-bad" style="padding:8px">' + E(e.message) + "</div>"; });
+}
+
+function checkPart() {
+  var pn = LK.$("#pchk").value.trim();
+  q("product", "?$select=productnumber,name,price,lam_plants,lam_alternates,_lam_supersededby_value&$filter=productnumber eq '" + pn.replace(/'/g, "''") + "'").then(function (r) {
+    if (!r.length) { LK.$("#pchkr").innerHTML = '<span class="lk-faint">' + E(pn) + " not found.</span>"; return; }
+    var p = r[0], sup = LK.fv(p, "_lam_supersededby_value");
+    LK.$("#pchkr").innerHTML = "<b>" + E(p.productnumber) + "</b> " + E(p.name) + " \u00b7 " + usd(p.price) +
+      (sup ? '<div style="margin-top:4px">' + pill("Superseded by " + sup, "warn", "shuffle") + ' <span class="lk-small">order the successor (KB-2004); the request swaps it automatically</span></div>' : "") +
+      '<div class="lk-small lk-faint" style="margin-top:4px">Approved alternates: ' + E(p.lam_alternates || "none") + " \u00b7 stocked at: " + E(p.lam_plants || "-") + "</div>";
+  });
+}
+function requestParts() {
+  var lines = Array.prototype.map.call(document.querySelectorAll("#lines tr"), function (tr) {
+    var i = tr.querySelectorAll("input");
+    return { pn: i[0].value.trim(), qty: Number(i[1].value) || 1, removedSerial: i[2].value.trim() || null, serialised: !!i[2].value.trim() };
+  }).filter(function (l) { return l.pn; });
+  run("S5bPartsRequest", { lines: lines, urgency: LK.$("#urg").value, reason: LK.$("#why").value, condition: LK.$("#cond").value }, LK.$("#pres"), "Sending the field parts request to the spares flow...");
+}
+function engOpts(sel, def) { sel.innerHTML = ENG.map(function (r) { return "<option>" + E(r.name) + "</option>"; }).join(""); var m = ENG.filter(function (r) { return r.lam_resourcekey === def; })[0]; if (m) { sel.value = m.name; } }
+
+function render() {
+  if (!id) { LK.$("#ttl").textContent = "Save the work order first."; return; }
+  LK.X().WebApi.retrieveRecord("msdyn_workorder", id, "?$select=msdyn_name,msdyn_systemstatus,lam_billingbasis,lam_servicelevel,lam_entitlementstatus,lam_committedshipdate,lam_corereturn," +
+    "lam_billingrequest,lam_cqreference,lam_travelhours,lam_otherexpenses,msdyn_instructions,_msdyn_workordertype_value,_msdyn_priority_value,_lam_entitlement_value,_msdyn_customerasset_value,_msdyn_serviceaccount_value,_msdyn_functionallocation_value").then(function (w) {
+    W = w;
+    LK.$("#ttl").textContent = "WO " + w.msdyn_name + " \u00b7 " + (LK.fv(w, "_msdyn_customerasset_value") || "");
+    LK.$("#sub").textContent = [LK.fv(w, "_msdyn_serviceaccount_value"), LK.fv(w, "_msdyn_functionallocation_value"), /resident engineer/.test(w.msdyn_instructions || "") ? "created at the tool by the resident engineer" : ""].filter(Boolean).join(" \u00b7 ");
+    LK.$("#pills").innerHTML = pill(LK.fv(w, "_msdyn_workordertype_value") || "-", "info", "wrench") + pill(LK.fv(w, "_msdyn_priority_value") || "-", /Emerg/.test(LK.fv(w, "_msdyn_priority_value") || "") ? "bad" : "") +
+      pill(LK.fv(w, "msdyn_systemstatus") || "", "") + (w.lam_billingbasis != null ? pill("Billing: " + LK.fv(w, "lam_billingbasis"), "warn", "receipt") : "");
+    var kv = [["Service level", w.lam_servicelevel], ["Entitlement", LK.fv(w, "_lam_entitlement_value") || LK.fv(w, "lam_entitlementstatus")], ["Committed delivery", w.lam_committedshipdate ? LK.day(w.lam_committedshipdate) : ""],
+      ["Core return", w.lam_corereturn], ["SAP billing request", w.lam_billingrequest], ["Quality record", w.lam_cqreference]].filter(function (r) { return r[1]; });
+    LK.$("#kv").innerHTML = '<div class="lk-kv">' + kv.map(function (r) { return "<div><span class=\"lk-muted\">" + E(r[0]) + "</span> " + E(r[1]) + "</div>"; }).join("") + "</div>";
+    return Promise.all([
+      q("lam_wocharge", "?$select=lam_name,lam_linetype,lam_coverage,lam_chargestatus,lam_qty,lam_hours,lam_amountusd,lam_resource,lam_serialremoved,lam_serialnew,lam_commitdate,lam_extref,lam_ibrule,lam_reason,_lam_product_value&$filter=_lam_workorder_value eq " + id + "&$orderby=createdon asc"),
+      LK.X().WebApi.retrieveRecord("msdyn_customerasset", w._msdyn_customerasset_value, "?$select=lam_equipmentid,_msdyn_functionallocation_value,lam_configasmaintained").catch(function () { return {}; }),
+      q("lam_fsrule", "?$select=lam_ruleid,lam_name,lam_ruletype,lam_ruleoutcome,lam_condition,lam_ruleactive&$orderby=lam_ruleid")
+    ]);
+  }).then(function (r) {
+    if (!r) { return; }
+    A = r[1];
+    charges(r[0]);
+    LK.$("#rules").innerHTML = r[2].length ? "<table><tbody>" + r[2].map(function (x) {
+      return "<tr><td><b>" + E(x.lam_ruleid) + "</b></td><td>" + E(x.lam_name) + '<div class="lk-small lk-faint">' + E(RT[idx(x.lam_ruletype)] || "") + (x.lam_condition ? " \u00b7 " + E(x.lam_condition) : "") + "</div></td><td>" +
+        pill(OUT[idx(x.lam_ruleoutcome)] || "-", x.lam_ruleactive === false ? "" : "info") + "</td></tr>";
+    }).join("") + "</tbody></table>" : '<div class="lk-small lk-faint">No rules configured.</div>';
+    siblings(); fieldChanges();
+  }).catch(function (e) { LK.$("#sub").textContent = e.message; });
+}
+function charges(rows) {
+  var parts = rows.filter(function (g) { return g.lam_linetype === 520000000; });
+  LK.$("#ptab").innerHTML = parts.length ? "<table><thead><tr><th>Part</th><th class=\"n\">Qty</th><th>Status</th><th>Commit</th><th>Reference</th></tr></thead><tbody>" + parts.map(function (g) {
+    return "<tr><td>" + E(g.lam_name.split(" Part ").pop()) + (g.lam_serialremoved ? '<div class="lk-small lk-faint">removed ' + E(g.lam_serialremoved) + (g.lam_serialnew ? " \u2192 new " + E(g.lam_serialnew) : "") + "</div>" : "") +
+      '</td><td class="n">' + (g.lam_qty || 1) + "</td><td>" + pill(ST[idx(g.lam_chargestatus)] || "-", "") + "</td><td>" + E(g.lam_commitdate ? LK.day(g.lam_commitdate) : "") + '</td><td class="lk-small">' + E(g.lam_extref || "") + "</td></tr>";
+  }).join("") + "</tbody></table>" : "";
+  if (parts.length) { LK.buttons(LK.$("#pacts"), [{ label: "Request parts", cls: "ghost", icon: "package", fn: requestParts }, { label: "Refresh SAP status", cls: "primary", icon: "refresh", fn: function () { run("S5bPartsStatus", {}, LK.$("#pres"), "Checking the SAP spares order..."); } }]); }
+  var billable = rows.filter(function (g) { return g.lam_linetype !== 520000004; });
+  var tot = { w: 0, b: 0, e: 0 };
+  LK.$("#ctab").innerHTML = billable.some(function (g) { return g.lam_coverage != null; }) ? "<table><thead><tr><th>Line</th><th>Attribution</th><th>Status</th><th class=\"n\">USD</th></tr></thead><tbody>" + billable.filter(function (g) { return g.lam_coverage != null; }).map(function (g) {
+    var c = CV[idx(g.lam_coverage)] || "-"; tot[c === "Warranty" ? "w" : c === "Billable" ? "b" : "e"] += g.lam_amountusd || 0;
+    var what = LT[idx(g.lam_linetype)] + ": " + (g.lam_linetype === 520000000 ? g.lam_name.split(" Part ").pop() + " x" + (g.lam_qty || 1) : g.lam_hours ? g.lam_hours + " h" + (g.lam_resource ? " (" + g.lam_resource + ")" : "") : (g.lam_reason || ""));
+    return "<tr><td>" + E(what) + '</td><td>' + pill(c, c === "Warranty" ? "ok" : c === "Billable" ? "warn" : "info") + '<div class="lk-small lk-faint">' + E(g.lam_ibrule || "") + "</div></td><td>" + E(ST[idx(g.lam_chargestatus)] || "") +
+      (g.lam_extref && /^BR-/.test(g.lam_extref) ? '<div class="lk-small">' + E(g.lam_extref) + "</div>" : "") + '</td><td class="n">' + usd(g.lam_amountusd) + "</td></tr>";
+  }).join("") + '<tr><td colspan="3"><b>Warranty</b> ' + usd(tot.w) + " \u00b7 <b>Billable to customer</b> " + usd(tot.b) + (tot.e ? " \u00b7 Entitled " + usd(tot.e) : "") + "</td><td></td></tr></tbody></table>" : "";
+}
+function siblings() {
+  if (!A || !A._msdyn_functionallocation_value) { LK.$("#sib").innerHTML = '<div class="lk-small lk-faint">No site on this tool.</div>'; return; }
+  q("msdyn_customerasset", "?$select=msdyn_name,lam_toolstatus,lam_configasmaintained&$filter=_msdyn_functionallocation_value eq " + A._msdyn_functionallocation_value + " and msdyn_customerassetid ne " + W._msdyn_customerasset_value + "&$orderby=msdyn_name&$top=8").then(function (as) {
+    return Promise.all(as.map(function (a) {
+      return q("msdyn_workorder", "?$select=msdyn_workorderid,msdyn_name,msdyn_systemstatus&$filter=_msdyn_customerasset_value eq " + a.msdyn_customerassetid + "&$orderby=createdon desc&$top=5").then(function (ws) {
+        if (!ws.length) { return { a: a, w: null, n: [] }; }
+        return q("annotation", "?$select=subject,notetext,createdon&$filter=(" + ws.map(function (w) { return "_objectid_value eq " + w.msdyn_workorderid; }).join(" or ") + ") and startswith(subject,'Shift pass-down')&$orderby=createdon desc&$top=1").then(function (n) { return { a: a, w: ws[0], n: n }; });
+      });
+    }));
+  }).then(function (rs) {
+    LK.$("#sib").innerHTML = rs.length ? rs.map(function (x) {
+      return '<div style="padding:5px 0;border-top:1px solid var(--line)"><div class="lk-row"><b class="lk-grow">' + E(x.a.msdyn_name) + "</b>" + pill(LK.fv(x.a, "lam_toolstatus") || "-", x.a.lam_toolstatus === 520000001 ? "bad" : "ok") + "</div>" +
+        '<div class="lk-small lk-faint">' + E((x.a.lam_configasmaintained || "").slice(0, 110)) + (x.w ? " \u00b7 last WO " + E(x.w.msdyn_name) + " (" + E(LK.fv(x.w, "msdyn_systemstatus") || "") + ")" : "") + "</div>" +
+        (x.n.length ? '<div class="ans">' + LK.icon("users", { size: 12 }) + " " + E((x.n[0].notetext || "").slice(0, 220)) + "</div>" : "") + "</div>";
+    }).join("") : '<div class="lk-small lk-faint">No other tools at this site.</div>';
+  });
+}
+function fieldChanges() {
+  var eq = A && A.lam_equipmentid;
+  if (!eq) { LK.$("#fcs").innerHTML = ""; return; }
+  q("lam_fieldchange", "?$select=lam_name,lam_pcn,lam_compliancepct,lam_affectedtools,lam_customertiming&$filter=contains(lam_affectedtools,'" + eq + "')").then(function (fs) {
+    LK.$("#fcs").innerHTML = fs.length ? fs.map(function (f) {
+      return '<div class="lk-row" style="padding:4px 0"><b class="lk-grow" style="cursor:pointer" data-fc="' + f.lam_fieldchangeid + '">' + E(f.lam_name) + "</b>" + pill((f.lam_compliancepct || 0) + "% compliant", "info") + "</div>" +
+        '<div class="lk-small lk-faint">' + E(f.lam_customertiming || "") + "</div>";
+    }).join("") : '<div class="lk-small lk-faint">None open for ' + E(eq) + ". The tool is compliant with all field changes in Teamcenter.</div>";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-fc]"), function (b) { b.onclick = function () { LK.open("lam_fieldchange", b.getAttribute("data-fc")); }; });
+  });
+}
+
+LK.buttons(LK.$("#pchkb"), [{ label: "Check part", cls: "ghost", icon: "layers", fn: checkPart }]);
+LK.buttons(LK.$("#pacts"), [{ label: "Request parts", cls: "primary", icon: "package", fn: requestParts }]);
+LK.buttons(LK.$("#tacts"), [{ label: "Capture lines", cls: "primary", icon: "receipt", fn: function () {
+  run("S5bCaptureLine", { travel: Number(LK.$("#trv").value) || 0, expenses: Number(LK.$("#exp").value) || 0, expenseNote: LK.$("#expn").value }, LK.$("#tres"), "Capturing labor, parts, travel and expenses...");
+} }]);
+LK.buttons(LK.$("#dacts"), [{ label: "Submit debrief", cls: "primary", icon: "send", fn: function () {
+  run("S5bWarrantyDebrief", { notes: LK.$("#dbn").value, removedSerial: LK.$("#dbs").value, confirmedBy: LK.$("#dbw").value }, LK.$("#dres"), "Debrief: installed base, claim, quality, SAP, knowledge...");
+} }]);
+function ask(esc) {
+  run("S5bExpertAsk", { question: LK.$("#aq").value, escalate: esc }, LK.$("#ares"), esc ? "Escalating to Product Support..." : "Searching governed knowledge...", function (res, ok, out) {
+    var h = (res.results || []).slice(0, 3).map(function (r) { return '<div class="ans"><b>' + E(r.Title) + "</b><div>" + E(String(r.Content || "").slice(0, 260)) + "</div></div>"; }).join("");
+    if (res.escalation) { h += '<div class="ans" style="border-left:3px solid var(--brand)"><b>' + E(res.escalation.expert) + "</b><div>" + E(res.escalation.answer) + "</div></div>"; }
+    out.innerHTML += h;
+  });
+}
+var QX = { cite: "Cite", withhold: "Withhold", refuse: "Refuse (device policy)", none: "No answer \u2192 escalate" };
+function qset() {
+  run("S5bQuestionSet", {}, LK.$("#ares"), "Running the seeded question set through governed knowledge...", function (res, ok, out) {
+    var h = '<table style="margin-top:8px"><thead><tr><th>#</th><th>Seeded question</th><th>WO</th><th>Expected</th><th>Result</th><th></th></tr></thead><tbody>' +
+      (res.rows || []).map(function (r, i) {
+        var got = r.cited.length ? r.cited.join(", ") : r.refused ? "Refused" : r.filtered.length ? "Withheld: " + r.filtered.join(", ") : "No passage";
+        return "<tr><td>" + (i + 1) + "</td><td>" + E(r.question) + '</td><td class="lk-small">' + E(r.workOrder) + (r.customer ? "<br>" + E(r.customer) : "") + "</td><td>" +
+          E(QX[r.expect] + (r.article && r.article !== "POLICY" ? " " + r.article : "")) + "</td><td>" + E(got) + "</td><td>" + pill(r.pass ? "Pass" : "Fail", r.pass ? "ok" : "bad", r.pass ? "check" : "x") + "</td></tr>";
+      }).join("") + "</tbody></table>";
+    out.innerHTML += h;
+  });
+}
+LK.buttons(LK.$("#aacts"), [{ label: "Ask", cls: "primary", icon: "sparkles", fn: function () { ask(false); } }, { label: "Escalate to an expert", cls: "ghost", icon: "lifebuoy", fn: function () { ask(true); } },
+  { label: "Run seeded question set", cls: "ghost", icon: "clipboard", fn: qset }]);
+LK.buttons(LK.$("#pdacts"), [{ label: "Confirm pass-down", cls: "primary", icon: "users", fn: function () {
+  run("S5bPassdown", { text: LK.$("#pd").value, from: LK.$("#pdf").value, to: LK.$("#pdt").value }, LK.$("#pdres"), "Saving the pass-down...");
+} }]);
+q("bookableresource", "?$select=name,lam_resourcekey&$filter=startswith(lam_resourcekey,'ENG-')&$orderby=name").then(function (rs) {
+  ENG = rs; engOpts(LK.$("#dbw"), "ENG-AK"); engOpts(LK.$("#pdf"), "ENG-AK"); engOpts(LK.$("#pdt"), "ENG-SK");
+});
+render();
+</script>
+</body>
+</html>

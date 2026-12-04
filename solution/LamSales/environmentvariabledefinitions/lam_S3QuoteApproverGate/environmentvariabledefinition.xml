@@ -1,0 +1,14 @@
+<environmentvariabledefinition schemaname="lam_S3QuoteApproverGate">
+  <defaultvalue>on</defaultvalue>
+  <description default="'off' lets the customer accept without a Quote Approver release.">
+    <label description="'off' lets the customer accept without a Quote Approver release." languagecode="1033" />
+  </description>
+  <displayname default="Scenario 3 Quote Approver gate">
+    <label description="Scenario 3 Quote Approver gate" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

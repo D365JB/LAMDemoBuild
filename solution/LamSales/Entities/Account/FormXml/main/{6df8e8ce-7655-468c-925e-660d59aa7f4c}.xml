@@ -1,0 +1,235 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{6df8e8ce-7655-468c-925e-660d59aa7f4c}</formid>
+    <IntroducedVersion>1.0.0.2</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form showImage="true">
+      <tabs>
+        <tab name="lam_atab_svc" verticallayout="true" id="{37923528-10ff-5d29-bcce-8105300310aa}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="1" solutionaction="Added">
+          <labels>
+            <label description="Service Coverage (Account 360)" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="lam_asec_cov" showlabel="true" showbar="false" id="{2537b843-c64a-5b7e-84df-fff77ded4e61}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Service Coverage" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{9b3fd2fd-b9f4-53c1-a1ed-79a27aaac330}" showlabel="false" colspan="1" rowspan="34" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Service Coverage" languagecode="1033" />
+                        </labels>
+                        <control id="WebResource_lam_asec_cov" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>lam_/html/servicecoverage.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <WebResourceId>{7c48b06b-82e7-f111-84ea-7ced8d6f7afa}</WebResourceId>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="gaps1b_rules" verticallayout="true" id="{4474e39b-00de-59a9-860b-a24fbcd24368}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="2" solutionaction="Added">
+          <labels>
+            <label description="Booking rules" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="35%" id="0">
+              <sections>
+                <section name="gaps1b_rules_cur" showlabel="true" showbar="false" id="{a2312b11-c4c0-5d56-9da3-f2948c54719f}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Current booking rules (on the customer master)" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{85e50d96-a11c-5cd2-b54c-ca10750ed923}" showlabel="true" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Payment terms (current)" languagecode="1033" />
+                        </labels>
+                        <control id="gaps1b_paymenttermscode" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="paymenttermscode" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{a7611b2e-c8b6-541c-a1dd-76ed0674bad9}" showlabel="true" locklevel="0" ordinalvalue="10001">
+                        <labels>
+                          <label description="Incoterms (current)" languagecode="1033" />
+                        </labels>
+                        <control id="gaps1b_lam_incoterms" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_incoterms" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{4efc01b2-1674-5b9e-bfff-cea00b508c8d}" showlabel="true" locklevel="0" ordinalvalue="10002">
+                        <labels>
+                          <label description="Warranty terms (current)" languagecode="1033" />
+                        </labels>
+                        <control id="gaps1b_lam_warrantyterms" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_warrantyterms" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{f40b3c43-2108-51c2-b7d7-f4c2ffdd2113}" showlabel="true" locklevel="0" ordinalvalue="10003">
+                        <labels>
+                          <label description="Documents required (current)" languagecode="1033" />
+                        </labels>
+                        <control id="gaps1b_lam_docsrequired" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_docsrequired" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{1f9ed479-ea46-58e0-968c-cb77c979dc85}" showlabel="true" locklevel="0" ordinalvalue="10004">
+                        <labels>
+                          <label description="Current rules effective from" languagecode="1033" />
+                        </labels>
+                        <control id="gaps1b_lam_bookingruleseffective" classid="{5B773807-9FB2-42db-97C3-7A91EFF8ADFF}" datafieldname="lam_bookingruleseffective" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="65%" id="1">
+              <sections>
+                <section name="gaps1b_rules_grid" showlabel="false" showbar="false" id="{5bb0479f-f27f-5683-9aa2-9897bed0e644}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Booking rule versions" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{bc6b3e0d-c4e0-5ab2-b7cc-d19c79f15c59}" showlabel="true" colspan="1" rowspan="8" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Booking rules (governed, with effective dates)" languagecode="1033" />
+                        </labels>
+                        <control id="gaps1b_rulegrid" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                          <parameters>
+                            <TargetEntityType>lam_bookingrule</TargetEntityType>
+                            <ViewId>{9d0ff864-ae35-4390-acf6-d5a7094e28df}</ViewId>
+                            <RelationshipName>lam_bookingrule_account</RelationshipName>
+                            <RecordsPerPage>6</RecordsPerPage>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableJumpBar>false</EnableJumpBar>
+                            <ChartGridMode>Grid</ChartGridMode>
+                            <VisualizationId />
+                            <IsUserView>false</IsUserView>
+                            <IsUserChart>false</IsUserChart>
+                            <ViewIds />
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="dealpkg_account" verticallayout="true" id="{43f90500-dcde-5cbf-82b1-1dae3c260de1}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="3" solutionaction="Added">
+          <labels>
+            <label description="Deals &amp; Packages" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="dealpkg_account_s" showlabel="false" showbar="false" id="{519b28ed-66dc-5125-abd8-5d00390e6055}" IsUserDefined="0" columns="1" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Deals &amp; Packages" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{f8e8d6dd-530c-51e4-82b3-d964f3c88d7f}" showlabel="false" colspan="1" rowspan="30" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Deals &amp; Packages" languagecode="1033" />
+                        </labels>
+                        <control id="dealpkg_account_wr" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>lam_/html/dealspkg.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <WebResourceId>{fdd80355-5eee-f111-84ea-0022480b112d}</WebResourceId>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+      <header id="{d5a03552-1183-4347-a237-1f894ba449eb}" columns="111" celllabelposition="Top" labelwidth="115">
+        <rows>
+          <row>
+            <cell id="{54b2d0a2-eb77-b3cd-b60a-03ea6944e98e}" showlabel="true" locklevel="1" labelid="{ebc2d082-0068-4eae-8fdd-8eedd57659af}" ordinalvalue="10000">
+              <labels>
+                <label description="Owner" languagecode="1033" solutionaction="Added" />
+              </labels>
+            </cell>
+          </row>
+          <row>
+            <cell id="{1e43d3f0-49b2-416f-8aad-380161b04cb2}" ordinalvalue="20001" solutionaction="Added">
+              <labels>
+                <label description="" languagecode="1033" />
+              </labels>
+            </cell>
+            <cell id="{c5219634-67f9-4e97-a42e-6f6132561ca2}" ordinalvalue="30002" solutionaction="Added">
+              <labels>
+                <label description="" languagecode="1033" />
+              </labels>
+            </cell>
+          </row>
+        </rows>
+      </header>
+      <controlDescriptions />
+    </form>
+    <LocalizedNames>
+      <LocalizedName description="TimelineWallControl - Account- Main" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="Form to display timeline for account" languagecode="1033" />
+    </Descriptions>
+  </systemform>
+</forms>

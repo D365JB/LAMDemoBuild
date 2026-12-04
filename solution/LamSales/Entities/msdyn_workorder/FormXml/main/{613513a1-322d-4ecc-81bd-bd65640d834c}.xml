@@ -1,0 +1,729 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{613513a1-322d-4ecc-81bd-bd65640d834c}</formid>
+    <IntroducedVersion>8.8.15.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form shownavigationbar="true" showImage="false" maxWidth="1900">
+      <tabs>
+        <tab name="fstab_service" id="{698487b0-c58b-59e1-2334-075b4bc5e61b}" IsUserDefined="0" locklevel="0" showlabel="true" expanded="true" ordinalvalue="1" solutionaction="Modified">
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="fstab_service_section_subgrids" showlabel="false" showbar="true" locklevel="0" id="{13471a65-ac37-c4b5-cc88-3abca5985dda}" IsUserDefined="0" layout="varwidth" columns="11" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" ordinalvalue="0">
+                  <rows>
+                    <row>
+                      <cell id="{8e776554-267a-7299-5343-8a1e4a8a3a33}" showlabel="false" colspan="1" auto="false" rowspan="5" ordinalvalue="10000">
+                        <control id="FsWorkOrderServiceTasksGrid" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" indicationOfSubgrid="true" uniqueid="{A3D311BC-D8D4-7BDA-352D-150668EE55C8}" solutionaction="Modified" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{5631b08d-b29e-93ed-10c8-b4659799b1db}" showlabel="false" colspan="1" auto="false" rowspan="5" ordinalvalue="10002">
+                        <control id="FsWorkOrderServicesGrid" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" indicationOfSubgrid="true" uniqueid="{3310D138-ABC8-C17B-4DC4-69316C388168}" solutionaction="Modified" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{b4db8a39-9e17-7c18-32d3-e049e0656028}" showlabel="false" colspan="1" auto="false" rowspan="5" ordinalvalue="10004">
+                        <control id="FsWorkOrderProductsGrid" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" indicationOfSubgrid="true" uniqueid="{D01DE9E6-880C-3BDD-DDB4-A861B5C4C854}" solutionaction="Modified" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="fstab_service_section_summary" showlabel="false" showbar="false" locklevel="0" id="{7da751b1-d5d3-86ec-06a8-6e2dc6eb7c89}" IsUserDefined="0" layout="varwidth" columns="11" labelwidth="115" height="auto" celllabelalignment="Left" celllabelposition="Top" ordinalvalue="1">
+                  <rows>
+                    <row>
+                      <cell id="{3c4ec64b-e972-6cd7-919c-eb18d444da55}" showlabel="true" locklevel="0" ordinalvalue="10002" solutionaction="Modified" />
+                      <cell id="{6f8d5e83-ddeb-4715-8b5c-a8d3507da82b}" locklevel="0" colspan="1" rowspan="1" ordinalvalue="20001" solutionaction="Modified">
+                        <control id="msdyn_pricentepercent" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="msdyn_pricentepercent" disabled="false" uniqueid="{720E806B-08D4-4771-8007-6D3FB502C081}" solutionaction="Modified" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{d18148cb-0641-5a4b-bce6-d4294c09c788}" showlabel="true" locklevel="0" rowspan="2" auto="true" ordinalvalue="10004" solutionaction="Modified" />
+                      <cell id="{01235682-5890-4708-9363-f3863ac2733f}" locklevel="0" colspan="1" rowspan="1" ordinalvalue="20003" solutionaction="Modified">
+                        <control id="msdyn_costntepercent" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="msdyn_costntepercent" disabled="false" uniqueid="{3B15F675-2AFF-4B23-8811-77DEE4C8FFEB}" solutionaction="Modified" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{62d5dc1d-c547-3e68-49de-6410087b0c96}" showlabel="true" locklevel="0" ordinalvalue="10007" solutionaction="Modified" />
+                      <cell id="{6b1a14bc-4991-4bd8-9d31-5ce7c11bd1a4}" showlabel="false" ordinalvalue="20006" solutionaction="Modified" />
+                    </row>
+                    <row>
+                      <cell id="{19a60468-cb6d-ab09-cd7c-5727e45bb553}" showlabel="true" locklevel="0" auto="true" ordinalvalue="10009" solutionaction="Modified" />
+                      <cell id="{673c6e2e-3be2-9a94-9452-b9858bb714bc}" showlabel="false" ordinalvalue="20008" solutionaction="Modified" />
+                    </row>
+                    <row>
+                      <cell id="{3c2eb150-b736-c9a7-944b-4dcb61489b29}" showlabel="true" locklevel="0" ordinalvalue="10011" solutionaction="Modified" />
+                      <cell id="{96ea3655-4957-a90a-586e-6e3a315e96eb}" showlabel="false" ordinalvalue="20010" solutionaction="Modified" />
+                    </row>
+                    <row>
+                      <cell id="{59d0b640-9909-35a5-41eb-466c20c5259e}" showlabel="true" locklevel="0" ordinalvalue="10013" solutionaction="Modified" />
+                      <cell id="{c7b58ee0-9015-2955-086b-74117e916d9d}" showlabel="false" ordinalvalue="20012" solutionaction="Modified" />
+                    </row>
+                    <row>
+                      <cell id="{a60dc5bc-9adc-c1a6-415d-bdd4deba4488}" showlabel="true" locklevel="0" ordinalvalue="10015" solutionaction="Modified" />
+                      <cell id="{29047796-4c21-a43a-5b92-db2989b4a1ba}" showlabel="false" ordinalvalue="20014" solutionaction="Modified" />
+                    </row>
+                    <row>
+                      <cell id="{678e6a6c-6827-a318-a911-c42cc4e62abb}" showlabel="true" locklevel="0" ordinalvalue="10017" solutionaction="Modified" />
+                      <cell locklevel="0" id="{cee4297d-8adb-4ab5-87a2-0c633fe83555}" ordinalvalue="20016" solutionaction="Modified" />
+                    </row>
+                    <row>
+                      <cell id="{708211ce-8351-4364-992d-47332cb1a96b}" ordinalvalue="20018" solutionaction="Added">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="fstab_fieldservice" id="{4888d750-35e0-6988-0976-dbbdd0a63302}" IsUserDefined="0" locklevel="0" showlabel="true" expanded="true" visible="false" ordinalvalue="4" solutionaction="Modified">
+          <columns>
+            <column width="50%" id="1">
+              <sections>
+                <section name="fstab_fieldservice_section_others" showlabel="false" showbar="false" locklevel="0" id="{eadca314-c6c2-1dd0-aaee-b18536ae5c37}" IsUserDefined="0" layout="varwidth" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" ordinalvalue="0">
+                  <rows>
+                    <row>
+                      <cell id="{be3e4c96-a639-9678-2731-1c649b23a8ab}" showlabel="false" ordinalvalue="10000" solutionaction="Removed" />
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="lam_wotab_hero" verticallayout="true" id="{4d4507d3-c7a4-585c-b31c-5c12608669ca}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="0" solutionaction="Added">
+          <labels>
+            <label description="Overview" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="lam_wosec_hero" showlabel="false" showbar="false" id="{b40fa886-ba49-5511-ab8c-bd55aa726eb8}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Overview" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{71786f61-3a73-550f-95ca-bbffc8e7ef9b}" showlabel="false" colspan="1" rowspan="30" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Overview" languagecode="1033" />
+                        </labels>
+                        <control id="WebResource_lam_wosec_hero" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>lam_/html/workorder.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <WebResourceId>{4a3daa6e-82e7-f111-84ea-0022480b1d3e}</WebResourceId>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="lam_wotab_fs" verticallayout="true" id="{930757e2-b8e2-59d0-a225-79aeda4d3d8f}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="2" solutionaction="Added">
+          <labels>
+            <label description="Lam Field Service" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="33%" id="0">
+              <sections>
+                <section name="lam_wosec_plan" showlabel="true" showbar="false" id="{8d8fb539-fcae-5cbb-91ef-81d98f1ab4cd}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Micro-Schedule &amp; Coverage" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{db7d0389-884d-5533-8231-43643352891e}" showlabel="true" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Micro-Schedule Status" languagecode="1033" />
+                        </labels>
+                        <control id="lam_schedulestatus" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_schedulestatus" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{c4d4b18f-dc12-5202-be0d-4c3ff6290090}" showlabel="true" locklevel="0" ordinalvalue="10001">
+                        <labels>
+                          <label description="Released By" languagecode="1033" />
+                        </labels>
+                        <control id="lam_releasedby" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_releasedby" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{068e43ab-1c4b-5d6a-ab9c-50df0f1e9f50}" showlabel="true" locklevel="0" ordinalvalue="10002">
+                        <labels>
+                          <label description="Customer Move-in Date" languagecode="1033" />
+                        </labels>
+                        <control id="lam_moveindate" classid="{5B773807-9FB2-42db-97C3-7A91EFF8ADFF}" datafieldname="lam_moveindate" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{2c45ec67-85d9-5109-a7ef-7affe449b490}" showlabel="true" locklevel="0" ordinalvalue="10003">
+                        <labels>
+                          <label description="Procedure" languagecode="1033" />
+                        </labels>
+                        <control id="lam_procedureref" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_procedureref" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{4f444c87-072f-52e3-ac87-0ba01597dbb5}" showlabel="true" locklevel="0" ordinalvalue="10004">
+                        <labels>
+                          <label description="Part Shortages" languagecode="1033" />
+                        </labels>
+                        <control id="lam_partshortages" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_partshortages" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{ece67c4d-040b-5327-bfc4-9b82e232952a}" showlabel="true" locklevel="0" ordinalvalue="10005">
+                        <labels>
+                          <label description="Entitlement Status" languagecode="1033" />
+                        </labels>
+                        <control id="lam_entitlementstatus" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_entitlementstatus" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{ee65a7e9-4c58-55d3-8d88-10c5a42c0206}" showlabel="true" locklevel="0" ordinalvalue="10006">
+                        <labels>
+                          <label description="Billable or Entitled" languagecode="1033" />
+                        </labels>
+                        <control id="lam_billingbasis" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_billingbasis" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{099ca6ff-fea6-5301-b731-586850147c15}" showlabel="true" locklevel="0" ordinalvalue="10007">
+                        <labels>
+                          <label description="Approved Cost Limit" languagecode="1033" />
+                        </labels>
+                        <control id="lam_costlimit" classid="{533B9E00-756B-4312-95A0-DC888637AC78}" datafieldname="lam_costlimit" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{864c1fea-5eb6-530e-893c-1d240ba971ae}" showlabel="true" locklevel="0" ordinalvalue="10008">
+                        <labels>
+                          <label description="Customer Authorization" languagecode="1033" />
+                        </labels>
+                        <control id="lam_customerauth" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_customerauth" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{c2191203-90f5-570e-966e-8357b943b273}" showlabel="true" locklevel="0" ordinalvalue="10009">
+                        <labels>
+                          <label description="Entitlement" languagecode="1033" />
+                        </labels>
+                        <control id="lam_entitlement" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="lam_entitlement" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="33%" id="1">
+              <sections>
+                <section name="lam_wosec_agent" showlabel="false" showbar="false" id="{840149c0-dd71-5f21-99ff-5b87fc511536}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Agent Actions" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{141f022c-43ba-5275-b290-3ee1d128957b}" showlabel="true" colspan="1" rowspan="8" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Agent Actions" languagecode="1033" />
+                        </labels>
+                        <control id="lam_woagent" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                          <parameters>
+                            <TargetEntityType>lam_agentaction</TargetEntityType>
+                            <ViewId>{8ce99208-581b-4dee-aeb4-d673299c01c0}</ViewId>
+                            <RelationshipName>lam_agentaction_workorder</RelationshipName>
+                            <RecordsPerPage>6</RecordsPerPage>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableJumpBar>false</EnableJumpBar>
+                            <ChartGridMode>Grid</ChartGridMode>
+                            <VisualizationId />
+                            <IsUserView>false</IsUserView>
+                            <IsUserChart>false</IsUserChart>
+                            <ViewIds />
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="33%" id="2">
+              <sections>
+                <section name="lam_wosec_log" showlabel="false" showbar="false" id="{5e9a8ba0-bc2c-5c24-9ae4-cd27b0e8da87}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Integration Log (Kinaxis / SAP / CQ)" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{1d1e4db3-993f-5064-a071-a2f26bd5af74}" showlabel="true" colspan="1" rowspan="8" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Integration Log (Kinaxis / SAP / CQ)" languagecode="1033" />
+                        </labels>
+                        <control id="lam_wointlog" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                          <parameters>
+                            <TargetEntityType>lam_integrationlog</TargetEntityType>
+                            <ViewId>{92c0edba-be7c-4819-a26a-46951add05e0}</ViewId>
+                            <RelationshipName>lam_integrationlog_workorder</RelationshipName>
+                            <RecordsPerPage>6</RecordsPerPage>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableJumpBar>false</EnableJumpBar>
+                            <ChartGridMode>Grid</ChartGridMode>
+                            <VisualizationId />
+                            <IsUserView>false</IsUserView>
+                            <IsUserChart>false</IsUserChart>
+                            <ViewIds />
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="s5btab_field" verticallayout="true" id="{c32f22c7-cf5d-570f-ba07-6400f6aea04e}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="3" solutionaction="Added">
+          <labels>
+            <label description="Field desk" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="s5bsec_field" showlabel="false" showbar="false" id="{c831df4a-8132-528f-bdce-2d5d6e48362a}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Field desk" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{9b6a3efe-a065-57ce-842c-4d7be10be6f1}" showlabel="false" colspan="1" rowspan="40" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Field desk" languagecode="1033" />
+                        </labels>
+                        <control id="WebResource_s5bsec_field" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>lam_/html/gap_s5b_wo.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <WebResourceId>{ccd4eb01-f1e8-f111-84ea-0022480b112d}</WebResourceId>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+      <header id="{140469a3-8a80-4182-8c33-d9c5a6ca409a}" columns="111" labelwidth="250" celllabelalignment="Left" celllabelposition="Top">
+        <rows>
+          <row>
+            <cell id="{c4c07c59-9928-2eac-1b4c-b60b1732eac1}" showlabel="false" labelid="{a8d570c9-f589-4eda-b1c1-7cb0e929856b}" ordinalvalue="10000" solutionaction="Removed" />
+            <cell id="{03a90c2d-5383-26a4-1267-b674783758d3}" showlabel="false" labelid="{64a545d2-551b-49b9-909a-bfe07e8ff4fe}" ordinalvalue="20001" solutionaction="Removed" />
+            <cell id="{323eb84e-06ca-9297-e6a0-5696b32604a2}" showlabel="false" labelid="{073ac7ad-025f-473f-aedb-6f8f5268f44f}" ordinalvalue="30002" solutionaction="Removed" />
+          </row>
+        </rows>
+      </header>
+      <footer id="{b743cb67-34ea-47df-aab3-2fdb4c844011}" columns="111" labelwidth="115" celllabelalignment="Left" celllabelposition="Left">
+        <rows>
+          <row>
+            <cell id="{118f43b9-7a59-4b5f-aa05-36d508c9e3a7}" showlabel="false" labelid="{4bd791f0-9823-4d6d-a496-c021487088f0}" ordinalvalue="10000" solutionaction="Removed" />
+            <cell id="{3e9b3de4-19bb-415d-a508-498850afa5d1}" showlabel="false" labelid="{b8749243-fe0e-43c3-b8d7-19fd73975306}" ordinalvalue="20001" solutionaction="Removed" />
+            <cell id="{4314b62a-9b2f-4d97-9702-a5883268e662}" showlabel="false" labelid="{e4e5ba48-66ed-4518-86f3-539c1f556f93}" ordinalvalue="30002" solutionaction="Removed" />
+          </row>
+        </rows>
+      </footer>
+      <formLibraries>
+        <Library name="lam_/scripts/integration.js" libraryUniqueId="{162ac113-5bad-50cc-a340-a7fecd2a9157}" solutionaction="Added" />
+      </formLibraries>
+      <events>
+        <event name="onload" application="false" active="false">
+          <Handlers>
+            <Handler functionName="Lam.Integration.onLoadHero" libraryName="lam_/scripts/integration.js" handlerUniqueId="{7572fb5f-95a4-51c8-9b91-65584f6e04ce}" enabled="true" parameters="" passExecutionContext="true" ordinalvalue="2" solutionaction="Added" />
+          </Handlers>
+        </event>
+      </events>
+      <controlDescriptions>
+        <controlDescription forControl="{A3D311BC-D8D4-7BDA-352D-150668EE55C8}" solutionaction="Modified">
+          <customControl id="{E7A81278-8635-4d9e-8D4D-59480B391C5B}">
+            <parameters>
+              <ViewId>{524A68D6-425F-E611-8108-000D3A146973}</ViewId>
+              <IsUserView>false</IsUserView>
+              <RelationshipName>msdyn_msdyn_workorder_msdyn_workorderservicetask_WorkOrder</RelationshipName>
+              <TargetEntityType>msdyn_workorderservicetask</TargetEntityType>
+              <AutoExpand>Fixed</AutoExpand>
+              <EnableQuickFind>false</EnableQuickFind>
+              <EnableViewPicker>false</EnableViewPicker>
+              <ViewIds>{C9FD8F4D-8184-4DDB-A31A-89E66E8E710E},{524A68D6-425F-E611-8108-000D3A146973}</ViewIds>
+              <EnableJumpBar>false</EnableJumpBar>
+              <ChartGridMode>All</ChartGridMode>
+              <VisualizationId />
+              <IsUserChart>false</IsUserChart>
+              <EnableChartPicker>true</EnableChartPicker>
+              <RecordsPerPage>5</RecordsPerPage>
+              <HeaderColorCode>#F3F3F3</HeaderColorCode>
+            </parameters>
+          </customControl>
+          <customControl formFactor="0" name="msdyn_MscrmControls.ServiceTaskView.ServiceTaskView">
+            <parameters>
+              <data-set name="serviceTaskDataSet">
+                <ViewId>{524A68D6-425F-E611-8108-000D3A146973}</ViewId>
+                <ID>msdyn_workorderservicetaskid</ID>
+                <Name>msdyn_name</Name>
+                <PercentComplete>msdyn_percentcomplete</PercentComplete>
+                <CustomerAsset>msdyn_customerasset</CustomerAsset>
+                <Inspection>msdyn_inspection</Inspection>
+                <IsUserView>false</IsUserView>
+                <RelationshipName>msdyn_msdyn_workorder_msdyn_workorderservicetask_WorkOrder</RelationshipName>
+                <TargetEntityType>msdyn_workorderservicetask</TargetEntityType>
+                <EnableViewPicker>false</EnableViewPicker>
+                <FilteredViewIds>{C9FD8F4D-8184-4DDB-A31A-89E66E8E710E},{524A68D6-425F-E611-8108-000D3A146973}</FilteredViewIds>
+              </data-set>
+            </parameters>
+          </customControl>
+          <customControl formFactor="1" name="msdyn_MscrmControls.ServiceTaskView.ServiceTaskView">
+            <parameters>
+              <data-set name="serviceTaskDataSet">
+                <ViewId>{524A68D6-425F-E611-8108-000D3A146973}</ViewId>
+                <ID>msdyn_workorderservicetaskid</ID>
+                <Name>msdyn_name</Name>
+                <PercentComplete>msdyn_percentcomplete</PercentComplete>
+                <CustomerAsset>msdyn_customerasset</CustomerAsset>
+                <Inspection>msdyn_inspection</Inspection>
+                <IsUserView>false</IsUserView>
+                <RelationshipName>msdyn_msdyn_workorder_msdyn_workorderservicetask_WorkOrder</RelationshipName>
+                <TargetEntityType>msdyn_workorderservicetask</TargetEntityType>
+                <EnableViewPicker>false</EnableViewPicker>
+                <FilteredViewIds>{C9FD8F4D-8184-4DDB-A31A-89E66E8E710E},{524A68D6-425F-E611-8108-000D3A146973}</FilteredViewIds>
+              </data-set>
+            </parameters>
+          </customControl>
+          <customControl formFactor="2" name="msdyn_MscrmControls.ServiceTaskView.ServiceTaskView">
+            <parameters>
+              <data-set name="serviceTaskDataSet">
+                <ViewId>{524A68D6-425F-E611-8108-000D3A146973}</ViewId>
+                <ID>msdyn_workorderservicetaskid</ID>
+                <Name>msdyn_name</Name>
+                <PercentComplete>msdyn_percentcomplete</PercentComplete>
+                <CustomerAsset>msdyn_customerasset</CustomerAsset>
+                <Inspection>msdyn_inspection</Inspection>
+                <IsUserView>false</IsUserView>
+                <RelationshipName>msdyn_msdyn_workorder_msdyn_workorderservicetask_WorkOrder</RelationshipName>
+                <TargetEntityType>msdyn_workorderservicetask</TargetEntityType>
+                <EnableViewPicker>false</EnableViewPicker>
+                <FilteredViewIds>{C9FD8F4D-8184-4DDB-A31A-89E66E8E710E},{524A68D6-425F-E611-8108-000D3A146973}</FilteredViewIds>
+              </data-set>
+            </parameters>
+          </customControl>
+        </controlDescription>
+        <controlDescription forControl="{D01DE9E6-880C-3BDD-DDB4-A861B5C4C854}" solutionaction="Modified">
+          <customControl id="{E7A81278-8635-4d9e-8D4D-59480B391C5B}">
+            <parameters>
+              <ViewId>{1A0A1153-375F-E611-8108-000D3A146973}</ViewId>
+              <IsUserView>false</IsUserView>
+              <RelationshipName>msdyn_msdyn_workorder_msdyn_workorderproduct_WorkOrder</RelationshipName>
+              <TargetEntityType>msdyn_workorderproduct</TargetEntityType>
+              <AutoExpand>Fixed</AutoExpand>
+              <EnableQuickFind>false</EnableQuickFind>
+              <EnableViewPicker>false</EnableViewPicker>
+              <ViewIds>{1662CED4-9BC6-4E77-90B2-6BBF2BEF029F},{1A0A1153-375F-E611-8108-000D3A146973}</ViewIds>
+              <EnableJumpBar>false</EnableJumpBar>
+              <ChartGridMode>All</ChartGridMode>
+              <VisualizationId />
+              <IsUserChart>false</IsUserChart>
+              <EnableChartPicker>true</EnableChartPicker>
+              <RecordsPerPage>2</RecordsPerPage>
+              <HeaderColorCode>#F3F3F3</HeaderColorCode>
+            </parameters>
+          </customControl>
+          <customControl formFactor="0" name="msdyn_MscrmControls.ProductView.ProductView">
+            <parameters>
+              <data-set name="productDataSet">
+                <ViewId>{1A0A1153-375F-E611-8108-000D3A146973}</ViewId>
+                <ID>msdyn_workorderproductid</ID>
+                <Name>msdyn_name</Name>
+                <LineStatus>msdyn_linestatus</LineStatus>
+                <Quantity>msdyn_quantity</Quantity>
+                <EstimateQuantity>msdyn_estimatequantity</EstimateQuantity>
+                <Unit>msdyn_unit</Unit>
+                <Warehouse>msdyn_warehouse</Warehouse>
+                <Product>msdyn_product</Product>
+                <EstimateUnitAmount>msdyn_estimateunitamount</EstimateUnitAmount>
+                <IsUserView>false</IsUserView>
+                <RelationshipName>msdyn_msdyn_workorder_msdyn_workorderproduct_WorkOrder</RelationshipName>
+                <TargetEntityType>msdyn_workorderproduct</TargetEntityType>
+                <EnableViewPicker>false</EnableViewPicker>
+                <FilteredViewIds>{1662CED4-9BC6-4E77-90B2-6BBF2BEF029F},{1A0A1153-375F-E611-8108-000D3A146973}</FilteredViewIds>
+              </data-set>
+            </parameters>
+          </customControl>
+          <customControl formFactor="1" name="msdyn_MscrmControls.ProductView.ProductView">
+            <parameters>
+              <data-set name="productDataSet">
+                <ViewId>{1A0A1153-375F-E611-8108-000D3A146973}</ViewId>
+                <ID>msdyn_workorderproductid</ID>
+                <Name>msdyn_name</Name>
+                <LineStatus>msdyn_linestatus</LineStatus>
+                <Quantity>msdyn_quantity</Quantity>
+                <EstimateQuantity>msdyn_estimatequantity</EstimateQuantity>
+                <Unit>msdyn_unit</Unit>
+                <Warehouse>msdyn_warehouse</Warehouse>
+                <Product>msdyn_product</Product>
+                <EstimateUnitAmount>msdyn_estimateunitamount</EstimateUnitAmount>
+                <IsUserView>false</IsUserView>
+                <RelationshipName>msdyn_msdyn_workorder_msdyn_workorderproduct_WorkOrder</RelationshipName>
+                <TargetEntityType>msdyn_workorderproduct</TargetEntityType>
+                <EnableViewPicker>false</EnableViewPicker>
+                <FilteredViewIds>{1662CED4-9BC6-4E77-90B2-6BBF2BEF029F},{1A0A1153-375F-E611-8108-000D3A146973}</FilteredViewIds>
+              </data-set>
+            </parameters>
+          </customControl>
+          <customControl formFactor="2" name="msdyn_MscrmControls.ProductView.ProductView">
+            <parameters>
+              <data-set name="productDataSet">
+                <ViewId>{1A0A1153-375F-E611-8108-000D3A146973}</ViewId>
+                <ID>msdyn_workorderproductid</ID>
+                <Name>msdyn_name</Name>
+                <LineStatus>msdyn_linestatus</LineStatus>
+                <Quantity>msdyn_quantity</Quantity>
+                <EstimateQuantity>msdyn_estimatequantity</EstimateQuantity>
+                <Unit>msdyn_unit</Unit>
+                <Warehouse>msdyn_warehouse</Warehouse>
+                <Product>msdyn_product</Product>
+                <EstimateUnitAmount>msdyn_estimateunitamount</EstimateUnitAmount>
+                <IsUserView>false</IsUserView>
+                <RelationshipName>msdyn_msdyn_workorder_msdyn_workorderproduct_WorkOrder</RelationshipName>
+                <TargetEntityType>msdyn_workorderproduct</TargetEntityType>
+                <EnableViewPicker>false</EnableViewPicker>
+                <FilteredViewIds>{1662CED4-9BC6-4E77-90B2-6BBF2BEF029F},{1A0A1153-375F-E611-8108-000D3A146973}</FilteredViewIds>
+              </data-set>
+            </parameters>
+          </customControl>
+        </controlDescription>
+        <controlDescription forControl="{3310D138-ABC8-C17B-4DC4-69316C388168}" solutionaction="Modified">
+          <customControl id="{E7A81278-8635-4d9e-8D4D-59480B391C5B}">
+            <parameters>
+              <ViewId>{C2E683AB-3D5F-E611-8108-000D3A146973}</ViewId>
+              <IsUserView>false</IsUserView>
+              <RelationshipName>msdyn_msdyn_workorder_msdyn_workorderservice_WorkOrder</RelationshipName>
+              <TargetEntityType>msdyn_workorderservice</TargetEntityType>
+              <AutoExpand>Fixed</AutoExpand>
+              <EnableQuickFind>false</EnableQuickFind>
+              <EnableViewPicker>false</EnableViewPicker>
+              <ViewIds>{0312A55E-E22C-4AFB-ABFF-4BDBF5CFD601},{C2E683AB-3D5F-E611-8108-000D3A146973}</ViewIds>
+              <EnableJumpBar>false</EnableJumpBar>
+              <ChartGridMode>All</ChartGridMode>
+              <VisualizationId />
+              <IsUserChart>false</IsUserChart>
+              <EnableChartPicker>true</EnableChartPicker>
+              <RecordsPerPage>2</RecordsPerPage>
+              <HeaderColorCode>#F3F3F3</HeaderColorCode>
+            </parameters>
+          </customControl>
+          <customControl formFactor="0" name="msdyn_MscrmControls.ServiceView.ServiceView">
+            <parameters>
+              <data-set name="serviceDataSet">
+                <ViewId>{C2E683AB-3D5F-E611-8108-000D3A146973}</ViewId>
+                <ID>msdyn_workorderserviceid</ID>
+                <Name>msdyn_name</Name>
+                <LineStatus>msdyn_linestatus</LineStatus>
+                <Duration>msdyn_duration</Duration>
+                <DurationEstimate>msdyn_estimateduration</DurationEstimate>
+                <EstimateUnitAmount>msdyn_estimateunitamount</EstimateUnitAmount>
+                <IsUserView>false</IsUserView>
+                <RelationshipName>msdyn_msdyn_workorder_msdyn_workorderservice_WorkOrder</RelationshipName>
+                <TargetEntityType>msdyn_workorderservice</TargetEntityType>
+                <EnableViewPicker>false</EnableViewPicker>
+                <FilteredViewIds>{0312A55E-E22C-4AFB-ABFF-4BDBF5CFD601},{C2E683AB-3D5F-E611-8108-000D3A146973}</FilteredViewIds>
+              </data-set>
+            </parameters>
+          </customControl>
+          <customControl formFactor="1" name="msdyn_MscrmControls.ServiceView.ServiceView">
+            <parameters>
+              <data-set name="serviceDataSet">
+                <ViewId>{C2E683AB-3D5F-E611-8108-000D3A146973}</ViewId>
+                <ID>msdyn_workorderserviceid</ID>
+                <Name>msdyn_name</Name>
+                <LineStatus>msdyn_linestatus</LineStatus>
+                <Duration>msdyn_duration</Duration>
+                <DurationEstimate>msdyn_estimateduration</DurationEstimate>
+                <EstimateUnitAmount>msdyn_estimateunitamount</EstimateUnitAmount>
+                <IsUserView>false</IsUserView>
+                <RelationshipName>msdyn_msdyn_workorder_msdyn_workorderservice_WorkOrder</RelationshipName>
+                <TargetEntityType>msdyn_workorderservice</TargetEntityType>
+                <EnableViewPicker>false</EnableViewPicker>
+                <FilteredViewIds>{0312A55E-E22C-4AFB-ABFF-4BDBF5CFD601},{C2E683AB-3D5F-E611-8108-000D3A146973}</FilteredViewIds>
+              </data-set>
+            </parameters>
+          </customControl>
+          <customControl formFactor="2" name="msdyn_MscrmControls.ServiceView.ServiceView">
+            <parameters>
+              <data-set name="serviceDataSet">
+                <ViewId>{C2E683AB-3D5F-E611-8108-000D3A146973}</ViewId>
+                <ID>msdyn_workorderserviceid</ID>
+                <Name>msdyn_name</Name>
+                <LineStatus>msdyn_linestatus</LineStatus>
+                <Duration>msdyn_duration</Duration>
+                <DurationEstimate>msdyn_estimateduration</DurationEstimate>
+                <EstimateUnitAmount>msdyn_estimateunitamount</EstimateUnitAmount>
+                <IsUserView>false</IsUserView>
+                <RelationshipName>msdyn_msdyn_workorder_msdyn_workorderservice_WorkOrder</RelationshipName>
+                <TargetEntityType>msdyn_workorderservice</TargetEntityType>
+                <EnableViewPicker>false</EnableViewPicker>
+                <FilteredViewIds>{0312A55E-E22C-4AFB-ABFF-4BDBF5CFD601},{C2E683AB-3D5F-E611-8108-000D3A146973}</FilteredViewIds>
+              </data-set>
+            </parameters>
+          </customControl>
+        </controlDescription>
+        <controlDescription forControl="{3B15F675-2AFF-4B23-8811-77DEE4C8FFEB}" solutionaction="Modified">
+          <customControl id="{C6D124CA-7EDA-4A60-AEA9-7FB8D318B68F}">
+            <parameters>
+              <datafieldname>msdyn_costntepercent</datafieldname>
+            </parameters>
+          </customControl>
+          <customControl formFactor="1" name="msdyn_MscrmControls.FieldService.NotToExceed">
+            <parameters>
+              <DeviationNotice type="SingleLine.Text" static="true"></DeviationNotice>
+              <ProximityNotice type="SingleLine.Text" static="true"></ProximityNotice>
+              <ProximityThreshold type="Whole.None" static="true">95</ProximityThreshold>
+              <EstimateAmount type="Currency">msdyn_productsservicesestimatedcost</EstimateAmount>
+              <ProximityPercentage type="Whole.None">msdyn_costntepercent</ProximityPercentage>
+              <NteType type="Enum" static="true">192350200</NteType>
+              <transactioncurrencyid type="Lookup.Simple" static="false">transactioncurrencyid</transactioncurrencyid>
+            </parameters>
+          </customControl>
+          <customControl formFactor="2" name="msdyn_MscrmControls.FieldService.NotToExceed">
+            <parameters>
+              <DeviationNotice type="SingleLine.Text" static="true"></DeviationNotice>
+              <ProximityNotice type="SingleLine.Text" static="true"></ProximityNotice>
+              <ProximityThreshold type="Whole.None" static="true">95</ProximityThreshold>
+              <EstimateAmount type="Currency">msdyn_productsservicesestimatedcost</EstimateAmount>
+              <ProximityPercentage type="Whole.None">msdyn_costntepercent</ProximityPercentage>
+              <NteType type="Enum" static="true">192350200</NteType>
+              <transactioncurrencyid type="Lookup.Simple" static="false">transactioncurrencyid</transactioncurrencyid>
+            </parameters>
+          </customControl>
+          <customControl formFactor="0" name="msdyn_MscrmControls.FieldService.NotToExceed">
+            <parameters>
+              <DeviationNotice type="SingleLine.Text" static="true"></DeviationNotice>
+              <ProximityNotice type="SingleLine.Text" static="true"></ProximityNotice>
+              <ProximityThreshold type="Whole.None" static="true">95</ProximityThreshold>
+              <EstimateAmount type="Currency">msdyn_productsservicesestimatedcost</EstimateAmount>
+              <ProximityPercentage type="Whole.None">msdyn_costntepercent</ProximityPercentage>
+              <NteType type="Enum" static="true">192350200</NteType>
+              <transactioncurrencyid type="Lookup.Simple" static="false">transactioncurrencyid</transactioncurrencyid>
+            </parameters>
+          </customControl>
+        </controlDescription>
+        <controlDescription forControl="{720E806B-08D4-4771-8007-6D3FB502C081}" solutionaction="Modified">
+          <customControl id="{C6D124CA-7EDA-4A60-AEA9-7FB8D318B68F}">
+            <parameters>
+              <datafieldname>msdyn_pricentepercent</datafieldname>
+            </parameters>
+          </customControl>
+          <customControl formFactor="0" name="msdyn_MscrmControls.FieldService.NotToExceed">
+            <parameters>
+              <DeviationNotice type="SingleLine.Text" static="true"></DeviationNotice>
+              <ProximityNotice type="SingleLine.Text" static="true"></ProximityNotice>
+              <ProximityThreshold type="Whole.None" static="true">95</ProximityThreshold>
+              <EstimateAmount type="Currency">msdyn_totalestimatedaftertaxprice</EstimateAmount>
+              <ProximityPercentage type="Whole.None">msdyn_pricentepercent</ProximityPercentage>
+              <NteType type="Enum" static="true">192350100</NteType>
+              <transactioncurrencyid type="Lookup.Simple" static="false">transactioncurrencyid</transactioncurrencyid>
+            </parameters>
+          </customControl>
+          <customControl formFactor="2" name="msdyn_MscrmControls.FieldService.NotToExceed">
+            <parameters>
+              <DeviationNotice type="SingleLine.Text" static="true"></DeviationNotice>
+              <ProximityNotice type="SingleLine.Text" static="true"></ProximityNotice>
+              <ProximityThreshold type="Whole.None" static="true">95</ProximityThreshold>
+              <EstimateAmount type="Currency">msdyn_totalestimatedaftertaxprice</EstimateAmount>
+              <ProximityPercentage type="Whole.None">msdyn_pricentepercent</ProximityPercentage>
+              <NteType type="Enum" static="true">192350100</NteType>
+              <transactioncurrencyid type="Lookup.Simple" static="false">transactioncurrencyid</transactioncurrencyid>
+            </parameters>
+          </customControl>
+          <customControl formFactor="1" name="msdyn_MscrmControls.FieldService.NotToExceed">
+            <parameters>
+              <DeviationNotice type="SingleLine.Text" static="true"></DeviationNotice>
+              <ProximityNotice type="SingleLine.Text" static="true"></ProximityNotice>
+              <ProximityThreshold type="Whole.None" static="true">95</ProximityThreshold>
+              <EstimateAmount type="Currency">msdyn_totalestimatedaftertaxprice</EstimateAmount>
+              <ProximityPercentage type="Whole.None">msdyn_pricentepercent</ProximityPercentage>
+              <NteType type="Enum" static="true">192350100</NteType>
+              <transactioncurrencyid type="Lookup.Simple" static="false">transactioncurrencyid</transactioncurrencyid>
+            </parameters>
+          </customControl>
+        </controlDescription>
+      </controlDescriptions>
+    </form>
+    <LocalizedNames>
+      <LocalizedName description="Work Order - Service" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="This form is used for form component." languagecode="1033" />
+    </Descriptions>
+  </systemform>
+</forms>

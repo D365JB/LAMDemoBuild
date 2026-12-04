@@ -1,0 +1,47 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{d402bf11-dfd4-4b2b-9a76-33d5a47520c7}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="lam_name" select="1" icon="1" preview="1">
+        <row name="result" id="lam_sparesforecastlineid">
+          <cell name="lam_name" width="200" />
+          <cell name="lam_quote" width="130" />
+          <cell name="lam_product" width="130" />
+          <cell name="lam_historyqty" width="130" />
+          <cell name="lam_forecastqty" width="130" />
+          <cell name="lam_currentprice" width="130" />
+          <cell name="lam_contractprice" width="130" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>0</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="lam_sparesforecastline">
+          <attribute name="lam_sparesforecastlineid" />
+          <attribute name="lam_name" />
+          <attribute name="lam_quote" />
+          <attribute name="lam_product" />
+          <attribute name="lam_historyqty" />
+          <attribute name="lam_forecastqty" />
+          <attribute name="lam_currentprice" />
+          <attribute name="lam_contractprice" />
+          <order attribute="lam_name" descending="false" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="0" />
+          </filter>
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.0.0.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Active Spares Forecast Lines" languagecode="1033" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

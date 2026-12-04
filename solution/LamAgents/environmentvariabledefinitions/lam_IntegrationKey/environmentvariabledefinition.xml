@@ -1,0 +1,13 @@
+<environmentvariabledefinition schemaname="lam_IntegrationKey">
+  <description default="Shared key sent as x-lam-key by the A12 topics. Demo only: production would use a Key Vault secret variable.">
+    <label description="Shared key sent as x-lam-key by the A12 topics. Demo only: production would use a Key Vault secret variable." languagecode="1033" />
+  </description>
+  <displayname default="Lam integration service key">
+    <label description="Lam integration service key" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

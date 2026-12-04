@@ -1,0 +1,47 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{5eacf6df-d7f8-4ad8-adb2-aa25f5150334}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="lam_name" select="1" icon="1" preview="1">
+        <row name="result" id="lam_lifecyclenoticelineid">
+          <cell name="lam_name" width="200" />
+          <cell name="lam_fieldchange" width="130" />
+          <cell name="lam_product" width="130" />
+          <cell name="lam_newstatus" width="130" />
+          <cell name="lam_effectivedate" width="130" />
+          <cell name="lam_lasttimebuy" width="130" />
+          <cell name="lam_replacement" width="130" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>0</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="lam_lifecyclenoticeline">
+          <attribute name="lam_lifecyclenoticelineid" />
+          <attribute name="lam_name" />
+          <attribute name="lam_fieldchange" />
+          <attribute name="lam_product" />
+          <attribute name="lam_newstatus" />
+          <attribute name="lam_effectivedate" />
+          <attribute name="lam_lasttimebuy" />
+          <attribute name="lam_replacement" />
+          <order attribute="lam_name" descending="false" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="0" />
+          </filter>
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.0.0.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Active Lifecycle Notice Lines" languagecode="1033" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

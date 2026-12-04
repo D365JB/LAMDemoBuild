@@ -1,0 +1,486 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{8f5d9b5f-49b2-4d80-81c9-f080fe4301c0}</formid>
+    <IntroducedVersion>6.1.0.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form shownavigationbar="true" showImage="false" maxWidth="1900">
+      <tabs>
+        <tab verticallayout="true" id="{4c8bef3b-e06c-4411-b312-59f180556e4d}" IsUserDefined="1" name="fstab_general" locklevel="0" expanded="true" showlabel="true" labelid="{93d2c952-172f-4604-af67-7ac44cb7c567}" ordinalvalue="1" solutionaction="Modified">
+          <columns>
+            <column width="28%" id="0">
+              <sections>
+                <section showlabel="true" showbar="false" IsUserDefined="0" id="{3568be1d-2a14-40a9-b8cd-b04e3806e3e2}" name="fstab_general_section_summary" columns="1" locklevel="0" labelwidth="140" celllabelalignment="Left" celllabelposition="Left" labelid="{41324b3b-aab4-4e85-b7de-381731f645a7}" ordinalvalue="0">
+                  <rows>
+                    <row>
+                      <cell id="{78cfe2c8-5875-4f86-9ba5-fb659c52b7ab}" showlabel="true" locklevel="0" colspan="1" labelid="{2b958fba-77c7-448c-86e1-d3c2561f5ed2}" ordinalvalue="10000">
+                        <labels>
+                          <label description="Agreement Number" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{2b457676-8a2e-18dc-9730-5147129d41b7}" showlabel="true" locklevel="0" colspan="1" labelid="{3fc35729-8d0f-49b2-89f3-3df928598897}" ordinalvalue="10001">
+                        <labels>
+                          <label description="Service Account" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{5d2e074c-8ba5-bd6e-bcbe-c03d6ca95556}" showlabel="true" locklevel="0" colspan="1" labelid="{2636d2fe-0203-4e67-88fd-251577d9622f}" ordinalvalue="10002">
+                        <labels>
+                          <label description="Billing Account" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{73595078-a81e-670a-5a45-06cbdaa7430a}" showlabel="true" locklevel="0" colspan="1" labelid="{fbf35491-250f-4035-8b93-fd8a3250cbcc}" ordinalvalue="10003">
+                        <labels>
+                          <label description="System Status" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{78c0504a-7455-8d8e-05c4-dbee8dde7741}" showlabel="true" locklevel="0" colspan="1" labelid="{c2a28ea2-6b8e-4199-b4c0-14cca6c39269}" ordinalvalue="10004">
+                        <labels>
+                          <label description="Substatus" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{4a7935a5-1e1a-c9a8-9266-aed96481984d}" showlabel="true" locklevel="0" labelid="{2394a554-4ca7-4313-8e5d-0f6077f8190c}" ordinalvalue="10005">
+                        <labels>
+                          <label description="Price List" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{093dbd22-a03d-ae14-3ca8-db1dc86d44d3}" showlabel="true" locklevel="0" colspan="1" labelid="{012fbb45-67a8-4adf-bc38-d1059f08c232}" ordinalvalue="10006">
+                        <labels>
+                          <label description="Description" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="tab_3_section_2" showlabel="true" showbar="false" locklevel="0" id="{63b7856b-5196-b813-43cc-80b6bea361d7}" IsUserDefined="0" layout="varwidth" columns="1" labelwidth="140" celllabelalignment="Left" celllabelposition="Left" labelid="{776cd43f-ed10-4e5f-ad44-4b1b519c02f9}" ordinalvalue="1">
+                  <rows>
+                    <row>
+                      <cell id="{9145a67c-e356-9140-00bd-bab84ede6393}" showlabel="true" locklevel="0" labelid="{1e8a4023-249c-474b-a069-59871b47461a}" ordinalvalue="10000">
+                        <labels>
+                          <label description="Taxable" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{a239101a-9e18-c197-8268-22be1eb695bc}" showlabel="true" locklevel="0" labelid="{de337022-6f51-4c58-8910-fda088cd6adf}" ordinalvalue="10001">
+                        <labels>
+                          <label description="Sales Tax Code" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="fstab_general_section_details" showlabel="true" showbar="false" locklevel="0" id="{242968ae-6de3-9883-b30e-5cb5263166bd}" IsUserDefined="0" layout="varwidth" columns="1" labelwidth="140" celllabelalignment="Left" celllabelposition="Left" labelid="{2d0d7488-9cca-4794-9777-536b626f078b}" ordinalvalue="2">
+                  <rows>
+                    <row>
+                      <cell id="{29a96b6c-7939-c7b2-a9b5-7b4702c886c5}" showlabel="true" locklevel="0" labelid="{1bf9cf17-1ce5-4bc0-8d21-c39be3a334ee}" ordinalvalue="10000">
+                        <labels>
+                          <label description="Start Date" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{828799e5-3b66-5114-d060-bde4788a97b4}" showlabel="true" locklevel="0" labelid="{347746db-e9bd-4be5-94ec-811072d764e9}" ordinalvalue="10001">
+                        <labels>
+                          <label description="End Date" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{b034dc74-c28d-00a9-7ca9-836a9a1a25cb}" showlabel="true" locklevel="0" labelid="{8e86ff78-f250-45e8-8e2c-537180eae028}" ordinalvalue="10002">
+                        <labels>
+                          <label description="Duration" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{78cca85a-a3a8-9895-666b-0eb231b3a4ed}" showlabel="true" locklevel="0" visible="false" labelid="{7a17ad11-ebf6-4416-aedf-a0ad212916fe}" ordinalvalue="10003">
+                        <labels>
+                          <label description="Date Canceled" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="28%" id="2">
+              <sections>
+                <section name="{4c8bef3b-e06c-4411-b312-59f180556e4d}_section_3" showlabel="false" showbar="false" locklevel="0" id="{530ad50e-ede6-bec9-bbb6-43c7613da8ee}" IsUserDefined="0" layout="varwidth" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Top" labelid="{5c7db779-1b32-411a-8498-158015a8f588}" ordinalvalue="0">
+                  <rows />
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab verticallayout="true" id="{7a6686d3-72ad-4724-9c46-5ba3c5fae32d}" IsUserDefined="1" name="{7a6686d3-72ad-4724-9c46-5ba3c5fae32d}" locklevel="0" expanded="true" showlabel="true" labelid="{06d13645-5280-400f-a1f8-2e20c8631849}" ordinalvalue="3" solutionaction="Modified">
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section showlabel="true" showbar="false" IsUserDefined="0" id="{bc490053-f7d4-44e2-bfb7-1ca938f59e1b}" name="{bc490053-f7d4-44e2-bfb7-1ca938f59e1b}" columns="11" locklevel="0" labelwidth="140" celllabelalignment="Left" celllabelposition="Left" labelid="{110360b5-298c-4146-ba97-86226acdb14f}" ordinalvalue="0">
+                  <rows>
+                    <row>
+                      <cell id="{6834d346-62b6-b144-a901-953a3bc7b604}" showlabel="true" locklevel="0" labelid="{82f6d52f-ce2e-4dcb-ba96-651dbd6fc3c5}" ordinalvalue="10000">
+                        <labels>
+                          <label description="Originating Agreement" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                      <cell id="{3d39070b-69ce-4b4f-b252-eb29dd5a3202}" showlabel="true" locklevel="1" colspan="1" labelid="{6752087e-c1be-4a89-b24b-307a91ca63fc}" ordinalvalue="20001">
+                        <labels>
+                          <label description="Owner" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{37139929-2db0-9b67-d8e9-3dd9151c0bc1}" showlabel="true" locklevel="0" labelid="{db57faf4-c8f2-4ed6-8a81-b89b9c5577d6}" ordinalvalue="10002">
+                        <labels>
+                          <label description="Service Territory" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section showlabel="true" showbar="false" IsUserDefined="0" id="{2bcf1be9-1ceb-434d-9866-6486738f2acc}" name="{2bcf1be9-1ceb-434d-9866-6486738f2acc}" columns="11" locklevel="0" labelwidth="140" celllabelalignment="Left" celllabelposition="Left" labelid="{e256766f-b2aa-4689-8c4b-528b8c94cd01}" ordinalvalue="1">
+                  <rows>
+                    <row>
+                      <cell id="{08917e2d-a835-c122-40cc-88db23324941}" showlabel="true" locklevel="0" colspan="1" rowspan="3" labelid="{2a5bf297-6c06-463b-8d42-ced2087e619e}" ordinalvalue="10000">
+                        <labels>
+                          <label description="Agreement Details" languagecode="1033" solutionaction="Added" />
+                        </labels>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="{7a6686d3-72ad-4724-9c46-5ba3c5fae32d}_section_3" showlabel="true" showbar="false" locklevel="0" id="{d8102221-8c3d-5dde-1525-17b3cecae1ee}" IsUserDefined="0" layout="varwidth" columns="111" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" ordinalvalue="2">
+                  <rows>
+                    <row>
+                      <cell id="{b83b46bd-cc51-2562-a32c-2a81be79e9dd}" showlabel="true" colspan="1" auto="false" rowspan="1" visible="false" ordinalvalue="20001">
+                        <events>
+                          <event name="onload" application="false">
+                            <Handlers solutionaction="Added">
+                              <Handler functionName="Lam.Integration.onLoadHero" libraryName="lam_/scripts/integration.js" handlerUniqueId="{29eeda22-fbab-52c6-a4ed-39068d0a2ea6}" enabled="true" parameters="" passExecutionContext="true" ordinalvalue="0" />
+                            </Handlers>
+                          </event>
+                        </events>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="lam_gtab_story" verticallayout="true" id="{924f2942-7255-5120-b787-eb13962159f7}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="0" solutionaction="Added">
+          <labels>
+            <label description="Overview" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="lam_gsec_story" showlabel="false" showbar="false" id="{f588e3cc-0769-5656-9ef6-f51fe66a7c9b}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Overview" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{c6aeedb8-f83f-5a75-94fb-075fa7daae05}" showlabel="false" colspan="1" rowspan="30" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Overview" languagecode="1033" />
+                        </labels>
+                        <control id="WebResource_lam_gsec_story" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>lam_/html/story.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <WebResourceId>{efed356d-82e7-f111-84ea-0022480b112d}</WebResourceId>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="lam_agtab" verticallayout="true" id="{e8aa89ab-11ff-5e1a-9c25-daf0dcd0f9ac}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="2" solutionaction="Added">
+          <labels>
+            <label description="Lam Contract" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="33%" id="0">
+              <sections>
+                <section name="lam_agsec_terms" showlabel="true" showbar="false" id="{fc83d49e-9b3b-5c46-8652-1346480a5b0e}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Contract Terms" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{2f00a30d-96e5-5e7a-8d7f-095e18df39ef}" showlabel="true" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Contract Number" languagecode="1033" />
+                        </labels>
+                        <control id="lam_contractnumber" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_contractnumber" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{83453bf6-c1ce-5cad-8f45-bc1dbe498c26}" showlabel="true" locklevel="0" ordinalvalue="10001">
+                        <labels>
+                          <label description="Contract Type" languagecode="1033" />
+                        </labels>
+                        <control id="lam_contracttype" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_contracttype" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{eda2770e-6d10-5a14-a1a5-b631432e0148}" showlabel="true" locklevel="0" ordinalvalue="10002">
+                        <labels>
+                          <label description="Commercial Model" languagecode="1033" />
+                        </labels>
+                        <control id="lam_commercialmodel" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_commercialmodel" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{5373c88c-2d3d-5a77-9dcf-9d4bcd61db48}" showlabel="true" locklevel="0" ordinalvalue="10003">
+                        <labels>
+                          <label description="Service Product" languagecode="1033" />
+                        </labels>
+                        <control id="lam_serviceproduct" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="lam_serviceproduct" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{b1fa17ab-664f-5ce0-8c2e-df489071c83a}" showlabel="true" locklevel="0" ordinalvalue="10004">
+                        <labels>
+                          <label description="Covered Tools" languagecode="1033" />
+                        </labels>
+                        <control id="lam_coveredtools" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_coveredtools" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{bba93797-f17b-589c-9602-a3793ba0f507}" showlabel="true" locklevel="0" ordinalvalue="10005">
+                        <labels>
+                          <label description="Agreed Start" languagecode="1033" />
+                        </labels>
+                        <control id="lam_agreedstart" classid="{5B773807-9FB2-42db-97C3-7A91EFF8ADFF}" datafieldname="lam_agreedstart" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{40b17083-dd6b-5631-8c16-8871ecb601e4}" showlabel="true" locklevel="0" ordinalvalue="10006">
+                        <labels>
+                          <label description="Payment Terms" languagecode="1033" />
+                        </labels>
+                        <control id="lam_paymentterms" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_paymentterms" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{f7ff283a-4e0d-58af-a408-be29f4d1656c}" showlabel="true" locklevel="0" ordinalvalue="10007">
+                        <labels>
+                          <label description="Service Level" languagecode="1033" />
+                        </labels>
+                        <control id="lam_servicelevel" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_servicelevel" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{3ddf9de6-73e3-5f52-be96-114e7fd649a3}" showlabel="true" locklevel="0" ordinalvalue="10008">
+                        <labels>
+                          <label description="Renewal Window Start" languagecode="1033" />
+                        </labels>
+                        <control id="lam_renewalwindowstart" classid="{5B773807-9FB2-42db-97C3-7A91EFF8ADFF}" datafieldname="lam_renewalwindowstart" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="33%" id="1">
+              <sections>
+                <section name="lam_agsec_legal" showlabel="true" showbar="false" id="{e940c568-d68b-5e82-aa5a-b7b87159dff7}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Icertis &amp; SAP" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{f698030c-eb28-5701-899e-9d4128720bd1}" showlabel="true" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Icertis Contract" languagecode="1033" />
+                        </labels>
+                        <control id="lam_icertisid" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_icertisid" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{20c58fe5-ace1-529e-8ff1-5ba3e00db1f9}" showlabel="true" locklevel="0" ordinalvalue="10001">
+                        <labels>
+                          <label description="Legal Review" languagecode="1033" />
+                        </labels>
+                        <control id="lam_legalreview" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="lam_legalreview" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{442674a0-69dc-50cf-ae8a-930545ff832f}" showlabel="true" locklevel="0" ordinalvalue="10002">
+                        <labels>
+                          <label description="Non-standard Clauses" languagecode="1033" />
+                        </labels>
+                        <control id="lam_nonstandardclauses" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_nonstandardclauses" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{b0353086-8b19-5451-b34d-e0fcde1c8a7b}" showlabel="true" locklevel="0" ordinalvalue="10003">
+                        <labels>
+                          <label description="Sign-off Required" languagecode="1033" />
+                        </labels>
+                        <control id="lam_signoffrequired" classid="{67FAC785-CD58-4f9f-ABB3-4B7DDC6ED5ED}" datafieldname="lam_signoffrequired" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{b29c9934-ab27-5331-984b-4aff764e3e5c}" showlabel="true" locklevel="0" ordinalvalue="10004">
+                        <labels>
+                          <label description="SAP Service Contract" languagecode="1033" />
+                        </labels>
+                        <control id="lam_s4contract" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_s4contract" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{5a887a5b-4aea-5698-a1a4-690f68944647}" showlabel="true" locklevel="0" ordinalvalue="10005">
+                        <labels>
+                          <label description="Source Quote" languagecode="1033" />
+                        </labels>
+                        <control id="lam_quote" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="lam_quote" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="33%" id="2">
+              <sections>
+                <section name="lam_agsec_log" showlabel="false" showbar="false" id="{6a406917-b2e1-5c41-8a72-8f2133d83e94}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Integration Log (Icertis / SAP / Activation)" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{7b0813b3-6090-5f9a-afad-ca2a60f3840f}" showlabel="true" colspan="1" rowspan="8" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Integration Log (Icertis / SAP / Activation)" languagecode="1033" />
+                        </labels>
+                        <control id="lam_agintlog" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                          <parameters>
+                            <TargetEntityType>lam_integrationlog</TargetEntityType>
+                            <ViewId>{92c0edba-be7c-4819-a26a-46951add05e0}</ViewId>
+                            <RelationshipName>lam_integrationlog_agreement</RelationshipName>
+                            <RecordsPerPage>6</RecordsPerPage>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableJumpBar>false</EnableJumpBar>
+                            <ChartGridMode>Grid</ChartGridMode>
+                            <VisualizationId />
+                            <IsUserView>false</IsUserView>
+                            <IsUserChart>false</IsUserChart>
+                            <ViewIds />
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="gaps3_desk" verticallayout="true" id="{3aeaba63-52e2-5af2-8f2e-836d16d39136}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="4" solutionaction="Added">
+          <labels>
+            <label description="Contract Desk" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="gaps3_desk_msdyn_agreement" showlabel="true" showbar="false" id="{824da14e-38b7-53f3-9587-e7a0bc1dd484}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Contract Desk" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{10c0a5b7-fe42-5c48-b793-471f877fd6f4}" showlabel="false" colspan="1" rowspan="40" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Contract Desk" languagecode="1033" />
+                        </labels>
+                        <control id="WebResource_gaps3_desk_msdyn_agreement" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>lam_/html/gap_s3_desk.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <WebResourceId>{ecedd069-ece8-f111-84ea-0022480b1679}</WebResourceId>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+      <formLibraries>
+        <Library name="lam_/scripts/integration.js" libraryUniqueId="{162ac113-5bad-50cc-a340-a7fecd2a9157}" solutionaction="Added" />
+      </formLibraries>
+    </form>
+    <LocalizedNames>
+      <LocalizedName description="Agreement - Mobile" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="This form is used for mobile technicians, with appropriate field layout." languagecode="1033" />
+    </Descriptions>
+  </systemform>
+</forms>

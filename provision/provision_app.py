@@ -47,7 +47,7 @@ AREAS = [
     ]),
     ("fieldservice", "Field Service", [
         ("work", "Work", [("msdyn_workorder", "Work Orders"), ("bookableresourcebooking", "Bookings"),
-                          ("bookableresource", "Resources")]),
+                          ("bookableresource", "Resources"), ("$url:scheduleboard", "Schedule Board")]),
         ("installedbase", "Installed Base", [("msdyn_functionallocation", "Fabs (Functional Locations)"),
                                              ("msdyn_customerasset", "Tools (Customer Assets)"),
                                              ("lam_ibchangereview", "IB Change Reviews")]),
@@ -57,6 +57,9 @@ AREAS = [
         ("rules", "Rules", [("lam_approvalrule", "Approval Rules"), ("lam_customerstatusrule", "Customer Status Rules")]),
     ]),
 ]
+# Link subareas: key -> (table that must exist, url, icon). Schedule Board added by David Reinsvold in the app designer 2026-12-04
+URLS = {"$url:scheduleboard": ("msdyn_scheduleboardsetting", "/main.aspx?pagetype=entitylist&etn=msdyn_scheduleboardsetting",
+                               "/WebResources/msdyn_/fps/Icons/Entity/SchedulerSetting.svg")}
 
 
 def gid(*parts):
@@ -81,6 +84,11 @@ def sitemap_xml(present):
                     sid = "lam_sa_" + re.sub(r"\W", "_", e.split("/")[-1].split(".")[0])
                     icon = "$webresource:lam_/icons/entity/" + e.split("/")[-1].split(".")[0] + ".svg"  # from provision_icons.py
                     out.append(f'<SubArea Id="{sid}" Url="{esc(e)}" Icon="{icon}" VectorIcon="{icon}" AvailableOffline="false" PassParams="false">'
+                               f'<Titles><Title LCID="1033" Title="{esc(l)}" /></Titles></SubArea>')
+                    continue
+                if e in URLS:
+                    _, url, icon = URLS[e]
+                    out.append(f'<SubArea Id="lam_sa_{e[5:]}" Url="{esc(url)}" Icon="{icon}" VectorIcon="{icon}" AvailableOffline="true" PassParams="false">'
                                f'<Titles><Title LCID="1033" Title="{esc(l)}" /></Titles></SubArea>')
                     continue
                 out.append(f'<SubArea Id="lam_sa_{e}" Entity="{e}"><Titles><Title LCID="1033" Title="{esc(l)}" /></Titles></SubArea>')
@@ -110,10 +118,11 @@ def main():
             for e, _ in subs:
                 if e.startswith("$webresource:"):
                     continue
+                table = URLS[e][0] if e in URLS else e
                 try:
-                    present[e] = api.call("GET", f"EntityDefinitions(LogicalName='{e}')?$select=MetadataId", solution=False)["MetadataId"]
+                    present[e] = api.call("GET", f"EntityDefinitions(LogicalName='{table}')?$select=MetadataId", solution=False)["MetadataId"]
                 except RuntimeError:
-                    print(f"  skip {e}: not in this org")
+                    print(f"  skip {e}: {table} not in this org")
 
     smxml = sitemap_xml(present)
     sm = api.call("GET", f"sitemaps?$select=sitemapid&$filter=sitemapnameunique eq '{SITEMAP}'", solution=False)["value"]

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Field change campaign</title>
+<!-- Lam Research demo - Field change / PCN campaign hero (Scene 5.6). One view of a product change: which installed tools it really
+     applies to (Teamcenter as-maintained BOM, not the as-shipped list), which are already compliant, the Lam-funded campaign work
+     orders in the customer's confirmed window, and live compliance. Find / Create run in place via Lam.Integration (onLoadHero). -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  .hero { padding: 18px 20px; }
+  .ttl { font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+  .meta { color: var(--ink2); margin-top: 3px; }
+  .acts { display: flex; gap: 8px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+  .why { color: var(--ink2); font-size: 13px; margin-top: 10px; max-width: 900px; }
+  .lk-journey { margin-top: 16px; }
+  .cols { display: grid; grid-template-columns: 1.45fr 1fr; gap: 12px; margin-top: 12px; }
+  @media (max-width: 1000px) { .cols { grid-template-columns: 1fr; } }
+  .h { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .h .lk-grow { flex: 1; }
+  /* tools */
+  .tool { display: grid; grid-template-columns: 32px 1fr auto; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); align-items: start; }
+  .tool:first-of-type { border-top: 0; }
+  .first .tool { animation: lk-in .35s ease both; }
+  .tool .ic { width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .tool.aff .ic { background: var(--warn-tint); color: var(--warn); }
+  .tool.ok .ic { background: var(--ok-tint); color: var(--ok); }
+  .tool.na .ic { background: #f0f1f3; color: var(--ink3); }
+  .tool.done .ic { background: var(--ok); color: #fff; }
+  .tool .n { font-weight: 600; } .tool .n span { font-weight: 400; color: var(--ink3); font-size: 12px; margin-left: 6px; }
+  .tool .r { color: var(--ink2); font-size: 12.5px; margin-top: 2px; }
+  .tool .side { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .wo { font-weight: 600; color: var(--brand); cursor: pointer; font-size: 12.5px; white-space: nowrap; }
+  .wo:hover { text-decoration: underline; }
+  /* compliance ring */
+  .ringwrap { display: grid; grid-template-columns: 132px 1fr; gap: 18px; align-items: center; }
+  .ring { position: relative; width: 132px; height: 132px; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring circle { fill: none; stroke-width: 12; }
+  .ring .bg { stroke: #eef0f3; }
+  .ring .seg { stroke-linecap: butt; transition: stroke-dasharray 1s cubic-bezier(.2,.8,.2,1); }
+  .ring .c { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring .c b { font-size: 30px; font-weight: 600; letter-spacing: -.03em; line-height: 1; }
+  .ring .c span { font-size: 11px; color: var(--ink3); margin-top: 4px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+  .leg div { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink2); padding: 3px 0; }
+  .leg b { color: var(--ink); margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  /* window gantt */
+  .gantt { margin-top: 6px; }
+  .gantt .row { display: grid; grid-template-columns: 70px 1fr; gap: 10px; align-items: center; height: 26px; }
+  .gantt .lane { position: relative; height: 10px; border-radius: 5px; background: #f0f1f3; }
+  .gantt .bar { position: absolute; top: -3px; height: 16px; border-radius: 6px; background: var(--brand); box-shadow: 0 1px 3px rgba(15,108,189,.35); }
+  .gantt .bar.done { background: var(--ok); }
+  .gantt .ax { display: grid; grid-template-columns: 70px 1fr; gap: 10px; font-size: 11px; color: var(--ink3); margin-top: 4px; }
+  .gantt .ax div:last-child { display: flex; justify-content: space-between; }
+  .lbl { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .trail { font-size: 12.5px; }
+  .trail .lk-tl li { padding-bottom: 12px; }
+</style>
+</head>
+<body class="lk-embed">
+<div class="lk-card hero" id="hero"><div class="lk-shimmer"></div></div>
+<div class="lk-grid c4" id="stats" style="margin-top:12px"></div>
+<div class="cols"><div id="left"></div><div id="right"></div></div>
+<script src="lamkit.js"></script>
+<script>
+var fc = null, Lam = null, hooked = false, drawn = false;
+var id = LK.recordId();
+var COLS = "lam_name,lam_pcn,lam_criteria,lam_compliancepct,lam_noticetype,lam_affectedtools,lam_customertiming,lam_fcstatus,lam_priorityrank,createdon";
+/* s5b (FC-04/05/07/09): prioritise affected tools, confirm the customer window, verify each tool in Teamcenter and close its WO; aging of open WOs */
+function s5bRun(op, req, bind, msg) {
+  LK.toast(msg);
+  var body = { lam_name: "Field Service Agent " + op, lam_system: 520000018, lam_operation: op, lam_direction: 520000000, lam_logstatus: 520000000,
+    lam_retrycount: 0, lam_businessstate: msg, lam_request: JSON.stringify(req || {}) };
+  body[bind[0] + "@odata.bind"] = bind[1];
+  LK.X().WebApi.createRecord("lam_integrationlog", body).then(function (r) {
+    (function poll() {
+      LK.X().WebApi.retrieveRecord("lam_integrationlog", r.id, "?$select=lam_logstatus,lam_businessstate").then(function (g) {
+        if (g.lam_logstatus === 520000004 || g.lam_logstatus === 520000002) { LK.toast(g.lam_businessstate || op, 7000); render(); }
+        else { setTimeout(poll, 2000); }
+      });
+    })();
+  }).catch(function (e) { LK.toast(e.message, 7000); });
+}
+function ageDays(s) { return s ? Math.max(0, Math.floor((Date.now() - new Date(s).getTime()) / 864e5)) : 0; }
+var WO_DONE = [690970003, 690970004], WO_INPROG = 690970002;
+var STAGES = ["Released", "Scope found", "Customer window", "Campaign scheduled", "Compliant"];
+
+function setContext(formContext, lam) {
+  fc = formContext; Lam = lam;
+  if (!hooked) { hooked = true; fc.data.addOnLoad(function h() { if (LK.X()) { render(); } else { try { fc.data.removeOnLoad(h); } catch (e) { } } }); }
+  render();
+}
+function lk(r, c) { return LK.fv(r, c); }
+function q(e, s) { return LK.get(e, s).catch(function () { return []; }); }
+function pill(t, tone, ic) { return '<span class="lk-pill ' + (tone || "") + '">' + (ic ? LK.icon(ic, { size: 12 }) : "") + LK.esc(t) + '</span>'; }
+function stat(l, v, s, tone) { return '<div class="lk-card lk-stat ' + (tone || "") + '"><div class="l">' + LK.esc(l) + '</div><div class="v">' + LK.esc(v) + '</div><div class="s">' + LK.esc(s || "") + '</div></div>'; }
+function eqOf(name) { return String(name || "").split(" - ")[0].trim(); }
+function dd(s) { return s ? new Date(String(s).slice(0, 10) + "T00:00:00") : null; }
+function fmt(dt) { return dt ? dt.toLocaleDateString("en-US", { month: "short", day: "numeric" }) : ""; }
+
+function render() {
+  if (!id) { LK.$("#hero").innerHTML = '<div class="lk-empty">Save the notice to plan the campaign.</div>'; return; }
+  LK.X().WebApi.retrieveRecord("lam_fieldchange", id, "?$select=" + COLS).then(function (f) {
+    if (f.lam_noticetype === 520000001) { location.replace("/WebResources/lam_/html/lifecyclenotice.html" + location.search); return; }
+    return Promise.all([
+      q("lam_integrationlog", "?$select=lam_name,lam_operation,lam_logstatus,lam_businessstate,lam_response,createdon&$filter=_lam_fieldchange_value eq " + id + "&$orderby=createdon desc"),
+      q("msdyn_workorder", "?$select=msdyn_name,msdyn_systemstatus,msdyn_timefrompromised,msdyn_timetopromised,_msdyn_customerasset_value,createdon,lam_fcverified,lam_customerwindow&$filter=_lam_fieldchange_value eq " + id + "&$orderby=msdyn_timefrompromised asc"),
+      q("lam_agentaction", "?$select=" + LK.REVIEW_COLS + ",lam_output,lam_confidence,createdon&$filter=_lam_fieldchange_value eq " + id + "&$orderby=createdon desc")
+    ]).then(function (r) { draw({ f: f, logs: r[0], wos: r[1], agents: r[2] }); });
+  }).catch(function (e) { LK.$("#hero").innerHTML = '<div class="lk-empty">' + LK.esc(e.message) + '</div>'; });
+}
+
+/* Teamcenter where-used result (per tool: AFFECTED / COMPLIANT / NOT_APPLICABLE with the reason) */
+function scope(logs) {
+  var tc = logs.filter(function (l) { return l.lam_operation === "WhereUsed" && l.lam_logstatus === 520000004 && l.lam_response; })[0];
+  if (!tc) { return null; }
+  try { return (JSON.parse(tc.lam_response).final) || null; } catch (e) { return null; }
+}
+
+function draw(d) {
+  var f = d.f, I = Lam && Lam.Integration, tc = scope(d.logs), st = lk(f, "lam_fcstatus") || "Draft";
+  var running = d.logs.some(function (l) { return l.lam_logstatus !== 520000004 && l.lam_logstatus !== 520000002; });
+  var woBy = {};
+  d.wos.forEach(function (w) { woBy[eqOf(lk(w, "_msdyn_customerasset_value"))] = w; });
+  var tools = tc ? tc.tools : [];
+  var aff = tools.filter(function (t) { return t.status === "AFFECTED"; }), okT = tools.filter(function (t) { return t.status === "COMPLIANT"; });
+  var na = tools.filter(function (t) { return t.status === "NOT_APPLICABLE"; });
+  var done = aff.filter(function (t) { var w = woBy[t.equipmentId]; return w && WO_DONE.indexOf(w.msdyn_systemstatus) >= 0; });
+  var sched = aff.filter(function (t) { return woBy[t.equipmentId] && done.indexOf(t) < 0; });
+  var inScope = aff.length + okT.length, compliant = okT.length + done.length;
+  var pct = inScope ? Math.round(compliant / inScope * 100) : (f.lam_compliancepct || 0);
+  var stage = pct === 100 && inScope ? 4 : d.wos.length ? 3 : tc ? (f.lam_customertiming ? 2 : 1) : 0;
+
+  var brief = /(FCO-[\d-]+)\s*\(([^)]+)\)/.exec(f.lam_criteria || "");
+  var title = tc ? tc.title.replace(/^\(synthetic\)\s*/, "") : brief ? brief[2] + " (" + brief[1] + ")" : "Product change " + (f.lam_pcn || f.lam_name);
+  var sub = tc ? tc.reason : (f.lam_criteria || "").replace(/^\(synthetic\)\s*S5 5\.6:\s*/, "");
+  LK.$("#hero").innerHTML = '<div class="lk-row" style="align-items:flex-start"><div class="lk-grow"><div class="lk-row wrap" style="gap:6px;margin-bottom:6px">' +
+    pill(st, LK.tone(st) || "info", stage >= 3 ? "calendar" : "layers") + pill(lk(f, "lam_noticetype") || "Notice", "") +
+    (tc ? pill(tc.fco + " \u00b7 Teamcenter", "info", "plug") : "") + '<span class="lk-faint lk-small">' + LK.esc(f.lam_name) + '</span></div>' +
+    '<div class="ttl">' + LK.esc(title) + '</div><div class="meta">' + LK.esc([tc ? tc.appliesTo.model + ", " + tc.appliesTo.config : "", f.lam_customertiming].filter(Boolean).join(" \u00b7 ")) +
+    '</div></div><div class="acts" id="acts"></div></div>' + (sub ? '<div class="why">' + LK.esc(sub) + '</div>' : "") +
+    '<div class="lk-journey">' + STAGES.map(function (s, i) {
+      return '<div class="st ' + (i < stage || (i === stage && i === 4) ? "done" : i === stage ? "cur" : "") + '"><div class="bar"></div><div class="nm">' + LK.esc(s) + '</div></div>';
+    }).join("") + '</div>';
+  var btns = [];
+  if (fc && I && !running) {
+    if (I.canFindAffected(fc)) { btns.push({ label: tc ? "Re-check scope" : "Find affected tools", cls: tc ? "" : "ai", icon: "sparkles", fn: function () { I.findAffected(fc); } }); }
+    if (I.canCreateCampaignWos(fc)) { btns.push({ label: "Create campaign work orders", cls: "ai", icon: "wrench", fn: function () { I.createCampaignWos(fc); } }); }
+  }
+  if (tc && !running) {
+    var fb = ["lam_fieldchange", "/lam_fieldchanges(" + id + ")"];
+    btns.push({ label: f.lam_priorityrank ? "Re-rank tools" : "Prioritize tools", cls: f.lam_priorityrank ? "" : "ai", icon: "target",
+      fn: function () { s5bRun("S5bFCPrioritize", {}, fb, "Ranking affected tools by criticality and risk..."); } });
+    btns.push({ label: "Confirm customer window", icon: "calendar", fn: function () {
+      s5bRun("S5bFCWindow", { window: "Q2 2027 (Apr-Jun, weekend tool-down slots)", contact: "(synthetic) Customer 2 fab manager, Fab 3", date: new Date().toISOString().slice(0, 10) },
+        fb, "Recording the customer's confirmed window...");
+    } });
+  }
+  if (d.wos.length) { btns.push({ label: d.wos.length + " work orders", cls: "ghost", icon: "external", fn: function () { LK.open("msdyn_workorder", d.wos[0].msdyn_workorderid); } }); }
+  LK.buttons(LK.$("#acts"), btns);
+  if (running) { LK.$("#acts").innerHTML = '<span class="lk-pill ai">' + LK.icon("sparkles", { size: 12 }) + 'Agent working</span>'; }
+
+  LK.$("#stats").innerHTML = [
+    stat("Tools checked", tc ? String(tools.length) : "-", tc ? tc.appliesTo.model + " in the installed base" : "Installed base x Teamcenter"),
+    stat("Affected", tc ? String(aff.length) : "-", tc ? (d.wos.length ? d.wos.length + " campaign WO(s)" : "Need the change") : "As-maintained BOM", tc && aff.length ? "warn" : ""),
+    stat("Already compliant", tc ? String(okT.length) : "-", tc ? "No visit needed" : "Fitted earlier, excluded", tc && okT.length ? "ok" : ""),
+    stat("Compliance", (tc || f.lam_compliancepct != null) ? pct + "%" : "-", tc ? compliant + " of " + inScope + " tools" : "Tracked live from WOs", pct === 100 ? "ok" : "")
+  ].join("");
+
+  var L = '<div class="lk-card"><div class="h">' + LK.icon("factory", { size: 16 }) + '<span class="lk-grow">' + (tc ? "Installed base in scope" : "Installed base") + '</span>' +
+    (tc ? '<span class="lk-small lk-faint">Teamcenter as-maintained BOM, not the as-shipped list</span>' : "") + '</div>';
+  if (tc) {
+    var order = aff.concat(okT, na);
+    L += order.map(function (t, i) {
+      var w = woBy[t.equipmentId], isDone = w && WO_DONE.indexOf(w.msdyn_systemstatus) >= 0;
+      var cls = t.status === "AFFECTED" ? (isDone ? "done" : "aff") : t.status === "COMPLIANT" ? "ok" : "na";
+      var ic = cls === "done" ? "check" : cls === "aff" ? "wrench" : cls === "ok" ? "check-circle" : "minus";
+      var side = "";
+      if (t.status === "AFFECTED") {
+        side = w ? '<span class="wo" data-wo="' + w.msdyn_workorderid + '">' + LK.icon("external", { size: 12 }) + ' WO ' + LK.esc(w.msdyn_name) + '</span>' +
+          '<span class="lk-small lk-faint">' + LK.esc(fmt(dd(w.msdyn_timefrompromised)) + " - " + fmt(dd(w.msdyn_timetopromised))) + '</span>' +
+          pill(isDone ? (w.lam_fcverified ? "Verified" : "Done") : w.msdyn_systemstatus === WO_INPROG ? "In progress" : "Planned", isDone ? "ok" : "info", isDone && w.lam_fcverified ? "shield-check" : "") +
+          (isDone ? (w.lam_fcverified ? '<span class="lk-small lk-faint">' + LK.esc(w.lam_fcverified) + '</span>' : "")
+            : '<span class="lk-small ' + (ageDays(w.createdon) > 30 ? "lk-bad" : "lk-faint") + '">Open ' + ageDays(w.createdon) + ' d</span>' +
+              '<span class="lk-btn sm" data-verify="' + w.msdyn_workorderid + '" style="cursor:pointer;font-size:12px;color:var(--brand)">' + LK.icon("shield-check", { size: 12 }) + ' Verify &amp; close</span>')
+          : pill("Needs change", "warn");
+      } else {
+        side = pill(t.status === "COMPLIANT" ? "Compliant" : "Not applicable", t.status === "COMPLIANT" ? "ok" : "");
+      }
+      return '<div class="tool ' + cls + '" style="animation-delay:' + (i * .05) + 's"><div class="ic">' + LK.icon(ic, { size: 16 }) + '</div><div><div class="n">' +
+        LK.esc(t.equipmentId) + '<span>' + LK.esc(String(t.serial || "").replace(/^\(synthetic\)\s*/, "")) + '</span></div><div class="r">' +
+        LK.esc([t.account, t.fab, "BOM rev " + t.bomRevision].filter(Boolean).join(" \u00b7 ")) + '</div><div class="r">' + LK.esc(t.reason) + '</div></div>' +
+        '<div class="side">' + side + '</div></div>';
+    }).join("") + '</div>';
+  } else {
+    L += '<div class="lk-small lk-faint">The notice lists no tools yet. The Field Change Agent works out the real scope: every installed tool of the model, then each tool\'s ' +
+      'as-maintained BOM in Teamcenter, so tools already fitted in a pilot or refurbishment are not visited twice.</div></div>';
+  }
+
+  var R = "";
+  if (f.lam_priorityrank) {
+    R += '<div class="lk-card ai" style="margin-bottom:12px"><div class="h">' + LK.icon("target", { size: 16 }) + '<span class="lk-grow">Priority by criticality and risk</span></div>' +
+      f.lam_priorityrank.split("\n").map(function (l) { return '<div class="lk-small" style="padding:3px 0;color:var(--ink2)">' + LK.esc(l) + '</div>'; }).join("") + '</div>';
+  }
+  var open = d.wos.filter(function (w) { return WO_DONE.indexOf(w.msdyn_systemstatus) < 0; });
+  if (open.length) {
+    R += '<div class="lk-card" style="margin-bottom:12px"><div class="h">' + LK.icon("timer", { size: 16 }) + '<span class="lk-grow">Open field-change WOs: aging</span>' +
+      '<span class="lk-small lk-faint">' + open.length + ' open</span></div>' + open.map(function (w) {
+        var a = ageDays(w.createdon), toGo = w.msdyn_timefrompromised ? Math.ceil((new Date(w.msdyn_timefrompromised).getTime() - Date.now()) / 864e5) : null;
+        return '<div class="lk-row" style="padding:3px 0"><span class="wo" data-wo="' + w.msdyn_workorderid + '">WO ' + LK.esc(w.msdyn_name) + '</span><span class="lk-small lk-grow" style="margin-left:8px">' +
+          LK.esc(eqOf(lk(w, "_msdyn_customerasset_value"))) + '</span>' + pill("Open " + a + " d", a > 30 ? "bad" : a > 14 ? "warn" : "") +
+          (toGo != null ? '<span class="lk-small lk-faint" style="margin-left:6px">' + (toGo >= 0 ? "starts in " + toGo + " d" : "overdue " + (-toGo) + " d") + '</span>' : "") + '</div>';
+      }).join("") + '</div>';
+  }
+  if (!tc) {
+    R += '<div class="lk-card ai"><div class="h">' + LK.icon("sparkles", { size: 16 }) + '<span class="lk-grow">Field Change Agent plan</span></div><ul class="lk-tl">' +
+      [["Installed base", "Every installed tool of the model, across customers and fabs"],
+       ["Teamcenter where-used", "As-maintained BOM revision per tool, not the as-shipped list"],
+       ["Customer window", "One Lam-funded work order per affected tool, in the confirmed window"]]
+      .map(function (x) { return '<li><span class="ic"></span><div class="t">' + LK.esc(x[0]) + '</div><div class="d">' + LK.esc(x[1]) + '</div></li>'; }).join("") + '</ul></div>';
+  }
+  if (tc) {
+    var C = 2 * Math.PI * 54, segs = [[okT.length + done.length, "var(--ok)"], [sched.length, "var(--brand)"], [aff.length - done.length - sched.length, "#e8a33d"]], off = 0;
+    var arcs = segs.map(function (s) {
+      var len = inScope ? s[0] / inScope * C : 0, el = '<circle class="seg" cx="66" cy="66" r="54" stroke="' + s[1] + '" stroke-dasharray="0 ' + C + '" data-da="' + len + ' ' + (C - len) + '" stroke-dashoffset="' + (-off) + '"></circle>';
+      off += len; return el;
+    }).join("");
+    R += '<div class="lk-card"><div class="h">' + LK.icon("target", { size: 16 }) + '<span class="lk-grow">Campaign compliance</span><span class="lk-small lk-faint">Live from work orders</span></div>' +
+      '<div class="ringwrap"><div class="ring"><svg width="132" height="132"><circle class="bg" cx="66" cy="66" r="54"></circle>' + arcs + '</svg>' +
+      '<div class="c"><b>' + pct + '%</b><span>Compliant</span></div></div><div class="leg">' +
+      '<div><i class="sw" style="background:var(--ok)"></i>Compliant<b>' + (okT.length + done.length) + '</b></div>' +
+      '<div><i class="sw" style="background:var(--brand)"></i>Planned in window<b>' + sched.length + '</b></div>' +
+      '<div><i class="sw" style="background:#e8a33d"></i>Not yet scheduled<b>' + (aff.length - done.length - sched.length) + '</b></div>' +
+      (na.length ? '<div><i class="sw" style="background:#d7dade"></i>Not applicable<b>' + na.length + '</b></div>' : "") + '</div></div></div>';
+  }
+  if (d.wos.length) {
+    var ws = d.wos.map(function (w) { return { w: w, a: dd(w.msdyn_timefrompromised), b: dd(w.msdyn_timetopromised) }; }).filter(function (x) { return x.a && x.b; });
+    if (ws.length) {
+      var qs = new Date(ws[0].a.getFullYear(), Math.floor(ws[0].a.getMonth() / 3) * 3, 1), qe = new Date(qs.getFullYear(), qs.getMonth() + 3, 0);
+      var span = qe - qs || 1;
+      R += '<div class="lk-card" style="margin-top:12px"><div class="h">' + LK.icon("calendar", { size: 16 }) + '<span class="lk-grow">Customer window</span><span class="lk-small lk-faint">' +
+        LK.esc(f.lam_customertiming || "") + '</span></div><div class="gantt">' + ws.map(function (x) {
+          var l = Math.max(0, (x.a - qs) / span * 100), wd = Math.max(2.5, (x.b - x.a) / span * 100), isDone = WO_DONE.indexOf(x.w.msdyn_systemstatus) >= 0;
+          return '<div class="row"><span class="lbl">' + LK.esc(eqOf(lk(x.w, "_msdyn_customerasset_value"))) + '</span><div class="lane"><i class="bar ' + (isDone ? "done" : "") +
+            '" style="left:' + l + '%;width:' + wd + '%" title="WO ' + LK.esc(x.w.msdyn_name) + '"></i></div></div>';
+        }).join("") + '<div class="ax"><div></div><div>' + [0, 1, 2].map(function (m) { return "<span>" + new Date(qs.getFullYear(), qs.getMonth() + m, 1).toLocaleDateString("en-US", { month: "short", year: "numeric" }) + "</span>"; }).join("") +
+        '</div></div></div><div class="lk-small lk-faint" style="margin-top:8px">Lam-funded (entitled), one engineer pair per tool, staggered so the fab never loses two tools at once.</div></div>';
+    }
+  } else if (tc && f.lam_customertiming) {
+    R += '<div class="lk-card" style="margin-top:12px"><div class="h">' + LK.icon("calendar", { size: 16 }) + '<span class="lk-grow">Customer window</span></div><div class="lk-small" style="color:var(--ink2)">' +
+      LK.esc(f.lam_customertiming) + '. Next: one campaign work order per affected tool in that window (' + LK.esc(tc.kit.replace(/^\(synthetic\)\s*/, "")) + ', ' + tc.hoursPerTool + ' h x ' + tc.engineers + ' engineers).</div></div>';
+  }
+  d.agents.forEach(function (ag, i) {
+    var cf = Math.round((ag.lam_confidence || 0) * 100);
+    R += '<div class="lk-card ai" style="margin-top:12px"><div class="h">' + LK.icon("sparkles", { size: 16 }) + '<span class="lk-grow">' + LK.esc(lk(ag, "lam_agent") || "Agent") + ' Agent</span>' +
+      '<span class="lk-small lk-faint">' + LK.ago(ag.createdon) + '</span></div><div class="lk-small" style="color:var(--ink2)">' + LK.esc((ag.lam_output || "").split("\n")[0].replace(/:\s*$/, ".")) + '</div>' +
+      (cf ? '<div class="lk-row" style="margin-top:10px;gap:8px"><span class="lk-small lk-faint">Confidence</span><div class="lk-meter" style="width:120px"><i style="width:' + cf + '%"></i></div><span class="lk-small">' + cf + '%</span></div>' : "") +
+      '<div id="rv' + i + '"></div></div>';
+  });
+  if (d.logs.length) {
+    R += '<div class="lk-card trail" style="margin-top:12px"><div class="h">' + LK.icon("activity", { size: 16 }) + '<span class="lk-grow">Integration trail</span></div><ul class="lk-tl">' +
+      d.logs.slice(0, 6).map(function (l) {
+        var t = l.lam_logstatus === 520000004 ? "ok" : l.lam_logstatus === 520000002 ? "bad" : "run";
+        return '<li><span class="ic ' + t + '">' + (t === "ok" ? LK.icon("check", { size: 11 }) : t === "bad" ? LK.icon("x", { size: 11 }) : "") + '</span><div class="t">' + LK.esc(l.lam_name) +
+          '</div><div class="d">' + LK.esc(l.lam_businessstate || "") + '</div><div class="m">' + LK.ago(l.createdon) + '</div></li>';
+      }).join("") + '</ul></div>';
+  }
+  document.body.classList.toggle("first", !drawn); drawn = true;
+  LK.$("#left").innerHTML = L; LK.$("#right").innerHTML = R;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-wo]"), function (e) { e.onclick = function () { LK.open("msdyn_workorder", e.getAttribute("data-wo")); }; });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-verify]"), function (e) {
+    e.onclick = function () { s5bRun("S5bFCVerify", {}, ["lam_workorder", "/msdyn_workorders(" + e.getAttribute("data-verify") + ")"], "Verifying the as-maintained BOM in Teamcenter and closing the WO..."); };
+  });
+  d.agents.forEach(function (ag, i) { if (LK.$("#rv" + i)) { LK.review(LK.$("#rv" + i), ag); } });
+  var grow = function () { Array.prototype.forEach.call(document.querySelectorAll("[data-da]"), function (e) { e.setAttribute("stroke-dasharray", e.getAttribute("data-da")); }); };
+  setTimeout(grow, document.body.classList.contains("first") ? 80 : 0);
+}
+render();
+</script>
+</body>
+</html>

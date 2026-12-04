@@ -1,0 +1,780 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<RibbonDiffXml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <CustomActions>
+    <CustomAction Id="exp.Experlogix.quote.form.MainGroup.CustomAction" Location="Mscrm.Form.quote.MainTab.Groups._children">
+      <CommandUIDefinition>
+        <Group Command="Experlogix.quote.form.MainGroup.Command" Description="$LocLabels:Experlogix.quote.form.MainGroup.Title" Id="Experlogix.quote.form.MainGroup" Sequence="10" Template="Mscrm.Templates.Flexible2" Title="$LocLabels:Experlogix.quote.form.MainGroup.Title">
+          <Controls Id="Experlogix.quote.form.MainGroup.Controls">
+            <Button Id="Experlogix.quote.form.MainGroup.ConfigureLink" Command="Experlogix.quote.form.ConfigureLink" Sequence="10" Alt="$LocLabels:Experlogix.quote.form.MainGroup.ConfigureLink.Alt" LabelText="$LocLabels:Experlogix.quote.form.MainGroup.ConfigureLink.LabelText" TemplateAlias="o1" Image16by16="$webresource:exp_ConfigureIcon16_2013" Image32by32="$webresource:exp_ConfigureIcon32_2013" ModernImage="$webresource:exp_ConfigureIcon.svg" ToolTipDescription="$LocLabels:Experlogix.quote.form.MainGroup.ConfigureLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.quote.form.MainGroup.ConfigureLink.ToolTipTitle" />
+            <Button Id="Experlogix.quote.form.MainGroup.CopyLink" Command="Experlogix.quote.form.CopyLink" Sequence="20" Alt="$LocLabels:Experlogix.quote.form.MainGroup.CopyLink.Alt" LabelText="$LocLabels:Experlogix.quote.form.MainGroup.CopyLink.LabelText" TemplateAlias="o2" Image16by16="$webresource:exp_CopyIcon16_2013" Image32by32="$webresource:exp_CopyIcon32_2013" ModernImage="$webresource:exp_CopyIcon.svg" ToolTipDescription="$LocLabels:Experlogix.quote.form.MainGroup.CopyLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.quote.form.MainGroup.CopyLink.ToolTipTitle" />
+            <Button Id="Experlogix.quote.form.MainGroup.QuickViewLink" Command="Experlogix.quote.form.QuickViewLink" Sequence="30" Alt="$LocLabels:Experlogix.quote.form.MainGroup.QuickViewLink.Alt" LabelText="$LocLabels:Experlogix.quote.form.MainGroup.QuickViewLink.LabelText" TemplateAlias="o2" Image16by16="$webresource:exp_QuickViewIcon16_2013" Image32by32="$webresource:exp_QuickViewIcon32_2013" ModernImage="$webresource:exp_QuickViewIcon.svg" ToolTipDescription="$LocLabels:Experlogix.quote.form.MainGroup.QuickViewLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.quote.form.MainGroup.QuickViewLink.ToolTipTitle" />
+            <Button Id="Experlogix.quote.form.MainGroup.BomViewLink" Command="Experlogix.quote.form.BomViewLink" Sequence="40" Alt="$LocLabels:Experlogix.quote.form.MainGroup.BomViewLink.Alt" LabelText="$LocLabels:Experlogix.quote.form.MainGroup.BomViewLink.LabelText" TemplateAlias="o2" Image16by16="$webresource:exp_BomViewIcon16_2013" Image32by32="$webresource:exp_BomViewIcon32_2013" ModernImage="$webresource:exp_BomViewIcon.svg" ToolTipDescription="$LocLabels:Experlogix.quote.form.MainGroup.BomViewLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.quote.form.MainGroup.BomViewLink.ToolTipTitle" />
+            <Button Id="Experlogix.quote.form.MainGroup.RecalculateLink" Command="Experlogix.quote.form.RecalculateLink" Sequence="50" Alt="$LocLabels:Experlogix.quote.form.MainGroup.RecalculateLink.Alt" LabelText="$LocLabels:Experlogix.quote.form.MainGroup.RecalculateLink.LabelText" TemplateAlias="o1" Image16by16="$webresource:exp_RecalculateIcon16_2013" Image32by32="$webresource:exp_RecalculateIcon32_2013" ModernImage="$webresource:exp_RecalculateIcon.svg" ToolTipDescription="$LocLabels:Experlogix.quote.form.MainGroup.RecalculateLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.quote.form.MainGroup.RecalculateLink.ToolTipTitle" />
+          </Controls>
+        </Group>
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="exp.Experlogix.quote.form.MainGroup.MaxSize.MaxSize.CustomAction" Location="Mscrm.Form.quote.MainTab.Scaling._children">
+      <CommandUIDefinition>
+        <MaxSize Id="Experlogix.quote.form.MainGroup.MaxSize.MaxSize" GroupId="Experlogix.quote.form.MainGroup" Sequence="31" Size="LargeMedium" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="exp.Experlogix.quote.grid.MainGroup.CustomAction" Location="Mscrm.HomepageGrid.quote.MainTab.Groups._children">
+      <CommandUIDefinition>
+        <Group Command="Experlogix.quote.grid.MainGroup.Command" Description="$LocLabels:Experlogix.quote.grid.MainGroup.Title" Id="Experlogix.quote.grid.MainGroup" Sequence="20" Template="Mscrm.Templates.Flexible2" Title="$LocLabels:Experlogix.quote.grid.MainGroup.Title">
+          <Controls Id="Experlogix.quote.grid.MainGroup.Controls">
+            <Button Id="Experlogix.quote.grid.MainGroup.ConfigureLink" Command="Experlogix.quote.grid.ConfigureLink" Sequence="10" Alt="$LocLabels:Experlogix.quote.grid.MainGroup.ConfigureLink.Alt" LabelText="$LocLabels:Experlogix.quote.grid.MainGroup.ConfigureLink.LabelText" TemplateAlias="o1" Image16by16="$webresource:exp_ConfigureIcon16_2013" Image32by32="$webresource:exp_ConfigureIcon32_2013" ModernImage="$webresource:exp_ConfigureIcon.svg" ToolTipDescription="$LocLabels:Experlogix.quote.grid.MainGroup.ConfigureLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.quote.grid.MainGroup.ConfigureLink.ToolTipTitle" />
+            <Button Id="Experlogix.quote.grid.MainGroup.CopyLink" Command="Experlogix.quote.grid.CopyLink" Sequence="20" Alt="$LocLabels:Experlogix.quote.grid.MainGroup.CopyLink.Alt" LabelText="$LocLabels:Experlogix.quote.grid.MainGroup.CopyLink.LabelText" TemplateAlias="o2" Image16by16="$webresource:exp_CopyIcon16_2013" Image32by32="$webresource:exp_CopyIcon32_2013" ModernImage="$webresource:exp_CopyIcon.svg" ToolTipDescription="$LocLabels:Experlogix.quote.grid.MainGroup.CopyLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.quote.grid.MainGroup.CopyLink.ToolTipTitle" />
+            <Button Id="Experlogix.quote.grid.MainGroup.QuickViewLink" Command="Experlogix.quote.grid.QuickViewLink" Sequence="30" Alt="$LocLabels:Experlogix.quote.grid.MainGroup.QuickViewLink.Alt" LabelText="$LocLabels:Experlogix.quote.grid.MainGroup.QuickViewLink.LabelText" TemplateAlias="o2" Image16by16="$webresource:exp_QuickViewIcon16_2013" Image32by32="$webresource:exp_QuickViewIcon32_2013" ModernImage="$webresource:exp_QuickViewIcon.svg" ToolTipDescription="$LocLabels:Experlogix.quote.grid.MainGroup.QuickViewLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.quote.grid.MainGroup.QuickViewLink.ToolTipTitle" />
+            <Button Id="Experlogix.quote.grid.MainGroup.BomViewLink" Command="Experlogix.quote.grid.BomViewLink" Sequence="40" Alt="$LocLabels:Experlogix.quote.grid.MainGroup.BomViewLink.Alt" LabelText="$LocLabels:Experlogix.quote.grid.MainGroup.BomViewLink.LabelText" TemplateAlias="o2" Image16by16="$webresource:exp_BomViewIcon16_2013" Image32by32="$webresource:exp_BomViewIcon32_2013" ModernImage="$webresource:exp_BomViewIcon.svg" ToolTipDescription="$LocLabels:Experlogix.quote.grid.MainGroup.BomViewLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.quote.grid.MainGroup.BomViewLink.ToolTipTitle" />
+            <Button Id="Experlogix.quote.grid.MainGroup.RecalculateLink" Command="Experlogix.quote.grid.RecalculateLink" Sequence="50" Alt="$LocLabels:Experlogix.quote.grid.MainGroup.RecalculateLink.Alt" LabelText="$LocLabels:Experlogix.quote.grid.MainGroup.RecalculateLink.LabelText" TemplateAlias="o1" Image16by16="$webresource:exp_RecalculateIcon16_2013" Image32by32="$webresource:exp_RecalculateIcon32_2013" ModernImage="$webresource:exp_RecalculateIcon.svg" ToolTipDescription="$LocLabels:Experlogix.quote.grid.MainGroup.RecalculateLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.quote.grid.MainGroup.RecalculateLink.ToolTipTitle" />
+          </Controls>
+        </Group>
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="exp.Experlogix.quote.grid.MainGroup.MaxSize.MaxSize.CustomAction" Location="Mscrm.HomepageGrid.quote.MainTab.Scaling._children">
+      <CommandUIDefinition>
+        <MaxSize Id="Experlogix.quote.grid.MainGroup.MaxSize.MaxSize" GroupId="Experlogix.quote.grid.MainGroup" Sequence="31" Size="LargeMedium" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.quote.AcceptService.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="10">
+      <CommandUIDefinition>
+        <Button Id="lam.quote.AcceptService.Button" Command="lam.quote.AcceptService.Command" LabelText="$LocLabels:lam.quote.AcceptService.Label" ToolTipTitle="$LocLabels:lam.quote.AcceptService.Label" ToolTipDescription="$LocLabels:lam.quote.AcceptService.Tip" ModernImage="Accept" TemplateAlias="o1" Sequence="10" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.quote.ConfigureService.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="9">
+      <CommandUIDefinition>
+        <Button Id="lam.quote.ConfigureService.Button" Command="lam.quote.ConfigureService.Command" LabelText="$LocLabels:lam.quote.ConfigureService.Label" ToolTipTitle="$LocLabels:lam.quote.ConfigureService.Label" ToolTipDescription="$LocLabels:lam.quote.ConfigureService.Tip" ModernImage="Settings" TemplateAlias="o1" Sequence="9" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.quote.NewVersion.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="6">
+      <CommandUIDefinition>
+        <Button Id="lam.quote.NewVersion.Button" Command="lam.quote.NewVersion.Command" LabelText="$LocLabels:lam.quote.NewVersion.Label" ToolTipTitle="$LocLabels:lam.quote.NewVersion.Label" ToolTipDescription="$LocLabels:lam.quote.NewVersion.Tip" ModernImage="Copy" TemplateAlias="o1" Sequence="6" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.quote.S2AsMaintained.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="12">
+      <CommandUIDefinition>
+        <Button Id="lam.quote.S2AsMaintained.Button" Command="lam.quote.S2AsMaintained.Command" LabelText="$LocLabels:lam.quote.S2AsMaintained.Label" ToolTipTitle="$LocLabels:lam.quote.S2AsMaintained.Label" ToolTipDescription="$LocLabels:lam.quote.S2AsMaintained.Tip" ModernImage="Search" TemplateAlias="o1" Sequence="12" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.quote.S2RefurbUpgrade.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="11">
+      <CommandUIDefinition>
+        <Button Id="lam.quote.S2RefurbUpgrade.Button" Command="lam.quote.S2RefurbUpgrade.Command" LabelText="$LocLabels:lam.quote.S2RefurbUpgrade.Label" ToolTipTitle="$LocLabels:lam.quote.S2RefurbUpgrade.Label" ToolTipDescription="$LocLabels:lam.quote.S2RefurbUpgrade.Tip" ModernImage="Settings" TemplateAlias="o1" Sequence="11" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.quote.S2SoftwareQuote.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="13">
+      <CommandUIDefinition>
+        <Button Id="lam.quote.S2SoftwareQuote.Button" Command="lam.quote.S2SoftwareQuote.Command" LabelText="$LocLabels:lam.quote.S2SoftwareQuote.Label" ToolTipTitle="$LocLabels:lam.quote.S2SoftwareQuote.Label" ToolTipDescription="$LocLabels:lam.quote.S2SoftwareQuote.Tip" ModernImage="CheckList" TemplateAlias="o1" Sequence="13" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.quote.SetPrimary.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="7">
+      <CommandUIDefinition>
+        <Button Id="lam.quote.SetPrimary.Button" Command="lam.quote.SetPrimary.Command" LabelText="$LocLabels:lam.quote.SetPrimary.Label" ToolTipTitle="$LocLabels:lam.quote.SetPrimary.Label" ToolTipDescription="$LocLabels:lam.quote.SetPrimary.Tip" ModernImage="Favorite" TemplateAlias="o1" Sequence="7" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.quote.SubmitRevision.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="8">
+      <CommandUIDefinition>
+        <Button Id="lam.quote.SubmitRevision.Button" Command="lam.quote.SubmitRevision.Command" LabelText="$LocLabels:lam.quote.SubmitRevision.Label" ToolTipTitle="$LocLabels:lam.quote.SubmitRevision.Label" ToolTipDescription="$LocLabels:lam.quote.SubmitRevision.Tip" ModernImage="Send" TemplateAlias="o1" Sequence="8" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.quote.ValidateConfig.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="5">
+      <CommandUIDefinition>
+        <Button Id="lam.quote.ValidateConfig.Button" Command="lam.quote.ValidateConfig.Command" LabelText="$LocLabels:lam.quote.ValidateConfig.Label" ToolTipTitle="$LocLabels:lam.quote.ValidateConfig.Label" ToolTipDescription="$LocLabels:lam.quote.ValidateConfig.Tip" ModernImage="CheckList" TemplateAlias="o1" Sequence="5" />
+      </CommandUIDefinition>
+    </CustomAction>
+  </CustomActions>
+  <Templates>
+    <RibbonTemplates Id="Mscrm.Templates"></RibbonTemplates>
+  </Templates>
+  <CommandDefinitions>
+    <CommandDefinition Id="Experlogix.quote.form.AutoConfigLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchAutoConfig" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="PrimaryEntityTypeName"></CrmParameter>
+          <CrmParameter Value="PrimaryEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstPrimaryItemId"></CrmParameter>
+          <CrmParameter Value="PrimaryControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.quote.form.BomViewLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchBomView" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="PrimaryEntityTypeName"></CrmParameter>
+          <CrmParameter Value="PrimaryEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstPrimaryItemId"></CrmParameter>
+          <CrmParameter Value="PrimaryControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.quote.form.ConfigureLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchConfigurator" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="PrimaryEntityTypeName"></CrmParameter>
+          <CrmParameter Value="PrimaryEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstPrimaryItemId"></CrmParameter>
+          <CrmParameter Value="PrimaryControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.quote.form.CopyLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchCopy" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="PrimaryEntityTypeName"></CrmParameter>
+          <CrmParameter Value="PrimaryEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstPrimaryItemId"></CrmParameter>
+          <CrmParameter Value="PrimaryControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.quote.form.MainGroup.Command">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+      </EnableRules>
+      <DisplayRules>
+        <DisplayRule Id="Experlogix.quote.form.NotNew.DisplayRule" />
+      </DisplayRules>
+      <Actions />
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.quote.form.QuickViewLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchQuickView" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="PrimaryEntityTypeName"></CrmParameter>
+          <CrmParameter Value="PrimaryEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstPrimaryItemId"></CrmParameter>
+          <CrmParameter Value="PrimaryControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.quote.form.RecalculateLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchRecalculate" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="PrimaryEntityTypeName"></CrmParameter>
+          <CrmParameter Value="PrimaryEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstPrimaryItemId"></CrmParameter>
+          <CrmParameter Value="PrimaryControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.quote.grid.AutoConfigLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+        <EnableRule Id="Experlogix.quote.grid.OneSelected.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchAutoConfig" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="SelectedEntityTypeName"></CrmParameter>
+          <CrmParameter Value="SelectedEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstSelectedItemId"></CrmParameter>
+          <CrmParameter Value="SelectedControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.quote.grid.BomViewLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+        <EnableRule Id="Experlogix.quote.grid.OneSelected.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchBomView" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="SelectedEntityTypeName"></CrmParameter>
+          <CrmParameter Value="SelectedEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstSelectedItemId"></CrmParameter>
+          <CrmParameter Value="SelectedControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.quote.grid.ConfigureLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+        <EnableRule Id="Experlogix.quote.grid.OneSelected.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchConfigurator" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="SelectedEntityTypeName"></CrmParameter>
+          <CrmParameter Value="SelectedEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstSelectedItemId"></CrmParameter>
+          <CrmParameter Value="SelectedControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.quote.grid.CopyLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+        <EnableRule Id="Experlogix.quote.grid.OneSelected.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchCopy" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="SelectedEntityTypeName"></CrmParameter>
+          <CrmParameter Value="SelectedEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstSelectedItemId"></CrmParameter>
+          <CrmParameter Value="SelectedControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.quote.grid.MainGroup.Command">
+      <EnableRules>
+        <EnableRule Id="Experlogix.quote.grid.OneSelected.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions />
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.quote.grid.QuickViewLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+        <EnableRule Id="Experlogix.quote.grid.OneSelected.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchQuickView" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="SelectedEntityTypeName"></CrmParameter>
+          <CrmParameter Value="SelectedEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstSelectedItemId"></CrmParameter>
+          <CrmParameter Value="SelectedControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="Experlogix.quote.grid.RecalculateLink">
+      <EnableRules>
+        <EnableRule Id="Mscrm.Enabled" />
+        <EnableRule Id="Experlogix.quote.grid.OneSelected.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction FunctionName="Experlogix.launchRecalculate" Library="$webresource:exp_ConfigLauncher">
+          <CrmParameter Value="SelectedEntityTypeName"></CrmParameter>
+          <CrmParameter Value="SelectedEntityTypeCode"></CrmParameter>
+          <CrmParameter Value="FirstSelectedItemId"></CrmParameter>
+          <CrmParameter Value="SelectedControl"></CrmParameter>
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.quote.AcceptService.Command">
+      <EnableRules>
+        <EnableRule Id="lam.quote.AcceptService.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.acceptService">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.quote.ConfigureService.Command">
+      <EnableRules>
+        <EnableRule Id="lam.quote.ConfigureService.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.configureService">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.quote.NewVersion.Command">
+      <EnableRules>
+        <EnableRule Id="lam.quote.NewVersion.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/quote.js" FunctionName="Lam.Quote.newVersion">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.quote.S2AsMaintained.Command">
+      <EnableRules>
+        <EnableRule Id="lam.quote.S2AsMaintained.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/s2.js" FunctionName="Lam.S2.openAsMaintained">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.quote.S2RefurbUpgrade.Command">
+      <EnableRules>
+        <EnableRule Id="lam.quote.S2RefurbUpgrade.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/s2.js" FunctionName="Lam.S2.openRefurbUpgrade">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.quote.S2SoftwareQuote.Command">
+      <EnableRules>
+        <EnableRule Id="lam.quote.S2SoftwareQuote.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/s2.js" FunctionName="Lam.S2.openSoftwareQuote">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.quote.SetPrimary.Command">
+      <EnableRules>
+        <EnableRule Id="lam.quote.SetPrimary.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/quote.js" FunctionName="Lam.Quote.setPrimary">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.quote.SubmitRevision.Command">
+      <EnableRules>
+        <EnableRule Id="lam.quote.SubmitRevision.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.submitRevision">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.quote.ValidateConfig.Command">
+      <EnableRules>
+        <EnableRule Id="lam.quote.ValidateConfig.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.validateConfig">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+  </CommandDefinitions>
+  <RuleDefinitions>
+    <TabDisplayRules />
+    <DisplayRules>
+      <DisplayRule Id="Experlogix.quote.form.NotNew.DisplayRule">
+        <FormStateRule State="Create" InvertResult="true" />
+      </DisplayRule>
+    </DisplayRules>
+    <EnableRules>
+      <EnableRule Id="Experlogix.quote.grid.OneSelected.EnableRule">
+        <SelectionCountRule AppliesTo="SelectedEntity" Maximum="1" Minimum="1" />
+      </EnableRule>
+      <EnableRule Id="lam.quote.AcceptService.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.canAcceptService" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="lam.quote.ConfigureService.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.canConfigureService" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="lam.quote.NewVersion.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/quote.js" FunctionName="Lam.Quote.isSaved" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="lam.quote.S2AsMaintained.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/s2.js" FunctionName="Lam.S2.isUpgradeQuote" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="lam.quote.S2RefurbUpgrade.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/s2.js" FunctionName="Lam.S2.isRefurbUpgradeQuote" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="lam.quote.S2SoftwareQuote.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/s2.js" FunctionName="Lam.S2.isSoftwareQuote" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="lam.quote.SetPrimary.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/quote.js" FunctionName="Lam.Quote.canSetPrimary" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="lam.quote.SubmitRevision.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.canSubmitRevision" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="lam.quote.ValidateConfig.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.isQuoteSaved" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+    </EnableRules>
+  </RuleDefinitions>
+  <LocLabels>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.AutoConfigLink.Alt">
+      <Titles>
+        <Title description="Auto-Config" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.AutoConfigLink.LabelText">
+      <Titles>
+        <Title description="Auto-Config" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.AutoConfigLink.ToolTipDescription">
+      <Titles>
+        <Title description="Configure the selected item." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.AutoConfigLink.ToolTipTitle">
+      <Titles>
+        <Title description="Auto-Config" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.BomViewLink.Alt">
+      <Titles>
+        <Title description="BOM View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.BomViewLink.LabelText">
+      <Titles>
+        <Title description="BOM View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.BomViewLink.ToolTipDescription">
+      <Titles>
+        <Title description="View the bill of materials for the selected item's configurations." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.BomViewLink.ToolTipTitle">
+      <Titles>
+        <Title description="BOM View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.ConfigureLink.Alt">
+      <Titles>
+        <Title description="Configure" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.ConfigureLink.LabelText">
+      <Titles>
+        <Title description="Configure" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.ConfigureLink.ToolTipDescription">
+      <Titles>
+        <Title description="Configure the selected item." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.ConfigureLink.ToolTipTitle">
+      <Titles>
+        <Title description="Configure" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.CopyLink.Alt">
+      <Titles>
+        <Title description="Copy" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.CopyLink.LabelText">
+      <Titles>
+        <Title description="Copy" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.CopyLink.ToolTipDescription">
+      <Titles>
+        <Title description="Copy the selected item and its configurations." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.CopyLink.ToolTipTitle">
+      <Titles>
+        <Title description="Copy" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.QuickViewLink.Alt">
+      <Titles>
+        <Title description="Quick View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.QuickViewLink.LabelText">
+      <Titles>
+        <Title description="Quick View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.QuickViewLink.ToolTipDescription">
+      <Titles>
+        <Title description="View the selected item's configurations." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.QuickViewLink.ToolTipTitle">
+      <Titles>
+        <Title description="Quick View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.RecalculateLink.Alt">
+      <Titles>
+        <Title description="Recalculate" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.RecalculateLink.LabelText">
+      <Titles>
+        <Title description="Recalculate" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.RecalculateLink.ToolTipDescription">
+      <Titles>
+        <Title description="Recalculate configurations for the selected item." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.RecalculateLink.ToolTipTitle">
+      <Titles>
+        <Title description="Recalculate" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.form.MainGroup.Title">
+      <Titles>
+        <Title description="Experlogix" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.AutoConfigLink.Alt">
+      <Titles>
+        <Title description="Auto-Config" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.AutoConfigLink.LabelText">
+      <Titles>
+        <Title description="Auto-Config" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.AutoConfigLink.ToolTipDescription">
+      <Titles>
+        <Title description="Configure the selected item." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.AutoConfigLink.ToolTipTitle">
+      <Titles>
+        <Title description="Auto-Config" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.BomViewLink.Alt">
+      <Titles>
+        <Title description="BOM View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.BomViewLink.LabelText">
+      <Titles>
+        <Title description="BOM View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.BomViewLink.ToolTipDescription">
+      <Titles>
+        <Title description="View the bill of materials for the selected item's configurations." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.BomViewLink.ToolTipTitle">
+      <Titles>
+        <Title description="BOM View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.ConfigureLink.Alt">
+      <Titles>
+        <Title description="Configure" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.ConfigureLink.LabelText">
+      <Titles>
+        <Title description="Configure" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.ConfigureLink.ToolTipDescription">
+      <Titles>
+        <Title description="Configure the selected item." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.ConfigureLink.ToolTipTitle">
+      <Titles>
+        <Title description="Configure" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.CopyLink.Alt">
+      <Titles>
+        <Title description="Copy" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.CopyLink.LabelText">
+      <Titles>
+        <Title description="Copy" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.CopyLink.ToolTipDescription">
+      <Titles>
+        <Title description="Copy the selected item and its configurations." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.CopyLink.ToolTipTitle">
+      <Titles>
+        <Title description="Copy" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.QuickViewLink.Alt">
+      <Titles>
+        <Title description="Quick View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.QuickViewLink.LabelText">
+      <Titles>
+        <Title description="Quick View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.QuickViewLink.ToolTipDescription">
+      <Titles>
+        <Title description="View the selected item's configurations." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.QuickViewLink.ToolTipTitle">
+      <Titles>
+        <Title description="Quick View" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.RecalculateLink.Alt">
+      <Titles>
+        <Title description="Recalculate" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.RecalculateLink.LabelText">
+      <Titles>
+        <Title description="Recalculate" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.RecalculateLink.ToolTipDescription">
+      <Titles>
+        <Title description="Recalculate configurations for the selected item." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.RecalculateLink.ToolTipTitle">
+      <Titles>
+        <Title description="Recalculate" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="Experlogix.quote.grid.MainGroup.Title">
+      <Titles>
+        <Title description="Experlogix" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.quote.AcceptService.Label">
+      <Titles>
+        <Title description="Accept &amp; Send to Icertis" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.quote.AcceptService.Tip">
+      <Titles>
+        <Title description="Record customer acceptance of the approved deal: Icertis assembles and e-signs the contract, SAP creates the service order." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.quote.ConfigureService.Label">
+      <Titles>
+        <Title description="Configure Service" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.quote.ConfigureService.Tip">
+      <Titles>
+        <Title description="Choose features, start date, co-terminus, payment terms and clauses; the Service Contract Engine prices each tool, checks terms in Icertis and the Deal Desk agent summarises the approval path." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.quote.NewVersion.Label">
+      <Titles>
+        <Title description="New Version" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.quote.NewVersion.Tip">
+      <Titles>
+        <Title description="Copy this quote and its lines into the next quote version (for example 400123_v3 -&gt; 400123_v4)." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.quote.S2AsMaintained.Label">
+      <Titles>
+        <Title description="As-maintained 3D" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.quote.S2AsMaintained.Tip">
+      <Titles>
+        <Title description="Open the quoted tool's as-maintained 3D view with the proposed upgrades shown (fits / locked)." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.quote.S2RefurbUpgrade.Label">
+      <Titles>
+        <Title description="Refurb / Upgrade" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.quote.S2RefurbUpgrade.Tip">
+      <Titles>
+        <Title description="Reliant or upgrade facts for this quote, the slot request to Kinaxis, the SAP order and the rules applied." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.quote.S2SoftwareQuote.Label">
+      <Titles>
+        <Title description="Software" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.quote.S2SoftwareQuote.Tip">
+      <Titles>
+        <Title description="Software opportunity: discount tier approval, legal review, PO intake, SAP order, license keys, entitlement and renewal." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.quote.SetPrimary.Label">
+      <Titles>
+        <Title description="Set as Primary" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.quote.SetPrimary.Tip">
+      <Titles>
+        <Title description="Make this version the primary quote for its opportunity." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.quote.SubmitRevision.Label">
+      <Titles>
+        <Title description="Submit Revision" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.quote.SubmitRevision.Tip">
+      <Titles>
+        <Title description="Compare this revision with the approved version. Inside the approved guardrails it is auto re-approved; otherwise only the affected approvers are asked." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.quote.ValidateConfig.Label">
+      <Titles>
+        <Title description="Validate Config (SAP VC)" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.quote.ValidateConfig.Tip">
+      <Titles>
+        <Title description="Check this configuration against SAP Variant Configuration rules. Invalid configurations hold the quote." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+  </LocLabels>
+</RibbonDiffXml>

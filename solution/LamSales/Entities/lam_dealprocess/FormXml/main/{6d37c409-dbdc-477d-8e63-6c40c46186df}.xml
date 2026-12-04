@@ -1,0 +1,189 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{6d37c409-dbdc-477d-8e63-6c40c46186df}</formid>
+    <IntroducedVersion>1.0.0.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab verticallayout="true" id="{6946a783-e082-58af-ad2e-a4af026c4086}" name="StageStep2" locklevel="0" expanded="true" visible="false" labelid="{167771e6-6271-42f1-82c7-f346c41cdeab}">
+          <labels>
+            <label description="Draft" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showbar="false" columns="1" id="{e8691c7f-5535-7f87-5f6f-a0861349849e}" name="StageStep2_section1" labelid="{cf0c22d4-b47e-4bcb-89b7-acaca6368517}">
+                  <labels>
+                    <label description="Draft" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{edbb2e33-f0ba-5bcf-865e-8ff0bedc850b}" showlabel="true" visible="true" labelid="{456310f8-c7ec-4a29-b7ef-15e80b9f5eb2}">
+                        <labels>
+                          <label description="Strategic opportunity" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_dealprocess:lam_parentopportunity" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="lam_parentopportunity" relationship="bpf_opportunity_lam_dealprocess" isrequired="false" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{ae06f50f-74e5-5501-b44c-c58b0ac1e0bb}" showlabel="true" visible="true" labelid="{be273444-7765-450f-b44f-8f0f86ed45d2}">
+                        <labels>
+                          <label description="Deal type" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_dealprocess:lam_dealtype" classid="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}" datafieldname="lam_dealtype" relationship="bpf_opportunity_lam_dealprocess" isrequired="true" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{54a57c66-a52c-5a72-b15b-f202b9e96a54}" showlabel="true" visible="true" labelid="{70c8057e-abff-4735-b4ae-6cc4f5a713b1}">
+                        <labels>
+                          <label description="Committed volume" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_dealprocess:lam_committedvolume" classid="{C6D124CA-7EDA-4A60-AEA9-7FB8D318B68F}" datafieldname="lam_committedvolume" relationship="bpf_opportunity_lam_dealprocess" isrequired="false" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab verticallayout="true" id="{7d5b5cdb-04a1-57dc-93fb-53ee6eb8a424}" name="StageStep9" locklevel="0" expanded="true" visible="false" labelid="{f001d7f5-6680-4d8f-8987-697865d3a378}">
+          <labels>
+            <label description="Deal Analysis" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showbar="false" columns="1" id="{fd639235-7621-579b-17bf-311b34b97f98}" name="StageStep9_section1" labelid="{55a7b5da-4ccc-4d65-b77e-3edabf9e493b}">
+                  <labels>
+                    <label description="Deal Analysis" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{ccd227a4-ea95-5eb9-9e50-e98e53865ad5}" showlabel="true" visible="true" labelid="{83e14961-20d6-4409-99b1-f636a36bf265}">
+                        <labels>
+                          <label description="Cost at deal analysis (SAP S/4)" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_dealprocess:lam_costsnapshot" classid="{533B9E00-756B-4312-95A0-DC888637AC78}" datafieldname="lam_costsnapshot" relationship="bpf_opportunity_lam_dealprocess" isrequired="true" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8e5d0f0b-8ae6-56bd-a42e-160dcdaa7a35}" showlabel="true" visible="true" labelid="{8ff48cd6-03fc-466d-9e13-aab55fdc5c43}">
+                        <labels>
+                          <label description="Margin %" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_dealprocess:lam_margin" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="lam_margin" relationship="bpf_opportunity_lam_dealprocess" isrequired="true" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{3e4918cb-c245-5c21-947d-78be3e0c7840}" showlabel="true" visible="true" labelid="{1a3a3deb-c83e-4c3a-b493-3498b93e82c1}">
+                        <labels>
+                          <label description="Discount min %" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_dealprocess:lam_discountmin" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="lam_discountmin" relationship="bpf_opportunity_lam_dealprocess" isrequired="false" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{1013c6f6-eed1-5603-9fff-71a64a88e8d4}" showlabel="true" visible="true" labelid="{3893fe5c-6d0b-47f7-bc06-1904299dffad}">
+                        <labels>
+                          <label description="Discount max %" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_dealprocess:lam_discountmax" classid="{C3EFE0C3-0EC6-42BE-8349-CBD9079DFD8E}" datafieldname="lam_discountmax" relationship="bpf_opportunity_lam_dealprocess" isrequired="false" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab verticallayout="true" id="{7c0af1f0-f5b3-52c6-83a6-f7367f1678a6}" name="StageStep18" locklevel="0" expanded="true" visible="false" labelid="{78ee0d0d-34ac-4fb8-955b-793829568c91}">
+          <labels>
+            <label description="Approval" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showbar="false" columns="1" id="{0802010a-f634-e816-70a9-0d7173a591d9}" name="StageStep18_section1" labelid="{54488ed1-8896-40af-abec-bc3be7a7872c}">
+                  <labels>
+                    <label description="Approval" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{cda7012c-79f8-53e1-8b51-96e95ff80d14}" showlabel="true" visible="true" labelid="{5e01cddd-a5ca-45e9-ab52-0d0011e73589}">
+                        <labels>
+                          <label description="Approval route" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_dealprocess:lam_approvalroute" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="lam_approvalroute" relationship="bpf_opportunity_lam_dealprocess" isrequired="true" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{d1a79fc7-7300-5495-b21d-1fae78449830}" showlabel="true" visible="true" labelid="{f1cb0960-a675-4882-a4fc-39707717b8d3}">
+                        <labels>
+                          <label description="Deal status" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_dealprocess:lam_dealstatus" classid="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}" datafieldname="lam_dealstatus" relationship="bpf_opportunity_lam_dealprocess" isrequired="false" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab verticallayout="true" id="{4bc0c05f-8474-5864-9d3d-d21d0254882c}" name="StageStep23" locklevel="0" expanded="true" visible="false" labelid="{1dc95093-b7b3-450a-9f61-fff5955940a4}">
+          <labels>
+            <label description="Approved" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showbar="false" columns="1" id="{e5d2e5c9-4d27-a0dc-eeea-00065ae9140d}" name="StageStep23_section1" labelid="{073b35c6-fab5-4066-94ee-60db2620af94}">
+                  <labels>
+                    <label description="Approved" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{db5e99d5-e5af-5833-8fcf-24e6246d29d4}" showlabel="true" visible="true" labelid="{28e43e3a-8e3a-454c-9d70-5040097ac163}">
+                        <labels>
+                          <label description="Approved deal value" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_dealprocess:lam_approveddealvalue" classid="{533B9E00-756B-4312-95A0-DC888637AC78}" datafieldname="lam_approveddealvalue" relationship="bpf_opportunity_lam_dealprocess" isrequired="true" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{068994cc-2d8a-541e-9160-015d7c45edcc}" showlabel="true" visible="true" labelid="{83037da5-898c-4ac8-add9-13ebc060369f}">
+                        <labels>
+                          <label description="Approved scope" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_dealprocess:lam_approvedscope" classid="{E0DECE4B-6FC8-4A8F-A065-082708572369}" datafieldname="lam_approvedscope" relationship="bpf_opportunity_lam_dealprocess" isrequired="false" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{bc5e915d-1b1b-57a8-858c-73bd0f43be6e}" showlabel="true" visible="true" labelid="{38708ec3-501b-4af3-9bf5-e3880e97aaf3}">
+                        <labels>
+                          <label description="Cost at financial approval" languagecode="1033" />
+                        </labels>
+                        <control id="bpf_opportunity_lam_dealprocess:lam_costatapproval" classid="{533B9E00-756B-4312-95A0-DC888637AC78}" datafieldname="lam_costatapproval" relationship="bpf_opportunity_lam_dealprocess" isrequired="false" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Information" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="A form for this entity." languagecode="1033" />
+    </Descriptions>
+  </systemform>
+</forms>

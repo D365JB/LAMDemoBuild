@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Resident engineer</title>
+<!-- Lam Research demo - POC gap package s5b (UC5.5-01/02/03, O-01, D-14, D-20): the resident engineer at the customer site opens a work order
+     directly on the tool (no case), assigned to self. Coverage is checked live (Icertis contract + warranty dates, MDM site check) before the
+     WO is created with the right type, priority, service level and billing basis. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  body { padding: 14px; }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  @media (max-width: 1000px) { .g2 { grid-template-columns: 1fr; } }
+  label { display: block; font-size: 12px; color: var(--ink3); margin: 8px 0 3px; font-weight: 600; }
+  select, textarea, input { width: 100%; box-sizing: border-box; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
+  textarea { min-height: 64px; }
+  .wo { padding: 6px 0; border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
+  .wo:first-child { border-top: 0; } .wo b { color: var(--brand); cursor: pointer; }
+</style>
+</head>
+<body class="lk-embed">
+<div class="lk-card"><div class="lk-row"><div class="lk-grow"><div class="lk-eyebrow">Field Service &middot; resident engineer</div>
+  <div style="font-size:20px;font-weight:600" id="ttl">Tool</div><div class="lk-muted" id="sub"></div></div><div id="pills" class="lk-row wrap" style="gap:6px"></div></div></div>
+<div id="out"></div>
+<div class="g2">
+  <div class="lk-card"><div class="lk-row" style="margin-bottom:6px"><span data-icon="wrench"></span><b class="lk-grow" style="margin-left:6px">Create a work order at the tool</b></div>
+    <div class="lk-small lk-faint">No case needed: the resident engineer is on site. The WO is assigned to you and booked now.</div>
+    <label>Engineer (you)</label><select id="eng"></select>
+    <label>Second engineer (optional)</label><select id="eng2"></select>
+    <label>What you see</label><textarea id="sym">Particles at the wafer edge after the last wetclean; silicon HER looks cracked at the outer edge. Tool down.</textarea>
+    <label>Work order number</label><input id="won" value="34534" />
+    <div id="acts" style="margin-top:10px"></div></div>
+  <div class="lk-card"><div class="lk-row" style="margin-bottom:6px"><span data-icon="shield-check"></span><b class="lk-grow" style="margin-left:6px">Coverage today</b></div><div id="cov"><div class="lk-shimmer"></div></div>
+    <div class="lk-row" style="margin:12px 0 6px"><span data-icon="clipboard"></span><b class="lk-grow" style="margin-left:6px">Work orders on this tool</b></div><div id="wos"></div></div>
+</div>
+<script src="lamkit.js"></script>
+<script>
+var id = LK.recordId(), A = null;
+function E(s) { return LK.esc(s); }
+function q(e, s) { return LK.get(e, s).catch(function () { return []; }); }
+function pill(t, tone, ic) { return '<span class="lk-pill ' + (tone || "") + '">' + (ic ? LK.icon(ic, { size: 12 }) : "") + E(t) + "</span>"; }
+function render() {
+  if (!id) { LK.$("#ttl").textContent = "Save the tool first."; return; }
+  LK.X().WebApi.retrieveRecord("msdyn_customerasset", id, "?$select=msdyn_name,lam_equipmentid,lam_installdate,lam_warrantyend,lam_toolstatus,lam_configasmaintained,_msdyn_account_value,_msdyn_functionallocation_value").then(function (a) {
+    A = a;
+    LK.$("#ttl").textContent = a.msdyn_name;
+    LK.$("#sub").textContent = [LK.fv(a, "_msdyn_account_value"), LK.fv(a, "_msdyn_functionallocation_value")].filter(Boolean).join(" \u00b7 ");
+    LK.$("#pills").innerHTML = pill(LK.fv(a, "lam_toolstatus") || "-", a.lam_toolstatus === 520000001 ? "bad" : "ok", "activity") +
+      pill(a.lam_warrantyend ? "Warranty to " + LK.day(a.lam_warrantyend) : "Warranty dates not on the tool", a.lam_warrantyend ? "ok" : "warn", "shield");
+    return Promise.all([
+      q("entitlement", "?$select=name,startdate,enddate,lam_includedlaborparts&$filter=contains(name,'" + a.lam_equipmentid + "')"),
+      q("msdyn_workorder", "?$select=msdyn_name,msdyn_systemstatus,createdon,_msdyn_workordertype_value,lam_billingbasis,msdyn_instructions&$filter=_msdyn_customerasset_value eq " + id + "&$orderby=createdon desc&$top=6"),
+      q("lam_integrationlog", "?$select=lam_operation,lam_logstatus,lam_businessstate,createdon&$filter=_lam_account_value eq " + a._msdyn_account_value + " and (lam_operation eq 'EntitlementLookup' or lam_operation eq 'SiteCheck' or lam_operation eq 'S5bREWorkOrder')&$orderby=createdon desc&$top=3")
+    ]);
+  }).then(function (r) {
+    if (!r) { return; }
+    var today = new Date().toISOString().slice(0, 10);
+    LK.$("#cov").innerHTML = (r[0].length ? r[0].map(function (e) {
+      var live = e.startdate && e.enddate && String(e.enddate).slice(0, 10) >= today;
+      return '<div class="lk-row" style="padding:4px 0">' + pill(/WAR/.test(e.name) ? "Warranty" : "Contract", /WAR/.test(e.name) ? "ok" : "info") + '<span class="lk-grow" style="margin-left:8px">' + E(e.name) +
+        ' <span class="lk-small lk-faint">' + E(LK.day(e.startdate) + " - " + LK.day(e.enddate) + " \u00b7 " + (e.lam_includedlaborparts || "")) + "</span></span>" +
+        (live ? "" : pill("starts " + LK.day(e.startdate), "warn")) + "</div>";
+    }).join("") : '<div class="lk-small lk-faint">No contract or warranty in Icertis for this tool: the WO will be billable.</div>') +
+      r[2].map(function (g) { return '<div class="lk-small lk-faint" style="margin-top:6px">' + LK.icon("plug", { size: 12 }) + " " + E(g.lam_businessstate || g.lam_operation) + "</div>"; }).join("");
+    LK.$("#wos").innerHTML = r[1].length ? r[1].map(function (w) {
+      return '<div class="wo"><b data-id="' + w.msdyn_workorderid + '">WO ' + E(w.msdyn_name) + '</b><span class="lk-grow lk-small">' + E(LK.fv(w, "_msdyn_workordertype_value") || "") +
+        (/resident engineer/.test(w.msdyn_instructions || "") ? " \u00b7 by resident engineer" : "") + "</span>" + pill(LK.fv(w, "msdyn_systemstatus") || "", "") +
+        (w.lam_billingbasis ? pill(LK.fv(w, "lam_billingbasis"), "info") : "") + "</div>";
+    }).join("") : '<div class="lk-small lk-faint">None yet.</div>';
+    Array.prototype.forEach.call(document.querySelectorAll("b[data-id]"), function (b) { b.onclick = function () { LK.open("msdyn_workorder", b.getAttribute("data-id")); }; });
+  }).catch(function (e) { LK.$("#cov").innerHTML = '<div class="lk-empty">' + E(e.message) + "</div>"; });
+}
+function engineers() {
+  q("bookableresource", "?$select=name,lam_resourcekey&$filter=startswith(lam_resourcekey,'ENG-')&$orderby=name").then(function (rs) {
+    var o = rs.map(function (r) { return '<option value="' + E(r.lam_resourcekey) + '">' + E(r.name + " (" + r.lam_resourcekey + ")") + "</option>"; }).join("");
+    LK.$("#eng").innerHTML = o; LK.$("#eng2").innerHTML = '<option value="">-</option>' + o;
+    LK.$("#eng").value = "ENG-AK"; LK.$("#eng2").value = "ENG-SK";
+  });
+}
+function create() {
+  var req = { asset: id, engineer: LK.$("#eng").value, second: LK.$("#eng2").value || null, symptom: LK.$("#sym").value, woNumber: LK.$("#won").value, date: "2027-03-15" };
+  LK.$("#out").innerHTML = '<div class="lk-card" style="margin-top:12px"><span class="lk-pill ai">' + LK.icon("sparkles", { size: 12 }) + "Checking coverage (Icertis, MDM) and creating the WO...</span></div>";
+  LK.X().WebApi.createRecord("lam_integrationlog", { lam_name: "Field Service Agent S5bREWorkOrder", lam_system: 520000018, lam_operation: "S5bREWorkOrder", lam_direction: 520000000,
+    lam_logstatus: 520000000, lam_retrycount: 0, lam_businessstate: "Resident engineer WO " + req.woNumber, lam_request: JSON.stringify(req),
+    "lam_account@odata.bind": "/accounts(" + A._msdyn_account_value + ")" }).then(function (r) {
+    (function poll() {
+      LK.X().WebApi.retrieveRecord("lam_integrationlog", r.id, "?$select=lam_logstatus,lam_businessstate,lam_response").then(function (g) {
+        if (g.lam_logstatus !== 520000004 && g.lam_logstatus !== 520000002) { setTimeout(poll, 2000); return; }
+        var res = {}; try { res = JSON.parse(g.lam_response) || {}; } catch (x) { res = {}; }
+        LK.$("#out").innerHTML = '<div class="lk-card ' + (g.lam_logstatus === 520000004 ? "hl-ok" : "hl-bad") + '" style="margin-top:12px"><div>' + E(g.lam_businessstate) + "</div>" +
+          (res.workOrderId ? '<div style="margin-top:8px" id="go"></div>' : "") + "</div>";
+        if (res.workOrderId) { LK.buttons(LK.$("#go"), [{ label: "Open WO " + res.workOrder, cls: "primary", icon: "external", fn: function () { LK.open("msdyn_workorder", res.workOrderId); } }]); }
+        render();
+      });
+    })();
+  }).catch(function (e) { LK.$("#out").innerHTML = '<div class="lk-card hl-bad" style="margin-top:12px">' + E(e.message) + "</div>"; });
+}
+LK.buttons(LK.$("#acts"), [{ label: "Create WO and assign to me", cls: "primary", icon: "wrench", fn: create }]);
+engineers(); render();
+</script>
+</body>
+</html>

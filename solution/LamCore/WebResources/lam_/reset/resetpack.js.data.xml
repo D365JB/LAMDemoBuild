@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<WebResource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <WebResourceId>{40ada8b5-dfe8-f111-84ea-70a8a5b246f4}</WebResourceId>
+  <Name>lam_/reset/resetpack.js</Name>
+  <DisplayName>Demo reset pack (zip, base64)</DisplayName>
+  <Description>load_seed + seed data for the Presenter Reset button. Built by provision/build_reset_pack.py.</Description>
+  <WebResourceType>3</WebResourceType>
+  <IntroducedVersion>1.0.0.0</IntroducedVersion>
+  <IsEnabledForMobileClient>0</IsEnabledForMobileClient>
+  <IsAvailableForMobileOffline>0</IsAvailableForMobileOffline>
+  <IsCustomizable>1</IsCustomizable>
+  <CanBeDeleted>1</CanBeDeleted>
+  <IsHidden>0</IsHidden>
+  <FileName>/WebResources/lam_resetresetpackjs40ADA8B5-DFE8-F111-84EA-70A8A5B246F4</FileName>
+</WebResource>

@@ -1,0 +1,80 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<RibbonDiffXml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <CustomActions>
+    <CustomAction Id="lam.lead.ActivateMdm.CustomAction" Location="Mscrm.Form.lead.MainTab.Save.Controls._children" Sequence="6">
+      <CommandUIDefinition>
+        <Button Id="lam.lead.ActivateMdm.Button" Command="lam.lead.ActivateMdm.Command" LabelText="$LocLabels:lam.lead.ActivateMdm.Label" ToolTipTitle="$LocLabels:lam.lead.ActivateMdm.Label" ToolTipDescription="$LocLabels:lam.lead.ActivateMdm.Tip" ModernImage="Accept" TemplateAlias="o1" Sequence="6" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.lead.SubmitMdm.CustomAction" Location="Mscrm.Form.lead.MainTab.Save.Controls._children" Sequence="5">
+      <CommandUIDefinition>
+        <Button Id="lam.lead.SubmitMdm.Button" Command="lam.lead.SubmitMdm.Command" LabelText="$LocLabels:lam.lead.SubmitMdm.Label" ToolTipTitle="$LocLabels:lam.lead.SubmitMdm.Label" ToolTipDescription="$LocLabels:lam.lead.SubmitMdm.Tip" ModernImage="Send" TemplateAlias="o1" Sequence="5" />
+      </CommandUIDefinition>
+    </CustomAction>
+  </CustomActions>
+  <Templates>
+    <RibbonTemplates Id="Mscrm.Templates"></RibbonTemplates>
+  </Templates>
+  <CommandDefinitions>
+    <CommandDefinition Id="lam.lead.ActivateMdm.Command">
+      <EnableRules>
+        <EnableRule Id="lam.lead.ActivateMdm.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.activateMdm">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.lead.SubmitMdm.Command">
+      <EnableRules>
+        <EnableRule Id="lam.lead.SubmitMdm.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.submitMdm">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+  </CommandDefinitions>
+  <RuleDefinitions>
+    <TabDisplayRules />
+    <DisplayRules />
+    <EnableRules>
+      <EnableRule Id="lam.lead.ActivateMdm.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.canActivateMdm" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="lam.lead.SubmitMdm.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.canSubmitMdm" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+    </EnableRules>
+  </RuleDefinitions>
+  <LocLabels>
+    <LocLabel Id="lam.lead.ActivateMdm.Label">
+      <Titles>
+        <Title description="Activate Customer (MDM)" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.lead.ActivateMdm.Tip">
+      <Titles>
+        <Title description="Activate the prospect in MDM and create the SAP sold-to. Purchase orders held for this customer are re-run automatically." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.lead.SubmitMdm.Label">
+      <Titles>
+        <Title description="Submit to MDM" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.lead.SubmitMdm.Tip">
+      <Titles>
+        <Title description="Send this new customer request to Informatica MDM: duplicate check on name and aliases, then denied-party screening." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+  </LocLabels>
+</RibbonDiffXml>

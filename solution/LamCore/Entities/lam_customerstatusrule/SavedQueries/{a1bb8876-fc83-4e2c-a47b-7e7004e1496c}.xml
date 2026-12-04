@@ -1,0 +1,43 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{a1bb8876-fc83-4e2c-a47b-7e7004e1496c}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="lam_name" select="1" icon="1" preview="1">
+        <row name="result" id="lam_customerstatusruleid">
+          <cell name="lam_name" width="200" />
+          <cell name="lam_status" width="130" />
+          <cell name="lam_allowquote" width="130" />
+          <cell name="lam_allowbooking" width="130" />
+          <cell name="lam_allowspares" width="130" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>0</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="lam_customerstatusrule">
+          <attribute name="lam_customerstatusruleid" />
+          <attribute name="lam_name" />
+          <attribute name="lam_status" />
+          <attribute name="lam_allowquote" />
+          <attribute name="lam_allowbooking" />
+          <attribute name="lam_allowspares" />
+          <order attribute="lam_name" descending="false" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="0" />
+          </filter>
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.0.0.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Active Customer Status Rules" languagecode="1033" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

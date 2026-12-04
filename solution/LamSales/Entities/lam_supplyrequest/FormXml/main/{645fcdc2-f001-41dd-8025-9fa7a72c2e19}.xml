@@ -1,0 +1,164 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{645fcdc2-f001-41dd-8025-9fa7a72c2e19}</formid>
+    <IntroducedVersion>1.0.0.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab verticallayout="true" id="{25102c52-26ce-4193-af04-92b66c486127}" IsUserDefined="1">
+          <labels>
+            <label description="General" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="33%">
+              <sections>
+                <section showlabel="false" showbar="false" IsUserDefined="0" id="{a9402f55-9d6c-42e9-be23-e385309d3747}">
+                  <labels>
+                    <label description="General" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{3c61b5c7-0650-4184-b9d0-d9b9ba0721ef}">
+                        <labels>
+                          <label description="Supply request" languagecode="1033" />
+                        </labels>
+                        <control id="lam_name" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_name" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{f95308d4-c966-4e62-b6af-a1385d04f217}">
+                        <labels>
+                          <label description="Owner" languagecode="1033" />
+                        </labels>
+                        <control id="ownerid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="ownerid" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{eac01c98-762a-5115-a391-8a66f8d37786}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Part" languagecode="1033" />
+                        </labels>
+                        <control id="gaps4_lam_product" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="lam_product" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{db85f6f5-85ae-545e-a892-e24d17222aaf}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Quantity" languagecode="1033" />
+                        </labels>
+                        <control id="gaps4_lam_qty" classid="{C6D124CA-7EDA-4a60-AEA9-7FB8D318B68F}" datafieldname="lam_qty" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{d3ab0acf-56dd-5047-8d5c-cccf3769388b}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Need date" languagecode="1033" />
+                        </labels>
+                        <control id="gaps4_lam_needdate" classid="{5B773807-9FB2-42db-97C3-7A91EFF8ADFF}" datafieldname="lam_needdate" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{fe55f72e-eb30-5749-9808-b6e76ccba2ee}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Supply commit date" languagecode="1033" />
+                        </labels>
+                        <control id="gaps4_lam_supplycommitdate" classid="{5B773807-9FB2-42db-97C3-7A91EFF8ADFF}" datafieldname="lam_supplycommitdate" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{c37ecf5e-fa79-57af-bf94-2db5c7e16cfb}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Status" languagecode="1033" />
+                        </labels>
+                        <control id="gaps4_lam_srstatus" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_srstatus" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{84294426-6144-5aa0-a398-0193400f9b42}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Supplier / source" languagecode="1033" />
+                        </labels>
+                        <control id="gaps4_lam_supplier" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_supplier" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{7732a639-e294-5286-86eb-8f62fddbb06f}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Cost to expedite" languagecode="1033" />
+                        </labels>
+                        <control id="gaps4_lam_expeditecost" classid="{533B9E00-756B-4312-95A0-DC888637AC78}" datafieldname="lam_expeditecost" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{695beb02-dbcd-5472-ad6b-7bd506f10118}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Linked cases (shared shortage)" languagecode="1033" />
+                        </labels>
+                        <control id="gaps4_lam_cases" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_cases" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{43e36c42-c139-5a98-b2bb-4313223fecc0}" showlabel="true" locklevel="0">
+                        <labels>
+                          <label description="Supply commit history" languagecode="1033" />
+                        </labels>
+                        <control id="gaps4_lam_history" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="lam_history" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="66%">
+              <sections>
+                <section showlabel="false" showbar="false" id="{beca9508-0c2c-42c2-bfb1-4c6f14d03f81}" IsUserDefined="0" height="auto">
+                  <labels>
+                    <label description="Notes" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell showlabel="false" rowspan="15" auto="false" id="{d31c2888-b0dc-484b-802f-1bb01c10360f}">
+                        <labels>
+                          <label description="Note Text" languagecode="1033" />
+                        </labels>
+                        <control id="notescontrol" classid="{06375649-c143-495e-a496-c962e5b4488e}">
+                          <parameters>
+                            <DefaultTabId>NotesTab</DefaultTabId>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row height="auto" />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Information" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="A form for this entity." languagecode="1033" />
+    </Descriptions>
+  </systemform>
+</forms>

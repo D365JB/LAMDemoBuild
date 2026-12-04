@@ -1,0 +1,13 @@
+<environmentvariabledefinition schemaname="lam_ApprovalFlowUrl">
+  <description default="HTTP trigger URL of the Lam Deal Approval flow; set by provision_approvals.py.">
+    <label description="HTTP trigger URL of the Lam Deal Approval flow; set by provision_approvals.py." languagecode="1033" />
+  </description>
+  <displayname default="Lam Deal Approval flow URL">
+    <label description="Lam Deal Approval flow URL" languagecode="1033" />
+  </displayname>
+  <introducedversion>1.0.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000000</type>
+</environmentvariabledefinition>

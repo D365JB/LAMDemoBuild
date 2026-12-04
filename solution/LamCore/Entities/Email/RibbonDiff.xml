@@ -1,0 +1,52 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<RibbonDiffXml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <CustomActions>
+    <CustomAction Id="lam.email.RunSparesIntake.CustomAction" Location="Mscrm.HomepageGrid.email.MainTab.Management.Controls._children" Sequence="5">
+      <CommandUIDefinition>
+        <Button Id="lam.email.RunSparesIntake.Button" Command="lam.email.RunSparesIntake.Command" LabelText="$LocLabels:lam.email.RunSparesIntake.Label" ToolTipTitle="$LocLabels:lam.email.RunSparesIntake.Label" ToolTipDescription="$LocLabels:lam.email.RunSparesIntake.Tip" ModernImage="Robot" TemplateAlias="o1" Sequence="5" />
+      </CommandUIDefinition>
+    </CustomAction>
+  </CustomActions>
+  <Templates>
+    <RibbonTemplates Id="Mscrm.Templates"></RibbonTemplates>
+  </Templates>
+  <CommandDefinitions>
+    <CommandDefinition Id="lam.email.RunSparesIntake.Command">
+      <EnableRules>
+        <EnableRule Id="lam.email.RunSparesIntake.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.runSparesIntakeGrid">
+          <CrmParameter Value="SelectedControlSelectedItemIds" />
+          <CrmParameter Value="SelectedControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+  </CommandDefinitions>
+  <RuleDefinitions>
+    <TabDisplayRules />
+    <DisplayRules />
+    <EnableRules>
+      <EnableRule Id="lam.email.RunSparesIntake.EnableRule">
+        <SelectionCountRule AppliesTo="SelectedEntity" Minimum="1" />
+        <CustomRule Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.isEmailSelection" Default="false">
+          <CrmParameter Value="SelectedControlSelectedItemIds" />
+          <CrmParameter Value="SelectedEntityTypeName" />
+        </CustomRule>
+      </EnableRule>
+    </EnableRules>
+  </RuleDefinitions>
+  <LocLabels>
+    <LocLabel Id="lam.email.RunSparesIntake.Label">
+      <Titles>
+        <Title description="Run Spares Intake Agent" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.email.RunSparesIntake.Tip">
+      <Titles>
+        <Title description="Read the selected spares emails in received order: match the sender, extract lines, resolve parts, apply the entitlement, create the case and the order, and hand off to SAP. Exceptions become tasks." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+  </LocLabels>
+</RibbonDiffXml>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Evaluation</title>
+<!-- Lam Research demo - Scenario 2.3a / 2.3b. "Evaluation" tab on the Customer Asset form of an evaluation tool. Scoped to the evaluation
+     opportunity whose Installed Tool is this asset: release gates, acceptance and outcome, window and extension, ownership, quotes, PO
+     intake, orders, rules and integration activity. A strip links the other evaluation tools at the same account. -->
+<link rel="stylesheet" href="lamkit.css" />
+</head>
+<body class="lk-embed">
+<div id="out"></div>
+<div id="body"><div class="lk-card"><div class="lk-shimmer"></div></div></div>
+<script src="lamkit.js"></script>
+<script src="s2kit.js"></script>
+<script>
+var E = LK.esc, EVAL = 520000004, APPROVED = 520000001, PASSED = /passed/i;
+S2.mount(function () {
+  var aid = S2.id();
+  return Promise.all([S2.one("msdyn_customerasset", aid, "msdyn_customerassetid,msdyn_name,lam_equipmentid,lam_originalfid,lam_configasmaintained,lam_toolstatus"),
+    S2.opps("_lam_installedasset_value eq " + aid + " and lam_transactiontype eq " + EVAL)]).then(function (h) {
+    var a = h[0], o = h[1][0];
+    if (!a) { return '<div class="lk-empty">Tool not found.</div>'; }
+    if (!o) { return S2.header("Tool " + (a.lam_equipmentid || "") + " · evaluation", E(a.msdyn_name), "No evaluation opportunity references this tool.", ""); }
+    return Promise.all([S2.related(o), S2.quotes([o.opportunityid]), S2.oppBookings([o]), S2.orders([o.opportunityid]), S2.slots([o.opportunityid]),
+      S2.rulesFor(o, ["lam_name eq 'DEMO-CLOCK'"]),
+      o._parentaccountid_value ? S2.opps("_parentaccountid_value eq " + o._parentaccountid_value + " and lam_transactiontype eq " + EVAL + " and _lam_installedasset_value ne null") : Promise.resolve([])
+    ]).then(function (r) {
+      var bks = r[2];
+      return S2.logs([o.opportunityid], bks.map(function (b) { return "_lam_booking_value eq " + b.lam_bookingid; })).then(function (logHtml) {
+        var lost = /lost/i.test(LK.fv(o, "msdyn_forecastcategory")), passed = PASSED.test(LK.fv(o, "lam_acceptanceresult"));
+        var gates = S2.kv([
+          ["Forecast", S2.pill(LK.fv(o, "msdyn_forecastcategory"))],
+          ["Slotting approval (Product Group)", S2.pill(LK.fv(o, "lam_slottingapproval"))],
+          ["Shipping approval (Logistics)", S2.pill(LK.fv(o, "lam_shippingapproval"))],
+          ["Acceptance", S2.pill(LK.fv(o, "lam_acceptanceresult"))],
+          ["Outcome", E(LK.fv(o, "lam_evaloutcome")) + (o.lam_returnref ? ' <b>' + E(o.lam_returnref) + "</b>" : "") + (o.lam_buyoutpo ? '<div class="lk-small">Buy-out PO <b>' + E(o.lam_buyoutpo) + "</b></div>" : "")],
+          ["Evaluation window ends", LK.day(o.lam_acceptancewindowend) + (o.lam_extensionend ? ' &rarr; extended to <b>' + LK.day(o.lam_extensionend) + "</b>" : "") + (o.lam_evaloverdue ? " " + S2.pill("Overdue") : "")],
+          ["Ownership", '<span class="lk-small">' + E(o.lam_toolownership || "Lam Research retains ownership (loaned equipment)") + (o.lam_ownershipdate ? " · " + LK.day(o.lam_ownershipdate) : "") + "</span>"],
+          ["Gates / risk", '<span class="lk-small">' + E(o.lam_gatestatus || o.lam_forecastrisk || "") + "</span>"]]);
+        var id = o.lam_oppid, sl = o.lam_slottingapproval === APPROVED, sh = o.lam_shippingapproval === APPROVED;
+        var btns = lost || passed ? [] : [
+          !sl ? { label: "Product Group declines slotting", icon: "x", payload: { action: "setSlotting", oppid: id, value: "Rejected" },
+            preview: "Sets slotting approval on <b>" + E(id) + "</b> to Rejected. Rule EVAL-AUTOCAT moves the forecast to <b>Lost</b>; no order is released." } : null,
+          !sh ? { label: "Approve shipping", icon: "check", payload: { action: "setShipping", oppid: id, value: "Approved" },
+            preview: "Sets shipping approval on <b>" + E(id) + "</b> to Approved. Under REL-EVAL the ZEVL order is released only when the zero-value PO is booked and slotting is also approved, in any order." } : null,
+          !sl ? { label: "Approve slotting", icon: "check", cls: "primary", payload: { action: "setSlotting", oppid: id, value: "Approved" },
+            preview: "Sets slotting approval on <b>" + E(id) + "</b> to Approved. If the zero-value PO is booked and shipping is approved, REL-EVAL releases the ZEVL evaluation order within about 15 seconds." } : null,
+          { label: "Tool fails acceptance: return (RMA)", icon: "x", payload: { action: "evalReturn", oppid: id },
+            preview: "Records acceptance <b>Failed</b> with outcome <b>Return</b> on " + E(id) + ": SAP return order and RMA requested through the Lam returns process; forecast Lost." },
+          S2.fixed("extension", o) ? { label: "Extend window to 2027-07-31", icon: "calendar", payload: { action: "extension", end: "2027-07-31" },
+            preview: "Extends the evaluation window of " + E(id) + " from " + LK.day(o.lam_acceptancewindowend) + " to <b>2027-07-31</b> (customer needs a second qualification lot). Terms unchanged; Lam keeps ownership." } : null,
+          S2.fixed("overdueCheck", o) ? { label: "Run overdue check (demo clock)", icon: "clock", payload: { action: "overdueCheck" },
+            preview: "Compares the window end of " + E(id) + " with the DEMO-CLOCK rule date. If it has passed with no acceptance result, the evaluation is flagged overdue and the sales rep gets a task to extend, buy out or return." } : null];
+        bks.filter(S2.received).forEach(function (b) {
+          btns.push(S2.intakeBtn(b, b.lam_poamount ? "Buy-out PO after acceptance: booking pass BKP-EVAL-2 requires the signed acceptance certificate and the buy-out PO at the accepted price; ownership transfers at booking."
+            : "Zero-value evaluation PO: booked at 0. REL-EVAL releases the order once slotting and shipping are approved, in any order."));
+        });
+        if (S2.fixed("resetBranch", o)) {
+          btns.push({ label: "Reset this evaluation", icon: "refresh", payload: { action: "resetBranch" },
+            preview: "Puts " + E(id) + " back to slotting and shipping Pending, forecast Upside, removes its orders and slot requests and returns its PO to the inbox." });
+        }
+        var others = r[6].filter(function (x) { return x.opportunityid !== o.opportunityid; });
+        var strip = others.length ? S2.card("Other evaluations at this account", S2.chips(others.map(function (x) {
+          return ["FID " + x.lam_oppid + " · " + LK.fv(x, "msdyn_forecastcategory"), "msdyn_customerasset", x._lam_installedasset_value, LK.fv(x, "_lam_installedasset_value")]; }))) : "";
+        return S2.header("Evaluation tool " + (a.lam_equipmentid || "") + " · FID " + id, E(o.name), "", r[0]) + strip +
+          '<div class="cols"><div>' + S2.card("Release gates, acceptance and ownership", gates + S2.bar(btns)) +
+          S2.card("PO intake and bookings", S2.bookingTable(bks)) +
+          S2.card("Evaluation quotes - terms and ownership", S2.quoteTable(r[1], ["Evaluation terms / ownership", function (x) {
+            return '<span class="lk-small">' + E(x.lam_evalterms || "") + (x.lam_ownership ? "<br><b>Ownership:</b> " + E(x.lam_ownership) : "") + "</span>"; }])) +
+          S2.card("Slots and SAP orders", r[4] + '<div style="height:8px"></div>' + S2.orderTable(r[3])) +
+          "</div><div>" + S2.card("Evaluation rules", S2.ruleTable(r[5])) + logHtml + "</div></div>";
+      });
+    });
+  });
+});
+</script>
+</body>
+</html>

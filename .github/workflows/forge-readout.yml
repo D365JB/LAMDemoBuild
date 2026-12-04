@@ -1,0 +1,93 @@
+# Morning readout of changes made directly in forge-lam (maker portal, app designer, another console).
+#   weekdays 05:30 ET -> export the Lam solutions, unpack them into solution/, compare with main
+#   Run workflow      -> same, on demand (also runs when this file or provision/snapshot_solutions.py changes)
+# When anything changed, it commits the export to the forge-readout branch and opens (or refreshes) one pull request whose
+# description is the readout: who changed what in forge, and which components differ from main.
+#   Merge -> accept forge's changes into main (the master copy). Nothing is deployed; forge already has them.
+#   Close -> reject them; undo the change in forge or have it made through the repository.
+# Read-only on forge. Signs in as the managed identity id-lamdemo-github-deploy (OIDC, main branch only).
+name: Forge morning readout
+
+on:
+  schedule:
+    - cron: "30 10 * * 1-5"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/forge-readout.yml"
+      - "provision/snapshot_solutions.py"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: forge-readout
+  cancel-in-progress: false
+
+env:
+  FORGE_URL: https://forge-lam.crm.dynamics.com
+  AZURE_CLIENT_ID: c7980efe-194d-4925-9dc0-b51555697676 # id-lamdemo-github-deploy (rg-lamdemo-integration)
+  AZURE_TENANT_ID: d2a857ff-6cf1-4889-978d-db5ef44bf6fb
+  AZURE_SUBSCRIPTION_ID: 01d3d379-0e92-403b-a98c-b1504b4fbe9d
+  PYTHONIOENCODING: utf-8
+  BRANCH: forge-readout
+
+jobs:
+  readout:
+    runs-on: windows-latest
+    steps:
+      - run: git config --global core.autocrlf true
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Power Platform CLI
+        shell: pwsh
+        run: |
+          dotnet tool install --global Microsoft.PowerApps.CLI.Tool --version 2.10.1
+          if ($LASTEXITCODE) { dotnet tool install --global Microsoft.PowerApps.CLI.Tool }
+          "$env:USERPROFILE\.dotnet\tools" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+      - id: snap
+        name: Export and compare
+        run: python provision/snapshot_solutions.py --org ${{ env.FORGE_URL }} --readout ${{ runner.temp }}/readout.md
+      - name: Readout on the run page
+        if: always()
+        shell: pwsh
+        run: if (Test-Path "${{ runner.temp }}/readout.md") { Get-Content "${{ runner.temp }}/readout.md" | Out-File -Append -Encoding utf8 $env:GITHUB_STEP_SUMMARY }
+      - name: Open or refresh the review pull request
+        if: steps.snap.outputs.changed == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $body = "${{ runner.temp }}/readout.md"
+          $title = "Forge changes for review: " + (Get-Date).ToUniversalTime().AddHours(-5).ToString("ddd d MMM yyyy")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B $env:BRANCH
+          git add solution
+          git commit -q -m "Forge readout $((Get-Date).ToString('yyyy-MM-dd'))"
+          git push -f origin $env:BRANCH
+          $pr = gh pr list --head $env:BRANCH --state open --json number --jq '.[0].number'
+          if ($pr) {
+            gh pr edit $pr --title $title --body-file $body
+          } else {
+            gh pr create --base main --head $env:BRANCH --title $title --body-file $body
+            if ($LASTEXITCODE) {
+              # Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests" is off
+              gh issue create --title $title --body-file $body
+              Write-Warning "Could not open a pull request; posted the readout as an issue. Compare: https://github.com/${{ github.repository }}/compare/main...$env:BRANCH"
+            }
+          }
+          exit 0

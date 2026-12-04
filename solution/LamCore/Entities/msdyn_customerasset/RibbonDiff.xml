@@ -1,0 +1,49 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<RibbonDiffXml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <CustomActions>
+    <CustomAction Id="lam.msdyn_customerasset.SimulateAlarm.CustomAction" Location="Mscrm.Form.msdyn_customerasset.MainTab.Save.Controls._children" Sequence="5">
+      <CommandUIDefinition>
+        <Button Id="lam.msdyn_customerasset.SimulateAlarm.Button" Command="lam.msdyn_customerasset.SimulateAlarm.Command" LabelText="$LocLabels:lam.msdyn_customerasset.SimulateAlarm.Label" ToolTipTitle="$LocLabels:lam.msdyn_customerasset.SimulateAlarm.Label" ToolTipDescription="$LocLabels:lam.msdyn_customerasset.SimulateAlarm.Tip" ModernImage="Warning" TemplateAlias="o1" Sequence="5" />
+      </CommandUIDefinition>
+    </CustomAction>
+  </CustomActions>
+  <Templates>
+    <RibbonTemplates Id="Mscrm.Templates"></RibbonTemplates>
+  </Templates>
+  <CommandDefinitions>
+    <CommandDefinition Id="lam.msdyn_customerasset.SimulateAlarm.Command">
+      <EnableRules>
+        <EnableRule Id="lam.msdyn_customerasset.SimulateAlarm.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.simulateAlarm">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+  </CommandDefinitions>
+  <RuleDefinitions>
+    <TabDisplayRules />
+    <DisplayRules />
+    <EnableRules>
+      <EnableRule Id="lam.msdyn_customerasset.SimulateAlarm.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.canSimulateAlarm" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+    </EnableRules>
+  </RuleDefinitions>
+  <LocLabels>
+    <LocLabel Id="lam.msdyn_customerasset.SimulateAlarm.Label">
+      <Titles>
+        <Title description="Simulate EI Alarm" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.msdyn_customerasset.SimulateAlarm.Tip">
+      <Titles>
+        <Title description="Send an Equipment Intelligence alarm (and its duplicate) for this tool, as the EI server would." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+  </LocLabels>
+</RibbonDiffXml>

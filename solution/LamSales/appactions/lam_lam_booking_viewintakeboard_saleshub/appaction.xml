@@ -1,0 +1,41 @@
+<appaction uniquename="lam_lam_booking_viewintakeboard_saleshub">
+  <appmoduleid>
+    <uniquename>msdynce_saleshub</uniquename>
+  </appmoduleid>
+  <buttonaccessibilitytext default="View Intake Board">
+    <label description="View Intake Board" languagecode="1033" />
+  </buttonaccessibilitytext>
+  <buttonlabeltext default="View Intake Board">
+    <label description="View Intake Board" languagecode="1033" />
+  </buttonlabeltext>
+  <buttontooltipdescription default="Switch back to the PO Intake Board.">
+    <label description="Switch back to the PO Intake Board." languagecode="1033" />
+  </buttontooltipdescription>
+  <buttontooltiptitle default="View Intake Board">
+    <label description="View Intake Board" languagecode="1033" />
+  </buttontooltiptitle>
+  <context>1</context>
+  <contextentity>
+    <logicalname>lam_booking</logicalname>
+  </contextentity>
+  <contextvalue>lam_booking</contextvalue>
+  <fonticon>$webresource:lam_/icons/bot.svg</fonticon>
+  <hidden>0</hidden>
+  <iscustomizable>1</iscustomizable>
+  <isdisabled>0</isdisabled>
+  <isgrouptitlehidden>0</isgrouptitlehidden>
+  <location>1</location>
+  <name>lam_lam_booking_viewintakeboard_saleshub</name>
+  <onclickeventjavascriptfunctionname>Lam.S2.openIntakeBoard</onclickeventjavascriptfunctionname>
+  <onclickeventjavascriptparameters>[]</onclickeventjavascriptparameters>
+  <onclickeventjavascriptwebresourceid>
+    <webresourceid>fc4c7f19-9eee-f111-84eb-6045bd018636</webresourceid>
+  </onclickeventjavascriptwebresourceid>
+  <onclickeventtype>2</onclickeventtype>
+  <origin>0</origin>
+  <sequence>6.0000000000</sequence>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+  <type>0</type>
+  <visibilitytype>2</visibilitytype>
+</appaction>

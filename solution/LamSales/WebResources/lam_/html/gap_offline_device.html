@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Field engineer offline (stand-in)</title>
+<!-- Lam Research demo - POC 9.1 / 9.3 / 9.7 offline (package offline, scenes 5.14 / 5.15).
+     HONEST LABEL: browser stand-in for the Dynamics 365 Field Service mobile app's offline mode. Model-driven offline only runs in the
+     native Field Service / Power Apps app (iOS, Android, Windows); on demo day the real app on a device uses the same
+     "Lam Field Engineer - Offline Profile" (provision/gap_offline.py). This page reads that profile, downloads the same work package
+     into the browser, keeps working with the network cut (DevTools / CDP offline emulation), and syncs through the Dataverse Web API:
+     creates carry a client-generated id (PATCH + If-None-Match:*), so a replayed outbox can never duplicate; updates are checked
+     field by field against the values downloaded, so a dispatcher's change made while offline surfaces as a conflict.
+     ?role=hq opens the HQ console (dispatcher edit / Contentful publish) used to seed the 5.15 conflict and stale-content cases. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  body { padding: 12px 16px; background: #eef1f5; }
+  .wrap { display: grid; grid-template-columns: 430px 1fr; gap: 16px; align-items: start; }
+  .phone { background: #fff; border: 10px solid #1f2328; border-radius: 28px; min-height: 760px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
+  .bar { background: #0f3b66; color: #fff; padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+  .pill { border-radius: 10px; padding: 2px 8px; font-weight: 600; font-size: 11px; }
+  .on { background: #107c10; color: #fff; } .off { background: #a4262c; color: #fff; } .warnp { background: #f7b500; color: #222; }
+  .scr { padding: 10px 12px; max-height: 700px; overflow: auto; font-size: 12.5px; }
+  .sec { border-bottom: 1px solid #e3e6ea; padding: 8px 0; }
+  .sec h4 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; color: #5c6670; letter-spacing: .03em; }
+  .kv { display: grid; grid-template-columns: 120px 1fr; gap: 2px 8px; }
+  .kv div:nth-child(odd) { color: #5c6670; }
+  button { font-size: 12px; padding: 5px 9px; border-radius: 6px; border: 1px solid #c8ccd1; background: #fff; cursor: pointer; margin: 2px 2px 2px 0; }
+  button.pri { background: #0f6cbd; color: #fff; border-color: #0f6cbd; }
+  button:disabled { opacity: .45; cursor: default; }
+  textarea, input, select { font: inherit; font-size: 12px; width: 100%; box-sizing: border-box; border: 1px solid #c8ccd1; border-radius: 6px; padding: 4px 6px; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  table.t th, table.t td { text-align: left; padding: 4px 6px; border-bottom: 1px solid #e3e6ea; vertical-align: top; }
+  table.t th { font-size: 10px; text-transform: uppercase; color: #5c6670; }
+  .card { background: #fff; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .banner { background: #fff4ce; border: 1px solid #f7d36b; border-radius: 8px; padding: 6px 10px; font-size: 11.5px; margin-bottom: 10px; }
+  .q { color: #8a5a00; } .ok { color: #107c10; font-weight: 600; } .bad { color: #a4262c; font-weight: 600; } .mut { color: #6b737b; }
+  .conf { border: 2px solid #a4262c; border-radius: 8px; padding: 8px; margin: 6px 0; background: #fdf3f4; }
+  .stale { border: 2px solid #f7b500; border-radius: 8px; padding: 8px; margin: 6px 0; background: #fffbea; }
+  canvas { user-select: none; border: 1px dashed #8a949e; border-radius: 6px; touch-action: none; background: #fcfcfd; }
+  .kb { border: 1px solid #e3e6ea; border-radius: 6px; padding: 6px; margin: 4px 0; }
+  .modal { position: fixed; inset: 40px 30% 40px 40px; background: #fff; border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,.35); padding: 14px; overflow: auto; z-index: 9; }
+</style>
+</head>
+<body>
+<div class="banner"><b>Browser stand-in</b> for the Dynamics 365 Field Service mobile app in offline mode &mdash; same offline profile, same
+  Dataverse sync rules. On demo day the real Field Service app on a device runs this scene (airplane mode). <span class="mut">POC 9.1 / 9.3 / 9.7</span></div>
+<div id="hq" style="display:none"></div>
+<div class="wrap" id="dev">
+  <div class="phone">
+    <div class="bar"><span>&#9881; Field Service &middot; <span id="who">Joseph Aurore</span></span><span id="net" class="pill on">Online</span></div>
+    <div class="scr" id="scr"><div class="mut">Loading&hellip;</div></div>
+  </div>
+  <div>
+    <div class="card"><div class="lk-h2" style="margin:0 0 6px">Offline profile (what goes on the device)</div><div id="prof" class="mut">&hellip;</div></div>
+    <div class="card"><div class="lk-row" style="justify-content:space-between;align-items:center"><div class="lk-h2" style="margin:0">Outbox &amp; sync</div>
+      <div><button class="pri" id="bsync">Sync now</button><button id="breplay" title="Send every already-synced create again: the server must refuse each one">Replay outbox (duplicate test)</button><button id="bverify">Verify on server</button></div></div>
+      <div id="sum" class="mut" style="margin:6px 0">Nothing queued.</div><div id="conf"></div><div id="box"></div></div>
+  </div>
+</div>
+<div id="modal" class="modal" style="display:none"></div>
+<script>
+var SYNCING = false, API = location.origin + "/api/data/v9.2/";
+var PROFILE = "Lam Field Engineer - Offline Profile", WO = "34590", ENGINEER = "Joseph Aurore", EXTRA_PART = "716-23455-021";
+var ST = JSON.parse(localStorage.getItem("lamoff") || "null") || { pkg: null, outbox: [], log: [], session: uuid() };
+function save() { localStorage.setItem("lamoff", JSON.stringify(ST)); }
+function uuid() { return ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, function (c) { return (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16); }); }
+function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function $(id) { return document.getElementById(id); }
+function t(d) { return d ? new Date(d).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : ""; }
+function fv(r, c) { var f = r && r[c + "@OData.Community.Display.V1.FormattedValue"]; return f == null ? (r && r[c] != null ? String(r[c]) : "") : f; }
+function api(method, path, body, hdr) {
+  var h = { "Accept": "application/json", "Content-Type": "application/json; charset=utf-8", "OData-Version": "4.0", "OData-MaxVersion": "4.0",
+            "Prefer": "odata.include-annotations=\"*\"" };
+  for (var k in hdr || {}) h[k] = hdr[k];
+  return fetch(API + path, { method: method, headers: h, credentials: "same-origin", body: body ? JSON.stringify(body) : undefined })
+    .then(function (r) { return r.text().then(function (x) { var j = null; try { j = x ? JSON.parse(x) : null; } catch (e) {} return { status: r.status, json: j }; }); });
+}
+function get(path) { return api("GET", path).then(function (r) { if (r.status >= 400) throw new Error(path + " " + r.status + " " + JSON.stringify(r.json)); return r.json; }); }
+function online() { return navigator.onLine; }
+function setNet() { var n = $("net"); if (!n) return; n.className = "pill " + (online() ? "on" : "off"); n.textContent = online() ? "Online" : "Offline (no network)"; }
+window.addEventListener("online", function () { setNet(); render(); });
+window.addEventListener("offline", function () { setNet(); render(); });
+
+/* ------------------------------------------------------------------ download the work package (same scope as the offline profile) */
+function download() {
+  var P = { at: new Date().toISOString() }, sc = $("scr");
+  sc.innerHTML = '<div class="mut">Downloading work package&hellip;</div>';
+  return get("mobileofflineprofiles?$select=name,mobileofflineprofileid,isvalidated,publishedon&$filter=name eq '" + PROFILE + "'").then(function (r) {
+    P.profile = r.value[0] || null;
+    return P.profile ? get("mobileofflineprofileitems?$select=selectedentitytypecode,syncintervalinminutes,recorddistributioncriteria,profileitementityfilter&$filter=_regardingobjectid_value eq " + P.profile.mobileofflineprofileid) : { value: [] };
+  }).then(function (r) {
+    P.items = r.value.map(function (i) { return { e: i.selectedentitytypecode, m: i.syncintervalinminutes, f: i.profileitementityfilter || "" }; });
+    return get("bookableresourcebookings?$select=name,starttime,endtime,_bookingstatus_value,_msdyn_workorder_value&$filter=Resource/name eq '" + ENGINEER + "' and statecode eq 0 and endtime ge " + new Date(Date.now() - 86400000).toISOString() + " and starttime le " + new Date(Date.now() + 7 * 86400000).toISOString());
+  }).then(function (r) {
+    P.bookings = r.value;
+    return get("msdyn_workorders?$select=msdyn_name,msdyn_workordersummary,msdyn_systemstatus,lam_procedureref,lam_entitlementstatus,lam_billingbasis,lam_customersignoff,lam_signoffrequired,lam_otherexpenses,msdyn_address1,msdyn_city,_msdyn_customerasset_value,_msdyn_serviceaccount_value,_lam_entitlement_value,_msdyn_functionallocation_value&$filter=msdyn_name eq '" + WO + "'");
+  }).then(function (r) {
+    P.wo = r.value[0];
+    if (!P.wo) throw new Error("WO " + WO + " not found - run the reset (seed_ext/offline.py)");
+    var w = P.wo.msdyn_workorderid;
+    return Promise.all([
+      get("msdyn_workorderservicetasks?$select=msdyn_name,msdyn_percentcomplete,msdyn_lineorder&$orderby=msdyn_lineorder&$filter=_msdyn_workorder_value eq " + w),
+      get("msdyn_workorderproducts?$select=msdyn_name,msdyn_linestatus,msdyn_estimatequantity,msdyn_quantity,_msdyn_product_value,_msdyn_unit_value&$filter=_msdyn_workorder_value eq " + w),
+      get("msdyn_customerassets(" + P.wo._msdyn_customerasset_value + ")?$select=msdyn_name,lam_serial,lam_toolstatus,lam_coveragestatus,lam_coveragenote,lam_softwareversion,lam_exportcontrolclass,lam_configasmaintained,lam_warrantyend,lam_configasshipped,lam_asmaintainedbom,lam_originalfid"),
+      get("accounts(" + P.wo._msdyn_serviceaccount_value + ")?$select=name,accountnumber,lam_mobiledevicepolicy"),
+      get("knowledgearticles?$select=lam_articleid,title,description,content,lam_accessrestriction,expirationdate,modifiedon,articlepublicnumber,majorversionnumber,minorversionnumber&$filter=statecode eq 3 and lam_articleid ne null&$orderby=lam_articleid"),
+      get("accounts?$select=name,accountnumber,lam_mobiledevicepolicy&$filter=lam_mobiledevicepolicy ne null"),
+      get("bookingstatuses?$select=name,bookingstatusid"),
+      get("products?$select=productid,name,productnumber,_defaultuomid_value&$filter=productnumber eq '" + EXTRA_PART + "'"),
+      P.wo._lam_entitlement_value ? get("entitlements(" + P.wo._lam_entitlement_value + ")?$select=name,startdate,enddate,statecode") : Promise.resolve(null),
+      get("msdyn_timeentries?$select=msdyn_description&$filter=_msdyn_workorder_value eq " + w),
+      get("annotations?$select=subject&$filter=_objectid_value eq " + w),
+      get("bookableresources?$select=bookableresourceid&$filter=name eq '" + ENGINEER + "'")
+    ]);
+  }).then(function (a) {
+    P.resId = a[11].value[0] ? a[11].value[0].bookableresourceid : null;
+    P.tasks = a[0].value; P.products = a[1].value; P.asset = a[2]; P.account = a[3]; P.policies = a[5].value; P.extra = a[7].value[0] || null; P.ent = a[8];
+    P.kb = a[4].value.map(function (k) {
+      return { id: k.knowledgearticleid, aid: k.lam_articleid, title: k.title, ver: k.description || ("v" + k.majorversionnumber + "." + k.minorversionnumber), desc: k.description || "",
+               src: (k.description || "").split("source ")[1] || "Dataverse KB", perm: fv(k, "lam_accessrestriction"), mod: k.modifiedon, content: k.content || "",
+               exp: new Date(Date.now() + 24 * 3600000).toISOString(), kexp: k.expirationdate };
+    });
+    P.status = {}; a[6].value.forEach(function (s) { P.status[s.name] = s.bookingstatusid; });
+    P.counts = { bookings: P.bookings.length, tasks: P.tasks.length, products: P.products.length, kb: P.kb.length, time: a[9].value.length, notes: a[10].value.length };
+    P.booking = P.bookings.filter(function (b) { return b._msdyn_workorder_value === P.wo.msdyn_workorderid; })[0] || null;
+    ST.pkg = P; ST.outbox = []; ST.log = []; ST.session = uuid(); ST.checkedIn = false; ST.done = {}; save(); render();
+  }).catch(function (e) { sc.innerHTML = '<div class="bad">' + esc(e.message) + "</div>"; });
+}
+
+/* ------------------------------------------------------------------ outbox */
+function queue(op) { op.cid = op.cid || uuid(); op.at = new Date().toISOString(); op.st = "queued"; ST.outbox.push(op); save(); render(); if (online()) sync(); }
+function upd(label, es, id, body, cmp) {   // cmp: {serverColumn: [valueOnDevice-before, valueOnDevice-after]}
+  queue({ kind: "update", label: label, es: es, id: id, body: body, cmp: cmp });
+}
+function crt(label, es, body) { queue({ kind: "create", label: label, es: es, body: body }); }
+
+function sync() {
+  if (SYNCING) return Promise.resolve();
+  SYNCING = true; render();
+  var ops = ST.outbox.filter(function (o) { return o.st === "queued"; });
+  var res = { created: 0, dup: 0, updated: 0, conflicts: 0, failed: 0 };
+  var chain = Promise.resolve();
+  ops.sort(function (a, b) { return (a.kind === "update" ? 0 : 1) - (b.kind === "update" ? 0 : 1); }).forEach(function (o) {
+    chain = chain.then(function () { return o.kind === "create" ? sendCreate(o, res) : sendUpdate(o, res); });
+  });
+  return chain.then(function () { return staleCheck(); }).then(function () {
+    if (ops.length) return auditLog(ops, res);
+  }).catch(function (e) { ST.lastErr = e.message; }).then(function () { SYNCING = false; ST.lastSync = ops.length ? res : ST.lastSync; save(); render();
+    if (online() && ST.outbox.some(function (o) { return o.st === "queued" && ops.indexOf(o) < 0; })) return sync(); });
+}
+function sendCreate(o, res) {
+  return api("PATCH", o.es + "(" + o.cid + ")", o.body, { "If-None-Match": "*" }).then(function (r) {
+    if (r.status === 204 || r.status === 200) { o.st = "synced"; o.sent = (o.sent || 0) + 1; res.created++; }
+    else if (r.status === 412) { o.st = "synced"; o.dup = (o.dup || 0) + 1; res.dup++; }
+    else { o.st = "failed"; o.err = JSON.stringify(r.json).slice(0, 200); res.failed++; }
+  }, function (e) { o.err = String(e && e.message || e).slice(0, 300); res.failed++; });
+}
+function sendUpdate(o, res) {
+  var cols = Object.keys(o.cmp);
+  return get(o.es + "(" + o.id + ")?$select=" + cols.concat(["modifiedon", "_modifiedby_value"]).join(",")).then(function (srv) {
+    var clash = cols.filter(function (c) { var s = srv[c] == null ? null : srv[c]; return s !== o.cmp[c][0] && s !== o.cmp[c][1]; });
+    if (clash.length) { o.st = "conflict"; o.server = {}; clash.forEach(function (c) { o.server[c] = { v: srv[c], f: fv(srv, c) }; }); o.serverBy = (fv(srv, "_modifiedby_value") || "another user") + ", " + t(srv.modifiedon); res.conflicts++; return; }
+    return api("PATCH", o.es + "(" + o.id + ")", o.body).then(function (r) {
+      if (r.status < 300) { o.st = "synced"; res.updated++; applyLocal(o, null); } else { o.st = "failed"; o.err = JSON.stringify(r.json).slice(0, 200); res.failed++; }
+    });
+  }, function (e) { o.err = String(e && e.message || e).slice(0, 300); res.failed++; });
+}
+function applyLocal(o, vals) {   // after a successful update the device's baseline becomes the server value
+  var P = ST.pkg, rows = { msdyn_workorders: [P.wo], msdyn_workorderservicetasks: P.tasks, msdyn_workorderproducts: P.products, bookableresourcebookings: [P.booking] }[o.es] || [];
+  rows.forEach(function (r) {
+    if (!r) return;
+    var id = r[o.es === "msdyn_workorders" ? "msdyn_workorderid" : o.es === "bookableresourcebookings" ? "bookableresourcebookingid" : o.es.slice(0, -1) + "id"];
+    if (id !== o.id) return;
+    Object.keys(o.cmp).forEach(function (c) { r[c] = vals && c in vals ? vals[c] : o.cmp[c][1]; });
+  });
+}
+function resolve(i, how) {
+  var o = ST.outbox[i];
+  if (how === "server") {
+    var sv = {}; Object.keys(o.server).forEach(function (c) { sv[c] = o.server[c].v; }); applyLocal(o, sv);
+    o.st = "resolved (server kept)"; o.res = "server"; save(); render(); return logResolution(o);
+  }
+  var body = o.body, mv = {};
+  if (how === "merge") {
+    body = JSON.parse(JSON.stringify(o.body));
+    Object.keys(o.server).forEach(function (c) { if (typeof o.server[c].v === "string") { body[c] = o.server[c].v + "\n--- merged from device (offline) ---\n" + o.cmp[c][1]; mv[c] = body[c]; } });
+  }
+  return api("PATCH", o.es + "(" + o.id + ")", body).then(function (r) {
+    if (r.status < 300) applyLocal(o, mv);
+    o.st = r.status < 300 ? "resolved (" + (how === "merge" ? "merged" : "device kept") + ")" : "failed"; o.res = how; save(); render(); return logResolution(o);
+  });
+}
+function staleCheck() {
+  var P = ST.pkg; if (!P) return Promise.resolve();
+  return get("knowledgearticles?$select=lam_articleid,description,modifiedon,content&$filter=statecode eq 3 and lam_articleid ne null").then(function (r) {
+    ST.stale = [];
+    r.value.forEach(function (k) {
+      var d = P.kb.filter(function (x) { return x.aid === k.lam_articleid; })[0];
+      if (d && (k.description || "") !== (d.desc || "")) { ST.stale.push({ aid: d.aid, was: d.ver, now: k.description, at: k.modifiedon }); d.ver = k.description || d.ver; d.desc = k.description || ""; d.mod = k.modifiedon; d.content = k.content || d.content; d.refreshed = new Date().toISOString(); }
+    });
+  });
+}
+function auditLog(ops, res) {
+  var P = ST.pkg;
+  return api("POST", "lam_integrationlogs", {
+    lam_name: "Field Service Mobile offline sync - WO " + WO, lam_operation: "OfflineSync", lam_direction: 520000001,
+    lam_logstatus: res.conflicts || res.failed ? 520000003 : 520000004, lam_correlationid: ST.session, lam_regardingtable: "msdyn_workorder", lam_regardingid: P.wo.msdyn_workorderid,
+    lam_businessstate: "Device session " + ST.session.slice(0, 8) + ": " + res.created + " created, " + res.dup + " duplicate(s) refused by server, " + res.updated + " updated, " + res.conflicts + " conflict(s), " + res.failed + " failed" + (ST.stale && ST.stale.length ? "; stale content refreshed: " + ST.stale.map(function (s) { return s.aid; }).join(", ") : ""),
+    lam_request: JSON.stringify(ops.map(function (o) { return { id: o.cid, kind: o.kind, op: o.label, captured: o.at }; }), null, 1).slice(0, 99000),
+    lam_response: JSON.stringify(res), lam_retrycount: ops.reduce(function (n, o) { return n + (o.dup || 0); }, 0),
+    "lam_workorder@odata.bind": "/msdyn_workorders(" + P.wo.msdyn_workorderid + ")"
+  });
+}
+function logResolution(o) {
+  return api("POST", "lam_integrationlogs", { lam_name: "Field Service Mobile sync conflict - WO " + WO, lam_operation: "OfflineConflict", lam_direction: 520000001, lam_logstatus: 520000004,
+    lam_correlationid: ST.session, lam_businessstate: o.label + ": server value changed by " + (o.serverBy || "another user") + " while device offline; resolution: " + o.res,
+    lam_request: JSON.stringify({ device: o.cmp, server: o.server }).slice(0, 99000), "lam_workorder@odata.bind": "/msdyn_workorders(" + ST.pkg.wo.msdyn_workorderid + ")" });
+}
+function replay() {
+  var res = { created: 0, dup: 0, updated: 0, conflicts: 0, failed: 0 }, chain = Promise.resolve();
+  var cr = ST.outbox.filter(function (o) { return o.kind === "create" && o.st === "synced"; });
+  cr.forEach(function (o) { chain = chain.then(function () { return sendCreate(o, res); }); });
+  return chain.then(function () { ST.replay = { at: new Date().toISOString(), sent: cr.length, refused: res.dup, created: res.created }; save(); render(); });
+}
+function verify() {
+  var cr = ST.outbox.filter(function (o) { return o.kind === "create" && o.st === "synced"; });
+  return Promise.all(cr.map(function (o) { return api("GET", o.es + "(" + o.cid + ")?$select=createdon").then(function (r) { o.count = r.status === 200 ? 1 : r.status === 404 ? 0 : "?"; }); }))
+    .then(function () { ST.verified = new Date().toISOString(); save(); render(); });
+}
+
+/* ------------------------------------------------------------------ device screen */
+function render() {
+  setNet();
+  renderProfile(); renderBox();
+  var P = ST.pkg, sc = $("scr");
+  if (!P) { sc.innerHTML = '<div class="sec"><h4>Work package</h4><p>No work package on this device yet.</p><button class="pri" id="bdl">Download work package</button></div>'; $("bdl").onclick = download; return; }
+  var w = P.wo, a = P.asset, ent = P.ent, done = ST.done || {};
+  var kb1 = P.kb.filter(function (k) { return k.aid === w.lam_procedureref; })[0];
+  var h = [];
+  h.push('<div class="sec"><h4>Work package &middot; downloaded ' + esc(t(P.at)) + '</h4><div class="mut">' + P.counts.bookings + ' booking(s), WO ' + esc(w.msdyn_name) + ', ' + P.counts.tasks + ' tasks, ' + P.counts.products + ' part line(s), tool ' + esc(a.msdyn_name) + ', ' + P.kb.length + ' KB articles. Stored on device; syncs every ' + mins("msdyn_workorder") + ' min when online.</div>' +
+    (online() ? '<button id="bre">Refresh package</button>' : '') + '</div>');
+  h.push('<div class="sec"><h4>Booking &middot; ' + esc(P.booking ? t(P.booking.starttime) + " - " + t(P.booking.endtime) : "") + '</h4><div class="kv"><div>Work order</div><div><b>' + esc(w.msdyn_name) + '</b> ' + esc(fv(w, "msdyn_systemstatus")) + '</div><div>Customer</div><div>' + esc(P.account.name) + ' (' + esc(P.account.accountnumber) + ')</div><div>Device policy</div><div>' + esc(fv(P.account, "lam_mobiledevicepolicy") || "Offline package allowed") + '</div><div>Site</div><div>' + esc(fv(w, "_msdyn_functionallocation_value")) + ', ' + esc(w.msdyn_city) + '</div><div>Summary</div><div>' + esc(w.msdyn_workordersummary) + '</div></div>' +
+    (ST.checkedIn ? '<div class="ok" style="margin-top:4px">Checked in ' + esc(t(ST.checkedIn)) + '</div>' : '<button class="pri" id="bci">Check in at tool</button>') + '</div>');
+  h.push('<div class="sec"><h4>Tool &amp; entitlement (from package)</h4><div class="kv"><div>Tool</div><div>' + esc(a.msdyn_name) + ' &middot; S/N ' + esc(a.lam_serial) + '</div><div>Status</div><div>' + esc(fv(a, "lam_toolstatus")) + '</div><div>Config</div><div>' + esc(a.lam_configasshipped || a.lam_configasmaintained) + ' &middot; FID ' + esc(a.lam_originalfid) + '</div><div>BOM</div><div>' + esc(a.lam_asmaintainedbom) + '</div>' + (a.lam_softwareversion ? '<div>Software</div><div>' + esc(a.lam_softwareversion) + '</div>' : '') + (a.lam_coveragestatus != null ? '<div>Coverage</div><div>' + esc(fv(a, "lam_coveragestatus")) + ' ' + esc(a.lam_coveragenote || "") + '</div>' : '') + '<div>Entitlement</div><div>' + (ent ? esc(ent.name) + ' &middot; ' + esc(fv(ent, "statecode")) + ' to ' + esc((ent.enddate || "").slice(0, 10)) : "-") + ' &middot; ' + esc(fv(w, "lam_entitlementstatus")) + ' / ' + esc(fv(w, "lam_billingbasis")) + '</div></div></div>');
+  h.push('<div class="sec"><h4>Procedure &amp; knowledge (read-only copies)</h4>' + P.kb.map(function (k) {
+    return '<div class="kb"><b>' + esc(k.aid) + '</b> ' + esc(k.title) + (k.aid === w.lam_procedureref ? ' <span class="pill warnp">WO procedure</span>' : '') + '<br><span class="mut">' + esc(k.ver) + ' &middot; ' + esc(k.perm || "None") + ' &middot; device copy expires ' + esc(t(k.exp)) + (k.refreshed ? ' &middot; <span class="ok">refreshed ' + esc(t(k.refreshed)) + '</span>' : '') + '</span><br><button data-kb="' + esc(k.aid) + '">Open</button>' + (k.aid === w.lam_procedureref ? (done.fb ? ' <span class="ok">feedback captured</span>' : ST.fbOpen === k.aid ? '<div class="mut">Rating <select id="fbr" style="width:auto"><option>5</option><option selected>4</option><option>3</option><option>2</option><option>1</option></select> <input id="fbc" value="Step 6.2 torque value unclear for the L6 RF match; add photo."> <button id="fbs" data-fbk="' + esc(k.aid) + '">Send feedback</button></div>' : '<button data-fb="' + esc(k.aid) + '">Rate / feedback</button>') : '') + '</div>';
+  }).join("") + '</div>');
+  h.push('<div class="sec"><h4>Service tasks</h4>' + P.tasks.map(function (x, i) {
+    var d = done["task" + i];
+    return '<div><label><input type="checkbox" style="width:auto" data-task="' + i + '"' + (d || x.msdyn_percentcomplete >= 100 ? " checked disabled" : "") + '> ' + esc(x.msdyn_name) + '</label></div>';
+  }).join("") + '</div>');
+  h.push('<div class="sec"><h4>Parts</h4>' + P.products.map(function (p, i) {
+    return '<div>' + esc(p.msdyn_name) + ' &middot; ' + esc(fv(p, "msdyn_linestatus")) + (done["prod" + i] ? ' <span class="ok">&rarr; Used x1</span>' : ' <button data-use="' + i + '">Mark used</button>') + '</div>';
+  }).join("") + (P.extra ? '<div>' + (done.extra ? '<span class="ok">Added ' + esc(P.extra.productnumber) + ' x1 (Used)</span>' : '<button data-extra="1">+ Add part used ' + esc(P.extra.productnumber) + '</button>') + '</div>' : '') + '</div>');
+  h.push('<div class="sec"><h4>Time</h4>' + (done.time ? '<span class="ok">' + esc(done.time) + '</span>' : '<input id="hrs" value="2.5" style="width:60px"> h on site <button id="btime">Log time</button>') + '</div>');
+  h.push('<div class="sec"><h4>Note</h4><textarea id="note" rows="2" placeholder="e.g. RF match within spec, photo on file"></textarea><button id="bnote">Add note</button>' + (done.notes ? ' <span class="ok">' + done.notes + ' note(s) captured</span>' : '') + '</div>');
+  h.push('<div class="sec"><h4>Debrief</h4><textarea id="deb" rows="3">' + esc(w.msdyn_workordersummary) + '</textarea>Other expenses (USD) <input id="exp" value="' + esc(w.lam_otherexpenses || 0) + '" style="width:80px"> <button id="bdeb">Save debrief</button>' + (done.debrief ? ' <span class="ok">saved on device</span>' : '') + '</div>');
+  h.push('<div class="sec"><h4>Service report &amp; customer sign-off</h4>' + (done.sign ? '<span class="ok">Signed by ' + esc(done.sign) + ' - report + signature attached</span>' : '<input id="signer" value="Mei Chen (Customer 1 Fab 1)"><canvas id="sig" width="360" height="90"></canvas><br><button id="bclr">Clear</button><button class="pri" id="bsign">Sign &amp; generate report</button>') + '</div>');
+  sc.innerHTML = h.join("");
+  bind();
+}
+function mins(e) { var i = (ST.pkg.items || []).filter(function (x) { return x.e === e; })[0]; return i && i.m ? i.m : "-"; }
+function bind() {
+  var P = ST.pkg, w = P.wo, wid = w.msdyn_workorderid, done = ST.done = ST.done || {};
+  var on = function (id, f) { var e = $(id); if (e) e.onclick = f; };
+  on("bre", download);
+  on("bci", function () {
+    ST.checkedIn = new Date().toISOString();
+    if (P.booking) upd("Check in: booking -> In Progress", "bookableresourcebookings", P.booking.bookableresourcebookingid,
+      { "BookingStatus@odata.bind": "/bookingstatuses(" + P.status["In Progress"] + ")" }, { _bookingstatus_value: [P.booking._bookingstatus_value, P.status["In Progress"]] });
+    else { save(); render(); }
+  });
+  document.querySelectorAll("[data-task]").forEach(function (c) { c.onchange = function () {
+    var i = +c.getAttribute("data-task"), x = P.tasks[i]; done["task" + i] = 1;
+    upd("Task complete: " + x.msdyn_name.slice(0, 40), "msdyn_workorderservicetasks", x.msdyn_workorderservicetaskid, { msdyn_percentcomplete: 100 }, { msdyn_percentcomplete: [x.msdyn_percentcomplete, 100] });
+  }; });
+  document.querySelectorAll("[data-use]").forEach(function (b) { b.onclick = function () {
+    var i = +b.getAttribute("data-use"), p = P.products[i]; done["prod" + i] = 1;
+    upd("Part used: " + p.msdyn_name, "msdyn_workorderproducts", p.msdyn_workorderproductid, { msdyn_linestatus: 690970001, msdyn_quantity: 1 }, { msdyn_linestatus: [p.msdyn_linestatus, 690970001] });
+  }; });
+  document.querySelectorAll("[data-extra]").forEach(function (b) { b.onclick = function () {
+    done.extra = 1;
+    crt("Part used (new line): " + P.extra.productnumber, "msdyn_workorderproducts", { msdyn_linestatus: 690970001, msdyn_quantity: 1, msdyn_description: "[Offline] added on device",
+      "msdyn_product@odata.bind": "/products(" + P.extra.productid + ")", "msdyn_unit@odata.bind": "/uoms(" + P.extra._defaultuomid_value + ")", "msdyn_workorder@odata.bind": "/msdyn_workorders(" + wid + ")" });
+  }; });
+  on("btime", function () {
+    var h = parseFloat($("hrs").value) || 1, end = new Date(), start = new Date(end.getTime() - h * 3600000);
+    done.time = h + " h logged (" + t(start) + " - " + t(end) + ")";
+    var body = { msdyn_description: "[Offline] on-site work WO " + WO, msdyn_start: start.toISOString(), msdyn_end: end.toISOString(), msdyn_duration: Math.round(h * 60), msdyn_type: 192350000,
+      "msdyn_WorkOrder@odata.bind": "/msdyn_workorders(" + wid + ")" };
+    if (P.booking) body["msdyn_BookableResourceBooking@odata.bind"] = "/bookableresourcebookings(" + P.booking.bookableresourcebookingid + ")";
+    if (P.resId) body["msdyn_bookableresource@odata.bind"] = "/bookableresources(" + P.resId + ")";
+    crt("Time entry " + h + " h", "msdyn_timeentries", body);
+  });
+  on("bnote", function () {
+    var v = $("note").value.trim(); if (!v) return; done.notes = (done.notes || 0) + 1;
+    crt("Note: " + v.slice(0, 40), "annotations", { subject: "[Offline] engineer note", notetext: v, "objectid_msdyn_workorder@odata.bind": "/msdyn_workorders(" + wid + ")" });
+  });
+  on("bdeb", function () {
+    var s = $("deb").value, e = parseFloat($("exp").value) || 0; done.debrief = 1;
+    upd("Debrief: summary + expenses", "msdyn_workorders", wid, { msdyn_workordersummary: s, lam_otherexpenses: e },
+      { msdyn_workordersummary: [w.msdyn_workordersummary, s], lam_otherexpenses: [w.lam_otherexpenses, e] });
+  });
+  document.querySelectorAll("[data-kb]").forEach(function (b) { b.onclick = function () {
+    var k = P.kb.filter(function (x) { return x.aid === b.getAttribute("data-kb"); })[0], m = $("modal");
+    m.style.display = "block";
+    m.innerHTML = '<button style="float:right" onclick="this.parentNode.style.display=\'none\'">Close</button><div class="mut">Device copy (read-only) &middot; ' + esc(k.ver) + (k.ver.indexOf(k.src) < 0 ? ' &middot; source ' + esc(k.src) : '') + ' &middot; ' + esc(k.perm) + ' &middot; expires ' + esc(t(k.exp)) + (online() ? "" : ' &middot; <b>opened offline</b>') + '</div><h3>' + esc(k.aid) + ' ' + esc(k.title) + '</h3><div>' + (k.content || "<i>(no body)</i>") + '</div>';
+  }; });
+  document.querySelectorAll("[data-fb]").forEach(function (b) { b.onclick = function () { ST.fbOpen = b.getAttribute("data-fb"); save(); render(); }; });
+  on("fbs", function () {
+    var k = P.kb.filter(function (x) { return x.aid === $("fbs").getAttribute("data-fbk"); })[0], r = +$("fbr").value, c = $("fbc").value;
+    done.fb = 1; ST.fbOpen = null;
+    crt("KB feedback " + k.aid + " (" + r + "/5)", "feedback", { title: "[Offline] " + k.aid + " feedback from WO " + WO, comments: c, rating: r, minrating: 1, maxrating: 5,
+      "KnowledgeArticleId@odata.bind": "/knowledgearticles(" + k.id + ")" });
+  });
+  var cv = $("sig");
+  if (cv) {
+    var ctx = cv.getContext("2d"), dn = false; ctx.lineWidth = 2; ctx.strokeStyle = "#0f3b66";
+    cv.onpointerdown = function (e) { dn = true; ctx.beginPath(); ctx.moveTo(e.offsetX, e.offsetY); };
+    cv.onpointermove = function (e) { if (dn) { ctx.lineTo(e.offsetX, e.offsetY); ctx.stroke(); } };
+    cv.onpointerup = cv.onpointerleave = function () { dn = false; };
+    on("bclr", function () { ctx.clearRect(0, 0, cv.width, cv.height); });
+    on("bsign", function () {
+      var who = $("signer").value, png = cv.toDataURL("image/png").split(",")[1];
+      done.sign = who;
+      var rep = "SERVICE REPORT - WO " + WO + " (captured offline on device)\nTool: " + P.asset.msdyn_name + "  S/N " + (P.asset.lam_serial || "") + "\nCustomer: " + P.account.name +
+        "\nTasks: " + P.tasks.map(function (x, i) { return x.msdyn_name + (done["task" + i] ? " [done]" : " [open]"); }).join("; ") +
+        "\nParts used: " + P.products.filter(function (p, i) { return done["prod" + i]; }).map(function (p) { return p.msdyn_name; }).concat(done.extra ? [P.extra.productnumber] : []).join(", ") +
+        "\nTime: " + (done.time || "-") + "\nDebrief: " + ($("deb") ? $("deb").value : w.msdyn_workordersummary) + "\nSigned by: " + who + " at " + new Date().toISOString();
+      crt("Service report + signature (" + who + ")", "annotations", { subject: "[Offline] Service report and customer signature", notetext: rep, filename: "signature-" + WO + ".png", mimetype: "image/png", documentbody: png,
+        "objectid_msdyn_workorder@odata.bind": "/msdyn_workorders(" + wid + ")" });
+      upd("Customer sign-off -> Signed", "msdyn_workorders", wid, { lam_customersignoff: 520000002 }, { lam_customersignoff: [w.lam_customersignoff, 520000002] });
+    });
+  }
+}
+function renderProfile() {
+  var P = ST.pkg, el = $("prof"); if (!el) return;
+  if (!P) { el.innerHTML = "Download the work package to read the profile."; return; }
+  var key = ["msdyn_workorder", "bookableresourcebooking", "msdyn_workorderservicetask", "msdyn_workorderproduct", "msdyn_customerasset", "msdyn_timeentry", "annotation", "knowledgearticle", "feedback", "lam_fieldchange", "lam_warrantyclaim"];
+  var rows = P.items.filter(function (i) { return key.indexOf(i.e) >= 0; }).map(function (i) {
+    var f = i.f, sc = [];
+    if (f.indexOf(ENGINEER) >= 0) sc.push("booked to " + ENGINEER);
+    if (f.indexOf("next-seven-days") >= 0) sc.push("today + 7 days");
+    if (f.indexOf("lam_mobiledevicepolicy") >= 0) sc.push("excl. 'No device allowed' customers");
+    if (f.indexOf("lam_articleid") >= 0) sc.push("published Lam KB only");
+    if (f.indexOf("eq-userid") >= 0) sc.push("mine");
+    if (f.indexOf("last-x-days") >= 0) sc.push("recent");
+    return "<tr><td>" + esc(i.e) + "</td><td>" + esc(i.m || "default") + "</td><td>" + esc(sc.join("; ") || "related to package") + "</td></tr>";
+  }).join("");
+  el.innerHTML = '<div class="mut" style="margin-bottom:4px"><b>' + esc(P.profile ? P.profile.name : "(profile missing)") + '</b> &middot; ' + P.items.length + ' tables &middot; validated ' + esc(P.profile && P.profile.isvalidated) +
+    '</div><table class="t"><tr><th>Table</th><th>Sync (min)</th><th>Scope</th></tr>' + rows + '</table><div class="mut" style="margin-top:6px">Customers with a device policy: ' +
+    P.policies.map(function (a) { return esc(a.name) + " - <b>" + esc(fv(a, "lam_mobiledevicepolicy")) + "</b>"; }).join("; ") + "</div>";
+}
+function renderBox() {
+  var b = $("box"); if (!b) return;
+  var q = ST.outbox.filter(function (o) { return o.st === "queued"; }).length;
+  $("bsync").disabled = !online() || !q || SYNCING;
+  $("breplay").disabled = !online() || !ST.outbox.some(function (o) { return o.kind === "create" && o.st === "synced"; });
+  $("bverify").disabled = $("breplay").disabled;
+  var s = [];
+  s.push(q ? '<span class="q"><b>' + q + '</b> change(s) waiting on device' + (online() ? "" : " - no network, kept in the outbox") + '</span>' : "Outbox empty.");
+  if (SYNCING) s.push(" Syncing&hellip;");
+  if (ST.lastSync) { var r = ST.lastSync; s.push(' &middot; Last sync: <span class="ok">' + r.created + " created, " + r.updated + " updated</span>, " + r.dup + " duplicate(s) refused, " + (r.conflicts ? '<span class="bad">' + r.conflicts + " conflict(s)</span>" : "0 conflicts") + ", " + r.failed + " failed"); }
+  if (ST.replay) s.push('<br><b>Duplicate test</b> ' + esc(t(ST.replay.at)) + ': re-sent ' + ST.replay.sent + ' already-synced create(s) &rarr; <span class="ok">' + ST.replay.refused + ' refused by server (already exists), ' + ST.replay.created + ' new rows</span>');
+  if (ST.verified) s.push('<br><b>Server check</b> ' + esc(t(ST.verified)) + ': ' + ST.outbox.filter(function (o) { return o.count != null; }).map(function (o) { return esc(o.label.split(":")[0]) + " = " + o.count; }).join(", ") + ' row(s) per client id');
+  $("sum").innerHTML = s.join("");
+  var c = [];
+  ST.outbox.forEach(function (o, i) {
+    if (o.st !== "conflict") return;
+    c.push('<div class="conf"><b>Sync conflict</b> &middot; ' + esc(o.label) + '<table class="t"><tr><th>Field</th><th>Downloaded</th><th>On device (offline)</th><th>Now on server (' + esc(o.serverBy || "other user") + ')</th></tr>' +
+      Object.keys(o.server).map(function (k) { return "<tr><td>" + esc(k) + "</td><td>" + esc(o.cmp[k][0]) + "</td><td>" + esc(o.cmp[k][1]) + "</td><td>" + esc(o.server[k].f || o.server[k].v) + "</td></tr>"; }).join("") +
+      '</table><button data-r="' + i + '" data-h="device">Keep device</button><button data-r="' + i + '" data-h="server">Keep server</button><button class="pri" data-r="' + i + '" data-h="merge">Merge both</button></div>');
+  });
+  (ST.stale || []).forEach(function (s) { c.push('<div class="stale"><b>Stale content</b> &middot; ' + esc(s.aid) + ' on device was <b>' + esc(s.was) + '</b>; server now <b>' + esc(s.now) + '</b> (published ' + esc(t(s.at)) + '). Device copy refreshed on sync; engineer is told to re-read before continuing.</div>'); });
+  $("conf").innerHTML = c.join("");
+  document.querySelectorAll("[data-r]").forEach(function (x) { x.onclick = function () { resolve(+x.getAttribute("data-r"), x.getAttribute("data-h")); }; });
+  b.innerHTML = ST.outbox.length ? '<table class="t"><tr><th>Captured</th><th>Change</th><th>Client id</th><th>Status</th></tr>' + ST.outbox.map(function (o) {
+    var cls = /synced|resolved/.test(o.st) ? "ok" : o.st === "conflict" || o.st === "failed" ? "bad" : "q";
+    return "<tr><td>" + esc(t(o.at)) + (o.offline ? " &middot; offline" : "") + "</td><td>" + esc(o.label) + "</td><td class=mut>" + esc(o.kind === "create" ? o.cid.slice(0, 8) : "update") + "</td><td class=" + cls + ">" + esc(o.st) + (o.dup ? " (dup refused x" + o.dup + ")" : "") + (o.count != null ? " &middot; server rows: " + o.count : "") + (o.err ? " " + esc(o.err) : "") + "</td></tr>";
+  }).join("") + "</table>" : "";
+}
+var _q = queue; queue = function (op) { op.offline = !online(); return _q(op); };
+$("bsync").onclick = sync; $("breplay").onclick = replay; $("bverify").onclick = verify;
+
+/* ------------------------------------------------------------------ HQ console (?role=hq): seeds the 5.15 conflict + stale content while the device is offline */
+function hq() {
+  $("dev").style.display = "none"; var el = $("hq"); el.style.display = "block";
+  el.innerHTML = '<div class="card" style="max-width:760px"><div class="lk-h2">HQ console (online) &middot; while the engineer is offline</div><p class="mut">Two things happen at HQ while the device has no network. Each is a normal server change; the device only learns about it at sync.</p>' +
+    '<p><b>1. Dispatcher updates the work order summary</b> (same as editing WO ' + WO + ' in the Work Order form).</p><textarea id="ds" rows="3">Customer called: also verify chamber 2 base pressure before sign-off. - Dispatch</textarea><button class="pri" id="bds">Save dispatcher change</button> <span id="rds"></span>' +
+    '<p style="margin-top:14px"><b>2. Content team publishes KB-2003 v3</b> (Contentful sync updates the published article).</p><button class="pri" id="bkb">Publish KB-2003 v3</button> <span id="rkb"></span></div>';
+  $("bds").onclick = function () {
+    get("msdyn_workorders?$select=msdyn_workordersummary&$filter=msdyn_name eq '" + WO + "'").then(function (r) {
+      var w = r.value[0];
+      return api("PATCH", "msdyn_workorders(" + w.msdyn_workorderid + ")", { msdyn_workordersummary: w.msdyn_workordersummary + "\n" + $("ds").value });
+    }).then(function (r) { $("rds").innerHTML = r.status < 300 ? '<span class="ok">Saved on server ' + t(new Date()) + "</span>" : '<span class="bad">' + r.status + "</span>"; });
+  };
+  $("bkb").onclick = function () {
+    get("knowledgearticles?$select=knowledgearticleid,content&$filter=lam_articleid eq 'KB-2003' and statecode eq 3").then(function (r) {
+      var k = r.value[0];
+      return api("PATCH", "knowledgearticles(" + k.knowledgearticleid + ")", { description: "KB-2003 v3 | source Contentful" });
+    }).then(function (r) { $("rkb").innerHTML = r.status < 300 ? '<span class="ok">KB-2003 is now v3 on the server ' + t(new Date()) + "</span>" : '<span class="bad">' + r.status + "</span>"; });
+  };
+}
+if (/[?&]role=hq/.test(location.search)) hq();
+else {
+  if (/[?&]reset=1/.test(location.search)) { localStorage.removeItem("lamoff"); ST = { pkg: null, outbox: [], log: [], session: uuid() }; }
+  render();
+}
+</script>
+</body>
+</html>

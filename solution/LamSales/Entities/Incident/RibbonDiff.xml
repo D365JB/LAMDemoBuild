@@ -1,0 +1,49 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<RibbonDiffXml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <CustomActions>
+    <CustomAction Id="lam.incident.ProposeWO.CustomAction" Location="Mscrm.Form.incident.MainTab.Save.Controls._children" Sequence="5">
+      <CommandUIDefinition>
+        <Button Id="lam.incident.ProposeWO.Button" Command="lam.incident.ProposeWO.Command" LabelText="$LocLabels:lam.incident.ProposeWO.Label" ToolTipTitle="$LocLabels:lam.incident.ProposeWO.Label" ToolTipDescription="$LocLabels:lam.incident.ProposeWO.Tip" ModernImage="Robot" TemplateAlias="o1" Sequence="5" />
+      </CommandUIDefinition>
+    </CustomAction>
+  </CustomActions>
+  <Templates>
+    <RibbonTemplates Id="Mscrm.Templates"></RibbonTemplates>
+  </Templates>
+  <CommandDefinitions>
+    <CommandDefinition Id="lam.incident.ProposeWO.Command">
+      <EnableRules>
+        <EnableRule Id="lam.incident.ProposeWO.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.proposeWo">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+  </CommandDefinitions>
+  <RuleDefinitions>
+    <TabDisplayRules />
+    <DisplayRules />
+    <EnableRules>
+      <EnableRule Id="lam.incident.ProposeWO.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.canProposeWo" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+    </EnableRules>
+  </RuleDefinitions>
+  <LocLabels>
+    <LocLabel Id="lam.incident.ProposeWO.Label">
+      <Titles>
+        <Title description="Troubleshoot &amp; Propose WO" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.incident.ProposeWO.Tip">
+      <Titles>
+        <Title description="Troubleshooter and WO Generation agents: match knowledge for this tool, check entitlement on the event date, and propose the work order with tasks, parts and safety requirements." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+  </LocLabels>
+</RibbonDiffXml>

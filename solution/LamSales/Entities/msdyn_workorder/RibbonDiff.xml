@@ -1,0 +1,204 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<RibbonDiffXml xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <CustomActions>
+    <CustomAction Id="lam.msdyn_workorder.AcceptWO.CustomAction" Location="Mscrm.Form.msdyn_workorder.MainTab.Save.Controls._children" Sequence="7">
+      <CommandUIDefinition>
+        <Button Id="lam.msdyn_workorder.AcceptWO.Button" Command="lam.msdyn_workorder.AcceptWO.Command" LabelText="$LocLabels:lam.msdyn_workorder.AcceptWO.Label" ToolTipTitle="$LocLabels:lam.msdyn_workorder.AcceptWO.Label" ToolTipDescription="$LocLabels:lam.msdyn_workorder.AcceptWO.Tip" ModernImage="Accept" TemplateAlias="o1" Sequence="7" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.msdyn_workorder.BuildMicroSchedule.CustomAction" Location="Mscrm.Form.msdyn_workorder.MainTab.Save.Controls._children" Sequence="5">
+      <CommandUIDefinition>
+        <Button Id="lam.msdyn_workorder.BuildMicroSchedule.Button" Command="lam.msdyn_workorder.BuildMicroSchedule.Command" LabelText="$LocLabels:lam.msdyn_workorder.BuildMicroSchedule.Label" ToolTipTitle="$LocLabels:lam.msdyn_workorder.BuildMicroSchedule.Label" ToolTipDescription="$LocLabels:lam.msdyn_workorder.BuildMicroSchedule.Tip" ModernImage="CalendarDays" TemplateAlias="o1" Sequence="5" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.msdyn_workorder.Debrief.CustomAction" Location="Mscrm.Form.msdyn_workorder.MainTab.Save.Controls._children" Sequence="10">
+      <CommandUIDefinition>
+        <Button Id="lam.msdyn_workorder.Debrief.Button" Command="lam.msdyn_workorder.Debrief.Command" LabelText="$LocLabels:lam.msdyn_workorder.Debrief.Label" ToolTipTitle="$LocLabels:lam.msdyn_workorder.Debrief.Label" ToolTipDescription="$LocLabels:lam.msdyn_workorder.Debrief.Tip" ModernImage="CheckList" TemplateAlias="o1" Sequence="10" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.msdyn_workorder.RecordCustomerPO.CustomAction" Location="Mscrm.Form.msdyn_workorder.MainTab.Save.Controls._children" Sequence="8">
+      <CommandUIDefinition>
+        <Button Id="lam.msdyn_workorder.RecordCustomerPO.Button" Command="lam.msdyn_workorder.RecordCustomerPO.Command" LabelText="$LocLabels:lam.msdyn_workorder.RecordCustomerPO.Label" ToolTipTitle="$LocLabels:lam.msdyn_workorder.RecordCustomerPO.Label" ToolTipDescription="$LocLabels:lam.msdyn_workorder.RecordCustomerPO.Tip" ModernImage="Money" TemplateAlias="o1" Sequence="8" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.msdyn_workorder.ReleaseSchedule.CustomAction" Location="Mscrm.Form.msdyn_workorder.MainTab.Save.Controls._children" Sequence="6">
+      <CommandUIDefinition>
+        <Button Id="lam.msdyn_workorder.ReleaseSchedule.Button" Command="lam.msdyn_workorder.ReleaseSchedule.Command" LabelText="$LocLabels:lam.msdyn_workorder.ReleaseSchedule.Label" ToolTipTitle="$LocLabels:lam.msdyn_workorder.ReleaseSchedule.Label" ToolTipDescription="$LocLabels:lam.msdyn_workorder.ReleaseSchedule.Tip" ModernImage="Send" TemplateAlias="o1" Sequence="6" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.msdyn_workorder.ScopeChange.CustomAction" Location="Mscrm.Form.msdyn_workorder.MainTab.Save.Controls._children" Sequence="9">
+      <CommandUIDefinition>
+        <Button Id="lam.msdyn_workorder.ScopeChange.Button" Command="lam.msdyn_workorder.ScopeChange.Command" LabelText="$LocLabels:lam.msdyn_workorder.ScopeChange.Label" ToolTipTitle="$LocLabels:lam.msdyn_workorder.ScopeChange.Label" ToolTipDescription="$LocLabels:lam.msdyn_workorder.ScopeChange.Tip" ModernImage="Edit" TemplateAlias="o1" Sequence="9" />
+      </CommandUIDefinition>
+    </CustomAction>
+  </CustomActions>
+  <Templates>
+    <RibbonTemplates Id="Mscrm.Templates"></RibbonTemplates>
+  </Templates>
+  <CommandDefinitions>
+    <CommandDefinition Id="lam.msdyn_workorder.AcceptWO.Command">
+      <EnableRules>
+        <EnableRule Id="lam.msdyn_workorder.AcceptWO.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.acceptWo">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.msdyn_workorder.BuildMicroSchedule.Command">
+      <EnableRules>
+        <EnableRule Id="lam.msdyn_workorder.BuildMicroSchedule.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.buildMicroSchedule">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.msdyn_workorder.Debrief.Command">
+      <EnableRules>
+        <EnableRule Id="lam.msdyn_workorder.Debrief.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.debrief">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.msdyn_workorder.RecordCustomerPO.Command">
+      <EnableRules>
+        <EnableRule Id="lam.msdyn_workorder.RecordCustomerPO.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.recordCustomerPo">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.msdyn_workorder.ReleaseSchedule.Command">
+      <EnableRules>
+        <EnableRule Id="lam.msdyn_workorder.ReleaseSchedule.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.releaseSchedule">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+    <CommandDefinition Id="lam.msdyn_workorder.ScopeChange.Command">
+      <EnableRules>
+        <EnableRule Id="lam.msdyn_workorder.ScopeChange.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.scopeChange">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
+  </CommandDefinitions>
+  <RuleDefinitions>
+    <TabDisplayRules />
+    <DisplayRules />
+    <EnableRules>
+      <EnableRule Id="lam.msdyn_workorder.AcceptWO.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.canAcceptWo" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="lam.msdyn_workorder.BuildMicroSchedule.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.canBuildMicroSchedule" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="lam.msdyn_workorder.Debrief.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.canDebrief" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="lam.msdyn_workorder.RecordCustomerPO.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.canRecordCustomerPo" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="lam.msdyn_workorder.ReleaseSchedule.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.canReleaseSchedule" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="lam.msdyn_workorder.ScopeChange.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/integration.js" FunctionName="Lam.Integration.canScopeChange" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+    </EnableRules>
+  </RuleDefinitions>
+  <LocLabels>
+    <LocLabel Id="lam.msdyn_workorder.AcceptWO.Label">
+      <Titles>
+        <Title description="Accept &amp; Schedule" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.msdyn_workorder.AcceptWO.Tip">
+      <Titles>
+        <Title description="Accept the proposed work order: pick the engineer by skill, export control, fab badge, availability and first-time-fix, book the cobot if the procedure needs it and request the parts." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.msdyn_workorder.BuildMicroSchedule.Label">
+      <Titles>
+        <Title description="Build Micro-Schedule" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.msdyn_workorder.BuildMicroSchedule.Tip">
+      <Titles>
+        <Title description="Field Service Agent: turn the install procedure into sequenced service tasks using kit supply (Kinaxis), step dependencies and the customer move-in date. Re-run after a date change to get a re-plan proposal." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.msdyn_workorder.Debrief.Label">
+      <Titles>
+        <Title description="Complete &amp; Debrief" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.msdyn_workorder.Debrief.Tip">
+      <Titles>
+        <Title description="Complete the visit: installed base change review, CQ failure record, SAP service confirmation and a knowledge article draft." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.msdyn_workorder.RecordCustomerPO.Label">
+      <Titles>
+        <Title description="Record Customer PO" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.msdyn_workorder.RecordCustomerPO.Tip">
+      <Titles>
+        <Title description="The customer authorised the estimate: record the PO, set the cost limit and schedule the visit." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.msdyn_workorder.ReleaseSchedule.Label">
+      <Titles>
+        <Title description="Release Schedule" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.msdyn_workorder.ReleaseSchedule.Tip">
+      <Titles>
+        <Title description="Release the reviewed micro-schedule: phase work orders, crew shift bookings and the field parts request." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.msdyn_workorder.ScopeChange.Label">
+      <Titles>
+        <Title description="Report Scope Change" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.msdyn_workorder.ScopeChange.Tip">
+      <Titles>
+        <Title description="Engineer found more work on site: re-estimate; over the authorised limit it goes to the Service Manager and the customer." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+  </LocLabels>
+</RibbonDiffXml>
