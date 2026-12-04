@@ -1,0 +1,44 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>0</isdefault>
+    <savedqueryid>{e649ad11-2bf0-f111-a5ed-0022480b182b}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="title" select="1" icon="1" preview="1">
+        <row name="result" id="feedbackid">
+          <cell name="regardingobjectid" width="200" />
+          <cell name="rating" width="80" />
+          <cell name="comments" width="250" />
+          <cell name="title" width="150" />
+          <cell name="createdon" width="125" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>0</querytype>
+    <fetchxml>
+      <fetch version="1.0" output-format="xml-platform" mapping="logical" distinct="false">
+        <entity name="feedback">
+          <attribute name="regardingobjectid" />
+          <attribute name="rating" />
+          <attribute name="comments" />
+          <attribute name="title" />
+          <attribute name="createdon" />
+          <attribute name="feedbackid" />
+          <order attribute="createdon" descending="true" />
+          <order attribute="feedbackid" descending="false" />
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.0.0.1</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Procedure Feedback (Work Order subgrid)" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="Procedure feedback given on a work order (offline demo 5.A): which article, the rating, the comment and when. Used by the subgrid on the Work Order - Mobile form; the work order lookup is left out because the subgrid is filtered by it." languagecode="1033" />
+    </Descriptions>
+  </savedquery>
+</savedqueries>

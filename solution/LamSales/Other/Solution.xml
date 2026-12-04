@@ -84,6 +84,7 @@
       <RootComponent type="1" schemaName="contact" behavior="1" />
       <RootComponent type="1" schemaName="email" behavior="1" />
       <RootComponent type="1" schemaName="entitlement" behavior="1" />
+      <RootComponent type="1" schemaName="feedback" behavior="1" />
       <RootComponent type="1" schemaName="incident" behavior="1" />
       <RootComponent type="1" schemaName="knowledgearticle" behavior="1" />
       <RootComponent type="1" schemaName="lam_agentaction" behavior="0" />
@@ -180,10 +181,10 @@
       <RootComponent type="61" schemaName="lam_/html/servicecoverage.html" behavior="0" />
       <RootComponent type="61" schemaName="lam_/html/specresponses.html" behavior="0" />
       <RootComponent type="61" schemaName="lam_/html/story.html" behavior="0" />
-      <RootComponent type="61" schemaName="lam_/html/tell.html" behavior="0" />
       <RootComponent type="61" schemaName="lam_/html/tell_content.js" behavior="0" />
       <RootComponent type="61" schemaName="lam_/html/tell_player.js" behavior="0" />
       <RootComponent type="61" schemaName="lam_/html/tell_world.js" behavior="0" />
+      <RootComponent type="61" schemaName="lam_/html/tell.html" behavior="0" />
       <RootComponent type="61" schemaName="lam_/html/three.min.js" behavior="0" />
       <RootComponent type="61" schemaName="lam_/html/warranty.html" behavior="0" />
       <RootComponent type="61" schemaName="lam_/html/workorder.html" behavior="0" />

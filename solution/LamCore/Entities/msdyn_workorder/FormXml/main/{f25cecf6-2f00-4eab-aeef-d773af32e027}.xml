@@ -455,11 +455,36 @@
                     </row>
                   </rows>
                 </section>
+                <section name="lam_wosec_feedback" id="{f7a25234-8b5d-4daf-ae21-405709d64657}" columns="1" showlabel="true" showbar="false" IsUserDefined="0" labelwidth="115" ordinalvalue="2">
+                  <labels>
+                    <label description="Procedure feedback (works offline)" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{ddc9d1e9-3ce6-4734-9995-1b5d6701b6ee}" showlabel="true" rowspan="10" ordinalvalue="10000">
+                        <labels>
+                          <label description="Procedure feedback" languagecode="1033" />
+                        </labels>
+                        <control id="lam_wofeedback" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}">
+                          <parameters>
+                            <TargetEntityType>feedback</TargetEntityType>
+                            <ViewId>{e649ad11-2bf0-f111-a5ed-0022480b182b}</ViewId>
+                            <ViewIds>{e649ad11-2bf0-f111-a5ed-0022480b182b}</ViewIds>
+                            <RelationshipName>lam_workorder_feedback</RelationshipName>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>true</EnableViewPicker>
+                            <RecordsPerPage>10</RecordsPerPage>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
               </sections>
             </column>
             <column width="33%" id="1">
               <sections>
-                <section name="lam_wosec_agent" showlabel="false" showbar="false" id="{840149c0-dd71-5f21-99ff-5b87fc511536}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                <section name="lam_wosec_agent" showlabel="false" showbar="false" id="{840149c0-dd71-5f21-99ff-5b87fc511536}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" availableforphone="false" ordinalvalue="0">
                   <labels>
                     <label description="Agent Actions" languagecode="1033" />
                   </labels>
@@ -501,7 +526,7 @@
             </column>
             <column width="33%" id="2">
               <sections>
-                <section name="lam_wosec_log" showlabel="false" showbar="false" id="{5e9a8ba0-bc2c-5c24-9ae4-cd27b0e8da87}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                <section name="lam_wosec_log" showlabel="false" showbar="false" id="{5e9a8ba0-bc2c-5c24-9ae4-cd27b0e8da87}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" availableforphone="false" ordinalvalue="0">
                   <labels>
                     <label description="Integration Log (Kinaxis / SAP / CQ)" languagecode="1033" />
                   </labels>

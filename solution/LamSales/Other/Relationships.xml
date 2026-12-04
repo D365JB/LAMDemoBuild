@@ -53,6 +53,7 @@
   <EntityRelationship Name="lam_systemuser_lam_agentaction_actingfor" />
   <EntityRelationship Name="lam_wocharge_product" />
   <EntityRelationship Name="lam_wocharge_workorder" />
+  <EntityRelationship Name="lam_workorder_feedback" />
   <EntityRelationship Name="lk_lam_agentaction_createdby" />
   <EntityRelationship Name="lk_lam_agentaction_modifiedby" />
   <EntityRelationship Name="lk_lam_approvalrule_createdby" />

@@ -582,6 +582,10 @@
         <Dependent type="1" schemaName="salesorderdetail" displayName="Order Line" />
       </MissingDependency>
       <MissingDependency>
+        <Required type="10" schemaName="lam_workorder_feedback" displayName="lam_workorder_feedback" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="Active" />
+        <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
+      </MissingDependency>
+      <MissingDependency>
         <Required type="10" schemaName="msdyn_account_msdyn_workorder_BillingAccount" displayName="msdyn_account_msdyn_workorder_BillingAccount" parentSchemaName="account" parentDisplayName="Account" solution="FieldService (8.8.0.88)">
           <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
         </Required>
@@ -1856,6 +1860,10 @@
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
+        <Required type="26" schemaName="Procedure Feedback (Work Order subgrid)" displayName="Procedure Feedback (Work Order subgrid)" parentSchemaName="feedback" parentDisplayName="Feedback" solution="Active" id="{e649ad11-2bf0-f111-a5ed-0022480b182b}" />
+        <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
+      </MissingDependency>
+      <MissingDependency>
         <Required type="26" schemaName="Product Association Associated View" displayName="Product Association Associated View" parentSchemaName="productassociation" parentDisplayName="Product Association" solution="msdynce_ProductManagement (9.0.4.0066)" id="{8f4f0419-a73a-4ac5-b59b-38fe04f21336}">
           <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
         </Required>
@@ -2385,13 +2393,13 @@
         <Required type="61" schemaName="ProductManagement/_static/entities/product.js" displayName="ProductManagement/_static/entities/product.js" solution="msdynce_ProductManagement (9.0.4.0066)">
           <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
         </Required>
-        <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
+        <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="61" schemaName="ProductManagement/Product/Product_main_system_library.js" displayName="ProductManagement/Product/Product_main_system_library.js" solution="msdynce_ProductManagement (9.0.4.0066)">
           <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
         </Required>
-        <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
+        <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="66" schemaName="Microsoft.AddressInputUCI" displayName="Microsoft.AddressInputUCI" solution="BaseCustomControlsCore (9.0.2611.3005)">
