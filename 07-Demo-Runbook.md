@@ -698,7 +698,7 @@ Once the last approval comes in, the PO is re-queued and books automatically.
 - Run the full reset (the `opportunities` and `bookings` steps). VPA-5001 must be **Approved** with booked volume **1**. PO **4500098774** must be **Received**.
 - Doing Scene 1.1g first is fine (PO 769 makes the volume 2) as long as PO 774 was **not** in that batch.
 - Have Teams open as the approver (on forge: jbowen@HSOUSCloud.com). Each approval arrives as an actionable card in the **Teams chat with Flow bot**, plus an Outlook email and the Power Automate Approvals inbox; answer in any one, first answer wins. **Two** cards arrive in sequence: Business development, then Financial ADM. (The in-app approval card is not used here: VPA-5001 stays **Approved** while the release exception is routed, so its Overview shows **Approval history**, not **Review & decide**.)
-- Tabs: **PO Intake Board** (Presenter mode → Scenario 1 → scene 1.5b opens PO 4500098774's booking), opportunity **VPA-5001** (Overview; Lam tab → approval / gate status).
+- Tabs: opportunity **VPA-5001** (Presenter mode → Scenario 1 → scene 1.5b opens the opportunity; Overview; Lam tab → approval / gate status), **PO Intake Board** (PO **4500098774**).
 
 ### Click path and talk track
 | # | Click | Say |

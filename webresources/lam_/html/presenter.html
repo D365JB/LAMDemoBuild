@@ -145,7 +145,7 @@
           { no: "1.4c", ref: "1.13", t: "Forecast, prospect slot and lineage", who: "Sales Manager", c: "Customer 1 APAC Ltd. \u2192 Deals & Packages \u2192 Forecast; Lead NCR-2003 \u2192 Prospect slot", go: DPKG }]),
         U("1.5", "Tools under a volume purchase agreement", "p19", "A three-year VPA approved as a deal before its tools exist; tools created, quoted and booked against it; a release outside the agreed discount.", [
           { no: "1.5a", ref: "1.12", t: "Volume purchase agreement end to end", who: "BD / approvers", c: "Customer 1 APAC Ltd. \u2192 Deals & Packages \u2192 VPA \u2192 Create VPA-5002 from 90001", go: DPKG },
-          { no: "1.5b", ref: "1.6c", tk: "s1.6c", t: "VPA release outside the agreed discount", who: "Order Manager", c: "PO 4500098774 \u2192 hold, targeted exception approval", go: po("4500098774") }])) },
+          { no: "1.5b", ref: "1.6c", tk: "s1.6c", t: "VPA release outside the agreed discount", who: "Order Manager", c: "Opportunity VPA-5001 \u2192 targeted exception approval for PO 4500098774", go: opp("VPA-5001") }])) },
     { n: "2", t: "Commercial variants", s: "Scenario 2 \u00b7 PDF p22\u201327", checks: [poChk("4500098775"), poChk("4500098776")],
       rs: ["opportunities,processes,quotes", "bookings", "gaps"],
       scenes: [].concat(
