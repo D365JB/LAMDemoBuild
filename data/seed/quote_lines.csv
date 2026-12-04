@@ -1,0 +1,16 @@
+version,line,product,qty,listprice,price,final,discountpct,coveredtool,equipmentids,config,target,targetsource,rounds,offered,overrideapprover,reason,credit,credittype,model,std,opt,sl,toolset,application,contractprice,refurb
+400130_v1,1,KIYO-GX,1,12500000,9800000,9800000,21.6,FID 23470 (new tool),,,,,,,,,,,,,,,,,,
+400127_v1,1,CFG-KGX-4,1,6000000,6000000,6000000,,FID 23460 (refurbished),,Kiyo GX_4 Reliant target config (CFG-KGX-4) -> material (synthetic) MAT-KGX-4; refurbished,,,,,,,,,,,,,,,,
+400128_v1,1,UPG-KGX-RF2,1,420000,420000,420000,,Equipment 21345,21345,"L6, 6 PMs",,,,,,,,,,,,,,,,
+400128_v1,2,UPG-KGX-HTESC,1,180000,180000,180000,,Equipment 21345,21345,"L6, 6 PMs",,,,,,,,,,,,,,,,
+400129_v1,1,SW-EI-ANALYTICS,1,150000,150000,150000,,Fab 1 EI server,,,,,,,,,,,,,,,,,,
+400123_v1,1,CFG-KGX-L6-6PM,1,12500000,12500000,12500000,,FID 23456 (new tool),,,9900000,Last accepted price for the same customer and configuration,,12500000,,,,,,,,,,,,
+400123_v2,1,CFG-KGX-L6-6PM,1,12500000,10400000,10400000,,FID 23456 (new tool),,,9900000,Last accepted price for the same customer and configuration,"Round 1: $10,400,000",10400000,,,,,,,,,,,,
+400123_v3,1,CFG-KGX-L6-6PM,1,12500000,10000000,10000000,20.0,FID 23456 (new tool),,,9900000,Last accepted price for the same customer and configuration,"Round 1: $10,400,000; Round 2: $10,000,000",10000000,Business development,Competitive response in round 2,200000,System credit,,,,,,,,
+400123_v3,2,NSR-3101-ITEM,1,150000,150000,150000,,FID 23456 (new tool),,,,,,,,NSR-3101 approved by product group,,,,,,,,,,
+400124_v1,1,SVC-SPARES-FCST,1,10000000,10000000,,,,21345 23435 64567,N/A,,,,,,,,,Transactional Spares Pricing,1) On-site consignment for select parts,EI with Parts Tracking Application,Parts availability service level: 98% within 3 days,1,N/A,"PN 716-23455-021; price $2000; Qty/year 1000; On-site Consignment: Yes | PN 831-87374-086; Price $96,000; Qty/yr 10; On-site Consignment: No",
+400124_v2,1,SVC-SPARES-FCST,1,10000000,10000000,,,,21345 23435 64567,N/A,,,,,,,,,Transactional Spares Pricing,1) On-site consignment for select parts,EI with Parts Tracking Application,Parts availability service level: 98% within 3 days,1,N/A,"PN 716-23455-021; price $2000; Qty/year 1000; On-site Consignment: Yes | PN 831-87374-086; Price $96,000; Qty/yr 10; On-site Consignment: No",
+400125_v1,1,SVC-COC-OPT,1000000,0.25,0.25,,,,45643 88743,"L10, 8 PMs",,,,,,,,,Variable Pricing,1) Process module (PM) consumables 2) Preventative Maintenance 3) Dextro Cobot,1) Corrective Maintenance 2) Non-consumable parts,1) Parts availability service level: 98% within 4 hours 2) Wet clean Green-to-Green recovery time: 48 hours,1,Stair Etch,"Price: $0.25 / RF-Min; Quantity per Year (RF Min): 1,000,000",
+400126_v1,1,SVC-FLEET-MATCH,24,20000,20000,,,,435234 324345 545345 342346,"L6, 6 PMs",,,,,,,,,Fixed Price,1) Predictive Maintenance Alerts 2) Consumable parts 3) Non-consumable parts 4) Preventative Maintenance 5) Dextro Cobot 6) EI,1) etch rate within +/- 0.5% 2) Uniformity within +/- 0.25% 3) Tool uptime: >90%,1) Parts availability service level: 98% within 4 hours,1,Gate Etch,"Price/month/PM: $20,000; Quantity (PMs): 24",
+400141_v1,1,MIQ-SYS,1,3200000,2400000,2400000,25,FID 23481 (refurbished),,,,,,,,,,,,,,,,,,Yes
+400141_v1,2,MIQ-RF-V2,1,0,0,0,,FID 23481 (refurbished),,,,,,,,,,,,,,,,,,Yes

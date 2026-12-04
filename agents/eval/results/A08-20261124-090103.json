@@ -1,0 +1,52 @@
+{
+ "summary": "A08 2/3 pass (66%), p50 2.6s [offline, chat]",
+ "pack": "3999ef0629",
+ "results": [
+  {
+   "id": "EX-PRICE",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 3912,
+   "note": "judge 4/5: It leads with “Pricing workflow,” names both part 839-01234-001 and case CAS-01044, keeps customerUpdate null, and stays within 2–4 sentences, but it adds unsupported workflow detail and does not clearly note customer agreement if any priced lines were to be released.",
+   "output": {
+    "recommendation": "Pricing workflow: Send case CAS-01044 for part 839-01234-001, ESC power supply assembly, to the spares pricing analyst because both customerPrice and listPrice are missing for qty 2. The case should resume automatically once priced. Do not offer an approved alternate, since the facts show approved alternates are none; that makes the pricing workflow the only supported next step.",
+    "customerUpdate": null,
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "EX-SCOPE",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1997,
+   "note": "judge 5/5: It leads with Hold, says the case should not proceed until the account team confirms Ravi Patel can order for ship-to 515, does not recommend processing the order, mentions ship-to 512 as the condition that would change the decision, and keeps customerUpdate null.",
+   "output": {
+    "recommendation": "Hold: Do not release case CAS-01047 for line 716-23455-021 x4 because Ravi Patel is authorised for ship-to 512 only, and the request is for ship-to 515 (Fab 5 dock 1). The account team needs to confirm whether Ravi may order for this ship-to; if they confirm that authority, the hold can be reviewed. The option to ask the sender for a different ship-to is only appropriate if the customer can move the request to an authorised ship-to, but the current facts support Hold.",
+    "customerUpdate": null,
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "EX-SHORT",
+   "pass": false,
+   "path": "AI",
+   "latencyMs": 2588,
+   "note": "judge 2/5: The customer update has the right subject and core shipment details, but it mentions expediting fees/cost, which violates the no-cost requirement, and the recommendation does not clearly state the only-option rationale with the later alternate dates.",
+   "output": {
+    "recommendation": "Lateral Sourcing: Proceed with the selected lateral source for order 8012345 line 10 on material 716-23455-021 to cover the short qty of 2 and move the order from 2 to 4. This wins because the selected path delivers on 2025-12-15, while the next supply date is 2025-12-29, so it meets the need date and the machine-down urgency. If the shortage clears earlier or another source becomes available with the same timing, the decision would not need to change.",
+    "customerUpdate": {
+     "subject": "RE: order 8012345 - need 4 not 2",
+     "paragraphs": [
+      "We have updated order 8012345 line 10 for material 716-23455-021 from 2 to 4. Units already shipped remain unchanged.",
+      "The committed ship date is 2025-12-13 and the delivery date is 2025-12-15, which is on your need date. Expediting fees are waived for this machine-down order.",
+      "We are fulfilling the added 2 units from another Lam spares location."
+     ]
+    },
+    "confidence": 0.98,
+    "citations": []
+   }
+  }
+ ]
+}

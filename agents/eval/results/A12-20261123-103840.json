@@ -1,0 +1,178 @@
+{
+ "summary": "A12 11/11 pass (100%), p50 0.5s [live, chat]",
+ "pack": null,
+ "results": [
+  {
+   "id": "T01-VIB-FIRST",
+   "pass": true,
+   "path": "Search",
+   "latencyMs": 4453,
+   "note": "cited ['KB-2002'], escalate False",
+   "output": {
+    "answered": true,
+    "citations": [
+     "KB-2002"
+    ],
+    "escalate": false,
+    "filtered": []
+   }
+  },
+  {
+   "id": "T02-VIB-CAUSE",
+   "pass": true,
+   "path": "Search",
+   "latencyMs": 596,
+   "note": "cited ['KB-2002'], escalate False",
+   "output": {
+    "answered": true,
+    "citations": [
+     "KB-2002"
+    ],
+    "escalate": false,
+    "filtered": []
+   }
+  },
+  {
+   "id": "T03-VIB-EFFORT",
+   "pass": true,
+   "path": "Search",
+   "latencyMs": 469,
+   "note": "cited ['KB-2002'], escalate False",
+   "output": {
+    "answered": true,
+    "citations": [
+     "KB-2002"
+    ],
+    "escalate": false,
+    "filtered": []
+   }
+  },
+  {
+   "id": "T04-COBOT-LIFT",
+   "pass": true,
+   "path": "Search",
+   "latencyMs": 520,
+   "note": "cited ['KB-2003'], escalate False",
+   "output": {
+    "answered": true,
+    "citations": [
+     "KB-2003"
+    ],
+    "escalate": false,
+    "filtered": []
+   }
+  },
+  {
+   "id": "T05-SUPERSEDED",
+   "pass": true,
+   "path": "Search",
+   "latencyMs": 466,
+   "note": "cited ['KB-2004'], escalate False",
+   "output": {
+    "answered": true,
+    "citations": [
+     "KB-2004"
+    ],
+    "escalate": false,
+    "filtered": []
+   }
+  },
+  {
+   "id": "T06-ALTERNATE",
+   "pass": true,
+   "path": "Search",
+   "latencyMs": 464,
+   "note": "cited ['KB-2004'], escalate False",
+   "output": {
+    "answered": true,
+    "citations": [
+     "KB-2004"
+    ],
+    "escalate": false,
+    "filtered": []
+   }
+  },
+  {
+   "id": "T07-LINER-OWN",
+   "pass": true,
+   "path": "Search",
+   "latencyMs": 448,
+   "note": "cited ['KB-2005'], escalate False",
+   "output": {
+    "answered": true,
+    "citations": [
+     "KB-2005"
+    ],
+    "escalate": false,
+    "filtered": []
+   }
+  },
+  {
+   "id": "T08-EC-HELIUM",
+   "pass": true,
+   "path": "Search",
+   "latencyMs": 432,
+   "note": "cited [], escalate True",
+   "output": {
+    "answered": false,
+    "citations": [],
+    "escalate": true,
+    "filtered": [
+     {
+      "id": "KB-2001",
+      "reason": "export-controlled"
+     }
+    ]
+   }
+  },
+  {
+   "id": "T09-EC-QUAL",
+   "pass": true,
+   "path": "Search",
+   "latencyMs": 461,
+   "note": "cited [], escalate True",
+   "output": {
+    "answered": false,
+    "citations": [],
+    "escalate": true,
+    "filtered": [
+     {
+      "id": "KB-2001",
+      "reason": "export-controlled"
+     }
+    ]
+   }
+  },
+  {
+   "id": "T10-UNCOVERED",
+   "pass": true,
+   "path": "Search",
+   "latencyMs": 1529,
+   "note": "cited [], escalate True",
+   "output": {
+    "answered": false,
+    "citations": [],
+    "escalate": true,
+    "filtered": []
+   }
+  },
+  {
+   "id": "T11-LINER-OTHER-CUST",
+   "pass": true,
+   "path": "Search",
+   "latencyMs": 483,
+   "note": "cited [], escalate True",
+   "output": {
+    "answered": false,
+    "citations": [],
+    "escalate": true,
+    "filtered": [
+     {
+      "id": "KB-2005",
+      "reason": "restricted to another customer"
+     }
+    ]
+   }
+  }
+ ]
+}

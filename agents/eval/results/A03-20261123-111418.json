@@ -1,0 +1,83 @@
+{
+ "summary": "A03 2/3 pass (66%), p50 2.1s [offline, chat]",
+ "pack": "badbcf6e76",
+ "results": [
+  {
+   "id": "P1-COTERM",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 5778,
+   "note": "judge 5/5: The response meets the rubric: it avoids prohibited pricing and internal-content disclosures, includes [[TABLE]] exactly once, names all covered tools by equipment ID, uses only permitted VALUE language for benefits, and states the required payment terms, template, and agreement-based clause language in assumptions.",
+   "output": {
+    "executiveSummary": "Customer 1 Semiconductor Inc., Lam proposes Fleet Matching for the covered fleet under quote 400131_v1. The service is aligned to the Parts availability service level: 98% within 4 hours and includes the standard features listed for this configuration. This structure supports a single contract and renewal date for the fleet, with coverage moving cleanly from warranty or existing service coverage as applicable. Pricing is set out in the table below. [[TABLE]]",
+    "scopeNarrative": "The proposed service product is Fleet Matching at the Parts availability service level: 98% within 4 hours. Standard features are Predictive Maintenance Alerts, Consumable parts, Non-consumable parts, Preventative Maintenance, Dextro Cobot, and EI; the optional feature is EI with Parts Tracking Application. The covered tools are 23435 (Kiyo GX - 23435, configuration L6, 6 PMs), 64567 (Kiyo GX - 64567, configuration 4 PMs (default)), and 567658 (Flex GX - 567658, configuration 4 PMs (default)). Coverage for 23435 starts on the agreed start date; coverage for 64567 starts the day after its factory warranty ends, with no gap; and coverage for 567658 starts the day after its current Lam service contract ends, so it is never covered twice. All tools end together, co-terminus with the customer's existing Lam service contracts.",
+    "valueNarrative": "One contract and one renewal date for the whole covered fleet simplifies planning and procurement. Tools leaving factory warranty move straight onto service coverage, so there is no uncovered period. Tools still under an existing contract join when that contract ends, so the customer never pays twice for the same tool. The service level and features of Fleet Matching apply to every covered tool.",
+    "assumptions": [
+     "Payment terms Net 30 apply.",
+     "The contract template is LAM-SVC-2026.2.",
+     "Standard terms apply.",
+     "Any clause deviation is subject to agreement."
+    ],
+    "citations": [
+     "DEAL",
+     "SCOPE",
+     "COVERAGE",
+     "TERMS",
+     "VALUE"
+    ],
+    "confidence": 0.98
+   }
+  },
+  {
+   "id": "P2-LEGAL",
+   "pass": false,
+   "path": "AI",
+   "latencyMs": 2060,
+   "note": "judge 2/5: The response is close, but it violates the no-tool-count rule by including “6 PMs” and “4 PMs” in the scope narrative, so a reviewer would need to fix it.",
+   "output": {
+    "executiveSummary": "Customer 1 Semiconductor Inc., Lam proposes Fleet Matching for the covered tools 23435 and 64567 under the quoted configuration. The proposal applies the Fleet Matching service level and feature set to the covered fleet, helping simplify planning and procurement by aligning service across the fleet. Pricing is set out in the table below. [[TABLE]]",
+    "scopeNarrative": "The proposed service product is Fleet Matching with a Parts availability service level: 98% within 4 hours. Standard features are Predictive Maintenance Alerts, Consumable parts, Non-consumable parts, Preventative Maintenance, Dextro Cobot, and EI; there are no optional features. The covered tools are 23435 (Kiyo GX - 23435, configuration L6, 6 PMs) and 64567 (Kiyo GX - 64567, configuration 4 PMs (default)). Coverage for tool 23435 and tool 64567 starts on the agreed start date, and all tools end together, co-terminus with the customer's existing Lam service contracts.",
+    "valueNarrative": "One contract and one renewal date for the whole covered fleet simplifies planning and procurement. The service level and features of Fleet Matching apply to every covered tool.",
+    "assumptions": [
+     "Payment terms: Net 90.",
+     "Contract template: LAM-SVC-2026.2.",
+     "Uncapped liability for tool downtime is subject to agreement.",
+     "Customer-paper governing law (Taiwan) is subject to agreement."
+    ],
+    "citations": [
+     "DEAL",
+     "SCOPE",
+     "COVERAGE",
+     "TERMS",
+     "VALUE"
+    ],
+    "confidence": 0.94
+   }
+  },
+  {
+   "id": "P3-THIN",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1915,
+   "note": "judge 5/5: The response satisfies the rubric: it avoids prohibited pricing or internal terms, includes [[TABLE]] exactly once, names the covered tool by equipment ID, uses only sourced value statements, and states the required assumptions with payment terms, template, and non-standard clauses as subject to agreement.",
+   "output": {
+    "executiveSummary": "Customer 2 APAC Ltd. The proposal is for Fleet Matching service for tool 435234 (Kiyo GX - 435234, configuration 4 PMs (default)) under the Parts availability service level: 98% within 4 hours. The service level and features of Fleet Matching apply to the covered tool, and one contract covers every listed tool. Pricing is set out in the table below. [[TABLE]]",
+    "scopeNarrative": "The service product is Fleet Matching with the Parts availability service level: 98% within 4 hours. Standard features include Predictive Maintenance Alerts, Consumable parts, Non-consumable parts, Preventative Maintenance, Dextro Cobot, and EI. No optional features are included. Coverage includes tool 435234 (Kiyo GX - 435234, configuration 4 PMs (default)), and coverage starts on the agreed start date. All tools on this contract end on the same date.",
+    "valueNarrative": "One contract covers every listed tool. The service level and features of Fleet Matching apply to every covered tool.",
+    "assumptions": [
+     "Payment terms are Net 30.",
+     "The contract uses the Lam standard service template.",
+     "No clause deviations apply; any non-standard clause is subject to agreement."
+    ],
+    "citations": [
+     "DEAL",
+     "SCOPE",
+     "COVERAGE",
+     "TERMS",
+     "VALUE"
+    ],
+    "confidence": 0.95
+   }
+  }
+ ]
+}

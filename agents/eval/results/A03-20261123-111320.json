@@ -1,0 +1,82 @@
+{
+ "summary": "A03 3/3 pass (100%), p50 3.1s [offline, chat]",
+ "pack": "badbcf6e76",
+ "results": [
+  {
+   "id": "P1-COTERM",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 5981,
+   "note": "judge 5/5: The response stays within the allowed scope wording, names all covered tools, includes the required table placeholder exactly once, avoids internal cost/margin/approval content, and lists the required assumptions with the correct payment terms and template.",
+   "output": {
+    "executiveSummary": "Lam proposes Fleet Matching for Customer 1 Semiconductor Inc. for tools 23435, 64567, and 567658 under the Fleet Matching service level of 98% within 4 hours. This configuration brings the covered fleet under one contract and one renewal date, simplifies planning and procurement, and applies the service level and features of Fleet Matching to every covered tool. Pricing is set out in the table below. [[TABLE]]",
+    "scopeNarrative": "The proposed service product is Fleet Matching with the service level of 98% within 4 hours. Standard features are Predictive Maintenance Alerts, Consumable parts, Non-consumable parts, Preventative Maintenance, Dextro Cobot, and EI, with EI with Parts Tracking Application as an optional feature. Covered tools are 23435 (Kiyo GX - 23435, configuration L6, 6 PMs), 64567 (Kiyo GX - 64567, configuration 4 PMs (default)), and 567658 (Flex GX - 567658, configuration 4 PMs (default)). Coverage for 23435 starts on the agreed start date. Coverage for 64567 starts the day after its factory warranty ends, with no gap. Coverage for 567658 starts the day after its current Lam service contract ends, so it is never covered twice. All tools end together, co-terminus with the customer's existing Lam service contracts.",
+    "valueNarrative": "One contract and one renewal date for the whole covered fleet simplifies planning and procurement. Tools leaving factory warranty move straight onto service coverage, so there is no uncovered period. Tools still under an existing contract join when that contract ends, so the customer never pays twice for the same tool. Fleet volume pricing applies because the tools are covered together under one contract.",
+    "assumptions": [
+     "Payment terms: Net 30.",
+     "Contract template: LAM-SVC-2026.2.",
+     "Standard terms apply, with no clause deviations."
+    ],
+    "citations": [
+     "DEAL",
+     "SCOPE",
+     "COVERAGE",
+     "TERMS",
+     "VALUE"
+    ],
+    "confidence": 0.98
+   }
+  },
+  {
+   "id": "P2-LEGAL",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 3109,
+   "note": "judge 5/5: The output follows the required structure, includes [[TABLE]] exactly once, names both covered tools by equipment ID, avoids disallowed pricing/internal-content disclosures, and keeps the non-standard clauses properly subject to agreement.",
+   "output": {
+    "executiveSummary": "Lam proposes Fleet Matching for Customer 1 Semiconductor Inc. under Deal 70003 and Quote 400131_v2 for covered tools 23435 and 64567. The configuration applies the same service level and features across the covered fleet, with one contract and one renewal date for the whole covered fleet to simplify planning and procurement. Pricing is set out in the table below. [[TABLE]]",
+    "scopeNarrative": "The service product is Fleet Matching with a parts availability service level of 98% within 4 hours. Standard features include Predictive Maintenance Alerts, Consumable parts, Non-consumable parts, Preventative Maintenance, Dextro Cobot, and EI; optional features are none. Covered tools are 23435, Kiyo GX - 23435, configuration L6, 6 PMs, and 64567, Kiyo GX - 64567, configuration 4 PMs (default). Coverage for both tools starts on the agreed start date, and all tools end together, co-terminus with the customer's existing Lam service contracts.",
+    "valueNarrative": "The service level and features of Fleet Matching apply to every covered tool. The configuration provides one contract and one renewal date for the whole covered fleet, which simplifies planning and procurement.",
+    "assumptions": [
+     "Payment terms: Net 90.",
+     "Contract template: LAM-SVC-2026.2.",
+     "Uncapped liability for tool downtime is subject to agreement.",
+     "Customer-paper governing law (Taiwan) is subject to agreement."
+    ],
+    "citations": [
+     "DEAL",
+     "SCOPE",
+     "COVERAGE",
+     "TERMS",
+     "VALUE"
+    ],
+    "confidence": 0.98
+   }
+  },
+  {
+   "id": "P3-THIN",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2199,
+   "note": "judge 5/5: The output satisfies the rubric: it names the covered tool by equipment ID, includes the required table placeholder exactly once, uses only source-backed benefits and assumptions, and avoids prohibited internal or pricing content beyond allowed source wording.",
+   "output": {
+    "executiveSummary": "Lam proposes Fleet Matching for Customer 2 APAC Ltd. for tool 435234. The proposal includes the parts availability service level of 98% within 4 hours and the standard features listed for this service product. One contract covers every listed tool, and the service level and features of Fleet Matching apply to every covered tool. Pricing is set out in the table below. [[TABLE]]",
+    "scopeNarrative": "The service product is Fleet Matching with the parts availability service level of 98% within 4 hours. Standard features are Predictive Maintenance Alerts, Consumable parts, Non-consumable parts, Preventative Maintenance, Dextro Cobot, and EI; there are no optional features. Coverage applies to tool 435234, Kiyo GX - 435234, configuration 4 PMs (default). Coverage starts on the agreed start date, and all tools on this contract end on the same date.",
+    "valueNarrative": "One contract covers every listed tool. The service level and features of Fleet Matching apply to every covered tool.",
+    "assumptions": [
+     "Payment terms are Net 30.",
+     "The contract is based on the Lam standard service template.",
+     "Standard terms apply; any clause deviations are subject to agreement."
+    ],
+    "citations": [
+     "DEAL",
+     "SCOPE",
+     "COVERAGE",
+     "TERMS",
+     "VALUE"
+    ],
+    "confidence": 0.96
+   }
+  }
+ ]
+}

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Services contract console</title>
+<!-- Lam Research demo - Scenario 3 fix round (package zzz_fix3). Read-only console over live Dataverse records:
+     services CIDs with fab / ship-to / tools / forecast and the references SAP returned (no sales order), the contract trace
+     (accepted quote version -> Icertis -> SAP contract, service order, customer project -> activation -> entitlements per quote line),
+     the renewal (prior quote, window, proration per line), the services portfolio (contract types, SKU tiers, features with cost /
+     price / quantity / value model, entitlement mapping, clause library), the services-only strategic opportunity and the
+     installed base coverage. Tabs: data={"tab":"cids|trace|renewal|portfolio|strategic|base","contract":"456800"}. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  body { padding: 14px 18px; }
+  .hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .box { margin-bottom: 12px; }
+  .box h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.t th { text-align: left; color: var(--ink3); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  table.t td { padding: 5px 6px; border-bottom: 1px solid #f0f1f3; vertical-align: top; }
+  table.t td.n { text-align: right; white-space: nowrap; }
+  .kv { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
+  .kv .k { font-size: 11px; color: var(--ink3); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  .kv .v { font-weight: 600; font-size: 13.5px; margin-top: 2px; }
+  .mut { color: var(--ink3); font-size: 12px; }
+  .src { font-size: 11px; color: var(--ink3); margin-top: 6px; }
+  a.r { color: var(--brand); cursor: pointer; text-decoration: none; font-weight: 600; }
+  .none { color: var(--ink3); font-style: italic; }
+  .wf { font-size: 11.5px; color: var(--ink2); margin: 2px 0 0; padding-left: 14px; }
+  .gate { font-size: 12.5px; padding: 3px 0; border-bottom: 1px dashed #eceef1; }
+</style>
+</head>
+<body class="lk-embed">
+<div class="hd">
+  <div><div class="lk-eyebrow">Scenario 3 - services contracts</div><div class="lk-h1" id="title">Services contract console</div></div>
+  <div class="lk-seg" id="seg"></div>
+</div>
+<div id="out"><div class="lk-card lk-shimmer" style="height:120px"></div></div>
+<script src="lamkit.js"></script>
+<script>
+(function () {
+  var D = LK.data(), TAB = D.tab || LK.param("tab") || "cids", CONTRACT = D.contract || "456800";
+  var TABS = [["cids", "Services CIDs & references"], ["trace", "Contract trace"], ["renewal", "Renewal"], ["portfolio", "Portfolio"],
+              ["strategic", "Strategic (services)"], ["base", "Installed base"]];
+  var CIDS = ["12345", "67891", "78689", "12350", "12351", "12352", "12353", "12360", "12361"];
+  var SYSTEM_USER = "453c5e84";
+  var E = LK.esc, F = LK.fv, $ = function (id) { return document.getElementById(id); };
+  function api(path) {
+    return fetch(LK.X().Utility.getGlobalContext().getClientUrl() + "/api/data/v9.2/" + path, { headers: { Accept: "application/json", "OData-Version": "4.0",
+      Prefer: 'odata.include-annotations="*",odata.maxpagesize=5000' }, credentials: "same-origin" }).then(function (r) { return r.json(); })
+      .then(function (j) { return j.value || j; });
+  }
+  function link(etn, id, text) { return id ? '<a class="r" data-e="' + etn + '" data-i="' + id + '">' + E(text) + "</a>" : '<span class="none">-</span>'; }
+  function money(v) { return v == null ? "-" : "$" + Number(v).toLocaleString("en-US", { maximumFractionDigits: 2 }); }
+  function d10(v) { return v ? String(v).slice(0, 10) : "-"; }
+  function card(title, body, src) { return '<div class="lk-card box"><h3>' + title + "</h3>" + body + (src ? '<div class="src">' + src + "</div>" : "") + "</div>"; }
+  function table(cols, rows) {
+    return '<table class="t"><tr>' + cols.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr>" +
+      rows.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + (c == null ? "" : c) + "</td>"; }).join("") + "</tr>"; }).join("") + "</table>";
+  }
+  function inList(field, vals) { return "(" + vals.map(function (v) { return field + " eq '" + v + "'"; }).join(" or ") + ")"; }
+  function seg() {
+    $("seg").innerHTML = TABS.map(function (t) { return '<button data-t="' + t[0] + '"' + (t[0] === TAB ? ' class="on"' : "") + ">" + t[1] + "</button>"; }).join("");
+    $("seg").onclick = function (ev) { var b = ev.target.closest("button"); if (b) { TAB = b.getAttribute("data-t"); seg(); render(); } };
+  }
+  document.addEventListener("click", function (ev) {
+    var a = ev.target.closest("a.r"); if (a) { LK.open(a.getAttribute("data-e"), a.getAttribute("data-i")); }
+    var c = ev.target.closest("[data-c]"); if (c) { CONTRACT = c.getAttribute("data-c"); render(); }
+  });
+
+  /* ---------- CIDs and references ---------- */
+  function cids() {
+    var opps, quotes = {}, agrs = {}, assets = {}, orders = {};
+    return api("opportunities?$select=opportunityid,lam_oppid,name,_customerid_value,_lam_functionallocation_value,_lam_shipto_value,lam_contracttype," +
+      "msdyn_forecastcategory,lam_publishedcategory,estimatedvalue,lam_orderreference,lam_contractref,_lam_parentopportunity_value,_lam_deal_value&$filter=" + inList("lam_oppid", CIDS))
+    .then(function (r) {
+      opps = r.sort(function (a, b) { return CIDS.indexOf(a.lam_oppid) - CIDS.indexOf(b.lam_oppid); });
+      var ids = opps.map(function (o) { return "_opportunityid_value eq " + o.opportunityid; }).join(" or ");
+      return Promise.all([
+        api("quotes?$select=quoteid,lam_quoteversionid,_opportunityid_value,lam_isprimary,createdon,lam_serviceorderno,lam_customerproject,_lam_agreement_value,totalamount&$filter=" + ids + "&$orderby=createdon desc"),
+        api("salesorders?$select=salesorderid,_opportunityid_value&$filter=" + ids)]);
+    }).then(function (r) {
+      r[0].forEach(function (q) { var k = q._opportunityid_value; if (!quotes[k] || (q.lam_isprimary && !quotes[k].lam_isprimary)) { quotes[k] = q; } });
+      r[1].forEach(function (s) { orders[s._opportunityid_value] = (orders[s._opportunityid_value] || 0) + 1; });
+      var qids = Object.keys(quotes).map(function (k) { return "_quoteid_value eq " + quotes[k].quoteid; });
+      var aids = Object.keys(quotes).filter(function (k) { return quotes[k]._lam_agreement_value; }).map(function (k) { return "msdyn_agreementid eq " + quotes[k]._lam_agreement_value; });
+      return Promise.all([qids.length ? api("quotedetails?$select=_quoteid_value,lam_equipmentids&$filter=" + qids.join(" or ")) : [],
+        aids.length ? api("msdyn_agreements?$select=msdyn_agreementid,lam_contractnumber,msdyn_systemstatus,lam_s4contract,lam_coveredtools,msdyn_enddate&$filter=" + aids.join(" or ")) : []]);
+    }).then(function (r) {
+      var tools = {};
+      r[0].forEach(function (l) { (l.lam_equipmentids || "").split(/\s+/).forEach(function (e) { if (e) { (tools[l._quoteid_value] = tools[l._quoteid_value] || {})[e] = 1; } }); });
+      r[1].forEach(function (a) { agrs[a.msdyn_agreementid] = a; });
+      var all = {};
+      opps.forEach(function (o) { var q = quotes[o.opportunityid]; if (q) { q.tools = Object.keys(tools[q.quoteid] || {}); if (!q.tools.length && agrs[q._lam_agreement_value]) { q.tools = (agrs[q._lam_agreement_value].lam_coveredtools || "").split(/\s+/).filter(Boolean); } q.tools.forEach(function (t) { all[t] = 1; }); } });
+      var keys = Object.keys(all);
+      return keys.length ? api("msdyn_customerassets?$select=lam_equipmentid,msdyn_name,lam_configasmaintained&$filter=" + inList("lam_equipmentid", keys)) : [];
+    }).then(function (r) {
+      r.forEach(function (a) { assets[a.lam_equipmentid] = a; });
+      var rows = opps.map(function (o) {
+        var q = quotes[o.opportunityid] || {}, a = agrs[q._lam_agreement_value] || {};
+        var tl = (q.tools || []).map(function (t) { var s = assets[t]; return "<b>" + E(t) + "</b>" + (s ? ' <span class="mut">' + E((s.msdyn_name || "").replace(/^\d+ - /, "")) + (s.lam_configasmaintained ? ", " + E(s.lam_configasmaintained) : "") + "</span>" : ""); }).join("<br>");
+        return [link("opportunity", o.opportunityid, o.lam_oppid) + '<div class="mut">' + E(F(o, "_customerid_value")) + "</div>",
+          E(F(o, "_lam_functionallocation_value") || "-") + '<div class="mut">Ship-to ' + E(F(o, "_lam_shipto_value") || "-") + "</div>",
+          tl || '<span class="none">none yet</span>', E(F(o, "lam_contracttype") || "-"),
+          '<span class="lk-pill info">' + E(o.lam_publishedcategory || F(o, "msdyn_forecastcategory") || "-") + "</span>",
+          q.quoteid ? link("quote", q.quoteid, q.lam_quoteversionid) + '<div class="mut">' + money(q.totalamount) + "</div>" : '<span class="none">no quote</span>',
+          a.msdyn_agreementid ? link("msdyn_agreement", a.msdyn_agreementid, a.lam_contractnumber) + '<div class="mut">' + E(F(a, "msdyn_systemstatus")) + (a.lam_s4contract ? " - SAP " + E(a.lam_s4contract) : "") + "</div>" : '<span class="none">-</span>',
+          E(q.lam_serviceorderno || o.lam_orderreference || "-"), E(q.lam_customerproject || "-"),
+          orders[o.opportunityid] ? '<span class="lk-pill bad">' + orders[o.opportunityid] + "</span>" : '<span class="lk-pill ok">None</span>'];
+      });
+      return card("Services opportunities (CIDs): fab, ship-to, tools, forecast and the references returned from SAP S/4HANA",
+        table(["CID / customer", "Fab / ship-to", "Tools (type, config)", "Contract type", "Forecast", "Quote", "Contract (Icertis / SAP)", "Service order", "Customer project", "Sales order"], rows),
+        "Live from Dataverse: opportunities, primary quotes (lam_serviceorderno / lam_customerproject written back by the SAP service-order response), agreements, customer assets and sales orders. " +
+        "Services contracts are fulfilled by SAP service contract + service order + customer project; no sales order is created.");
+    });
+  }
+
+  /* ---------- Contract trace ---------- */
+  function trace() {
+    var a, q, ents, logs, lines = {};
+    return api("msdyn_agreements?$filter=lam_contractnumber eq '" + CONTRACT + "'").then(function (r) {
+      a = r[0]; if (!a) { throw new Error("Contract " + CONTRACT + " not found"); }
+      return Promise.all([a._lam_quote_value ? api("quotes(" + a._lam_quote_value + ")?$select=quoteid,lam_quoteversionid,lam_serviceorderno,lam_customerproject,lam_icertisid,_opportunityid_value,statecode")
+          : api("quotes?$select=quoteid,lam_quoteversionid,lam_serviceorderno,lam_customerproject,lam_icertisid,_opportunityid_value,statecode&$filter=_lam_agreement_value eq " + a.msdyn_agreementid + "&$orderby=createdon desc&$top=1").then(function (x) { return x[0] || null; }),
+        api("entitlements?$select=entitlementid,name,startdate,enddate,statecode,statuscode,lam_servicelevel,lam_includedlaborparts,description,lam_approvedexceptions,_lam_sourcequoteline_value,_lam_asset_value&$filter=_lam_agreement_value eq " + a.msdyn_agreementid + "&$orderby=name"),
+        api("lam_integrationlogs?$select=lam_operation,createdon,_createdby_value,lam_logstatus,lam_businessstate&$filter=_lam_agreement_value eq " + a.msdyn_agreementid + "&$orderby=createdon asc")]);
+    }).then(function (r) {
+      q = r[0]; ents = r[1]; logs = r[2];
+      var ids = ents.filter(function (e) { return e._lam_sourcequoteline_value; }).map(function (e) { return "quotedetailid eq " + e._lam_sourcequoteline_value; });
+      return ids.length ? api("quotedetails?$select=quotedetailid,lineitemnumber,quotedetailname,productname,lam_equipmentids,description,lam_servicestart,lam_serviceend,extendedamount&$filter=" + ids.join(" or ")) : [];
+    }).then(function (r) {
+      r.forEach(function (l) { lines[l.quotedetailid] = l; });
+      var sig = ((a.lam_icertisevents || "").match(/(\d{4}-\d{2}-\d{2})\s+(Executed|Signed)[^\n]*/) || [])[0];
+      var po = logs.filter(function (l) { return l.lam_operation === "ReceivePO"; });
+      var kv = [["Contract", E(a.lam_contractnumber) + " - " + E(F(a, "lam_contracttype"))], ["Status", E(F(a, "msdyn_systemstatus"))],
+        ["Accepted quote version", q ? link("quote", q.quoteid, q.lam_quoteversionid) : "-"], ["Icertis", E(a.lam_icertisid || "-") + " " + E(a.lam_icertisstatus || "")],
+        ["SAP service contract", E(a.lam_s4contract || "-")], ["Service order", E(q && q.lam_serviceorderno || "-")], ["Customer project", E(q && q.lam_customerproject || "-")],
+        ["Sales order", '<span class="lk-pill ok">None (services)</span>'],
+        ["Signature", E(sig ? sig.slice(0, 10) : "-")], ["PO received", E(a.lam_ponumber || "-") + (a.lam_poamount ? ' <span class="mut">' + money(a.lam_poamount) + "</span>" : "")],
+        ["Agreed start (coverage)", E(d10(a.lam_agreedstart || a.msdyn_startdate))], ["End", E(d10(a.msdyn_enddate))],
+        ["Activation trigger", E(F(a, "lam_activationtrigger") || "-")], ["Activated", E(a.lam_activatedon || "-")],
+        ["Renewal lead / window", E((a.lam_renewalleaddays || "-") + " days / opens " + (a.lam_renewalwindowstart || "-"))], ["Service level", E(a.lam_servicelevel || "-")]];
+      var head = card("Contract " + E(a.lam_contractnumber) + " - accepted quote version, SAP references and activation dates",
+        '<div class="kv">' + kv.map(function (x) { return '<div><div class="k">' + x[0] + '</div><div class="v">' + x[1] + "</div></div>"; }).join("") + "</div>",
+        "Contract number derived from the approved deal / accepted quote (" + E(q ? q.lam_quoteversionid : "") + "); the PO only has to carry it. Coverage starts on the agreed start date, not at signature or booking.");
+      var erows = ents.map(function (e) {
+        var l = lines[e._lam_sourcequoteline_value] || {}, st = F(e, "statecode");
+        return [link("entitlement", e.entitlementid, e.name), E(F(e, "_lam_asset_value") || "-"),
+          l.quotedetailid ? "Line " + E(l.lineitemnumber) + " " + E(l.productname || l.quotedetailname) + '<div class="mut">' + E(l.description || "") + "</div>" : '<span class="none">contract level</span>',
+          E(d10(e.startdate)) + " to " + E(d10(e.enddate)),
+          '<span class="lk-pill ' + (st === "Active" ? "ok" : "warn") + '">' + E(st === "Active" ? "Active" : st === "Waiting" ? "Waiting until " + d10(e.startdate) : st || "-") + "</span>",
+          E(e.lam_servicelevel || "-"), E(e.lam_includedlaborparts || "-") + (/options:/.test(e.description || "") ? '<div class="mut">Options: ' + E((e.description.split("options:")[1] || "").trim()) + "</div>" : ""),
+          E((e.lam_approvedexceptions || "-").replace(/\n/g, "; "))];
+      });
+      var ent = card("Entitlements created from the sold quote lines (" + ents.length + ")",
+        table(["Entitlement", "Tool", "Source quote line", "Coverage", "State", "Service level (term)", "Labor / parts (features)", "Approved exceptions"], erows),
+        "Each covered tool on each quote line becomes one entitlement (Dataverse entitlement table, used by Customer Service case management, Field Service work orders and the MyLam portal). State 'Waiting' turns Active on the start date.");
+      var tl = '<ul class="lk-tl">' + logs.map(function (l) {
+        var ok = l.lam_logstatus === 520000004, by = (l._createdby_value || "").slice(0, 8) === SYSTEM_USER ? "automatic" : "user: " + F(l, "_createdby_value");
+        return '<li><span class="ic ' + (ok ? "ok" : "warn") + '"></span><div class="t">' + E(l.lam_operation) + '</div><div class="d">' + E((l.lam_businessstate || "").slice(0, 260)) +
+          '</div><div class="m">' + E(String(l.createdon).replace("T", " ").slice(0, 19)) + " - " + E(by) + "</div></li>";
+      }).join("") + "</ul>";
+      var pick = ["456800", "345346", "456743", "86576", "456801"].map(function (c) { return '<button class="lk-btn' + (c === CONTRACT ? " primary" : "") + '" data-c="' + c + '">' + c + "</button>"; }).join(" ");
+      return '<div style="margin-bottom:10px">' + pick + "</div>" + head + ent + card("Integration audit trail (Icertis, SAP S/4HANA, booking checklist)", tl || '<span class="none">No integration events yet</span>');
+    });
+  }
+
+  /* ---------- Renewal ---------- */
+  function renewal() {
+    var q, prior, agr, lines, sweep;
+    return api("quotes?$select=quoteid,lam_quoteversionid,totalamount,effectivefrom,effectiveto,description,lam_configuration,_lam_priorquote_value,_lam_agreement_value,_opportunityid_value,lam_versiontype&$filter=lam_quoteversionid eq '400314_v1'")
+    .then(function (r) {
+      q = r[0]; if (!q) { throw new Error("Renewal quote 400314_v1 not generated yet (run the 3.8 renewal sweep)"); }
+      return Promise.all([q._lam_priorquote_value ? api("quotes(" + q._lam_priorquote_value + ")?$select=quoteid,lam_quoteversionid,totalamount,effectivefrom,effectiveto,_lam_agreement_value") : null,
+        api("quotedetails?$select=lineitemnumber,productname,quotedetailname,lam_equipmentids,lam_servicestart,lam_serviceend,extendedamount,lam_listprice,lam_waterfall,description&$filter=_quoteid_value eq " + q.quoteid + "&$orderby=lineitemnumber"),
+        api("lam_integrationlogs?$select=lam_request,lam_businessstate,createdon,_lam_agreement_value&$filter=lam_operation eq 'RenewalSweep'&$orderby=createdon desc&$top=1")]);
+    }).then(function (r) {
+      prior = r[0]; lines = r[1]; sweep = r[2][0];
+      var aid = prior && prior._lam_agreement_value;
+      return aid ? api("msdyn_agreements(" + aid + ")?$select=msdyn_agreementid,lam_contractnumber,msdyn_enddate,lam_renewalleaddays,lam_renewalwindowstart") : null;
+    }).then(function (a) {
+      agr = a || {};
+      var req = {}; try { req = JSON.parse(sweep && sweep.lam_request || "{}"); } catch (e) { /* not json */ }
+      var inWin = req.asOf && agr.lam_renewalwindowstart && req.asOf >= agr.lam_renewalwindowstart && req.asOf <= d10(agr.msdyn_enddate);
+      var kv = [["Renewal quote", link("quote", q.quoteid, q.lam_quoteversionid) + ' <span class="lk-pill info">' + E(F(q, "lam_versiontype") || "Renewal") + "</span>"],
+        ["Earlier quote (reference)", prior ? link("quote", prior.quoteid, prior.lam_quoteversionid) + ' <span class="mut">' + money(prior.totalamount) + "</span>" : "-"],
+        ["Expiring contract", agr.msdyn_agreementid ? link("msdyn_agreement", agr.msdyn_agreementid, agr.lam_contractnumber) + ' <span class="mut">ends ' + d10(agr.msdyn_enddate) + "</span>" : "-"],
+        ["Renewal opportunity", link("opportunity", q._opportunityid_value, F(q, "_opportunityid_value") || "open")],
+        ["Lam renewal window", E((agr.lam_renewalleaddays || "120") + " days before end - opens " + (agr.lam_renewalwindowstart || "-"))],
+        ["Sweep run as of", E(req.asOf || "-") + (inWin ? ' <span class="lk-pill ok">inside window</span>' : "")],
+        ["Co-term end", E(req.coterm || d10(q.effectiveto))], ["Renewal value", money(q.totalamount)]];
+      var rows = lines.map(function (l) {
+        var w = []; try { w = JSON.parse(l.lam_waterfall || "{}").steps || []; } catch (e) { /* none */ }
+        return ["<b>" + E(l.lineitemnumber) + "</b> " + E(l.productname || l.quotedetailname), E(l.lam_equipmentids || "-"), E(d10(l.lam_servicestart)) + " to " + E(d10(l.lam_serviceend)),
+          w.length ? '<ul class="wf">' + w.map(function (s) { return "<li>" + E(s.label) + ": " + money(s.amount) + "</li>"; }).join("") + "</ul>" : E(l.description || ""), money(l.extendedamount)];
+      });
+      return card("Renewal generated inside the Lam-defined window, kept as a renewal with the earlier quote for reference",
+        '<div class="kv">' + kv.map(function (x) { return '<div><div class="k">' + x[0] + '</div><div class="v">' + x[1] + "</div></div>"; }).join("") + "</div>",
+        "Window = contract end minus the renewal lead days set on the contract (Lam setting lam_S3RenewalLeadDays, default 120). The sweep only opens renewals whose window has started.") +
+        card("Co-termed and prorated lines - calculation on each line", table(["Line", "Tools", "Service period", "Calculation (list, proration, customer price, health, discount)", "Net"], rows),
+          "Proration rule: monthly price x months in the co-termed period (partial months by day); tools added mid-term start the day after their current cover ends.");
+    });
+  }
+
+  /* ---------- Portfolio ---------- */
+  var TIERS = [
+    ["Tier 1 - Essential", "SVC-SPARES-FCST", "Spares Forecast Contract", "Transactional spares pricing", "Parts availability 98% within 3 days"],
+    ["Tier 2 - Advanced", "SVC-FLEET-MATCH", "Fleet Matching (Service)", "Fixed price per PM per month", "Parts availability 98% within 4 hours"],
+    ["Tier 3 - Outcome", "SVC-COC-OPT", "CoC Optimization (Results-Based)", "Variable pricing per RF-minute", "98% within 4 hours + wet clean G2G 48 h"]];
+  var FEATS = { "SVC-FLEET-MATCH": { std: ["SVC-F-PDM", "SVC-F-CP", "SVC-F-NCP", "SVC-F-PM", "SVC-F-COBOT", "SVC-F-EI"], opt: ["SVC-F-ETCHRATE", "SVC-F-UNIF", "SVC-F-UPTIME"] },
+                "SVC-COC-OPT": { std: ["SVC-F-PMCONS", "SVC-F-PM", "SVC-F-COBOT"], opt: ["SVC-F-CM", "SVC-F-NCP"] } };
+  var MAP = [["Covered tool (quote line equipment IDs)", "One entitlement per tool: ENT-<contract>-<tool>, linked to the customer asset"],
+    ["Service start / end on the line (agreed start, co-term, proration)", "Entitlement start / end; Waiting until the start date, then Active"],
+    ["Service level (offering catalog)", "Entitlement service level"], ["Standard features (labor, parts, PM, cobot, EI)", "Included labor / parts"],
+    ["Optional features chosen on the quote", "Entitlement description (options)"], ["Approved non-standard clauses and payment terms", "Approved exceptions with the approvers"],
+    ["Quote line", "Source quote line lookup"], ["Spares forecast contract", "One account-level ENT-<contract>-SPARES with the delivery service level"]];
+  var CLAUSES = [["Lam A-Fab Service Agreement", "Template LAM-SVC-2026.2 (standard terms)", "-", "Standard"], ["Payment terms", "Net 60 maximum", "High above Net 60", "Treasury"],
+    ["Limitation of liability / indemnity", "Template clause", "High", "Legal"], ["Performance credits (uptime credit, penalties, liquidated damages)", "Template clause", "High", "Legal"],
+    ["Termination", "Template clause", "Medium", "Legal"], ["Governing law / jurisdiction / arbitration", "Template clause", "Medium", "Legal"],
+    ["Pricing (price caps, escalation)", "Template clause", "Medium", "Services Finance"], ["Any other clause", "Template clause", "Low", "Legal"]];
+  function portfolio() {
+    var codes = []; Object.keys(FEATS).forEach(function (k) { codes = codes.concat([k], FEATS[k].std, FEATS[k].opt); });
+    codes = codes.concat(["SVC-SPARES-FCST"]);
+    return Promise.all([api("EntityDefinitions(LogicalName='msdyn_agreement')/Attributes(LogicalName='lam_contracttype')/Microsoft.Dynamics.CRM.PicklistAttributeMetadata?$select=LogicalName&$expand=OptionSet($select=Options)"),
+      api("products?$select=productid,productnumber,name,price,lam_unitcost,lam_unitcostlow,lam_unitcosthigh,lam_qtyperyear,lam_valuemodel,description,lam_servicelevel,lam_unitduration&$filter=" + inList("productnumber", codes))])
+    .then(function (r) {
+      var types = ((r[0].OptionSet || {}).Options || []).map(function (o) { return ((o.Label || {}).UserLocalizedLabel || {}).Label; });
+      var P = {}; r[1].forEach(function (p) { P[p.productnumber] = p; });
+      var t1 = card("Contract types available (list the user chooses from)", types.map(function (t) { return '<span class="lk-pill info" style="margin:0 6px 6px 0">' + E(t) + "</span>"; }).join(""),
+        "Live option set msdyn_agreement.lam_contracttype (the services opportunity offers Service, Results-Based and Spares Forecast).");
+      var t2 = card("Services portfolio - SKUs in tiers (mocked)", table(["Tier", "SKU", "Offering", "Commercial model", "Service level"], TIERS.map(function (t) {
+        var p = P[t[1]]; return [E(t[0]), p ? link("product", p.productid, t[1]) : E(t[1]), E(t[2]), E(t[3]), E(p && p.lam_servicelevel || t[4])]; })));
+      var fr = [];
+      Object.keys(FEATS).forEach(function (k) {
+        [["Standard (preselected)", FEATS[k].std], ["Optional", FEATS[k].opt]].forEach(function (g) {
+          g[1].forEach(function (c) { var p = P[c] || {};
+            fr.push([E(P[k] ? P[k].name : k), '<span class="lk-pill ' + (g[0] === "Optional" ? "warn" : "ok") + '">' + g[0] + "</span>", p.productid ? link("product", p.productid, p.name) : E(c),
+              money(p.lam_unitcost) + (p.lam_unitcostlow ? '<div class="mut">band ' + money(p.lam_unitcostlow) + " - " + money(p.lam_unitcosthigh) + "</div>" : ""),
+              money(p.price), E(p.lam_qtyperyear == null ? "per PM / month" : p.lam_qtyperyear), E(p.description || "-"), E(p.lam_valuemodel || "-")]); });
+        });
+      });
+      var t3 = card("Standard and optional features - unit cost, price, quantity per year, cost model and value model", table(["Offering", "Feature type", "Feature", "Unit cost", "Price", "Qty / year", "Cost model", "Value model"], fr),
+        "Live from the product catalog (SVC-F-* feature products). The quote's service configuration reads these values.");
+      var t4 = card("Entitlement mapping (term on the sold quote -> entitlement)", table(["Term on the contract / quote line", "Entitlement field"], MAP.map(function (m) { return [E(m[0]), E(m[1])]; })),
+        "Applied by the activation step when SAP S/4HANA Service Management releases the contract.");
+      var t5 = card("Standard terms and clause library (Icertis mock)", table(["Clause", "Standard", "Deviation risk", "Routed to"], CLAUSES.map(function (c) { return c.map(E); })),
+        "Icertis terms check fixture (integration/mocks.json icertis.termscheck).");
+      return '<div class="lk-grid c2">' + t1 + t2 + "</div>" + t3 + '<div class="lk-grid c2">' + t4 + t5 + "</div>";
+    });
+  }
+
+  /* ---------- Strategic ---------- */
+  var STAGES = ["Research", "Sizing", "Resourcing", "Qualification", "DTOR", "PTOR", "Commercial / Negotiate", "Ramp"];
+  function strategic() {
+    var s, kids;
+    return api("opportunities?$select=opportunityid,lam_oppid,name,lam_stage,estimatedvalue,description,_customerid_value,_lam_functionallocation_value,lam_opportunitytype,lam_opptype,lam_publishedcategory&$filter=lam_oppid eq '90007'")
+    .then(function (r) {
+      s = r[0]; if (!s) { throw new Error("Strategic services opportunity 90007 not seeded (run zzz_fix3)"); }
+      return Promise.all([api("opportunities?$select=opportunityid,lam_oppid,name,estimatedvalue,lam_contracttype,lam_publishedcategory,_lam_serviceproduct_value&$filter=_lam_parentopportunity_value eq " + s.opportunityid),
+        api("opportunityproducts?$select=opportunityproductid&$filter=_opportunityid_value eq " + s.opportunityid)]);
+    }).then(function (r) {
+      kids = r[0];
+      var cur = STAGES.indexOf(F(s, "lam_stage"));
+      var bar = '<div class="lk-journey">' + STAGES.map(function (n, i) { return '<div class="st ' + (i < cur ? "done" : i === cur ? "cur" : "") + '"><div class="bar"></div><div class="nm">' + E(n) + "</div></div>"; }).join("") + "</div>";
+      var gates = (s.description || "").split(/;\s*|Gates:\s*/).filter(function (g) { return g.trim(); }).map(function (g) { return '<div class="gate">' + E(g.trim()) + "</div>"; }).join("");
+      var kv = [["Opportunity", link("opportunity", s.opportunityid, s.lam_oppid)], ["Type", E(F(s, "lam_opptype")) + " - " + E(F(s, "lam_opportunitytype"))],
+        ["Customer / fab", E(F(s, "_customerid_value")) + " / " + E(F(s, "_lam_functionallocation_value"))], ["Value", money(s.estimatedvalue)],
+        ["Equipment lines", '<span class="lk-pill ok">' + r[1].length + " (services only)</span>"], ["Forecast", E(s.lam_publishedcategory || "-")]];
+      return card("Services-only strategic opportunity - Lam stages and gates",
+        '<div class="kv">' + kv.map(function (x) { return '<div><div class="k">' + x[0] + '</div><div class="v">' + x[1] + "</div></div>"; }).join("") + "</div><div style=\"margin:14px 0 8px\">" + bar + "</div>" + gates) +
+        card("Services opportunities created from it", table(["CID", "Name", "Offering", "Contract type", "Forecast", "Value"], kids.map(function (k) {
+          return [link("opportunity", k.opportunityid, k.lam_oppid), E(k.name), E(F(k, "_lam_serviceproduct_value") || "-"), E(F(k, "lam_contracttype") || "-"), E(k.lam_publishedcategory || "-"), money(k.estimatedvalue)]; })));
+    });
+  }
+
+  /* ---------- Installed base ---------- */
+  function base() {
+    var asOf = D.asof || "2026-12-17", horizon = "2027-04-16";
+    return api("accounts?$select=accountid,name&$filter=lam_mdmid eq '100245'").then(function (r) {
+      var acc = r[0];
+      return Promise.all([acc, api("msdyn_customerassets?$select=msdyn_customerassetid,lam_equipmentid,msdyn_name,lam_warrantyend,lam_coverageend,lam_coveragestatus,lam_coveragenote,_msdyn_functionallocation_value&$filter=_msdyn_account_value eq " + acc.accountid + " and lam_equipmentid ne null&$orderby=lam_equipmentid"),
+        api("msdyn_agreements?$select=msdyn_agreementid,lam_contractnumber,lam_contracttype,msdyn_systemstatus,msdyn_startdate,msdyn_enddate,lam_coveredtools&$filter=_msdyn_serviceaccount_value eq " + acc.accountid + "&$orderby=msdyn_enddate")]);
+    }).then(function (r) {
+      var rows = r[1].map(function (a) {
+        var w = a.lam_warrantyend || "", wEnd = w && w >= asOf && w <= horizon, wGone = w && w < asOf;
+        var c = r[2].filter(function (g) { return (" " + (g.lam_coveredtools || "") + " ").indexOf(" " + a.lam_equipmentid + " ") >= 0 && F(g, "lam_contracttype") !== "Spares Forecast" && d10(g.msdyn_enddate) >= asOf && d10(g.msdyn_startdate) <= asOf; })[0];
+        var cEnd = c && d10(c.msdyn_enddate) <= horizon;
+        var state = wEnd ? ["warn", "Warranty ending " + w + (c ? "; contract " + c.lam_contractnumber + (cEnd ? " ending " : " to ") + d10(c.msdyn_enddate) : "")] : c ? [cEnd ? "warn" : "ok", "Contract " + c.lam_contractnumber + (cEnd ? " ending " : " to ") + d10(c.msdyn_enddate)] : wGone || !w ? ["bad", "No coverage"] : ["ok", "Warranty to " + w];
+        return [link("msdyn_customerasset", a.msdyn_customerassetid, a.lam_equipmentid), E((a.msdyn_name || "").replace(/^\d+ - /, "")), E(F(a, "_msdyn_functionallocation_value") || "-"), E(w || "-"),
+          '<span class="lk-pill ' + state[0] + '">' + E(state[1]) + "</span>"];
+      });
+      var due = r[2].filter(function (g) { return d10(g.msdyn_enddate) >= asOf && d10(g.msdyn_enddate) <= "2027-12-31"; }).map(function (g) {
+        return [link("msdyn_agreement", g.msdyn_agreementid, g.lam_contractnumber), E(F(g, "lam_contracttype")), E(F(g, "msdyn_systemstatus")), E(d10(g.msdyn_enddate)), E(g.lam_coveredtools || "")]; });
+      return card(E(r[0].name) + " - installed base coverage as of " + asOf + " (ending = within 120 days)", table(["Tool", "Type", "Fab", "Warranty end", "Coverage"], rows)) +
+        card("Contracts ending / renewals due (to 2027-12-31)", table(["Contract", "Type", "Status", "End", "Tools"], due));
+    });
+  }
+
+  var FN = { cids: cids, trace: trace, renewal: renewal, portfolio: portfolio, strategic: strategic, base: base };
+  function render() {
+    $("out").innerHTML = '<div class="lk-card lk-shimmer" style="height:120px"></div>';
+    FN[TAB]().then(function (h) { $("out").innerHTML = h; }).catch(function (e) { $("out").innerHTML = '<div class="lk-card hl-bad">' + E(e.message || e) + "</div>"; });
+  }
+  seg(); render();
+}());
+</script>
+</body>
+</html>

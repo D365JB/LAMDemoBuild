@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["noticeId", "issuer", "issueDate", "parts", "confidence", "citations"],
+  "properties": {
+    "noticeId": {"type": "string"},
+    "issuer": {"type": "string"},
+    "issueDate": {"type": "string"},
+    "parts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["partNumber", "description", "newStatus", "effectiveDate", "lastTimeBuy", "replacement", "disposition", "dispositionText", "sourceText", "page"],
+        "properties": {
+          "partNumber": {"type": "string"},
+          "description": {"type": "string"},
+          "newStatus": {"type": "string", "enum": ["Active", "Superseded", "Obsolete", "Dormant"]},
+          "effectiveDate": {"type": "string"},
+          "lastTimeBuy": {"type": ["string", "null"]},
+          "replacement": {"type": ["string", "null"]},
+          "disposition": {"type": "string", "enum": ["Use-up", "Scrap", "Rework", "Replace on failure", "Other"]},
+          "dispositionText": {"type": "string"},
+          "sourceText": {"type": "string"},
+          "page": {"type": "integer"}
+        }
+      }
+    },
+    "confidence": {"type": "number"},
+    "citations": {"type": "array", "items": {"type": "string"}}
+  }
+}

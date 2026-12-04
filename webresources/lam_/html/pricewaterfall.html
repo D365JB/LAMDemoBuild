@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Price Waterfall</title>
+<!-- Lam Research demo - price waterfall for a quote (solution LamSales). Embedded on the Quote form; reads the quote lines
+     with the parent form's Xrm.WebApi: list -> target -> offered (each round) -> final -> credits -> net, with margin guidance
+     against the opportunity's margin target. -->
+<style>
+  body { font-family: "Segoe UI", sans-serif; font-size: 12px; color: #242424; margin: 0; padding: 6px 8px; }
+  .line { margin-bottom: 14px; }
+  .title { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+  .row { display: flex; align-items: center; height: 22px; }
+  .lbl { width: 170px; flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .track { flex: 1; position: relative; height: 14px; background: #f3f2f1; border-radius: 2px; }
+  .bar { position: absolute; top: 0; height: 14px; border-radius: 2px; }
+  .amt { width: 120px; flex: none; text-align: right; font-variant-numeric: tabular-nums; }
+  .delta { width: 90px; flex: none; text-align: right; color: #a4262c; font-variant-numeric: tabular-nums; }
+  .list { background: #8a8886; } .target { background: #0078d4; } .round { background: #69afe5; }
+  .final { background: #107c10; } .credit { background: #d13438; } .net { background: #054b16; }
+  .margin { margin-top: 4px; padding: 4px 6px; border-radius: 2px; }
+  .ok { background: #dff6dd; } .warn { background: #fff4ce; } .bad { background: #fde7e9; }
+  .muted { color: #605e5c; }
+</style>
+</head>
+<body>
+<div id="out" class="muted">Loading price waterfall...</div>
+<script>
+(function () {
+  "use strict";
+  var out = document.getElementById("out");
+  function money(v) { return "$" + Math.round(v).toLocaleString("en-US"); }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
+  function param(n) {
+    var m = new RegExp("[?&]" + n + "=([^&]*)").exec(location.search);
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+  function xrm() { return window.Xrm || (window.parent && window.parent.Xrm); }
+  function row(label, cls, from, to, scale, amount, delta) {
+    var l = Math.min(from, to) / scale * 100, w = Math.max(Math.abs(to - from) / scale * 100, 0.6);
+    return '<div class="row"><div class="lbl" title="' + esc(label) + '">' + esc(label) + '</div><div class="track"><div class="bar ' + cls +
+      '" style="left:' + l + '%;width:' + w + '%"></div></div><div class="amt">' + money(amount) + '</div><div class="delta">' +
+      (delta ? (delta > 0 ? "+" : "-") + money(Math.abs(delta)) : "") + '</div></div>';
+  }
+  function rounds(text) {
+    var r = [], re = /Round (\d+):\s*\$([\d,]+)/g, m;
+    while ((m = re.exec(text || ""))) { r.push({ n: m[1], v: parseFloat(m[2].replace(/,/g, "")) }); }
+    return r;
+  }
+  /* Service lines (Scene 3.1) carry their own waterfall: list -> co-terminus proration -> volume / requested discount -> net. */
+  function serviceLine(l, wf) {
+    var steps = wf.steps || [], run = 0, scale = 1, html;
+    steps.forEach(function (s) { run = s.total ? s.amount : run + s.amount; scale = Math.max(scale, run, s.amount); });
+    html = '<div class="line"><div class="title">' + esc((l.lineitemnumber || "") + ". Tool " + (l.lam_equipmentids || "") +
+      " - service " + wf.start + " to " + wf.end) + '</div><div class="muted">Starts ' + esc(wf.startReason || "") + "</div>";
+    run = 0;
+    steps.forEach(function (s, i) {
+      if (s.total) {
+        html += row(s.label, "net", 0, s.amount, scale, s.amount);
+        run = s.amount;
+      } else if (i === 0) {
+        html += row(s.label, "list", 0, s.amount, scale, s.amount);
+        run = s.amount;
+      } else {
+        html += row(s.label, s.amount < 0 ? "credit" : "round", run, run + s.amount, scale, run + s.amount, s.amount);
+        run += s.amount;
+      }
+    });
+    html += '<div class="margin ' + (wf.belowFloor ? "bad" : "ok") + '">Margin ' + Number(wf.margin).toFixed(1) + "% (cost " + money(wf.cost) +
+      ") vs floor " + wf.floor + "% - " + (wf.belowFloor ? "below floor: Services Finance approval required" : "above floor") + "</div></div>";
+    return html;
+  }
+  /* Results-based lines (Scene 3.2): feature cost model and low / most likely / high margin sensitivity. */
+  function resultsLine(l, m) {
+    var html = '<div class="line"><div class="title">' + esc((l.lineitemnumber || "") + ". Results-based: " + Number(m.volume).toLocaleString("en-US") +
+      " RF-min/yr x $" + m.rate + " - tools " + (m.tools || []).join(" ") + " (" + m.pms + " PMs)") + "</div>";
+    html += '<table style="width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums"><tr class="muted" style="text-align:right">' +
+      '<td style="text-align:left">Feature</td><td>Qty/yr</td><td>Price</td><td>Unit cost (low-high)</td><td>Revenue</td><td>Cost</td><td>Margin</td></tr>';
+    (m.features || []).forEach(function (f) {
+      html += '<tr style="text-align:right;border-top:1px solid #edebe9"><td style="text-align:left" title="Cost model: ' + esc(f.costModel) +
+        "&#10;Value model: " + esc(f.valueModel) + '">' + esc(f.name) + (f.kind === "Optional" ? ' <span class="muted">(optional)</span>' : "") +
+        "</td><td>" + f.qty + "</td><td>" + money(f.price) + "</td><td>" + money(f.unitCost) + " (" + money(f.costLow) + "-" + money(f.costHigh) +
+        ")</td><td>" + money(f.revenue) + "</td><td>" + money(f.cost) + "</td><td>" + Number(f.margin).toFixed(1) + "%</td></tr>";
+    });
+    html += "</table><div class='title' style='margin-top:8px'>Margin sensitivity</div>";
+    var scale = 1;
+    (m.scenarios || []).forEach(function (s) { scale = Math.max(scale, s.revenue); });
+    (m.scenarios || []).forEach(function (s) {
+      var cls = s.margin >= m.floor ? "ok" : (s.margin >= 0 ? "warn" : "bad");
+      html += row(s.name + " (" + s.volumePct + "% volume)", s.name === "Most likely" ? "target" : "round", 0, s.revenue, scale, s.revenue) +
+        row("  cost", "credit", 0, s.cost, scale, s.cost) +
+        '<div class="margin ' + cls + '">' + esc(s.name) + " margin " + Number(s.margin).toFixed(1) + "% (revenue " + money(s.revenue) +
+        ", cost " + money(s.cost) + ")</div>";
+    });
+    return html + '<div class="muted">Hover a feature for its cost and value model. Low case = low volume with high costs.</div></div>';
+  }
+  /* Spares forecast lines (Scene 3.3): SAP consumption history -> forecast quantity -> contract price per part. */
+  function sparesLine(l, m) {
+    var t = m.totals || {};
+    var html = '<div class="line"><div class="title">' + esc((l.lineitemnumber || "") + ". Spares forecast: " + m.months + " months of SAP consumption, +" +
+      m.upliftPct + "% forecast, contract price -" + m.contractDiscountPct + "%") + "</div>";
+    html += '<table style="width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums"><tr class="muted" style="text-align:right">' +
+      '<td style="text-align:left">Part</td><td>History/yr</td><td>Forecast/yr</td><td>Current</td><td>Contract</td><td>Value</td><td>Margin</td><td>Consignment</td></tr>';
+    (m.lines || []).forEach(function (p) {
+      var by = Object.keys(p.byTool || {}).map(function (k) { return k + ": " + p.byTool[k]; }).join(", ");
+      html += '<tr style="text-align:right;border-top:1px solid #edebe9"><td style="text-align:left" title="' + esc(p.name + "\nBy tool: " + by) + '">' +
+        esc(p.part) + "</td><td>" + p.history + "</td><td>" + p.forecast + "</td><td>" + money(p.currentPrice) + "</td><td>" + money(p.contractPrice) +
+        "</td><td>" + money(p.value) + "</td><td>" + Number(p.margin).toFixed(1) + "%</td><td>" + (p.consignment ? "Yes" : "No") + "</td></tr>";
+    });
+    html += "</table>";
+    html += '<div class="margin ' + (t.margin >= m.floor ? "ok" : "bad") + '">Contract value ' + money(t.value) + "/yr, cost " + money(t.cost) +
+      ", margin " + Number(t.margin).toFixed(1) + "% vs floor " + m.floor + "%. Customer saves " + money(t.saving) + "/yr against transactional prices.</div>";
+    if ((m.notes || []).length) {
+      html += '<div class="margin warn">Flagged: ' + m.notes.map(esc).join("<br/>Flagged: ") + "</div>";
+    }
+    return html + '<div class="muted">Hover a part for its consumption by tool.</div></div>';
+  }
+  function render(lines, target) {
+    if (!lines.length) { out.innerHTML = "No quote lines yet."; return; }
+    var html = "";
+    lines.forEach(function (l) {
+      if (l.lam_waterfall) {
+        try {
+          var wf = JSON.parse(l.lam_waterfall);
+          html += wf.kind === "results" ? resultsLine(l, wf) : wf.kind === "spares" ? sparesLine(l, wf) : serviceLine(l, wf);
+          return;
+        } catch (e) { /* fall back to the standard waterfall */ }
+      }
+      var qty = l.quantity || 1, list = l.lam_listprice || l.priceperunit || 0;
+      var fin = l.lam_finalprice || l.lam_offeredprice || l.priceperunit || list;
+      var credit = l.lam_creditamount || 0, net = fin * qty - credit;
+      var cost = (l.productid && l.productid.standardcost) || 0;
+      var scale = Math.max(list, fin, l.lam_targetprice || 0) * qty || 1;
+      var name = (l.productid && l.productid.name) || l.productdescription || "Line " + l.lineitemnumber;
+      html += '<div class="line"><div class="title">' + esc((l.lineitemnumber || "") + ". " + name + (qty !== 1 ? " x " + qty : "")) + "</div>";
+      html += row("List price", "list", 0, list * qty, scale, list * qty);
+      if (l.lam_targetprice) {
+        html += row("Target (" + (l.lam_targetpricesource ? "last accepted" : "PLM") + ")", "target", 0, l.lam_targetprice * qty, scale,
+          l.lam_targetprice * qty, (l.lam_targetprice - list) * qty);
+      }
+      var prev = list;
+      rounds(l.lam_pricerounds).forEach(function (r) {
+        html += row("Offered - round " + r.n, "round", 0, r.v * qty, scale, r.v * qty, (r.v - prev) * qty);
+        prev = r.v;
+      });
+      var method = l["lam_pricemethod@OData.Community.Display.V1.FormattedValue"];
+      html += row("Final" + (method ? " (" + method.toLowerCase() + ")" : "") + (l.lam_discountpct ? " " + l.lam_discountpct + "% off" : ""),
+        "final", 0, fin * qty, scale, fin * qty, (fin - list) * qty);
+      if (credit) { html += row("Credits (" + (l.lam_credittype || "credit") + ")", "credit", net, fin * qty, scale, -credit, -credit); }
+      html += row("Net", "net", 0, net, scale, net);
+      if (cost && net) {
+        var m = (net - cost * qty) / net * 100, cls = !target ? "ok" : (m >= target ? "ok" : (m >= target - 5 ? "warn" : "bad"));
+        html += '<div class="margin ' + cls + '">Margin ' + m.toFixed(1) + "% (cost " + money(cost * qty) + ")" +
+          (target ? " vs target " + target + "% - " + (m >= target ? "within guidance" : "below target: approval required") : "") + "</div>";
+      }
+      if (l.lam_overrideapprover || l.lam_pricereason) {
+        html += '<div class="muted">Approved by ' + esc(l.lam_overrideapprover || "-") + (l.lam_pricereason ? ": " + esc(l.lam_pricereason) : "") + "</div>";
+      }
+      html += "</div>";
+    });
+    out.className = "";
+    out.innerHTML = html;
+  }
+  function load() {
+    var X = xrm(), qid = (param("id") || "").replace(/[{}]/g, "");
+    if (!X || !qid) { out.innerHTML = "Save the quote to see its price waterfall."; return; }
+    X.WebApi.retrieveRecord("quote", qid, "?$select=_opportunityid_value").then(function (q) {
+      var t = q._opportunityid_value
+        ? X.WebApi.retrieveRecord("opportunity", q._opportunityid_value, "?$select=lam_margintarget").then(function (o) { return o.lam_margintarget; }, function () { return null; })
+        : Promise.resolve(null);
+      return t.then(function (target) {
+        return X.WebApi.retrieveMultipleRecords("quotedetail", "?$select=lineitemnumber,quantity,priceperunit,productdescription,lam_listprice," +
+          "lam_targetprice,lam_targetpricesource,lam_pricerounds,lam_offeredprice,lam_finalprice,lam_pricemethod,lam_discountpct," +
+          "lam_overrideapprover,lam_pricereason,lam_creditamount,lam_credittype,lam_waterfall,lam_equipmentids&$expand=productid($select=name,standardcost)" +
+          "&$filter=_quoteid_value eq " + qid + "&$orderby=lineitemnumber asc").then(function (r) { render(r.entities, target); });
+      });
+    }).catch(function (e) { out.innerHTML = "Could not load the price waterfall: " + esc(e.message); });
+  }
+  load();
+}());
+</script>
+</body>
+</html>

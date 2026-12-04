@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["recommendation", "customerUpdate", "confidence", "citations"],
+  "properties": {
+    "recommendation": {"type": "string"},
+    "customerUpdate": {
+      "anyOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["subject", "paragraphs"],
+          "properties": {
+            "subject": {"type": "string"},
+            "paragraphs": {"type": "array", "items": {"type": "string"}}
+          }
+        }
+      ]
+    },
+    "confidence": {"type": "number"},
+    "citations": {"type": "array", "items": {"type": "string"}}
+  }
+}

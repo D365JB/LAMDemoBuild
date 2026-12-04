@@ -1,0 +1,8 @@
+key,name,parent,status,tier,servicetier,region,currency,credit,owner,paymentterms,incoterms,country,note,warrantyterms,docsrequired,rules_effective
+100200,Customer 1 Global Corp.,,Active,T1,Premium,APAC,USD,Clear,Mr. John Doe,,,Taiwan,Global parent (synthetic ID),,,
+100245,Customer 1 APAC Ltd.,100200,Active,T1,Premium,APAC,TWD,Clear,Mr. John Doe,Net 30,EXW,Taiwan,Scenario 1-5 customer,Standard 12-month tool warranty (synthetic),PO referencing quote version; ship-to partner ID,2027-01-01
+100201,Customer 2 Global Corp.,,Active,T1,Premium,APAC,USD,Clear,Mr. John Doe,,,Taiwan,Global parent (synthetic ID),,,
+100246,Customer 2 APAC Ltd.,100201,Active,T1,Premium,APAC,TWD,Clear,Mr. John Doe,Net 30,EXW,Taiwan,S3 CoC (Fab 10) and Fleet Matching (Fab 12A) customer (synthetic ID),,,
+100202,Customer 3 Global Corp.,,Active,T2,Basic,APAC,USD,Clear,Mr. John Doe,,,Taiwan,Global parent (synthetic ID),,,
+100247,Customer 3 APAC Ltd.,100202,Active,T2,Basic,APAC,TWD,On Hold,Mr. John Doe,,,Taiwan,Access-test-only customer: Customer 1 users must not see its records,,,
+100260,Customer 4 Foundry,,Prospect,T3,Basic,APAC,USD,Clear,Mr. John Doe,Net 30,EXW,Singapore,"(synthetic) Scene 1.6 new customer: Prospect from MDM (NCR-2003); quoting allowed, booking held until Active",,,

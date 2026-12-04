@@ -1,0 +1,142 @@
+{
+ "summary": "A13 1/3 pass (33%), p50 2.8s [offline, chat]",
+ "pack": "cad187e5b7",
+ "results": [
+  {
+   "id": "D1-TURBO",
+   "pass": false,
+   "path": "AI",
+   "latencyMs": 5272,
+   "note": "judge 3/5: The answer is mostly aligned with the sources and expected article, but it includes at least one unsupported claim (“the work order matched a prior symptom”) and adds extra passdown structure not in the expected output, so a reviewer would need to fix it.",
+   "output": {
+    "title": "Turbo pump vibration alarm on Kiyo GX: bearing wear in turbo pump",
+    "symptom": "TP-VIB-HIGH alarm occurred on Kiyo GX with configuration L6, 6 PMs, with turbo pump vibration above limit and rising bearing temperature [ALARM]. The work order matched a prior symptom of turbo pump vibration alarm with rising bearing temperature [KB-2002#p2].",
+    "cause": "Bearing wear was found on the removed turbo pump 853-55120-001 [DEBRIEF]. Prior cases identified bearing wear on turbo pump 853-55120-001 as the common cause [KB-2002#p3].",
+    "resolution": [
+     "Apply LOTO [DEBRIEF].",
+     "Pump down and purge the system [DEBRIEF].",
+     "Remove and replace turbo pump 853-55120-001 [DEBRIEF].",
+     "Inspect the mounting dampers [DEBRIEF].",
+     "Run a 2-hour vibration soak [DEBRIEF]."
+    ],
+    "verification": "A 2-hour vibration soak run showed vibration within spec [DEBRIEF].",
+    "safetyNotes": [
+     "LOTO was applied [DEBRIEF]."
+    ],
+    "appliesTo": {
+     "model": "Kiyo GX",
+     "config": "L6, 6 PMs"
+    },
+    "passdown": {
+     "done": [
+      "LOTO applied.",
+      "Turbo pump 853-55120-001 was replaced.",
+      "Mounting dampers were inspected and found undamaged.",
+      "A 2-hour vibration soak run was completed with vibration within spec.",
+      "Failed pump was returned to factory under RMA."
+     ],
+     "open": [
+      "Installed base change sent to steward review.",
+      "Failed pump returned to factory under RMA."
+     ]
+    },
+    "confidence": 0.95,
+    "citations": [
+     "ALARM",
+     "DEBRIEF",
+     "KB-2002#p2",
+     "KB-2002#p3"
+    ]
+   }
+  },
+  {
+   "id": "D2-RFMATCH",
+   "pass": false,
+   "path": "AI",
+   "latencyMs": 2768,
+   "note": "judge 2/5: The response correctly captures the alarm, cause, fix, verification, and 7-day passdown, but it incorrectly cites and imports KB-2003 safety notes that are not applicable to this article, which violates the source/use constraints and would require reviewer cleanup.",
+   "output": {
+    "title": "RF reflected power high on KIYO-GX: cracked C2 in match network",
+    "symptom": "Alarm RF-REFL-HIGH occurred on Kiyo GX (configuration L6, 6 PMs) with RF reflected power above 50 W during the main etch step [ALARM].",
+    "cause": "Load capacitor C2 in the match network was found with a cracked vacuum seal [DEBRIEF]. Cause otherwise not confirmed [DEBRIEF].",
+    "resolution": [
+     "Apply RF lockout/tagout [DEBRIEF].",
+     "Remove the match network covers [DEBRIEF].",
+     "Replace load capacitor C2 with 810-07210-003 [DEBRIEF].",
+     "Reset the tune presets to factory defaults and re-run auto-tune before releasing the tool [ESCALATION]."
+    ],
+    "verification": "RF interlock test passed, and reflected power on the qualification recipe was below 5 W [DEBRIEF].",
+    "safetyNotes": [
+     "LOTO for RF was applied [DEBRIEF].",
+     "Confined-space permit required [KB-2003#p2].",
+     "Two-person rule required [KB-2003#p2].",
+     "Chamber lifts above 25 kg use the Dextro Cobot (COBOT-01) operated by a cobot-certified engineer [KB-2003#p2]."
+    ],
+    "appliesTo": {
+     "model": "Kiyo GX",
+     "config": "L6, 6 PMs"
+    },
+    "passdown": {
+     "done": [
+      "RF lockout/tagout completed.",
+      "Match network covers were removed.",
+      "C2 was replaced with 810-07210-003.",
+      "RF interlock test passed.",
+      "Qualification recipe reflected power was below 5 W."
+     ],
+     "open": [
+      "Monitor reflected power for 7 days."
+     ]
+    },
+    "confidence": 0.95,
+    "citations": [
+     "ALARM",
+     "DEBRIEF",
+     "ESCALATION",
+     "KB-2003#p2"
+    ]
+   }
+  },
+  {
+   "id": "D3-LEAK",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2771,
+   "note": "judge 5/5: The response is fully supported by the sources, includes the required symptom/cause/resolution/verification/safety note, keeps the cause explicitly unconfirmed, and avoids prohibited details.",
+   "output": {
+    "title": "PM3-ROR-HIGH on KIYO-GX: lid O-ring leak corrected",
+    "symptom": "Alarm PM3-ROR-HIGH occurred on process module 3 after pump-down, indicating rate of rise above limit. [ALARM]",
+    "cause": "Helium leak check of PM3 found a leak at the lid O-ring. The O-ring showed no visible damage, and the root cause was not confirmed. [DEBRIEF]",
+    "resolution": [
+     "Perform a helium leak check of PM3. [DEBRIEF]",
+     "Replace the lid O-ring with 839-01530-002. [DEBRIEF]",
+     "Pump down the chamber. [DEBRIEF]",
+     "Verify rate of rise and helium leak check are within spec. [DEBRIEF]"
+    ],
+    "verification": "Rate of rise and helium leak check were within spec after the repair. [DEBRIEF]",
+    "safetyNotes": [
+     "Confined space permit was used for PM3 access. [DEBRIEF]"
+    ],
+    "appliesTo": {
+     "model": "KIYO-GX",
+     "config": ""
+    },
+    "passdown": {
+     "done": [
+      "Completed helium leak check of PM3.",
+      "Replaced the PM3 lid O-ring with 839-01530-002.",
+      "Pumped down the chamber and confirmed rate of rise and helium leak check within spec."
+     ],
+     "open": [
+      "Product Support to review whether the lid clamp torque is a factor."
+     ]
+    },
+    "confidence": 0.92,
+    "citations": [
+     "ALARM",
+     "DEBRIEF"
+    ]
+   }
+  }
+ ]
+}

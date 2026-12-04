@@ -1,0 +1,6 @@
+id,title,type,product,config,version,access,exportclass,source,account
+KB-2001,Kiyo GX install procedure rev 7,Procedure,KIYO-GX,"L6, 6 PMs",7,Export Control,EC-2,Contentful,
+KB-2002,Turbo pump excessive vibration - prior resolution,Prior Resolution,KIYO-GX,,1,None,EC-1,Contentful,
+KB-2003,Confined-space parts install and Dextro Cobot chamber lift safety,Safety Content,VANTEX-DX,"L10, 8 PMs",2,None,EC-1,Contentful,
+KB-2004,716-23455-020 superseded by 716-23455-021,Parts Knowledge,KIYO-GX,,1,None,EC-1,Teamcenter,
+KB-2005,Kiyo GX RF upgrade applicability and liner compatibility,Specification Answer,KIYO-GX,"L6, 6 PMs",1,Customer,EC-1,Teamcenter,100245

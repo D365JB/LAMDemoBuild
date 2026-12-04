@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Warranty claim</title>
+<!-- Lam Research demo - Warranty claim hero (Scene 5.5, solution LamSales). The claim decided on evidence, in one view: what was claimed,
+     what the agent proved from Equipment Intelligence usage and work-order actuals, the credit, and the quality loop it opened in
+     ComplianceQuest. Validate runs in place (Lam.Integration.validateClaim) via the form context from Lam.Integration.onLoadHero. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  .hero { padding: 18px 20px; }
+  .ttl { font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+  .meta { color: var(--ink2); margin-top: 3px; }
+  .acts { display: flex; gap: 8px; flex: none; }
+  .verdict { display: grid; grid-template-columns: 220px 1fr; gap: 22px; align-items: center; margin-top: 18px; }
+  .credit .l { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink3); font-weight: 600; }
+  .credit .v { font-size: 40px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; margin-top: 2px; }
+  .credit .s { color: var(--ink2); font-size: 12.5px; margin-top: 2px; }
+  .split { height: 12px; border-radius: 6px; background: #f0f1f3; display: flex; overflow: hidden; }
+  .split i { display: block; height: 100%; transition: width .8s cubic-bezier(.2,.8,.2,1); }
+  .split .cv { background: var(--ok); } .split .nc { background: repeating-linear-gradient(45deg, #d7dade 0 5px, #e6e8eb 5px 10px); }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: var(--ink2); margin-top: 8px; flex-wrap: wrap; }
+  .legend b { color: var(--ink); font-weight: 600; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .cols { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; margin-top: 12px; }
+  @media (max-width: 1000px) { .cols, .verdict { grid-template-columns: 1fr; } }
+  .h { font-weight: 600; font-size: 14px; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .h .lk-grow { flex: 1; }
+  /* line items */
+  .li { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; padding: 11px 0; border-top: 1px solid var(--line); align-items: start; }
+  .first .li { animation: lk-in .35s ease both; }
+  .li:first-of-type { border-top: 0; }
+  .li .ic { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .li.ok .ic { background: var(--ok-tint); color: var(--ok); } .li.no .ic { background: #f0f1f3; color: var(--ink3); }
+  .li .n { font-weight: 600; } .li .r { color: var(--ink2); font-size: 12.5px; margin-top: 2px; }
+  .li .amt { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .li.no .amt { color: var(--ink3); font-weight: 500; }
+  /* parts life */
+  .life { margin-top: 4px; }
+  .life .bar { position: relative; height: 26px; border-radius: 8px; background: #f0f1f3; margin: 22px 0 22px; }
+  .life .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; background: linear-gradient(90deg, #d13438, #e8743b); transition: width 1s cubic-bezier(.2,.8,.2,1); }
+  .life .thr { position: absolute; top: -18px; bottom: -6px; border-left: 2px dashed var(--ink3); }
+  .life .thr span { position: absolute; top: -2px; left: 6px; font-size: 11px; color: var(--ink2); white-space: nowrap; }
+  .life .act { position: absolute; bottom: -20px; font-size: 11.5px; font-weight: 600; color: var(--bad); white-space: nowrap; transform: translateX(-50%); }
+  .life .end { position: absolute; right: 0; bottom: -20px; font-size: 11.5px; color: var(--ink3); }
+  .life .pn { font-weight: 600; }
+  .ctx { white-space: pre-wrap; color: var(--ink2); font-size: 13px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .loop { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .loop:first-of-type { border-top: 0; }
+  .loop .ic { width: 28px; height: 28px; border-radius: 8px; background: var(--brand-tint); color: var(--brand); display: flex; align-items: center; justify-content: center; }
+  .loop.bad .ic { background: var(--bad-tint); color: var(--bad); }
+  .pend { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .pend .lk-card { box-shadow: none; border-style: dashed; }
+</style>
+</head>
+<body class="lk-embed">
+<div class="lk-card hero" id="hero"><div class="lk-shimmer"></div></div>
+<div class="lk-grid c4" id="stats" style="margin-top:12px"></div>
+<div class="cols"><div id="left"></div><div id="right"></div></div>
+<script src="lamkit.js"></script>
+<script>
+var fc = null, Lam = null, hooked = false, drawn = false;
+var id = LK.recordId();
+var LABOR_RATE = 350, SUBMITTED = 520000001, DECIDED = 520000002;
+var COLS = "lam_name,lam_parts,lam_failurecontext,lam_laborhours,lam_decision,lam_decisionowner,lam_claimstatus,lam_cqncrid,_lam_workorder_value,_lam_asset_value,createdon";
+
+function setContext(formContext, lam) {
+  fc = formContext; Lam = lam;
+  if (!hooked) { hooked = true; fc.data.addOnLoad(function h() { if (LK.X()) { render(); } else { try { fc.data.removeOnLoad(h); } catch (e) { } } }); }
+  render();
+}
+function lk(r, c) { return LK.fv(r, c); }
+function q(e, s) { return LK.get(e, s).catch(function () { return []; }); }
+function pill(t, tone, ic) { return '<span class="lk-pill ' + (tone || "") + '">' + (ic ? LK.icon(ic, { size: 12 }) : "") + LK.esc(t) + '</span>'; }
+function stat(l, v, s, tone) { return '<div class="lk-card lk-stat ' + (tone || "") + '"><div class="l">' + LK.esc(l) + '</div><div class="v">' + LK.esc(v) + '</div><div class="s">' + LK.esc(s || "") + '</div></div>'; }
+function usd(n) { return "$" + Math.round(n || 0).toLocaleString("en-US"); }
+function num(s) { return Number(String(s || "0").replace(/,/g, "")); }
+
+function render() {
+  if (!LK.X()) { return; }
+  if (!id) { LK.$("#hero").innerHTML = '<div class="lk-empty">Save the claim to validate it.</div>'; return; }
+  LK.X().WebApi.retrieveRecord("lam_warrantyclaim", id, "?$select=" + COLS).then(function (c) {
+    var wid = c._lam_workorder_value;
+    return Promise.all([
+      wid ? LK.X().WebApi.retrieveRecord("msdyn_workorder", wid, "?$select=msdyn_name,msdyn_workordersummary,_lam_entitlement_value,_msdyn_workordertype_value,msdyn_systemstatus").catch(function () { return null; }) : null,
+      wid ? q("msdyn_workorderproduct", "?$select=msdyn_name,msdyn_quantity&$expand=msdyn_product($select=productnumber,name,price)&$filter=_msdyn_workorder_value eq " + wid) : [],
+      wid ? q("bookableresourcebooking", "?$select=name,duration,_resource_value&$filter=_msdyn_workorder_value eq " + wid) : [],
+      q("lam_agentaction", "?$select=" + LK.REVIEW_COLS + ",lam_output,lam_confidence,createdon&$filter=startswith(lam_name,'Warranty validation: " + c.lam_name + "')&$orderby=createdon desc&$top=1"),
+      q("lam_integrationlog", "?$select=lam_operation,lam_logstatus,lam_businessstate,createdon&$filter=_lam_warrantyclaim_value eq " + id + "&$orderby=createdon desc")
+    ]).then(function (r) { draw({ c: c, w: r[0], prods: r[1], bks: r[2], agent: r[3][0] || null, logs: r[4] }); });
+  }).catch(function (e) { LK.$("#hero").innerHTML = '<div class="lk-empty">' + LK.esc(e.message) + '</div>'; });
+}
+
+/* "Validation (Field Service Agent, date): Decision: credit N USD.\nCOVERED ... \nNOT CLAIMABLE ..." */
+function parse(ctx) {
+  var parts = (ctx || "").split("\n\nValidation ");
+  var out = { seed: parts[0], lines: [], credit: null, decision: null, when: null };
+  if (parts.length < 2) { return out; }
+  var head = /^\(Field Service Agent, ([^)]+)\): ([^:]+): credit ([\d,]+) USD\./.exec(parts[1]);
+  if (head) { out.when = head[1]; out.decision = head[2]; out.credit = num(head[3]); }
+  parts[1].split("\n").slice(1).forEach(function (l) {
+    var m = /^(COVERED|NOT CLAIMABLE|NOT COVERED|BILLABLE) (.+?): (.+)$/.exec(l.trim().replace(/ \(bookings: [^)]*\)/, ""));
+    if (!m) { return; }
+    var ok = m[1] === "COVERED", labor = /^labor /.test(m[2]), amt = /([\d,]+) USD$/.exec(m[3]), br = /-> (BR-\d+)/.exec(m[3]);
+    var it = { ok: ok, bill: m[1] === "BILLABLE", br: br ? br[1] : null, labor: labor, what: m[2], why: m[3].replace(/,? ?(warranty credit )?[\d,]+ USD$/, "").replace(/ -> BR-\d+$/, ""), amt: amt ? num(amt[1]) : 0 };
+    if (labor) { var h = /labor ([\d.]+) h/.exec(m[2]); it.hours = h ? Number(h[1]) : 0; var a = /of ([\d.]+) h actual/.exec(m[2]); if (a) { it.actual = Number(a[1]); } }
+    var life = /failed at ([\d,]+) of ([\d,]+) rated ([\w-]+) \((\d+)%\)/.exec(m[3]);
+    if (life) { it.life = { at: num(life[1]), rated: num(life[2]), unit: life[3], pct: Number(life[4]) }; }
+    var pn = /^([\d-]{8,}) (.+?) x([\d.]+)$/.exec(m[2]);
+    if (pn) { it.pn = pn[1]; it.name = pn[2]; it.qty = pn[3]; }
+    out.lines.push(it);
+  });
+  return out;
+}
+
+function draw(d) {
+  var c = d.c, v = parse(c.lam_failurecontext), decided = v.decision != null, I = Lam && Lam.Integration;
+  var partsVal = d.prods.reduce(function (s, p) { return s + ((p.msdyn_product && p.msdyn_product.price) || 0) * (p.msdyn_quantity || 1); }, 0);
+  var bkH = d.bks.reduce(function (s, b) { return s + (b.duration || 0); }, 0) / 60, laborH = bkH || c.lam_laborhours || 0;
+  var claimed = partsVal + laborH * LABOR_RATE;
+  var dec = decided ? v.decision : lk(c, "lam_decision") || "Pending";
+  var tone = /^Covered/.test(dec) ? "ok" : /Partial/.test(dec) ? "warn" : /Not/.test(dec) ? "bad" : "";
+  var ids = (c.lam_cqncrid || "").split(/;\s*/).filter(Boolean);
+  var bills = v.lines.filter(function (l) { return l.bill; }), billed = bills.reduce(function (s, l) { return s + l.amt; }, 0), brId = (bills[0] || {}).br;
+
+  LK.$("#hero").innerHTML = '<div class="lk-row" style="align-items:flex-start"><div class="lk-grow"><div class="lk-row wrap" style="gap:6px;margin-bottom:6px">' +
+    pill(dec, tone, decided ? (tone === "bad" ? "x-circle" : "check-circle") : "timer") + pill(lk(c, "lam_claimstatus") || "", LK.tone(lk(c, "lam_claimstatus"))) +
+    '<span class="lk-faint lk-small">' + LK.esc(c.lam_name) + '</span></div><div class="ttl">' + LK.esc(v.seed.split(";")[0] || "Warranty claim") + '</div><div class="meta">' +
+    LK.esc([lk(c, "_lam_asset_value"), d.w ? "WO " + d.w.msdyn_name : "", c.lam_decisionowner].filter(Boolean).join(" \u00b7 ")) + '</div></div><div class="acts" id="acts"></div></div>' +
+    (decided ? verdict(v, claimed) : "");
+  var btns = [];
+  if (fc && I && I.canValidateClaim(fc)) { btns.push({ label: "Validate claim", cls: "ai", icon: "sparkles", fn: function () { I.validateClaim(fc); } }); }
+  if (c.lam_claimstatus === DECIDED) { btns.push({ label: "Close claim: post credit", cls: "primary", icon: "check-circle", fn: closeClaim }); }
+  if (d.w) { btns.push({ label: "Work order " + d.w.msdyn_name, cls: "ghost", icon: "external", fn: function () { LK.open("msdyn_workorder", c._lam_workorder_value); } }); }
+  LK.buttons(LK.$("#acts"), btns);
+
+  var covered = v.lines.filter(function (l) { return l.ok; }), rej = v.lines.filter(function (l) { return !l.ok; });
+  LK.$("#stats").innerHTML = [
+    stat("Claimed", usd(claimed), d.prods.length + " part line(s) + " + laborH + " h labor"),
+    stat("Warranty credit", decided ? usd(v.credit) : "-", decided ? Math.round(v.credit / (claimed || 1) * 100) + "% of the claim" : "Decided by evidence", decided ? "ok" : ""),
+    bills.length ? stat("Billed to customer", usd(billed), (brId ? brId + " \u00b7 " : "") + bills.length + " uncovered line(s) via SAP", "warn")
+      : stat("Not claimable", decided ? usd(Math.max(0, claimed - v.credit)) : "-", decided ? rej.length + " line(s) with a reason" : "PM work stays under the contract"),
+    stat("Quality loop", ids.length ? ids[0] : "Not raised", ids.length > 1 ? "+ " + ids.slice(1).join(", ") : decided ? "ComplianceQuest" : "NCR raised on decision", ids.length ? "info" : "")
+  ].join("");
+
+  var L = "", R = "";
+  if (decided) {
+    L += '<div class="lk-card"><div class="h">' + LK.icon("receipt", { size: 16 }) + '<span class="lk-grow">Decision by line</span>' +
+      (v.when ? '<span class="lk-small lk-faint">Field Service Agent \u00b7 ' + LK.esc(v.when) + '</span>' : "") + '</div>' +
+      v.lines.map(function (l, i) {
+        var title = l.labor ? (l.ok ? "Labor: replace the failed part" : l.bill ? "Labor: not attributable to the failure" : "Labor: preventive maintenance") : (l.name || (l.bill ? l.what.charAt(0).toUpperCase() + l.what.slice(1) : l.what));
+        var sub = l.labor ? l.hours + " h" + (l.actual ? " of " + l.actual + " h actual" : "") : (l.pn ? l.pn + " \u00b7 x" + l.qty : "");
+        return '<div class="li ' + (l.ok ? "ok" : "no") + '" style="animation-delay:' + (i * .05) + 's"><div class="ic">' + LK.icon(l.ok ? "check" : "minus", { size: 14 }) +
+          '</div><div><div class="n">' + LK.esc(title) + ' <span class="lk-faint lk-small" style="font-weight:400">' + LK.esc(sub) + '</span></div><div class="r">' +
+          LK.esc(l.life ? "Failed at " + l.life.pct + "% of rated life (" + l.life.at.toLocaleString("en-US") + " of " + l.life.rated.toLocaleString("en-US") + " " + l.life.unit + "): premature failure, credited in full" : l.why.charAt(0).toUpperCase() + l.why.slice(1)) + '</div></div><div class="amt">' + (l.ok ? usd(l.amt) : l.bill ? usd(l.amt) + '<div class="lk-small lk-faint" style="font-weight:400">Billed ' + LK.esc(l.br || "") + '</div>' : "Not claimable") + '</div></div>';
+      }).join("") + '</div>';
+    covered.filter(function (l) { return l.life; }).forEach(function (l) {
+      var pct = l.life.pct;
+      L += '<div class="lk-card life" style="margin-top:12px"><div class="h">' + LK.icon("gauge", { size: 16 }) + '<span class="lk-grow">Part life evidence</span>' +
+        pill("Equipment Intelligence usage", "info", "activity") + '</div><div class="lk-row"><span class="pn">' + LK.esc(l.name) + '</span><span class="lk-faint lk-small">' +
+        LK.esc(l.pn) + '</span></div><div class="bar"><div class="fill" style="width:0" data-w="' + pct + '%"></div>' +
+        '<div class="thr" style="left:50%"><span>Premature below 50% of rated life</span></div>' +
+        '<div class="act" style="left:' + pct + '%">Failed at ' + l.life.at.toLocaleString("en-US") + ' ' + LK.esc(l.life.unit) + ' (' + pct + '%)</div>' +
+        '<div class="end">Rated ' + l.life.rated.toLocaleString("en-US") + '</div></div>' +
+        '<div class="lk-small lk-faint">The agent pulled actual usage from the tool, not the customer\'s claim form: a failure this early is a supplier quality event, so the part is credited in full.</div></div>';
+    });
+  } else {
+    L += '<div class="lk-card"><div class="h">' + LK.icon("package", { size: 16 }) + '<span class="lk-grow">Claimed against WO ' + LK.esc(d.w ? d.w.msdyn_name : "") + '</span></div>' +
+      d.prods.map(function (p, i) {
+        var pr = p.msdyn_product || {}, inClaim = pr.productnumber && (c.lam_parts || "").indexOf(pr.productnumber) >= 0;
+        return '<div class="li ' + (inClaim ? "ok" : "no") + '" style="animation-delay:' + (i * .05) + 's"><div class="ic">' + LK.icon(inClaim ? "flag" : "package", { size: 14 }) +
+          '</div><div><div class="n">' + LK.esc(pr.name || p.msdyn_name) + ' <span class="lk-faint lk-small" style="font-weight:400">' + LK.esc(pr.productnumber || "") + ' \u00b7 x' +
+          (p.msdyn_quantity || 1) + '</span></div><div class="r">' + (inClaim ? "Claimed as a premature failure" : "Used on the same visit") + '</div></div><div class="amt">' +
+          usd((pr.price || 0) * (p.msdyn_quantity || 1)) + '</div></div>';
+      }).join("") +
+      '<div class="li no"><div class="ic">' + LK.icon("timer", { size: 14 }) + '</div><div><div class="n">Labor <span class="lk-faint lk-small" style="font-weight:400">' + laborH +
+      ' h \u00b7 ' + d.bks.length + ' booking(s)</span></div><div class="r">' + LK.esc(d.bks.map(function (b) { return lk(b, "_resource_value"); }).filter(Boolean).join(", ")) +
+      '</div></div><div class="amt">' + usd(laborH * LABOR_RATE) + '</div></div></div>';
+    L += '<div class="pend" style="margin-top:12px">' + [["gauge", "Part life", "Actual usage from Equipment Intelligence vs rated life"],
+      ["shield", "Entitlement", "What the contract already covers (PM consumables, labor)"], ["timer", "Labor actuals", "Booked hours on the work order, not the claim form"]]
+      .map(function (x) { return '<div class="lk-card"><div class="h" style="margin-bottom:4px">' + LK.icon(x[0], { size: 15 }) + LK.esc(x[1]) + '</div><div class="lk-small lk-faint">' + LK.esc(x[2]) + '</div></div>'; }).join("") + '</div>';
+  }
+
+  R += '<div class="lk-card"><div class="h">' + LK.icon("file-text", { size: 16 }) + '<span class="lk-grow">Failure reported</span></div><div class="ctx">' + LK.esc(v.seed) + '</div>' +
+    (c.lam_parts ? '<div class="chips" style="margin-top:10px">' + pill(c.lam_parts, "", "package") + '</div>' : "") + '</div>';
+  var ncr = d.logs.filter(function (l) { return l.lam_operation === "CreateNCR"; })[0];
+  if (ids.length || ncr) {
+    R += '<div class="lk-card" style="margin-top:12px"><div class="h">' + LK.icon("shield", { size: 16 }) + '<span class="lk-grow">Quality loop</span>' + pill("ComplianceQuest", "", "external") + '</div>' +
+      ids.map(function (x) {
+        var ehs = /^EHS/.test(x);
+        return '<div class="loop ' + (ehs ? "bad" : "") + '"><div class="ic">' + LK.icon(ehs ? "hard-hat" : "flag", { size: 14 }) + '</div><div><div class="n" style="font-weight:600">' + LK.esc(x) +
+          '</div><div class="lk-small lk-faint">' + (ehs ? "EHS event from the safety note on the work order" : "Non-conformance: decon, then return to factory for investigation") + '</div></div></div>';
+      }).join("") + (ncr && !ids.length ? '<div class="lk-small lk-faint">' + LK.esc(ncr.lam_businessstate || "") + '</div>' : "") + '</div>';
+  }
+  if (d.agent) {
+    var cf = Math.round((d.agent.lam_confidence || 0) * 100);
+    R += '<div class="lk-card ai" style="margin-top:12px"><div class="h">' + LK.icon("sparkles", { size: 16 }) + '<span class="lk-grow">Field Service Agent</span>' +
+      '<span class="lk-small lk-faint">' + LK.ago(d.agent.createdon) + '</span></div><div class="lk-small" style="color:var(--ink2)">Checked the claim against the work order\'s actual parts and bookings, ' +
+      'the tool\'s usage history and the service contract, then decided line by line.</div>' +
+      (cf ? '<div class="lk-row" style="margin-top:10px;gap:8px"><span class="lk-small lk-faint">Confidence</span><div class="lk-meter" style="width:120px"><i style="width:' + cf + '%"></i></div><span class="lk-small">' + cf + '%</span></div>' : "") +
+      '<div id="rv"></div></div>';
+  }
+  document.body.classList.toggle("first", !drawn); drawn = true;
+  LK.$("#left").innerHTML = L; LK.$("#right").innerHTML = R;
+  if (d.agent && LK.$("#rv")) { LK.review(LK.$("#rv"), d.agent); }
+  var grow = function () { Array.prototype.forEach.call(document.querySelectorAll("[data-w]"), function (e) { e.style.width = e.getAttribute("data-w"); }); };
+  if (document.body.classList.contains("first")) { setTimeout(grow, 60); } else { grow(); }
+}
+
+function verdict(v, claimed) {
+  var cov = v.credit || 0, nc = Math.max(0, claimed - cov), tot = cov + nc || 1;
+  return '<div class="verdict"><div class="credit"><div class="l">Warranty credit</div><div class="v">' + usd(cov) + '</div><div class="s">of ' + usd(claimed) + ' claimed</div></div>' +
+    '<div><div class="split"><i class="cv" style="width:0" data-w="' + (cov / tot * 100) + '%"></i><i class="nc" style="width:0" data-w="' + (nc / tot * 100) + '%"></i></div>' +
+    '<div class="legend"><span><i class="sw" style="background:var(--ok)"></i>Covered <b>' + usd(cov) + '</b></span><span><i class="sw" style="background:#d7dade"></i>' + (v.lines.some(function (l) { return l.bill; }) ? "Not covered: billed to the customer" : "Stays under the service contract") + ' <b>' +
+    usd(nc) + '</b></span></div></div></div>';
+}
+/* s5b (UC5.5-08/09): the warranty administrator closes the decided claim; SAP posts the credit memo */
+function closeClaim() {
+  LK.toast("Posting the warranty credit in SAP and closing the claim...");
+  LK.X().WebApi.createRecord("lam_integrationlog", { lam_name: "Field Service Agent S5bCloseClaim", lam_system: 520000018, lam_operation: "S5bCloseClaim",
+    lam_direction: 520000000, lam_logstatus: 520000000, lam_retrycount: 0, lam_businessstate: "Closing the claim", lam_request: "{}",
+    "lam_warrantyclaim@odata.bind": "/lam_warrantyclaims(" + id + ")" }).then(function (r) {
+    (function poll() {
+      LK.X().WebApi.retrieveRecord("lam_integrationlog", r.id, "?$select=lam_logstatus,lam_businessstate").then(function (g) {
+        if (g.lam_logstatus === 520000004 || g.lam_logstatus === 520000002) { LK.toast(g.lam_businessstate || "Done", 7000); if (fc) { fc.data.refresh(false).then(render, render); } else { render(); } }
+        else { setTimeout(poll, 2000); }
+      });
+    })();
+  });
+}
+render();
+</script>
+</body>
+</html>

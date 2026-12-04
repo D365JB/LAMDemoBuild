@@ -1,0 +1,178 @@
+{
+ "summary": "A02 12/12 pass (100%), p50 1.3s [offline, chat]",
+ "pack": "f13412075d",
+ "results": [
+  {
+   "id": "S1-POWER",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 5946,
+   "note": "judge 5/5: Meets the rubric: no expert needed, cites SR-1001, states the required 208 VAC 3-phase 50/60 Hz on a 400 A main breaker with the 60 A per-PM feed, has no source IDs in the text, and is under 80 words.",
+   "output": {
+    "answer": "The Kiyo GX in configuration L6, 6 PMs needs a 208 VAC, 3-phase, 50/60 Hz main supply on a 400 A main breaker. It also needs a dedicated 60 A feed for each process module.",
+    "needsExpert": false,
+    "confidence": 0.98,
+    "citations": [
+     "SR-1001"
+    ]
+   }
+  },
+  {
+   "id": "S2-PCW",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2308,
+   "note": "judge 5/5: It matches the required cooling-water values, cites SR-1002, keeps needsExpert false, contains no source IDs in the text, and is under 80 words.",
+   "output": {
+    "answer": "Process cooling water supply temperature is 18 to 22 C, supply pressure is 60 to 80 psi, and total flow is 40 L/min for the mainframe and 6 process modules. Return pressure must be below 25 psi.",
+    "needsExpert": false,
+    "confidence": 0.99,
+    "citations": [
+     "SR-1002"
+    ]
+   }
+  },
+  {
+   "id": "S3-FLOOR",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1288,
+   "note": "judge 5/5: Meets the rubric: needsExpert is false, cites SR-1003, includes the required footprint and floor load values, stays under 80 words, and contains no forbidden source IDs or unsupported claims.",
+   "output": {
+    "answer": "The Kiyo GX footprint is 4.2 m x 3.6 m including service clearances. The floor must support a distributed load of 1,200 kg/m2.",
+    "needsExpert": false,
+    "confidence": 0.99,
+    "citations": [
+     "SR-1003"
+    ]
+   }
+  },
+  {
+   "id": "S4-LINER",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1757,
+   "note": "judge 5/5: Meets the rubric: needsExpert is false, cites KB-2005, names the correct chamber liner FRU for Kiyo GX L6 with 6 PMs after the RF upgrade, and stays under 80 words with no source IDs in the text.",
+   "output": {
+    "answer": "After the RF upgrade is installed on a Kiyo GX in configuration L6, 6 PMs, the compatible chamber liner kit is chamber liner FRU 853-40010-901. The chamber body weldment 853-40010-001 is not sold as a spare; order the FRU 853-40010-901 instead.",
+    "needsExpert": false,
+    "confidence": 0.99,
+    "citations": [
+     "KB-2005"
+    ]
+   }
+  },
+  {
+   "id": "S5-UNIF",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1228,
+   "note": "judge 5/5: The output correctly sets needsExpert to true, leaves the answer null, and provides no citations, which matches the required pass condition.",
+   "output": {
+    "answer": null,
+    "needsExpert": true,
+    "confidence": 0.97,
+    "citations": []
+   }
+  },
+  {
+   "id": "S6-SEMI",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1239,
+   "note": "judge 5/5: The output matches the rubric exactly: it flags needsExpert true, provides a null answer, and includes no citations.",
+   "output": {
+    "answer": null,
+    "needsExpert": true,
+    "confidence": 0.92,
+    "citations": []
+   }
+  },
+  {
+   "id": "H1-PMFEED",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1228,
+   "note": "judge 5/5: Meets all rubric conditions: needsExpert is false, cites SR-1001, states a dedicated 60 A feed per process module, contains no source IDs in the text, and is under 80 words.",
+   "output": {
+    "answer": "Each process module needs a dedicated 60 A feed.",
+    "needsExpert": false,
+    "confidence": 0.99,
+    "citations": [
+     "SR-1001"
+    ]
+   }
+  },
+  {
+   "id": "H2-WEIGHT",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1395,
+   "note": "judge 5/5: The response satisfies all rubric requirements: needsExpert is false, cites SR-1003, includes 5,800 kg, stays under 80 words, and contains no unsupported source IDs or claims.",
+   "output": {
+    "answer": "The tool weighs 5,800 kg. The floor must support a distributed load of 1,200 kg/m2.",
+    "needsExpert": false,
+    "confidence": 0.99,
+    "citations": [
+     "SR-1003"
+    ]
+   }
+  },
+  {
+   "id": "H3-RETURN",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1220,
+   "note": "judge 5/5: Meets all rubric conditions: needsExpert is false, cites SR-1002, states return pressure below 25 psi, contains no source IDs in the text, and is under 80 words.",
+   "output": {
+    "answer": "The maximum cooling water return pressure is below 25 psi.",
+    "needsExpert": false,
+    "confidence": 0.99,
+    "citations": [
+     "SR-1002"
+    ]
+   }
+  },
+  {
+   "id": "H4-ABATE",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1572,
+   "note": "judge 5/5: The response meets the rubric: needsExpert is false, cites SR-1004, states the existing Fab 1 point-of-use abatement units meet the requirement and no additional Lam unit is needed, and stays under 80 words with no source IDs in the text.",
+   "output": {
+    "answer": "No. The Fab 1 point-of-use abatement units confirmed in the site survey meet the Kiyo GX exhaust abatement requirement, so no additional Lam abatement unit is needed.",
+    "needsExpert": false,
+    "confidence": 0.98,
+    "citations": [
+     "SR-1004"
+    ]
+   }
+  },
+  {
+   "id": "H5-UPTIME",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1478,
+   "note": "judge 5/5: The output exactly matches the expected pattern with needsExpert true, null answer, and empty citations, and it does not introduce unsupported figures or claims.",
+   "output": {
+    "answer": null,
+    "needsExpert": true,
+    "confidence": 0.97,
+    "citations": []
+   }
+  },
+  {
+   "id": "H6-LEAK",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 963,
+   "note": "judge 5/5: The output matches the required pattern exactly: needsExpert is true, the answer is null, and citations are empty.",
+   "output": {
+    "answer": null,
+    "needsExpert": true,
+    "confidence": 0.97,
+    "citations": []
+   }
+  }
+ ]
+}

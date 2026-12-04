@@ -1,0 +1,7 @@
+contactid,account,name,salutation,email,role,language,sites
+C-5001,100245,Jane Smith,Ms.,jane.smith@customer.example,Buyer,English,Fab 1
+C-5002,100245,Mei Chen,Ms.,mei.chen@customer1.example,Buyer,English,Fab 1
+C-5003,100245,Raj Patel,Mr.,raj.patel@customer1.example,Buyer,English,Fab 1
+C-5004,100245,Lin Wu,Mr.,lin.wu@customer1.example,Equipment Manager,Chinese (Traditional),Fab 1
+C-5101,100246,Wei Chang,Mr.,wei.chang@customer2.example,Buyer,English,Fab 10;Fab 12A
+C-5201,100247,Jonas Weber,Mr.,jonas.weber@customer3.example,Buyer,English,Fab 3

@@ -1,0 +1,3 @@
+id,order,fromloc,shipto,carrier,tracking,shipdate,delivery,status,note
+778700,8013896,Livermore,300145,UPS,343245-67657,2026-07-06,2026-07-08,In Transit,Partial: 1 of 2
+778701,8013896,"Lam APAC spares hub, plant 4100",300145,(synthetic) DHL,(synthetic) 778701-01,2026-07-07,2026-07-07,Delivered,(synthetic) partial: 1 of 2

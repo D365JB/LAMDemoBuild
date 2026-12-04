@@ -1,0 +1,52 @@
+{
+ "summary": "A08 3/3 pass (100%), p50 2.5s [offline, chat]",
+ "pack": "5461330d57",
+ "results": [
+  {
+   "id": "EX-PRICE",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 3906,
+   "note": "judge 5/5: The recommendation clearly leads with Pricing workflow, names case CAS-01044 and part 839-01234-001, avoids recommending an alternate, correctly notes customer agreement would be needed for a partial shipment, includes no invented prices/dates/people, and customerUpdate is null.",
+   "output": {
+    "recommendation": "Pricing workflow: Send the price request to the spares pricing analyst for case CAS-01044 on part 839-01234-001, quantity 2, for Northwind Semiconductor. The case should resume automatically once pricing is completed. Do not use an approved alternate because facts show approved alternates are none, and do not split the order because that would require customer agreement to a partial shipment.",
+    "customerUpdate": null,
+    "confidence": 0.96,
+    "citations": []
+   }
+  },
+  {
+   "id": "EX-SCOPE",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1522,
+   "note": "judge 5/5: The response leads with Hold, correctly says no order is placed until the account team confirms Ravi Patel may order for ship-to 515, does not recommend processing the order, keeps customerUpdate null, and uses only supported facts.",
+   "output": {
+    "recommendation": "Hold: keep CAS-01047 on hold because Ravi Patel at Northwind Semiconductor is authorised for ship-to 512 only, and EM-08 requests ship-to 515 (Fab 5 dock 1). The account team needs to confirm whether the sender may order for this ship-to before any order is released. The alternative to ask the sender for a ship-to they are authorised for is only appropriate if the customer wants to redirect the request; processing the order is not allowed by the sender-scope rule.",
+    "customerUpdate": null,
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "EX-SHORT",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2464,
+   "note": "judge 4/5: The response satisfies the required customer update details and avoids the forbidden terms, but the recommendation does not explicitly state that Lateral Sourcing is the only option meeting the 2025-12-15 need date.",
+   "output": {
+    "recommendation": "Lateral Sourcing: Confirm the 2-unit shortfall on order 8012345 line 10 for material 716-23455-021 can be covered now for the machine-down need date. This wins because the selected source delivers 2025-12-15, while Faster Transport delivers 2025-12-28 and Allocation delivers 2025-12-30, both too late for the need date. Proceed with the lateral source and keep the order change to 4 units; units already shipped remain unchanged.",
+    "customerUpdate": {
+     "subject": "RE: order 8012345 - need 4 not 2",
+     "paragraphs": [
+      "We will update order 8012345 line 10 for material 716-23455-021 from 2 to 4 units. Units already shipped are unchanged.",
+      "The committed ship date is 2025-12-13 and the delivery date is 2025-12-15, which is on your need date.",
+      "Expediting fees are waived for this machine-down order."
+     ]
+    },
+    "confidence": 0.98,
+    "citations": []
+   }
+  }
+ ]
+}

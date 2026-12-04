@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Configure System</title>
+<!-- Lam Research demo - "Configure System" tab on the Quote form (solution LamSales).
+     Covers LAM BRD "Product Configuration Management - Configuration Rule complexity" use cases 4.1-4.26 for a synthetic
+     Mach IQ model. The characteristic values, prices, costs, restrictions, effectivity and feature text are Dataverse products
+     (SKU MIQ-*, tool model MIQ-SYS). The dependency behaviour below is SCRIPTED for the demo; it is not a generic rule engine.
+     Production would run these rules in SAP Variant Configuration (or a partner CPQ engine) and D365 would call it. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  body.lk-embed { padding: 2px 2px 10px; }
+  .hdr { display: flex; gap: 18px; align-items: center; padding: 14px 18px; flex-wrap: wrap; }
+  .hdr .ttl { font-size: 19px; font-weight: 600; letter-spacing: -.02em; }
+  .hdr .meta { color: var(--ink2); font-size: 12.5px; margin-top: 2px; }
+  .stats { display: flex; gap: 22px; } .stats .lk-stat .v { font-size: 19px; }
+  .acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .honest { font-size: 11.5px; color: var(--ink3); margin: 6px 4px 10px; }
+  .main { display: grid; grid-template-columns: minmax(420px, 46%) 1fr; gap: 12px; align-items: start; }
+  @media (max-width: 1000px) { .main { grid-template-columns: 1fr; } }
+  .sec { padding: 12px 14px; } .sec + .sec { margin-top: 12px; }
+  .sh { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; } .sh .lk-grow { flex: 1; }
+  .ch { display: grid; grid-template-columns: 150px 1fr; gap: 8px; padding: 7px 0; border-top: 1px solid #f0f1f3; align-items: start; }
+  .ch:first-of-type { border-top: 0; }
+  .ch .cl { font-weight: 600; font-size: 12.5px; padding-top: 4px; } .ch .cl small { display: block; font-weight: 400; color: var(--ink3); font-size: 11px; }
+  .vals { display: flex; flex-wrap: wrap; gap: 6px; }
+  .v { font: inherit; font-size: 12px; border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 4px 9px; cursor: pointer;
+       display: inline-flex; gap: 6px; align-items: center; color: var(--ink); transition: background .12s, border-color .12s; }
+  .v:hover { background: #f4f5f7; } .v.on { background: var(--brand-tint); border-color: var(--brand); color: var(--brand); font-weight: 600; }
+  .v.off { color: #b0b3b8; background: #fafafb; border-style: dashed; cursor: not-allowed; }
+  .v.bad { background: var(--bad-tint); border-color: var(--bad); color: var(--bad); }
+  .v .p { font-size: 11px; color: var(--ok); font-weight: 600; } .v.off .p { color: inherit; }
+  .v .tag { font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: 5px; background: #eef0f3; color: var(--ink2); }
+  .v .tag.r { background: #fde7e9; color: #a4262c; } .v .tag.g { background: #fff4e5; color: #8a3b00; } .v .tag.d { background: #e7f5e6; color: #0b5a0b; }
+  .v.flash { animation: fl 1.2s ease 2; } @keyframes fl { 50% { box-shadow: 0 0 0 4px rgba(15,108,189,.25); } }
+  .ben { font-size: 11.5px; color: var(--ink2); margin-top: 5px; } .ben b { color: var(--ink); }
+  .derived { display: inline-flex; gap: 8px; align-items: center; font-size: 12.5px; font-weight: 600; }
+  .qty { display: inline-flex; align-items: center; gap: 6px; } .qty input { width: 64px; font: inherit; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; }
+  .qty input.bad { border-color: var(--bad); background: var(--bad-tint); }
+  .pmtabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .pmt { font: inherit; font-size: 12px; font-weight: 600; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 12px; cursor: pointer;
+         display: inline-flex; gap: 6px; align-items: center; }
+  .pmt.on { background: var(--ink); color: #fff; border-color: var(--ink); } .pmt:disabled { opacity: .4; cursor: not-allowed; }
+  .pmt .d { width: 8px; height: 8px; border-radius: 50%; background: #c9ccd1; } .pmt .d.ok { background: var(--ok); } .pmt .d.bad { background: var(--bad); }
+  .pmt .d.miss { background: var(--warn); }
+  .ref { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .ref div { background: #f6f7f9; border-radius: 8px; padding: 6px 9px; } .ref .k { font-size: 10.5px; color: var(--ink3); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+  .ref .vv { font-weight: 600; font-size: 12.5px; }
+  .issues { margin-top: 10px; } .iss { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; padding: 7px 10px; border-radius: 8px; margin-top: 6px; }
+  .iss.bad { background: var(--bad-tint); color: #8a0a16; } .iss.miss { background: var(--warn-tint); color: #7a3306; } .iss .lk-grow { flex: 1; }
+  .rtabs { margin-bottom: 10px; }
+  .pane { display: none; } .pane.on { display: block; animation: lk-in .2s ease both; }
+  .tr { border-left: 3px solid #c9ccd1; padding: 7px 10px; margin-top: 8px; background: #fbfbfc; border-radius: 0 8px 8px 0; }
+  .tr.applied { border-color: var(--brand); } .tr.blocked { border-color: var(--warn); } .tr.conflict { border-color: var(--bad); background: var(--bad-tint); }
+  .tr.hot { box-shadow: 0 0 0 2px rgba(15,108,189,.25); }
+  .tr .t { font-weight: 600; font-size: 12.5px; display: flex; gap: 8px; align-items: center; } .tr .t .lk-grow { flex: 1; }
+  .tr .x { font-size: 12px; color: var(--ink2); margin-top: 2px; }
+  .tr code, .code { display: block; font-family: Consolas, "Cascadia Mono", monospace; font-size: 11px; color: #3b3a6b; background: #f1f0fb; border-radius: 6px;
+            padding: 5px 8px; margin-top: 5px; white-space: pre-wrap; }
+  .brd { font-size: 10.5px; font-weight: 700; color: var(--brand); background: var(--brand-tint); border-radius: 5px; padding: 1px 6px; white-space: nowrap; }
+  .bom { font-size: 12.5px; } .bn { display: grid; grid-template-columns: 1fr 140px 48px; gap: 8px; padding: 4px 6px; border-radius: 6px; align-items: center; }
+  .bn:hover { background: #f4f5f7; } .bn .pn { font-family: Consolas, monospace; font-size: 11.5px; color: var(--ink2); } .bn .q { text-align: right; font-variant-numeric: tabular-nums; }
+  .bn .nm { display: flex; gap: 6px; align-items: center; min-width: 0; } .bn .nm span.n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bn.hit { background: #fff4b8; } .bn.dim { opacity: .35; } .bn.cls .pn { color: var(--ai); }
+  .bn.new { background: #e5f6f6; }
+  .bk { padding-left: 16px; border-left: 1px dashed #dfe1e5; margin-left: 9px; }
+  .sbar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; } .sbar input { flex: 1; font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px; }
+  .tgt { margin-top: 12px; border: 1px dashed #e0a96d; border-radius: 10px; padding: 10px 12px; background: #fffaf3; }
+  .viewwrap { position: relative; padding: 0; overflow: hidden; } #view { width: 100%; height: 470px; display: block; cursor: grab; }
+  .lbl { position: absolute; transform: translate(-50%, -100%); font-size: 11px; font-weight: 700; color: var(--ink); background: rgba(255,255,255,.9);
+         padding: 1px 6px; border-radius: 6px; pointer-events: none; white-space: nowrap; }
+  .legend { position: absolute; left: 10px; bottom: 8px; display: flex; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--ink2);
+            background: rgba(255,255,255,.92); padding: 5px 9px; border-radius: 8px; } .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; }
+  .hint { position: absolute; right: 10px; top: 8px; font-size: 11px; color: var(--ink3); background: rgba(255,255,255,.85); padding: 3px 8px; border-radius: 6px; }
+  table.k { width: 100%; border-collapse: collapse; font-size: 12.5px; } table.k td, table.k th { padding: 6px 8px; border-top: 1px solid #f0f1f3; text-align: left; }
+  table.k th { font-size: 11px; color: var(--ink3); text-transform: uppercase; letter-spacing: .04em; border-top: 0; }
+  table.k td.mono { font-family: Consolas, monospace; font-size: 11.5px; }
+  .cov { display: grid; grid-template-columns: 46px 1fr auto; gap: 8px; align-items: center; padding: 6px 4px; border-top: 1px solid #f0f1f3; font-size: 12.5px; }
+  .cov .w { color: var(--ink3); font-size: 11.5px; }
+  .cnt { display: flex; gap: 6px; flex-wrap: wrap; } .cnt span { background: #f3f4f6; border-radius: 6px; padding: 3px 8px; font-size: 11.5px; } .cnt b { font-variant-numeric: tabular-nums; }
+  .lk-seg button { white-space: nowrap; }
+  .stabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px; }
+  .stab { font: inherit; text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 7px 10px; cursor: pointer; }
+  .stab .n { font-weight: 600; font-size: 12.5px; display: flex; gap: 6px; align-items: center; } .stab .s { font-size: 11.5px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+  .stab.on { border-color: var(--brand); background: var(--brand-tint); } .stab.on .n { color: var(--brand); }
+  .stab .d { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); } .stab .d.bad { background: var(--bad); } .stab .d.miss { background: var(--warn); } .stab .d.none { background: #c9ccd1; }
+  table.dl { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 4px; } table.dl td, table.dl th { padding: 5px 6px; border-top: 1px solid #f0f1f3; text-align: left; }
+  table.dl th { font-size: 10.5px; color: var(--ink3); text-transform: uppercase; letter-spacing: .04em; border-top: 0; } table.dl td.r, table.dl th.r { text-align: right; font-variant-numeric: tabular-nums; }
+  table.dl tr.tot td { font-weight: 700; border-top: 2px solid #e3e5e8; }
+  .dest { font-size: 10.5px; font-weight: 700; border-radius: 5px; padding: 1px 6px; white-space: nowrap; }
+  .dest.SO { background: #e8f1fb; color: #0f548c; } .dest.SC { background: #efe9fb; color: #5b2fb0; }
+  .sumgrid { display: grid; grid-template-columns: 1fr; gap: 12px; } .sumbox { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .sumbox .hd { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; } .sumbox .hd .lk-grow { flex: 1; } .sumbox .big { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .secnote { font-size: 11.5px; color: var(--ink2); margin: 2px 0 8px; }
+</style>
+</head>
+<body class="lk-embed">
+<div class="lk-card hdr" id="hdr"><div class="lk-shimmer" style="flex:1;height:44px"></div></div>
+<div class="honest">Synthetic Mach IQ model and part numbers for the demo. Values, prices, costs, restrictions and effectivity are Dataverse products (MIQ-*);
+  the dependency behaviour is scripted to show the BRD use cases. Production: SAP Variant Configuration / partner CPQ engine.</div>
+<div class="main">
+  <div>
+    <div class="stabs" id="stabs"></div>
+    <div class="lk-card sec" id="general"></div>
+    <div class="lk-card sec" id="pms"></div>
+    <div class="lk-card sec" id="xsec" style="display:none"></div>
+  </div>
+  <div>
+    <div class="lk-seg rtabs" id="rtabs">
+      <button data-p="why" class="on">Why (rules)</button><button data-p="sum">Quote summary</button><button data-p="bom">BOM</button><button data-p="d3">3D layout</button>
+      <button data-p="keys">Software keys</button><button data-p="cov">BRD coverage</button>
+    </div>
+    <div class="pane on lk-card sec" id="p-why"></div>
+    <div class="pane lk-card sec" id="p-sum"></div>
+    <div class="pane lk-card sec" id="p-bom"></div>
+    <div class="pane lk-card viewwrap" id="p-d3"><canvas id="view"></canvas><div id="labels"></div>
+      <div class="hint">Drag to rotate · scroll to zoom · click a PM</div><div class="legend" id="legend"></div></div>
+    <div class="pane lk-card sec" id="p-keys"></div>
+    <div class="pane lk-card sec" id="p-cov"></div>
+  </div>
+</div>
+<script src="lamkit.js"></script>
+<script src="three.min.js"></script>
+<script>
+"use strict";
+var X = function () { var x = LK.X(); return x && x.WebApi ? x : null; };
+var GEN = [["SYSTEM_TYPE", "System type"], ["WAFER_SIZE", "Wafer size"], ["TOOL_TYPE", "Tool type"], ["PLATFORM_TYPE", "Platform"],
+           ["FCID", "Facilities ID", "FCID"], ["TURBO_PUMP", "Turbo pump"], ["EXHAUST_WELDMENT", "Pump exhaust weldment"],
+           ["ESC_COATING", "ESC coating"], ["RF_MATCH", "RF match network"]];
+var PMCH = [["PM_TYPE", "PM type"], ["LIQUID_DELIVERY", "Liquid delivery"], ["GASBOX", "Gasbox"], ["SHOWERHEAD", "Showerhead"]];
+var HX_GB = ["HX_OPOP", "HX_ONON", "HX_OPOP_C_C", "HX_ONON_C_CO2", "HX_ONON_BP"];
+var FAMILY = { STRATA_GX: "STRATA", STRATA_HX: "STRATA", SGX: "SGX", DFC19: "DFC19" };        // 4.21 value families
+var SH_BLANKOFF_TABLE = [["SGX", "FC-B"], ["DFC19", "FC-A"], ["STRATA_GX", "FC-B"]];          // 4.9 PM type x FCID
+var WELD_TABLE = { "NEXUS|S|TM5": "848-WLD-NX-S5", "NEXUS|S|TM4": "848-WLD-NX-S4", "NEXUS|L|TM5": "848-WLD-NX-L5", "NEXUS|L|TM4": "848-WLD-NX-L4",
+                   "T2300|S|TM5": "848-WLD-23-S5", "T2300|S|TM4": "848-WLD-23-S4", "T2300|L|TM5": "848-WLD-23-L5", "T2300|L|TM4": "848-WLD-23-L4" }; // 4.11
+var ESC_CLASS = { "STD|300": "839-ESC-STD-300", "STD|200": "839-ESC-STD-200", "LOWK|300": "839-ESC-LK-300", "LOWK|200": "839-ESC-LK-200" }; // 4.12
+var MFC_TABLE = { STD8: [["797-MFC-N2-5SLM", 2], ["797-MFC-AR-2SLM", 2], ["797-MFC-O2-1SLM", 2], ["797-MFC-SIH4-500", 2]],   // 4.13
+  L12: [["797-MFC-N2-5SLM", 3], ["797-MFC-AR-2SLM", 3], ["797-MFC-O2-1SLM", 3], ["797-MFC-SIH4-500", 3]],
+  HX_OPOP: [["797-MFC-O2-1SLM", 4], ["797-MFC-HX-PRC-A", 2]], HX_ONON: [["797-MFC-N2-5SLM", 4], ["797-MFC-HX-PRC-A", 2]],
+  HX_OPOP_C_C: [["797-MFC-O2-1SLM", 4], ["797-MFC-C4F8-200", 2], ["797-MFC-HX-PRC-A", 2]],
+  HX_ONON_C_CO2: [["797-MFC-N2-5SLM", 4], ["797-MFC-CO2-1SLM", 2], ["797-MFC-HX-PRC-A", 2]], HX_ONON_BP: [["797-MFC-N2-5SLM", 4], ["797-MFC-HX-BP-B", 2]] };
+var PM_PN = { STRATA_GX: "715-MIQ-STGX-01", STRATA_HX: "715-MIQ-STHX-01", SGX: "715-MIQ-SGX-01", DFC19: "715-MIQ-DFC19-01", BLANKOFF: "715-MIQ-TMBOP-01" };
+var CFGSTATUS = { "Not Checked": 520000000, Valid: 520000001, Invalid: 520000002, Incomplete: 520000003 };
+var COV = [
+  ["4.1", "Cross-positional rules", "Blank-off plate in PM1 needs Complete, or Add-on with PM2/4/5 specified", "p41"],
+  ["4.2", "Sibling impact", "Strata HX + no liquid delivery removes 5 HX gasboxes", "p42"],
+  ["4.3", "Count-based limits", "Max 4 Strata GX (Complete) / 1 (Add-on)", "p43"],
+  ["4.4", "General info gating", "HTO showerhead on SGX only at 200 mm", "p44"],
+  ["4.5", "Customer-restricted options", "Low-k ESC only for listed Sold-To parties (maintained on the product)", "p45"],
+  ["4.6", "Option-driven pricing (OS$)", "Priced options roll into price, cost and quote lines", "p46"],
+  ["4.7", "Complex AND/OR, specified semantics", "Platform software set by a parenthesised rule", "p47"],
+  ["4.8", "Numeric quantity characteristic", "Spare consumable kits 0-99", "p48"],
+  ["4.9", "Table lookup visibility", "Blank-off showerhead only for PM type x FCID in table", "p49"],
+  ["4.10", "BOM selection condition", "2300AL + weldment S adds 857-801433-087 under 848-073528-451", "p410"],
+  ["4.11", "Table-driven weldment P/N", "Weldment from tool type x weldment x platform table", "p410"],
+  ["4.12", "Class node resolution", "CL-ESC replaced by one P/N", "pbom"],
+  ["4.13", "MFC compatibility table", "MFC P/Ns per gasbox", "pbom"],
+  ["4.14", "Target BOM (refurbished)", "Shown on refurbished quotes, hidden in Sales Order view", "p414"],
+  ["4.15", "Ratchet delete (effectivity)", "RF match v2 kept on quotes created before 2026-10-01", "p415"],
+  ["4.16", "Software keys", "Keys generated and sent to Software Key DB (mock)", "pkeys"],
+  ["4.17", "Reference characteristics", "Sold-To, document type, created-on feed the rules", "pref"],
+  ["4.18", "Repeating structures", "PM1-PM5 positions; gasbox instances GB-PMn", "pbom"],
+  ["4.19", "Trigger-guard defaults", "Multi-value platform options defaulted once", "p419"],
+  ["4.20", "Background counting", "PM counts drive BOM quantities", "pbom"],
+  ["4.21", "Value families", "STRATA family = Strata GX + HX", "p47"],
+  ["4.22", "Real-time price / cost", "Header updates on every change", "p46"],
+  ["4.23", "Interactive 3D", "Layout follows the configuration", "p3d"],
+  ["4.24", "Save partial configuration", "Save draft keeps an Incomplete configuration on the quote", "psave"],
+  ["4.25", "Part-number search", "Search the configured BOM", "psearch"],
+  ["4.26", "Informed selling", "Feature / benefit text under selections", "pben"],
+  ["Q1", "One quote: starter spares follow the tool", "Starter kit per PM type, plus liquid delivery kits", "pq1"],
+  ["Q2", "One quote: per-PM pricing", "Licences, install, warranty, service priced per process PM (blank-offs excluded)", "pq2"],
+  ["Q3", "One quote: uptime plan needs analytics", "Uptime guarantee locked until EI analytics is chosen", "pq3"],
+  ["Q4", "One quote: spares plan needs a service plan", "Consignment / forecast spares locked without A-Fab", "pq4"],
+  ["Q5", "One quote: refurbished warranty", "Reliant 6-month warranty replaces standard; 36-month extension not offered", "pq5"],
+  ["Q6", "One quote: co-termed contract", "EI, spares plan and service share one term; service starts when warranty ends", "pq6"],
+  ["Q7", "One quote: add-on integration", "Add-on PM adds integration onto the installed platform", "pq7"],
+  ["Q8", "One quote: split on Apply", "One-time lines → SAP sales order; recurring → service contract", "pq8"]];
+// Quote sections beyond the tool (one configurator for the whole quote)
+var SECS = [["tool", "Tool"], ["sw", "Software"], ["sp", "Spares"], ["sv", "Service"]];
+var XCH = { sw: [["SW_EI", "Equipment intelligence analytics"]], sp: [["SPARES_PLAN", "Spares plan"]],
+            sv: [["WARRANTY", "Warranty"], ["INSTALL", "Installation"], ["SVC_PLAN", "Service plan"], ["TERM", "Contract term (months)"]] };
+var WAR_MONTHS = { STD12: 12, REL6: 6, EXT24: 24, EXT36: 36 };
+var DEST = { SO: "SAP sales order", SC: "Service contract (Icertis, mock)" };
+var secSel = "tool";
+
+var REF = { qid: null, quote: "", soldTo: "", soldToName: "", createdOn: null, refurb: false, docType: "QUOTE", status: null };
+var BY = {}, SKU = {}, cfg = null, R = null, pmSel = 0, hot = null, lastWhy = null, flashKey = null, search = "", busy = false;
+
+/* ---------------------------------------------------------------- catalog (Dataverse products MIQ-*) */
+// Variant conditions (SAP VC style surcharge/credit keyed by the selected value). Dataverse list prices can't be negative,
+// so credits live here and are written to the quote as a discount on the MIQ-SYS line.
+var VARCOND = { "MIQ-PT-TM4": { price: -220000, cost: -130000 } };
+function loadCatalog() {
+  var q = "?$select=productid,productnumber,name,price,standardcost,lam_materialnumber,lam_optionalfeatures,lam_configrules,description," +
+          "validtodate,lam_lifecyclestatus,_lam_supersededby_value,_defaultuomid_value&$filter=startswith(productnumber,'MIQ-')";
+  var p = X() ? X().WebApi.retrieveMultipleRecords("product", q).then(function (r) { return r.entities; })
+              : fetch("miq_fixture.json").then(function (r) { return r.json(); });
+  return p.then(function (list) {
+    list.forEach(function (e) {
+      var m = /^MIQ:(\w+)=(.+)$/.exec(e.lam_materialnumber || ""), o = {
+        sku: e.productnumber, id: e.productid, uom: e._defaultuomid_value, name: e.name, label: (e.name || "").replace(/^[^:]+:\s*/, ""),
+        price: e.price || 0, cost: e.standardcost || 0, ann: e.lam_optionalfeatures || "", rules: e.lam_configrules || "", benefit: e.description || "",
+        validto: e.validtodate || null, lifecycle: e["lam_lifecyclestatus@OData.Community.Display.V1.FormattedValue"] || e.lifecycle || "",
+        superseded: e["_lam_supersededby_value@OData.Community.Display.V1.FormattedValue"] || e.supersededby || "" };
+      SKU[o.sku] = o;
+      if (VARCOND[o.sku]) { o.price = VARCOND[o.sku].price; o.cost = VARCOND[o.sku].cost; }
+      if (m) { o.ch = m[1]; o.val = m[2]; (BY[o.ch] = BY[o.ch] || []).push(o); }
+    });
+    Object.keys(BY).forEach(function (c) { BY[c].sort(function (a, b) { return (a.ann === "DEF" ? 0 : 1) - (b.ann === "DEF" ? 0 : 1) || a.sku.localeCompare(b.sku); }); });
+  });
+}
+function opt(ch, val) { return (BY[ch] || []).filter(function (o) { return o.val === val; })[0]; }
+function def(ch) { var d = (BY[ch] || []).filter(function (o) { return o.ann === "DEF"; })[0]; return d ? d.val : null; }
+function restrictedTo(o) { var m = /RESTRICTED to Sold-To:\s*([\w;\s-]+)/i.exec(o.rules || ""); return m ? m[1].split(/[;\s]+/).filter(Boolean) : null; }
+
+/* ---------------------------------------------------------------- quote context (4.17 reference characteristics) */
+function loadQuote() {
+  REF.qid = LK.recordId() || (function () { try { return X().Page.data.entity.getId().replace(/[{}]/g, "").toLowerCase(); } catch (e) { return null; } })();
+  if (!X() || !REF.qid) {
+    var old = /old/.test(location.search);
+    Object.assign(REF, { quote: old ? "400141_v1 (offline)" : "400140_v1 (offline)", soldTo: old ? "100260" : "100245",
+      soldToName: old ? "Customer 4 Foundry" : "Customer 1 APAC Ltd.", createdOn: old ? "2026-09-15T10:00:00Z" : new Date().toISOString(), refurb: old });
+    return Promise.resolve(null);
+  }
+  return X().WebApi.retrieveRecord("quote", REF.qid, "?$select=name,lam_quoteversionid,createdon,lam_cfgdata,lam_configstatus" +
+    "&$expand=customerid_account($select=name,accountnumber,lam_mdmid),opportunityid($select=lam_refurbished,name)").then(function (q) {
+    var a = q.customerid_account || {};
+    Object.assign(REF, { quote: q.lam_quoteversionid || q.name, soldTo: a.lam_mdmid || a.accountnumber || "", soldToName: a.name || "",
+      createdOn: q.createdon, refurb: !!(q.opportunityid && q.opportunityid.lam_refurbished != null), status: q.lam_configstatus });
+    return X().WebApi.retrieveMultipleRecords("quotedetail", "?$select=lam_refurbished&$filter=_quoteid_value eq " + REF.qid).then(function (r) {
+      if (r.entities.some(function (l) { return l.lam_refurbished; })) { REF.refurb = true; }
+      try { return q.lam_cfgdata ? JSON.parse(q.lam_cfgdata) : null; } catch (e) { return null; }
+    });
+  });
+}
+
+/* ---------------------------------------------------------------- configuration state */
+function fresh() {
+  var c = { v: 1, pms: [{}, {}, {}, {}, {}], PLATFORM_OPTIONS: [], SPARE_KITS: 0, _guard: [] };
+  GEN.forEach(function (g) { c[g[0]] = def(g[0]); });
+  Object.keys(XCH).forEach(function (s) { XCH[s].forEach(function (x) { c[x[0]] = def(x[0]); }); });
+  return c;
+}
+function nPos(c) { return c.PLATFORM_TYPE === "TM4" ? 4 : 5; }
+function isProc(t) { return t && t !== "BLANKOFF"; }
+function counts(c) {
+  var k = { N_PM: 0, N_STRATA: 0, N_BLANKOFF: 0, STRATA_GX: 0, STRATA_HX: 0, SGX: 0, DFC19: 0, FAMILIES: 0 }, fam = {};
+  c.pms.slice(0, nPos(c)).forEach(function (p) {
+    if (p.PM_TYPE === "BLANKOFF") { k.N_BLANKOFF++; }
+    if (isProc(p.PM_TYPE)) { k.N_PM++; k[p.PM_TYPE]++; fam[FAMILY[p.PM_TYPE]] = 1; if (FAMILY[p.PM_TYPE] === "STRATA") { k.N_STRATA++; } }
+  });
+  k.FAMILIES = Object.keys(fam).length;
+  return k;
+}
+function platformSW(c, k) {   // 4.7: complex AND/OR with "specified" semantics
+  if (c.TOOL_TYPE === "T2300") { return "T23_STD"; }
+  if (c.TOOL_TYPE === "NEXUS" && c.PLATFORM_TYPE === "TM5" && (k.N_PM >= 4 || (k.DFC19 > 0 && k.FAMILIES > 1))) { return "NX_ADV"; }
+  return c.TOOL_TYPE ? "NX_STD" : null;
+}
+
+/* availability of one value: {ok, hidden, why, brd, tag} */
+function avail(c, scope, ch, val) {
+  var o = opt(ch, val) || {}, k = counts(c), pm = scope === "gen" ? null : c.pms[scope], i = scope;
+  if (ch === "ESC_COATING" && o.ann === "RESTRICTED") {
+    var list = restrictedTo(o) || [];
+    if (list.indexOf(REF.soldTo) < 0) { return { hidden: true, brd: "4.5", why: "Restricted value: Sold-To " + REF.soldTo + " is not on the list" }; }
+    return { ok: true, brd: "4.5", tag: ["r", "Restricted · " + REF.soldTo] };
+  }
+  if (o.validto) {
+    var vt = new Date(o.validto), cr = REF.createdOn ? new Date(REF.createdOn) : new Date();
+    if (cr >= vt) { return { hidden: true, brd: "4.15", why: o.label + " retired " + LK.day(o.validto) + "; quote created " + LK.day(REF.createdOn) }; }
+    return { ok: true, brd: "4.15", tag: ["g", "Grandfathered"] };
+  }
+  if (scope === "gen") { return { ok: true }; }
+  if (scope === "x") {
+    if (ch === "SVC_PLAN" && val === "UPTIME" && (!c.SW_EI || c.SW_EI === "NONE")) { return { ok: false, brd: "Q3", why: "Uptime guarantee needs EI analytics (Basic or Pro) in the Software section" }; }
+    if (ch === "SPARES_PLAN" && val !== "NONE" && (!c.SVC_PLAN || c.SVC_PLAN === "NONE")) { return { ok: false, brd: "Q4", why: "Consignment / forecast spares need an A-Fab service plan" }; }
+    if (ch === "WARRANTY") {
+      if (REF.refurb && val === "STD12") { return { hidden: true, brd: "Q5", why: "Refurbished tool: Reliant 6-month warranty applies" }; }
+      if (REF.refurb && val === "EXT36") { return { ok: false, brd: "Q5", why: "36-month extension not offered on refurbished tools" }; }
+      if (!REF.refurb && val === "REL6") { return { hidden: true, brd: "Q5", why: "Reliant warranty is for refurbished tools only" }; }
+    }
+    return { ok: true };
+  }
+  if (ch === "PM_TYPE") {
+    if (i >= nPos(c)) { return { ok: false, brd: "4.18", why: "4-port platform has no position 5" }; }
+    if (val === "BLANKOFF" && i === 0 && c.SYSTEM_TYPE !== "COMPLETE") {
+      var okA = [1, 3, 4].some(function (j) { return j < nPos(c) && c.pms[j].PM_TYPE && c.pms[j].PM_TYPE !== "BLANKOFF"; });
+      if (!okA) { return { ok: false, brd: "4.1", why: "Add-on PM: blank-off in PM1 needs PM2, PM4 or PM5 specified and not a blank-off" }; }
+    }
+    if (val === "STRATA_GX") {
+      var lim = c.SYSTEM_TYPE === "ADDON" ? 1 : 4, other = k.STRATA_GX - (pm.PM_TYPE === "STRATA_GX" ? 1 : 0);
+      if (other >= lim) { return { ok: false, brd: "4.3", why: "Max " + lim + " Strata GX for " + (lim === 1 ? "an Add-on PM" : "a Complete system") }; }
+    }
+    return { ok: true };
+  }
+  if (!isProc(pm.PM_TYPE)) { return { hidden: true }; }
+  if (ch === "GASBOX" && HX_GB.indexOf(val) >= 0) {
+    if (pm.PM_TYPE !== "STRATA_HX") { return { hidden: true, why: "Strata HX gasbox" }; }
+    if (!pm.LIQUID_DELIVERY || pm.LIQUID_DELIVERY === "NONE") { return { ok: false, brd: "4.2", why: "Strata HX with Liquid delivery = None excludes this gasbox" }; }
+  }
+  if (ch === "SHOWERHEAD" && val === "HTO") {
+    if (pm.PM_TYPE !== "SGX") { return { hidden: true }; }
+    if (c.WAFER_SIZE !== "200") { return { ok: false, brd: "4.4", why: "HTO showerhead needs Wafer size = 200 mm (General info)" }; }
+  }
+  if (ch === "SHOWERHEAD" && val === "BLANKOFF") {
+    var hit = SH_BLANKOFF_TABLE.some(function (r) { return r[0] === pm.PM_TYPE && r[1] === c.FCID; });
+    if (!hit) { return { hidden: true, brd: "4.9", why: "PM type " + pm.PM_TYPE + " x " + c.FCID + " not in blank-off table" }; }
+    return { ok: true, brd: "4.9", tag: ["d", "Table hit"] };
+  }
+  return { ok: true };
+}
+
+/* ---------------------------------------------------------------- the scripted rules: evaluate everything */
+function evaluate() {
+  var c = cfg, T = [], bad = [], miss = [];
+  // 4.19 trigger-guard: default the multi-value characteristic once; afterwards the user's removals stick
+  if (c._guard.indexOf("PLATFORM_OPTIONS") < 0) {
+    c.PLATFORM_OPTIONS = (BY.PLATFORM_OPTIONS || []).filter(function (o) { return o.ann === "DEF"; }).map(function (o) { return o.val; });
+    c._guard.push("PLATFORM_OPTIONS");
+  }
+  // 4.18 position 5 removed on a 4-port platform
+  if (nPos(c) === 4 && c.pms[4].PM_TYPE) { c.pms[4] = {}; T.push(tr("4.18", "applied", "Position 5 cleared", "4-port transfer module has 4 PM positions", "IF PLATFORM_TYPE = 'TM4' THEN DELETE PM_POSITION[5]")); }
+  // PM defaults (DEF) once a process PM type is chosen
+  c.pms.forEach(function (p) {
+    if (isProc(p.PM_TYPE)) { ["LIQUID_DELIVERY", "GASBOX", "SHOWERHEAD"].forEach(function (ch) { if (!p[ch]) { p[ch] = def(ch); } }); }
+    else { delete p.LIQUID_DELIVERY; delete p.GASBOX; delete p.SHOWERHEAD; }
+  });
+  var k = counts(c);
+  c.PLATFORM_SW = platformSW(c, k);
+  // conflicts and completeness
+  GEN.forEach(function (g) {
+    if (!c[g[0]]) { miss.push({ where: g[1], msg: "not specified" }); return; }
+    var a = avail(c, "gen", g[0], c[g[0]]);
+    if (a.hidden || a.ok === false) { bad.push({ where: g[1], msg: a.why, brd: a.brd, fix: function () { c[g[0]] = def(g[0]); } }); }
+  });
+  if (!(c.SPARE_KITS >= 0 && c.SPARE_KITS <= 99 && Math.floor(c.SPARE_KITS) === +c.SPARE_KITS)) {
+    bad.push({ where: "Spare consumable kits", msg: "Quantity must be a whole number 0-99", brd: "4.8", sec: "sp", fix: function () { c.SPARE_KITS = 0; } });
+  }
+  for (var i = 0; i < nPos(c); i++) {
+    (function (i) {
+      var p = c.pms[i];
+      if (!p.PM_TYPE) {
+        if (c.SYSTEM_TYPE === "COMPLETE" || i === 0) { miss.push({ where: "PM" + (i + 1), msg: "PM type not specified", pm: i }); }
+        return;
+      }
+      PMCH.forEach(function (ch) {
+        if (!p[ch[0]]) { return; }
+        var a = avail(c, i, ch[0], p[ch[0]]);
+        if (a.hidden || a.ok === false) {
+          bad.push({ where: "PM" + (i + 1) + " " + ch[1], msg: a.why || "Value not allowed", brd: a.brd, pm: i,
+                     fix: function () { if (ch[0] === "PM_TYPE") { c.pms[i] = {}; } else { p[ch[0]] = def(ch[0]); } } });
+        }
+      });
+    })(i);
+  }
+  if (c.SYSTEM_TYPE === "COMPLETE" && k.N_PM === 0 && !miss.length) { miss.push({ where: "System", msg: "at least one process module" }); }
+  // ----- quote sections (software, spares, service): Q5 auto-replacement, then Q3/Q4 conflicts
+  var q5 = null;
+  if (REF.refurb && c.WARRANTY === "STD12") { c.WARRANTY = "REL6"; q5 = "Standard 12-month warranty replaced by Reliant 6-month (refurbished tool)"; }
+  if (!REF.refurb && c.WARRANTY === "REL6") { c.WARRANTY = "STD12"; q5 = "Reliant warranty removed: new tool gets standard 12 months"; }
+  Object.keys(XCH).forEach(function (s) {
+    XCH[s].forEach(function (x) {
+      if (!c[x[0]]) { if (BY[x[0]]) { miss.push({ where: x[1], msg: "not specified", sec: s }); } return; }
+      var a = avail(c, "x", x[0], c[x[0]]);
+      if (a.hidden || a.ok === false) {
+        bad.push({ where: x[1], msg: a.why, brd: a.brd, sec: s, fix: function () {
+          if (a.brd === "Q3") { c.SW_EI = "BASIC"; } else if (a.brd === "Q4") { c.SVC_PLAN = "AFAB"; } else { c[x[0]] = def(x[0]); } } });
+      }
+    });
+  });
+
+  // ----- rule trace (the "why"), SAP-like dependency text for the solution architects
+  var lim = c.SYSTEM_TYPE === "ADDON" ? 1 : 4;
+  T.push(tr("4.17", "applied", "Reference characteristics read from the quote",
+    "Sold-To " + REF.soldTo + " · Doc type " + (REF.docType === "QUOTE" ? "Quote (AG)" : "Sales order (OR)") + " · Created on " + LK.day(REF.createdOn),
+    "$REF.SOLD_TO = VBAK-KUNNR   $REF.DOC_TYPE = VBAK-AUART   $REF.CREATED_ON = VBAK-ERDAT"));
+  T.push(tr("4.1", c.pms[0].PM_TYPE === "BLANKOFF" ? (bad.some(function (b) { return b.brd === "4.1"; }) ? "conflict" : "applied") : "blocked",
+    "PM1 blank-off precondition", c.SYSTEM_TYPE === "COMPLETE" ? "Complete system: blank-off allowed in PM1" : "Add-on PM: needs PM2, PM4 or PM5 specified and not a blank-off",
+    "PRECONDITION PM_TYPE[1] = 'BLANKOFF':\n  $ROOT.SYSTEM_TYPE = 'COMPLETE'\n  OR ( $ROOT.SYSTEM_TYPE = 'ADDON' AND\n       ( (PM_TYPE[2] SPECIFIED AND PM_TYPE[2] <> 'BLANKOFF')\n      OR (PM_TYPE[4] SPECIFIED AND PM_TYPE[4] <> 'BLANKOFF')\n      OR (PM_TYPE[5] SPECIFIED AND PM_TYPE[5] <> 'BLANKOFF') ) )"));
+  var hxNone = c.pms.map(function (p, j) { return p.PM_TYPE === "STRATA_HX" && p.LIQUID_DELIVERY === "NONE" ? "PM" + (j + 1) : null; }).filter(Boolean);
+  T.push(tr("4.2", hxNone.length ? "applied" : "blocked", "Sibling impact: Strata HX gasboxes",
+    hxNone.length ? hxNone.join(", ") + ": Liquid delivery None removes OPOP, ONON, OPOP+C+C, ONON+C+CO2, ONON+BP" : "No Strata HX with Liquid delivery None",
+    "CONSTRAINT: PM_TYPE = 'STRATA_HX' AND LIQUID_DELIVERY = 'NONE'\n  => GASBOX NOT IN ('HX_OPOP','HX_ONON','HX_OPOP_C_C','HX_ONON_C_CO2','HX_ONON_BP')"));
+  T.push(tr("4.3", k.STRATA_GX >= lim ? "applied" : "blocked", "Strata GX count limit", k.STRATA_GX + " of max " + lim + " (" + (lim === 1 ? "Add-on" : "Complete") + ")" + (k.STRATA_GX >= lim ? " · further Strata GX positions locked" : ""),
+    "$ROOT.N_STRATA_GX = COUNT(PM_TYPE = 'STRATA_GX')\nCONSTRAINT: ($ROOT.SYSTEM_TYPE = 'COMPLETE' AND N_STRATA_GX <= 4) OR ($ROOT.SYSTEM_TYPE = 'ADDON' AND N_STRATA_GX <= 1)"));
+  var sgx = k.SGX > 0;
+  T.push(tr("4.4", sgx ? (c.WAFER_SIZE === "200" ? "applied" : "blocked") : "blocked", "General info gating: HTO showerhead",
+    !sgx ? "No SGX PM selected" : c.WAFER_SIZE === "200" ? "Wafer size 200 mm: HTO showerhead offered on SGX" : "Wafer size 300 mm: HTO showerhead greyed out on SGX",
+    "PRECONDITION SHOWERHEAD = 'HTO': PM_TYPE = 'SGX' AND $ROOT.WAFER_SIZE = '200'"));
+  var lk = opt("ESC_COATING", "LOWK"), rl = lk ? restrictedTo(lk) || [] : [];
+  T.push(tr("4.5", rl.indexOf(REF.soldTo) >= 0 ? "applied" : "blocked", "Customer-restricted option: Low-k ESC",
+    "Restriction list on product " + (lk ? lk.sku : "MIQ-ESC-LOWK") + ": " + (rl.join(", ") || "none") + " · Sold-To " + REF.soldTo + (rl.indexOf(REF.soldTo) >= 0 ? " is listed (value shown)" : " is not listed (value hidden)"),
+    "VARIANT TABLE MIQ_RESTRICT (CHAR, VALUE, SOLD_TO) maintained by product management\nPRECONDITION ESC_COATING = 'LOWK': ($REF.SOLD_TO, 'LOWK') IN MIQ_RESTRICT"));
+  T.push(tr("4.7", "applied", "Platform software set by rule: " + ((opt("PLATFORM_SW", c.PLATFORM_SW) || {}).label || "-"),
+    "Tool type " + c.TOOL_TYPE + " · " + c.PLATFORM_TYPE + " · " + k.N_PM + " process PMs · DFC19 " + k.DFC19 + " · families " + k.FAMILIES,
+    "IF $ROOT.TOOL_TYPE = 'T2300' THEN PLATFORM_SW = 'T23_STD'\nELSEIF $ROOT.TOOL_TYPE = 'NEXUS' AND $ROOT.PLATFORM_TYPE = 'TM5'\n   AND ( $ROOT.N_PM >= 4\n      OR ( $ROOT.N_DFC19 SPECIFIED AND $ROOT.N_DFC19 > 0 AND $ROOT.N_FAMILIES > 1 ) )\n  THEN PLATFORM_SW = 'NX_ADV'\nELSE PLATFORM_SW = 'NX_STD'"));
+  var shb = c.pms.map(function (p, j) { return isProc(p.PM_TYPE) && SH_BLANKOFF_TABLE.some(function (r) { return r[0] === p.PM_TYPE && r[1] === c.FCID; }) ? "PM" + (j + 1) : null; }).filter(Boolean);
+  T.push(tr("4.9", shb.length ? "applied" : "blocked", "Table lookup: blank-off showerhead", shb.length ? "Shown on " + shb.join(", ") + " (PM type x " + c.FCID + " found)" : "No PM type x " + c.FCID + " pair in table: hidden",
+    "TABLE MIQ_SH_BLANKOFF (PM_TYPE, FCID): " + SH_BLANKOFF_TABLE.map(function (r) { return r.join("/"); }).join(", ") + "\nPRECONDITION SHOWERHEAD = 'BLANKOFF': (PM_TYPE, $ROOT.FCID) IN MIQ_SH_BLANKOFF"));
+  var inc = c.TURBO_PUMP === "2300AL" && c.EXHAUST_WELDMENT === "S";
+  T.push(tr("4.10", inc ? "applied" : "blocked", "BOM selection condition", inc ? "857-801433-087 included under 848-073528-451" : "857-801433-087 not included (needs 2300AL turbo AND weldment S)",
+    "BOM 848-073528-451 ITEM 0040 857-801433-087\n  SELECTION CONDITION: TURBO_PUMP = '2300AL' AND EXHAUST_WELDMENT = 'S'"));
+  var gp = c._guard.indexOf("PLATFORM_OPTIONS") >= 0;
+  T.push(tr("4.19", gp ? "applied" : "blocked", "Trigger-guard default: platform options", "Defaults applied once (" + (BY.PLATFORM_OPTIONS || []).filter(function (o) { return o.ann === "DEF"; }).map(function (o) { return o.label; }).join(", ") + "); removals are kept",
+    "PROCEDURE: IF NOT $SELF.GUARD_PO SPECIFIED THEN\n  $SELF.PLATFORM_OPTIONS = ('EFEM_ION','AMHS_E84'), $SELF.GUARD_PO = 'X'"));
+  var rf = opt("RF_MATCH", "V2");
+  if (rf) {
+    var gf = REF.createdOn && new Date(REF.createdOn) < new Date(rf.validto);
+    T.push(tr("4.15", gf ? "applied" : "blocked", "Ratchet delete: RF match v2", "Valid to " + LK.day(rf.validto) + (rf.superseded ? ", superseded by " + rf.superseded : "") + " · quote created " + LK.day(REF.createdOn) + (gf ? " → still selectable here" : " → not offered"),
+      "PRECONDITION RF_MATCH = 'V2': $REF.CREATED_ON < '2026-10-01'   (value effectivity; existing quotes/orders keep it)"));
+  }
+  T.push(tr("4.20", "applied", "Background counts", "N_PM " + k.N_PM + " · STRATA " + k.N_STRATA + " · GX " + k.STRATA_GX + " · HX " + k.STRATA_HX + " · SGX " + k.SGX + " · DFC19 " + k.DFC19 + " · blank-off " + k.N_BLANKOFF,
+    "$ROOT.N_PM = COUNT(PM_TYPE SPECIFIED AND PM_TYPE <> 'BLANKOFF')   → BOM qty RF generator, turbo, CL-ESC\n$ROOT.N_STRATA = COUNT(PM_TYPE IN FAMILY 'STRATA')  (4.21: STRATA = STRATA_GX, STRATA_HX) → chiller qty"));
+  if (REF.refurb) { T.push(tr("4.14", REF.docType === "QUOTE" ? "applied" : "blocked", "Target BOM (refurbished)", REF.docType === "QUOTE" ? "Shown: refurbished quote" : "Hidden: sales order view", "BOM_USAGE 'TARGET' visible WHERE $REF.DOC_TYPE = 'AG' (quotation)")); }
+
+  // ----- one quote: cross-section rules Q1-Q8
+  var ls = lines(), mo = +c.TERM || 12, wm = WAR_MONTHS[c.WARRANTY] || 12;
+  function sum(f) { return ls.filter(f).reduce(function (s, l) { return s + l.price * l.qty; }, 0); }
+  var soT = sum(function (l) { return l.dest === "SO"; }), scT = sum(function (l) { return l.dest === "SC"; });
+  var priced = ls.filter(function (l) { return l.price > 0 && l.sku !== "MIQ-SYS"; });
+  T.push(tr("4.6", priced.length ? "applied" : "blocked", "Option-driven pricing (OS$)", priced.length + " priced options roll into price, cost and quote lines (" + money(sum(function (l) { return l.price > 0 && l.sku !== "MIQ-SYS"; })) + ")",
+    "PRICING: VARIANT CONDITION per OS$ value  →  $SELF.PRICE = BASE + SUM(OS$ selected)"));
+  var kits = ls.filter(function (l) { return /^MIQ-SPK-(ST|SGX|DFC|LDS)/.test(l.sku); });
+  T.push(tr("Q1", kits.length ? "applied" : "blocked", "Starter spares follow the tool configuration",
+    kits.length ? kits.map(function (l) { return l.o.label.replace(/^.*kit:\s*/, "").replace(/\s*\(.*\)/, "") + " x" + l.qty; }).join(" · ") : "No process PMs yet",
+    "FOR EACH PM_POSITION WITH PM_TYPE <> 'BLANKOFF':\n  ADD SPK_STARTER = PM_TYPE  (qty 1)\n  IF LIQUID_DELIVERY <> 'NONE' THEN ADD SPK_STARTER = 'LDS'"));
+  T.push(tr("Q2", k.N_PM ? "applied" : "blocked", "Per-PM pricing across software and service",
+    k.N_PM + " process PMs priced" + (k.N_BLANKOFF ? " · " + k.N_BLANKOFF + " blank-off excluded" : "") + (c.PLATFORM_TYPE === "TM4" ? " · 4-port platform (no PM5)" : "") + " → recipe licences, install, warranty extension, service plan",
+    "$ROOT.N_PM = COUNT(PM_TYPE SPECIFIED AND PM_TYPE <> 'BLANKOFF')\nQTY(SWL, INSTALL, WARRANTY_EXT) = N_PM\nQTY(SVC_PLAN, SPARES_PLAN) = N_PM * TERM_MONTHS"));
+  T.push(tr("Q3", bad.some(function (b) { return b.brd === "Q3"; }) ? "conflict" : c.SW_EI && c.SW_EI !== "NONE" ? "applied" : "blocked", "Uptime guarantee needs EI analytics",
+    c.SW_EI && c.SW_EI !== "NONE" ? "EI " + (opt("SW_EI", c.SW_EI) || {}).label + " selected: uptime guarantee offered" : "No EI analytics: uptime guarantee locked",
+    "PRECONDITION SVC_PLAN = 'UPTIME': SW_EI IN ('BASIC','PRO')"));
+  T.push(tr("Q4", bad.some(function (b) { return b.brd === "Q4"; }) ? "conflict" : c.SVC_PLAN && c.SVC_PLAN !== "NONE" ? "applied" : "blocked", "Spares plan needs a service plan",
+    c.SVC_PLAN && c.SVC_PLAN !== "NONE" ? "Service plan in place: consignment and forecast spares offered" : "No service plan: consignment and forecast spares locked",
+    "PRECONDITION SPARES_PLAN IN ('CONSIGN','FORECAST'): SVC_PLAN <> 'NONE'"));
+  T.push(tr("Q5", REF.refurb || q5 ? "applied" : "blocked", "Refurbished warranty", q5 || (REF.refurb ? "Refurbished: Reliant 6-month warranty; 36-month extension not offered" : "New tool: standard 12-month warranty (Reliant hidden)"),
+    "IF $REF.REFURBISHED THEN WARRANTY = 'REL6' (replaces 'STD12'), EXCLUDE 'EXT36'\nELSE EXCLUDE 'REL6'"));
+  var rec = ls.filter(function (l) { return l.dest === "SC" && l.price > 0; });
+  T.push(tr("Q6", rec.length ? "applied" : "blocked", "Co-termed service contract",
+    rec.length ? "EI, spares plan and service plan share " + mo + " months; service starts month " + (wm + 1) + " after the " + wm + "-month warranty, ends month " + (wm + mo) : "No recurring items selected",
+    "TERM_MONTHS = TERM  (shared by SW_EI, SPARES_PLAN, SVC_PLAN)\nCONTRACT_START = INSTALL_DATE + WARRANTY_MONTHS"));
+  T.push(tr("Q7", c.SYSTEM_TYPE === "ADDON" ? "applied" : "blocked", "Add-on integration", c.SYSTEM_TYPE === "ADDON" ? "Add-on PM: integration onto the installed platform added" : "Complete system: no integration line",
+    "IF $ROOT.SYSTEM_TYPE = 'ADDON' THEN ADD INS_INTEG = 'ADDON'"));
+  T.push(tr("Q8", "applied", "Split on Apply", "SAP sales order (one-time) " + money(soT) + " · service contract (recurring, " + mo + " months) " + money(scT),
+    "LINE.DEST = 'SO' WHERE one-time (tool, licences, starter kits, install)\nLINE.DEST = 'SC' WHERE recurring (EI, spares plan, warranty extension, service plan)"));
+
+  R = { T: T, bad: bad, miss: miss, k: k, status: bad.length ? "Inconsistent" : miss.length ? "Incomplete" : "Complete" };
+  R.lines = ls; R.bom = bom(); R.keys = swkeys(); R.so = soT; R.sc = scT; R.term = mo; R.wm = wm;
+  R.price = R.lines.reduce(function (s, l) { return s + l.price * l.qty; }, 0);
+  R.cost = R.lines.reduce(function (s, l) { return s + l.cost * l.qty; }, 0);
+  return R;
+}
+function tr(brd, state, title, text, code) { return { brd: brd, state: state, title: title, text: text, code: code }; }
+
+/* ---------------------------------------------------------------- pricing (4.6, 4.22) and quote lines */
+function lines() {
+  var c = cfg, m = {}, out = [], k = counts(c), mo = +c.TERM || 12;
+  function add(sku, qty, where, priceOverride, sec, dest) {
+    var o = SKU[sku]; if (!o || !qty) { return; }
+    var l = m[sku] = m[sku] || { sku: sku, o: o, qty: 0, price: priceOverride != null ? priceOverride : o.price, cost: o.cost, where: [], sec: sec || "tool", dest: dest || "SO" };
+    l.qty += qty; if (where) { l.where.push(where); }
+  }
+  add("MIQ-SYS", 1, "Platform", REF.refurb ? Math.round(SKU["MIQ-SYS"] ? SKU["MIQ-SYS"].price * 0.75 : 0) : null);
+  GEN.forEach(function (g) { var o = opt(g[0], c[g[0]]); if (o) { add(o.sku, 1); } });
+  var sw = opt("PLATFORM_SW", c.PLATFORM_SW); if (sw) { add(sw.sku, 1, null, null, "sw"); }
+  (c.PLATFORM_OPTIONS || []).forEach(function (v) { var o = opt("PLATFORM_OPTIONS", v); if (o) { add(o.sku, 1); } });
+  var sp = opt("SPARE_KITS", "QTY"); if (sp && c.SPARE_KITS > 0) { add(sp.sku, +c.SPARE_KITS, null, null, "sp"); }
+  c.pms.slice(0, nPos(c)).forEach(function (p, i) {
+    PMCH.forEach(function (ch) { var o = p[ch[0]] && opt(ch[0], p[ch[0]]); if (o) { add(o.sku, 1, "PM" + (i + 1)); } });
+  });
+  // one quote: software, spares and service sections (Q1, Q2, Q6, Q7, Q8)
+  var pmW = c.pms.slice(0, nPos(c)).map(function (p, i) { return isProc(p.PM_TYPE) ? "PM" + (i + 1) : null; }).filter(Boolean).join(", ");
+  var swl = opt("SWL", "PROC"); if (swl && k.N_PM) { add(swl.sku, k.N_PM, pmW, null, "sw", "SO"); }
+  var ei = opt("SW_EI", c.SW_EI); if (ei && ei.price) { add(ei.sku, mo / 12, mo + "-month term", null, "sw", "SC"); }
+  c.pms.slice(0, nPos(c)).forEach(function (p, i) {
+    if (!isProc(p.PM_TYPE)) { return; }
+    var kt = opt("SPK_STARTER", p.PM_TYPE); if (kt) { add(kt.sku, 1, "PM" + (i + 1), null, "sp", "SO"); }
+    if (p.LIQUID_DELIVERY && p.LIQUID_DELIVERY !== "NONE") { var ld = opt("SPK_STARTER", "LDS"); if (ld) { add(ld.sku, 1, "PM" + (i + 1), null, "sp", "SO"); } }
+  });
+  var spp = opt("SPARES_PLAN", c.SPARES_PLAN); if (spp && spp.price && k.N_PM) { add(spp.sku, k.N_PM * mo, k.N_PM + " PMs x " + mo + " months", null, "sp", "SC"); }
+  var war = opt("WARRANTY", c.WARRANTY); if (war) { add(war.sku, war.price ? k.N_PM : 1, war.price ? pmW : null, null, "sv", "SC"); }
+  var ins = opt("INSTALL", c.INSTALL); if (ins && k.N_PM) { add(ins.sku, k.N_PM, pmW, null, "sv", "SO"); }
+  var itg = opt("INS_INTEG", "ADDON"); if (itg && c.SYSTEM_TYPE === "ADDON") { add(itg.sku, 1, "Add-on onto installed platform", null, "sv", "SO"); }
+  var svp = opt("SVC_PLAN", c.SVC_PLAN); if (svp && svp.price && k.N_PM) { add(svp.sku, k.N_PM * mo, k.N_PM + " PMs x " + mo + " months", null, "sv", "SC"); }
+  Object.keys(m).forEach(function (s) { out.push(m[s]); });
+  return out;
+}
+
+/* ---------------------------------------------------------------- BOM (4.10-4.13, 4.18, 4.20, 4.21) */
+function N(pn, name, qty, brd, kids, cls) { return { pn: pn, name: name, qty: qty, brd: brd, kids: kids || [], cls: cls }; }
+function bom() {
+  var c = cfg, k = counts(c), plat = [], exh = [], pmNodes = [];
+  plat.push(N(c.PLATFORM_TYPE === "TM4" ? "715-MIQ-TM4-01" : "715-MIQ-TM5-01", (c.PLATFORM_TYPE === "TM4" ? "4" : "5") + "-port vacuum transfer module", 1, "4.18"));
+  plat.push(N("810-MIQ-VTR-01", "Vacuum robot", 1));
+  plat.push(N("715-MIQ-EFM-" + (c.WAFER_SIZE || "300"), "EFEM, " + (c.WAFER_SIZE || "300") + " mm", 1));
+  plat.push(N("715-MIQ-LPT-" + (c.WAFER_SIZE || "300"), "Load port", c.WAFER_SIZE === "200" ? 4 : 3));
+  (c.PLATFORM_OPTIONS || []).forEach(function (v) { var o = opt("PLATFORM_OPTIONS", v); if (o) { plat.push(N("SW/OPT " + o.sku, o.label, 1, "4.19")); } });
+  var sw = opt("PLATFORM_SW", c.PLATFORM_SW); if (sw) { plat.push(N(sw.sku, sw.label + " (software key)", 1, "4.7")); }
+  var weld = WELD_TABLE[[c.TOOL_TYPE, c.EXHAUST_WELDMENT, c.PLATFORM_TYPE].join("|")];
+  if (weld) { exh.push(N(weld, "Gas / exhaust weldment (table " + c.TOOL_TYPE + "/" + c.EXHAUST_WELDMENT + "/" + c.PLATFORM_TYPE + ")", 1, "4.11")); }
+  exh.push(N(c.TURBO_PUMP === "2300AL" ? "853-2300AL-001" : "853-55120-001", c.TURBO_PUMP === "2300AL" ? "Turbo pump 2300AL" : "Turbo pump", k.N_PM, "4.20"));
+  if (c.TURBO_PUMP === "2300AL" && c.EXHAUST_WELDMENT === "S") { exh.push(N("857-801433-087", "Exhaust adapter spool (selection condition)", 1, "4.10")); }
+  for (var i = 0; i < nPos(c); i++) {
+    var p = c.pms[i]; if (!p.PM_TYPE) { continue; }
+    var t = opt("PM_TYPE", p.PM_TYPE), kids = [];
+    if (isProc(p.PM_TYPE)) {
+      var gb = opt("GASBOX", p.GASBOX), mfc = (MFC_TABLE[p.GASBOX] || []).map(function (m) { return N(m[0], "MFC " + m[0].split("-").slice(2).join(" "), m[1], "4.13"); });
+      kids.push(N("GB-PM" + (i + 1), "Gasbox instance " + (gb ? gb.label : ""), 1, "4.18", [N("797-GB-" + (p.GASBOX || "").replace(/_/g, ""), gb ? gb.label : "Gasbox", 1, null, mfc)]));
+      kids.push(N("CL-ESC → " + ESC_CLASS[c.ESC_COATING + "|" + (c.WAFER_SIZE || "300")], "Electrostatic chuck (class node resolved)", 1, "4.12", null, true));
+      var sh = opt("SHOWERHEAD", p.SHOWERHEAD); kids.push(N("716-SH-" + p.SHOWERHEAD, "Showerhead " + (sh ? sh.label : ""), 1));
+      if (p.LIQUID_DELIVERY && p.LIQUID_DELIVERY !== "NONE") { kids.push(N("797-" + p.LIQUID_DELIVERY + "-01", (opt("LIQUID_DELIVERY", p.LIQUID_DELIVERY) || {}).label, 1)); }
+      kids.push(N(c.RF_MATCH === "V2" ? "660-RFM-V2-01" : "660-RFM-V3-01", "RF match network " + (c.RF_MATCH || "").toLowerCase(), 1, c.RF_MATCH === "V2" ? "4.15" : null));
+    }
+    pmNodes.push(N(PM_PN[p.PM_TYPE], "PM" + (i + 1) + " · " + (t ? t.label : p.PM_TYPE), 1, "4.18", kids));
+  }
+  var shared = [N("660-MIQ-RFG-01", "RF generator (1 per process PM)", k.N_PM, "4.20")];
+  if (k.N_STRATA) { shared.push(N("853-CHL-STRATA", "Chiller, shared by STRATA family (1 per 2 PMs)", Math.ceil(k.N_STRATA / 2), "4.21")); }
+  if (c.SPARE_KITS > 0) { shared.push(N("MIQ-SPK-CONS", "Spare consumables kit", +c.SPARE_KITS, "4.8")); }
+  var root = N("MIQ-SYS", "Mach IQ System" + (REF.refurb ? " (refurbished)" : ""), 1, null, [
+    N("715-MIQ-PLT", "Platform", 1, null, plat), N("848-073528-451", "Pump / exhaust assembly", 1, "4.10", exh), N("PM-SET", "Process module positions", 1, "4.18", pmNodes),
+    N("SHARED", "Shared and counted items", 1, "4.20", shared)]);
+  var target = REF.refurb ? [N("715-MIQ-LNR-REF", "Chamber liner set (refurb replace)", k.N_PM), N("660-RFM-V3-01", "RF match v3 (target)", c.RF_MATCH === "V2" ? k.N_PM : 0),
+    N("853-PMP-REBUILD", "Turbo pump rebuild kit", k.N_PM), N("REF-CERT-01", "Reliant refurbishment certification", 1)].filter(function (n) { return n.qty; }) : null;
+  return { root: root, target: target };
+}
+
+/* ---------------------------------------------------------------- software keys (4.16) */
+function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36).toUpperCase(); }
+function swkeys() {
+  var c = cfg, k = counts(c), out = [], seed = (REF.qid || REF.quote) + "|";
+  function key(f) { var h = (hash(seed + f) + hash(f + seed)).replace(/[^A-Z0-9]/g, "").slice(0, 12).padEnd(12, "7"); return h.slice(0, 4) + "-" + h.slice(4, 8) + "-" + h.slice(8, 12); }
+  var sw = opt("PLATFORM_SW", c.PLATFORM_SW); if (sw) { out.push({ feat: sw.label, src: "PLATFORM_SW (4.7 rule)", key: "MIQ-" + c.PLATFORM_SW.replace("_", "") + "-" + key(c.PLATFORM_SW) }); }
+  ["STRATA_GX", "STRATA_HX", "SGX", "DFC19"].forEach(function (t) { if (k[t]) { out.push({ feat: (opt("PM_TYPE", t) || {}).label + " process licence x" + k[t], src: "N_" + t + " (4.20 count)", key: "MIQ-PM" + t.replace("_", "").slice(0, 6) + "-" + key(t + k[t]) }); } });
+  if ((c.PLATFORM_OPTIONS || []).indexOf("SECS_PLUS") >= 0) { out.push({ feat: "SECS/GEM+ data package", src: "PLATFORM_OPTIONS", key: "MIQ-SECS-" + key("SECS") }); }
+  return out;
+}
+
+/* ---------------------------------------------------------------- render */
+function money(v) { return LK.money(v); }
+function vbtn(scope, ch, o, cur) {
+  var a = avail(cfg, scope, ch, o.val); if (a.hidden && cur !== o.val) { return ""; }
+  var on = cur === o.val, cls = "v" + (on ? " on" : "") + ((a.ok === false || a.hidden) ? (on ? " bad" : " off") : "") + (flashKey === scope + "." + ch + "." + o.val ? " flash" : "");
+  var tag = a.tag ? '<span class="tag ' + a.tag[0] + '">' + LK.esc(a.tag[1]) + "</span>" : o.ann === "OS$" ? "" : "";
+  var p = o.price ? '<span class="p">' + (o.price > 0 ? "+" : "") + money(o.price) + "</span>" : "";
+  return '<button class="' + cls + '" data-s="' + scope + '" data-c="' + ch + '" data-v="' + LK.esc(o.val) + '"' + (a.why ? ' title="' + LK.esc((a.brd ? "BRD " + a.brd + ": " : "") + a.why) + '"' : "") +
+    ">" + ((a.ok === false && !on) ? "🔒 " : "") + LK.esc(o.label) + p + tag + "</button>";
+}
+function benefit(o) { return o && o.benefit ? '<div class="ben"><b>' + LK.esc(o.label) + ":</b> " + LK.esc(o.benefit) + "</div>" : ""; }
+function renderGeneral() {
+  var c = cfg, h = '<div class="sh"><div class="lk-h2">General information</div><div class="lk-grow"></div><span class="lk-pill">Characteristics: ' + (GEN.length + 2) + "</span></div>";
+  h += '<div class="ref" title="BRD 4.17 reference characteristics: read from the quote, not chosen">' +
+       "<div><div class=k>Sold-To (ref)</div><div class=vv>" + LK.esc(REF.soldTo) + " · " + LK.esc(REF.soldToName) + "</div></div>" +
+       '<div><div class=k>Document type (ref)</div><div class="lk-seg" id="doctype" style="margin-top:2px"><button data-d="QUOTE" class="' + (REF.docType === "QUOTE" ? "on" : "") + '">Quote</button><button data-d="SO" class="' + (REF.docType === "SO" ? "on" : "") + '">Sales order</button></div></div>' +
+       "<div><div class=k>Created on (ref)</div><div class=vv>" + LK.day(REF.createdOn) + "</div></div></div>";
+  GEN.forEach(function (g) {
+    var vals = (BY[g[0]] || []).map(function (o) { return vbtn("gen", g[0], o, c[g[0]]); }).join("");
+    var hidden = (BY[g[0]] || []).filter(function (o) { return avail(c, "gen", g[0], o.val).hidden; }).length;
+    h += '<div class="ch"><div class="cl">' + g[1] + (hidden ? "<small>" + hidden + " value" + (hidden > 1 ? "s" : "") + " hidden by rule</small>" : "") + '</div><div><div class="vals">' + vals + "</div>" +
+         (hot === "gen." + g[0] ? benefit(opt(g[0], c[g[0]])) : "") + "</div></div>";
+  });
+  var sw = opt("PLATFORM_SW", c.PLATFORM_SW);
+  h += '<div class="ch"><div class="cl">Platform software<small>set by rule (4.7)</small></div><div><span class="derived">' + (sw ? LK.esc(sw.label) + (sw.price ? ' <span class="lk-pill ok">+' + money(sw.price) + "</span>" : "") : "-") +
+       ' <button class="lk-btn sm ghost" data-why="4.7">Why?</button></span></div></div>';
+  h += '<div class="ch"><div class="cl">Platform options<small>multi-value · defaults once (4.19)</small></div><div><div class="vals">' + (BY.PLATFORM_OPTIONS || []).map(function (o) {
+    var on = (c.PLATFORM_OPTIONS || []).indexOf(o.val) >= 0;
+    return '<button class="v' + (on ? " on" : "") + '" data-multi="' + o.val + '">' + (on ? "✓ " : "") + LK.esc(o.label) + (o.price ? '<span class="p">+' + money(o.price) + "</span>" : "") + (o.ann === "DEF" ? '<span class="tag d">DEF</span>' : "") + "</button>";
+  }).join("") + "</div></div></div>";
+  document.getElementById("general").innerHTML = h;
+}
+function issuesHtml() {
+  if (!R.bad.length && !R.miss.length) { return ""; }
+  return '<div class="issues">' + R.bad.map(function (b, j) { return '<div class="iss bad"><span>⛔</span><div class="lk-grow"><b>' + LK.esc(b.where) + "</b>: " + LK.esc(b.msg) + (b.brd ? ' <span class="brd">' + b.brd + "</span>" : "") +
+    '</div><button class="lk-btn sm" data-fix="' + j + '">Fix</button></div>'; }).join("") +
+    R.miss.map(function (m) { return '<div class="iss miss"><span>◔</span><div class="lk-grow"><b>' + LK.esc(m.where) + "</b>: " + LK.esc(m.msg) + "</div>" + (m.pm != null ? '<button class="lk-btn sm" data-gopm="' + m.pm + '">Go</button>' : m.sec ? '<button class="lk-btn sm" data-sec="' + m.sec + '">Go</button>' : "") + "</div>"; }).join("") + "</div>";
+}
+function secTotal(s) { return R.lines.filter(function (l) { return l.sec === s; }).reduce(function (a, l) { return a + l.price * l.qty; }, 0); }
+function renderTabs() {
+  document.getElementById("stabs").innerHTML = SECS.map(function (s) {
+    var b = R.bad.some(function (x) { return (x.sec || "tool") === s[0]; }), m = R.miss.some(function (x) { return (x.sec || "tool") === s[0]; });
+    return '<button class="stab' + (secSel === s[0] ? " on" : "") + '" data-sec="' + s[0] + '"><div class="n"><span class="d' + (b ? " bad" : m ? " miss" : "") + '"></span>' + s[1] + '</div><div class="s">' + money(secTotal(s[0])) + "</div></button>";
+  }).join("");
+  var tool = secSel === "tool";
+  document.getElementById("general").style.display = tool ? "" : "none";
+  document.getElementById("pms").style.display = tool ? "" : "none";
+  document.getElementById("xsec").style.display = tool ? "none" : "";
+}
+function derivedRows(f) {
+  var ls = R.lines.filter(f);
+  return ls.length ? ls.map(function (l) { return '<div class="derived" style="margin:0 6px 6px 0;display:inline-flex">' + LK.esc(l.o.label) + " × " + l.qty + ' <span class="lk-pill ok">' + money(l.price * l.qty) + "</span></div>"; }).join("") : '<span class="lk-faint lk-small">none yet</span>';
+}
+function renderX() {
+  if (secSel === "tool") { return; }
+  var c = cfg, t = { sw: "Software", sp: "Spares", sv: "Service" }[secSel], h = '<div class="sh"><div class="lk-h2">' + t + '</div><span class="lk-faint lk-small">same quote, same rules engine</span><div class="lk-grow"></div><span class="lk-pill">' + money(secTotal(secSel)) + "</span></div>";
+  h += '<div class="secnote">' + R.k.N_PM + " process PMs on the tool · contract term " + R.term + " months · " + (REF.refurb ? "refurbished (Reliant)" : "new tool") + "</div>";
+  if (secSel === "sw") {
+    var sw = opt("PLATFORM_SW", c.PLATFORM_SW);
+    h += '<div class="ch"><div class="cl">Platform software<small>set by rule (4.7)</small></div><div><span class="derived">' + (sw ? LK.esc(sw.label) + (sw.price ? ' <span class="lk-pill ok">+' + money(sw.price) + "</span>" : "") : "-") + ' <button class="lk-btn sm ghost" data-why="4.7">Why?</button></span></div></div>';
+    h += '<div class="ch"><div class="cl">Process recipe licences<small>1 per process PM (Q2)</small></div><div>' + derivedRows(function (l) { return l.sku === "MIQ-SWL-PROC"; }) + ' <button class="lk-btn sm ghost" data-why="Q2">Why?</button></div></div>';
+  }
+  if (secSel === "sp") {
+    h += '<div class="ch"><div class="cl">Starter spares kits<small>follow PM types and liquid delivery (Q1)</small></div><div>' + derivedRows(function (l) { return /^MIQ-SPK-(ST|SGX|DFC|LDS)/.test(l.sku); }) + ' <button class="lk-btn sm ghost" data-why="Q1">Why?</button></div></div>';
+    var sp = opt("SPARE_KITS", "QTY");
+    h += '<div class="ch"><div class="cl">Spare consumable kits<small>quantity 0-99 (4.8)</small></div><div class="qty"><input id="qty" type="number" min="0" max="99" step="1" value="' + LK.esc(c.SPARE_KITS) + '"' +
+         (R.bad.some(function (b) { return b.brd === "4.8"; }) ? ' class="bad"' : "") + "/> × " + (sp ? money(sp.price) : "") + "</div></div>";
+  }
+  (XCH[secSel] || []).forEach(function (x) {
+    var list = BY[x[0]] || [], vals = list.map(function (o) { return vbtn("x", x[0], o, c[x[0]]); }).join("");
+    var locked = list.filter(function (o) { return avail(c, "x", x[0], o.val).ok === false; }).length, hid = list.filter(function (o) { return avail(c, "x", x[0], o.val).hidden; }).length;
+    h += '<div class="ch"><div class="cl">' + x[1] + (locked ? "<small>" + locked + " locked by rule</small>" : "") + (hid ? "<small>" + hid + " hidden by rule</small>" : "") + '</div><div><div class="vals">' + vals + "</div>" +
+         (hot === "x." + x[0] ? benefit(opt(x[0], c[x[0]])) : "") + "</div></div>";
+  });
+  if (secSel === "sv") { h += '<div class="ch"><div class="cl">Add-on integration<small>Q7</small></div><div>' + derivedRows(function (l) { return l.sku === "MIQ-INS-INTEG"; }) + "</div></div>"; }
+  document.getElementById("xsec").innerHTML = h + issuesHtml();
+}
+function renderSum() {
+  var nm = { tool: "Tool", sw: "Software", sp: "Spares", sv: "Service" };
+  function box(d, ttl, sub) {
+    var ls = R.lines.filter(function (l) { return l.dest === d && (l.price !== 0 || l.sku === "MIQ-SYS" || /^MIQ-WAR-/.test(l.sku)); }), tot = ls.reduce(function (a, l) { return a + l.price * l.qty; }, 0);
+    return '<div class="sumbox"><div class="hd"><span class="dest ' + d + '">' + d + '</span><div class="lk-grow"><b>' + ttl + '</b><div class="lk-faint lk-small">' + sub + '</div></div><div class="big">' + money(tot) + "</div></div>" +
+      '<table class="dl"><tr><th>Section</th><th>Item</th><th class="r">Qty</th><th class="r">Amount</th></tr>' +
+      ls.map(function (l) { return "<tr><td>" + nm[l.sec] + "</td><td>" + LK.esc(l.o.label) + (l.where.length ? '<div class="lk-faint lk-small">' + LK.esc(l.where.join(", ")) + "</div>" : "") + '</td><td class="r">' + l.qty + '</td><td class="r">' + money(l.price * l.qty) + "</td></tr>"; }).join("") +
+      '<tr class="tot"><td colspan="3">Total ' + (d === "SO" ? "one-time" : "recurring") + '</td><td class="r">' + money(tot) + "</td></tr></table></div>";
+  }
+  document.getElementById("p-sum").innerHTML = '<div class="sh"><div class="lk-h2">Quote summary · one quote, two fulfilment paths</div><div class="lk-grow"></div><span class="brd">Q8</span></div>' +
+    '<div class="lk-faint lk-small" style="margin-bottom:8px">On Apply every line is written to this D365 quote and tagged with its destination. On win, one-time lines go to the SAP sales order and recurring lines to the service contract (both integrations mocked).</div>' +
+    '<div class="sumgrid">' + box("SO", DEST.SO, "One-time: tool, licences, starter spares, installation") +
+    box("SC", DEST.SC, R.term + "-month term · warranty " + R.wm + " months, then service months " + (R.wm + 1) + "-" + (R.wm + R.term)) + "</div>";
+}
+function renderPMs() {
+  var c = cfg, h = '<div class="sh"><div class="lk-h2">Process module positions</div><span class="lk-faint lk-small">repeating structure (4.18)</span><div class="lk-grow"></div>' +
+      '<div class="cnt"><span>PMs <b>' + R.k.N_PM + '</b></span><span>STRATA <b>' + R.k.N_STRATA + '</b></span><span>Blank-off <b>' + R.k.N_BLANKOFF + "</b></span></div></div>";
+  h += '<div class="pmtabs">';
+  for (var i = 0; i < 5; i++) {
+    var p = c.pms[i], dis = i >= nPos(c), st = R.bad.some(function (b) { return b.pm === i; }) ? "bad" : R.miss.some(function (m) { return m.pm === i; }) ? "miss" : p.PM_TYPE ? "ok" : "";
+    h += '<button class="pmt' + (pmSel === i ? " on" : "") + '" data-pm="' + i + '"' + (dis ? " disabled title=\"4-port platform\"" : "") + '><span class="d ' + st + '"></span>PM' + (i + 1) +
+         (p.PM_TYPE ? " · " + LK.esc((opt("PM_TYPE", p.PM_TYPE) || {}).label || p.PM_TYPE) : "") + "</button>";
+  }
+  h += "</div>";
+  var p2 = c.pms[pmSel];
+  PMCH.forEach(function (ch) {
+    if (ch[0] !== "PM_TYPE" && !isProc(p2.PM_TYPE)) { return; }
+    var list = (BY[ch[0]] || []), vals = list.map(function (o) { return vbtn(pmSel, ch[0], o, p2[ch[0]]); }).join("");
+    var hidden = list.filter(function (o) { var a = avail(c, pmSel, ch[0], o.val); return a.hidden && a.brd; }).length;
+    var locked = list.filter(function (o) { return avail(c, pmSel, ch[0], o.val).ok === false; }).length;
+    h += '<div class="ch"><div class="cl">' + ch[1] + (locked ? "<small>" + locked + " locked by rule</small>" : "") + (hidden ? "<small>" + hidden + " hidden by table</small>" : "") + '</div><div><div class="vals">' + vals + "</div>" +
+         (hot === pmSel + "." + ch[0] ? benefit(opt(ch[0], p2[ch[0]])) : "") + "</div></div>";
+  });
+  if (!p2.PM_TYPE) { h += '<div class="lk-faint lk-small" style="margin-top:6px">Choose a PM type, or a TM blank-off plate for an unused port.</div>'; }
+  h += issuesHtml();
+  document.getElementById("pms").innerHTML = h;
+}
+function renderHeader() {
+  var st = R.status, pill = st === "Complete" ? "ok" : st === "Incomplete" ? "warn" : "bad", m = R.price ? (R.price - R.cost) / R.price : 0;
+  document.getElementById("hdr").innerHTML =
+    '<div class="lk-grow"><div class="lk-eyebrow">Configure System · Mach IQ (synthetic)</div><div class="ttl">' + LK.esc(REF.quote) + " · " + LK.esc(REF.soldToName) + "</div>" +
+    '<div class="meta"><span class="lk-pill ' + pill + '"><span class="lk-dot"></span>' + (st === "Complete" ? "Consistent and complete" : st) + "</span> " +
+    (REF.refurb ? '<span class="lk-pill warn">Reliant refurbished</span> ' : "") + (REF.docType === "SO" ? '<span class="lk-pill info">Sales order view</span> ' : "") +
+    '<span class="lk-faint">' + R.lines.length + " priced items · " + R.T.filter(function (t) { return t.state === "applied"; }).length + " rules active</span></div></div>" +
+    '<div class="stats"><div class="lk-stat"><div class="v">' + money(R.price) + '</div><div class="l">Quote total</div></div>' +
+    '<div class="lk-stat" title="' + DEST.SO + '"><div class="v">' + money(R.so) + '</div><div class="l"><span class="dest SO">SO</span> one-time</div></div>' +
+    '<div class="lk-stat" title="' + DEST.SC + '"><div class="v">' + money(R.sc) + '</div><div class="l"><span class="dest SC">SC</span> ' + R.term + ' mo</div></div>' +
+    '<div class="lk-stat"><div class="v">' + money(R.cost) +
+    '</div><div class="l">Cost</div></div><div class="lk-stat ' + (m < 0.35 ? "warn" : "ok") + '"><div class="v">' + (m * 100).toFixed(1) + '%</div><div class="l">Margin</div></div></div>' +
+    '<div class="acts"><button class="lk-btn sm" id="reset">Start over</button><button class="lk-btn" id="draft">Save draft</button>' +
+    '<button class="lk-btn primary" id="apply"' + (R.status !== "Complete" || busy ? " disabled" : "") + ' title="' + (R.status !== "Complete" ? "Resolve the issues first" : "Write the configuration and lines to the quote") + '">Apply to quote</button></div>';
+}
+function renderWhy() {
+  var order = { conflict: 0, applied: 1, blocked: 2 };
+  var t = R.T.slice().sort(function (a, b) { return (lastWhy && a.brd === lastWhy ? -1 : 0) - (lastWhy && b.brd === lastWhy ? -1 : 0) || order[a.state] - order[b.state]; });
+  document.getElementById("p-why").innerHTML = '<div class="sh"><div class="lk-h2">Why: rules evaluated on this configuration</div><div class="lk-grow"></div><span class="lk-pill info">' + R.T.length + " rules</span></div>" +
+    '<div class="lk-faint lk-small">Applied = changing the configuration now · Not triggered = waiting for its condition. Dependency text shown in SAP VC style for the solution architects.</div>' +
+    t.map(function (x) { return '<div class="tr ' + x.state + (lastWhy === x.brd ? " hot" : "") + '"><div class="t"><span class="brd">' + x.brd + '</span><span class="lk-grow">' + LK.esc(x.title) + '</span><span class="lk-pill ' +
+      (x.state === "applied" ? "info" : x.state === "conflict" ? "bad" : "") + '">' + (x.state === "applied" ? "Applied" : x.state === "conflict" ? "Conflict" : "Not triggered") + '</span></div><div class="x">' + LK.esc(x.text) + "</div>" +
+      (x.code ? "<code>" + LK.esc(x.code) + "</code>" : "") + "</div>"; }).join("");
+}
+function bomHtml(n, depth) {
+  var s = search.trim().toLowerCase(), hit = s && (n.pn + " " + n.name).toLowerCase().indexOf(s) >= 0;
+  var sub = n.kids.map(function (k) { return bomHtml(k, depth + 1); }).join("");
+  var any = !s || hit || /class="bn[^"]*hit/.test(sub);
+  return '<div class="bn' + (hit ? " hit" : s && !any ? " dim" : "") + (n.cls ? " cls" : "") + '"><div class="nm"><span class="n">' + LK.esc(n.name) + "</span>" + (n.brd ? '<span class="brd">' + n.brd + "</span>" : "") +
+    '</div><div class="pn">' + LK.esc(n.pn) + '</div><div class="q">' + n.qty + "</div></div>" + (sub ? '<div class="bk">' + sub + "</div>" : "");
+}
+function renderBOM() {
+  var el = document.getElementById("p-bom"), had = document.activeElement && document.activeElement.id === "bsearch";
+  var h = '<div class="sh"><div class="lk-h2">Configured BOM</div><span class="lk-faint lk-small">synthetic part numbers</span><div class="lk-grow"></div></div>' +
+    '<div class="sbar"><input id="bsearch" placeholder="Search part number or description (4.25), e.g. 857-801433 or MFC" value="' + LK.esc(search) + '"/></div>' +
+    '<div class="bom">' + bomHtml(R.bom.root, 0) + "</div>";
+  if (R.bom.target) {
+    h += REF.docType === "QUOTE" ? '<div class="tgt"><div class="sh"><div class="lk-h3">Target BOM · refurbishment scope</div><span class="brd">4.14</span><div class="lk-grow"></div><span class="lk-pill warn">Visible on quote only</span></div>' +
+      R.bom.target.map(function (n) { return bomHtml(n, 1); }).join("") + "</div>"
+      : '<div class="tgt"><b>Target BOM hidden</b> <span class="brd">4.14</span><div class="lk-small lk-muted">Sales order view: the refurbishment target BOM is internal to the quote and is not shown on the order.</div></div>';
+  }
+  el.innerHTML = h;
+  if (had) { var i = document.getElementById("bsearch"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+}
+function renderKeys() {
+  document.getElementById("p-keys").innerHTML = '<div class="sh"><div class="lk-h2">Software keys</div><span class="brd">4.16</span><div class="lk-grow"></div><span class="lk-pill">Software Key DB (mock)</span></div>' +
+    '<div class="lk-faint lk-small" style="margin-bottom:8px">Keys follow the selections and counts. On Apply they are written to the quote and sent to the software key database (mocked; keys are not real).</div>' +
+    '<table class="k"><tr><th>Feature</th><th>Driven by</th><th>Key</th></tr>' + R.keys.map(function (k) { return "<tr><td>" + LK.esc(k.feat) + '</td><td class="lk-faint">' + LK.esc(k.src) + '</td><td class="mono">' + LK.esc(k.key) + "</td></tr>"; }).join("") + "</table>";
+}
+function renderCov() {
+  document.getElementById("p-cov").innerHTML = '<div class="sh"><div class="lk-h2">BRD coverage · Configuration Rule complexity</div><div class="lk-grow"></div><span class="lk-pill ok">26 of 26 BRD · 8 quote rules</span></div>' +
+    '<div class="lk-faint lk-small">Click "Show me" to set up the case on this quote. Rule logic is scripted for the demo; production runs in SAP VC / partner engine.</div>' +
+    COV.map(function (r) { return '<div class="cov"><span class="brd">' + r[0] + "</span><div><b>" + LK.esc(r[1]) + '</b><div class="w">' + LK.esc(r[2]) + '</div></div><button class="lk-btn sm" data-show="' + r[3] + '">Show me</button></div>'; }).join("");
+}
+function render() {
+  evaluate(); renderHeader(); renderTabs(); renderGeneral(); renderPMs(); renderX(); renderWhy(); renderSum(); renderBOM(); renderKeys(); renderCov();
+  if (view.on) { build3d(); }
+  flashKey = null;
+}
+
+/* ---------------------------------------------------------------- 3D (4.23) */
+var view = { on: false, init: false, theta: 0.6, phi: 1.0, r: 12, scene: null, cam: null, ren: null, root: null, picks: [], labels: [] };
+var PMCOL = { STRATA_GX: 0x00a3a8, STRATA_HX: 0x0f6cbd, SGX: 0x6b4fd8, DFC19: 0xe8743b, BLANKOFF: 0x8d939b };
+function mat(c, o) { o = o || {}; return new THREE.MeshStandardMaterial({ color: c, metalness: o.m == null ? 0.4 : o.m, roughness: o.r || 0.45, transparent: !!o.a, opacity: o.a || 1 }); }
+function init3d() {
+  var cv = document.getElementById("view");
+  view.ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); view.ren.setPixelRatio(window.devicePixelRatio || 1);
+  view.scene = new THREE.Scene(); view.scene.background = new THREE.Color(0xf7f8fa);
+  view.cam = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+  view.scene.add(new THREE.HemisphereLight(0xffffff, 0xb8bcc4, 0.9));
+  var s = new THREE.DirectionalLight(0xffffff, 0.75); s.position.set(5, 9, 6); view.scene.add(s);
+  view.scene.add(new THREE.GridHelper(18, 36, 0xd5d8dd, 0xe6e8eb));
+  var drag = null;
+  cv.addEventListener("mousedown", function (e) { drag = { x: e.clientX, y: e.clientY, t: view.theta, p: view.phi, moved: false }; cv.style.cursor = "grabbing"; });
+  window.addEventListener("mouseup", function (e) {
+    if (drag && !drag.moved) { pick(e); } drag = null; cv.style.cursor = "grab"; });
+  window.addEventListener("mousemove", function (e) {
+    if (!drag) { return; } var dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 3) { drag.moved = true; }
+    view.theta = drag.t - dx * 0.008; view.phi = Math.max(0.35, Math.min(1.45, drag.p - dy * 0.006)); });
+  cv.addEventListener("wheel", function (e) { e.preventDefault(); view.r = Math.max(6, Math.min(22, view.r + e.deltaY * 0.01)); }, { passive: false });
+  view.init = true;
+  (function loop() { requestAnimationFrame(loop); if (view.on) { draw(); } })();
+}
+function pick(e) {
+  var cv = document.getElementById("view"), b = cv.getBoundingClientRect(), ray = new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1), view.cam);
+  var hit = ray.intersectObjects(view.picks)[0];
+  if (hit && hit.object.userData.pm != null && hit.object.userData.pm < nPos(cfg)) { pmSel = hit.object.userData.pm; render(); document.getElementById("pms").scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+}
+function box(g, w, h, d, c, pos, o) { var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c, o)); m.position.set(pos[0], pos[1], pos[2]); g.add(m); return m; }
+function cyl(g, r1, r2, h, c, pos, o, seg) { var m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg || 40), mat(c, o)); m.position.set(pos[0], pos[1], pos[2]); g.add(m); return m; }
+function build3d() {
+  if (!view.init) { init3d(); }
+  if (view.root) { view.scene.remove(view.root); }
+  var c = cfg, root = view.root = new THREE.Group(); view.scene.add(root); view.picks = []; view.labels = [];
+  var np = nPos(c), sides = np === 4 ? 6 : 7;
+  cyl(root, 1.5, 1.5, 0.55, 0x8d939b, [0, 1.05, 0], {}, sides); cyl(root, 1.1, 1.2, 0.8, 0xa3a8b0, [0, 0.4, 0], {}, sides);
+  cyl(root, 0.22, 0.22, 0.25, 0xc4c9d0, [0, 1.45, 0]);
+  [-0.55, 0.55].forEach(function (x) { box(root, 0.75, 0.55, 0.8, 0xc4c9d0, [x, 1.05, 2.0]); });
+  box(root, 3.6, 1.9, 1.1, 0x9fb7cc, [0, 0.95, 3.2], { a: 0.3, m: 0.1, r: 0.2 });
+  var nlp = c.WAFER_SIZE === "200" ? 4 : 3;
+  for (var l = 0; l < nlp; l++) { box(root, 0.6, 0.48, 0.44, 0xd9dce1, [(l - (nlp - 1) / 2) * 0.85, 1.2, 4.05], { m: 0.05, r: 0.7 }); }
+  label("EFEM · " + (c.WAFER_SIZE || "300") + " mm", [0, 2.15, 3.2]);
+  var angs = np === 4 ? [-110, -150, 150, 110] : [-100, -140, 180, 140, 100];
+  for (var i = 0; i < 5; i++) {
+    var t = (angs[i] == null ? 0 : angs[i]) * Math.PI / 180, g = new THREE.Group(); if (i >= np) { continue; }
+    g.position.set(Math.sin(t) * 3.0, 0, Math.cos(t) * 3.0); g.rotation.y = t; root.add(g);
+    var p = c.pms[i], col = PMCOL[p.PM_TYPE] || 0xe6e8eb, sel = i === pmSel;
+    box(g, 0.6, 0.36, 0.5, 0x8d939b, [0, 1.05, 1.35]);
+    if (p.PM_TYPE === "BLANKOFF") {
+      var pl = box(g, 0.75, 0.6, 0.08, col, [0, 1.05, 1.08], { m: 0.7, r: 0.3 }); pl.userData.pm = i; view.picks.push(pl);
+      label("PM" + (i + 1) + " · blank-off", [g.position.x * 0.62, 1.75, g.position.z * 0.62]);
+      continue;
+    }
+    if (!p.PM_TYPE) {
+      var gh = box(g, 1.5, 1.2, 1.5, 0xc9ccd1, [0, 1.0, 0], { a: 0.18 }); gh.userData.pm = i; view.picks.push(gh);
+      label("PM" + (i + 1) + " · open", [g.position.x, 1.9, g.position.z]); continue;
+    }
+    box(g, 1.5, 0.06, 1.5, 0xa3a8b0, [0, 0.62, 0]);
+    var ch = cyl(g, 0.72, 0.72, 0.85, col, [0, 1.08, 0], { a: sel ? 0.9 : 0.75, m: 0.3, r: 0.3 }); ch.userData.pm = i; view.picks.push(ch);
+    cyl(g, 0.78, 0.78, 0.1, sel ? 0x1d1d1f : 0x5b6068, [0, 1.55, 0]);
+    box(g, 0.55, 0.3, 0.45, 0x7a8089, [0, 1.78, -0.1]);                                               // RF
+    var gbw = p.GASBOX === "L12" || HX_GB.indexOf(p.GASBOX) >= 0 ? 0.7 : 0.5;
+    box(g, gbw, 1.0, 0.35, 0x5f8fb8, [0.95, 0.55, -0.3]);                                             // gasbox instance
+    if (p.LIQUID_DELIVERY && p.LIQUID_DELIVERY !== "NONE") { box(g, 0.35, 0.7, 0.35, 0x6b4fd8, [-0.95, 0.4, -0.3]); }
+    if (c.TURBO_PUMP === "2300AL") { cyl(g, 0.3, 0.3, 0.45, 0xe8743b, [0, 0.3, -0.45]); } else { cyl(g, 0.22, 0.22, 0.35, 0x7a8089, [0, 0.3, -0.45]); }
+    label("PM" + (i + 1) + " · " + ((opt("PM_TYPE", p.PM_TYPE) || {}).label || p.PM_TYPE), [g.position.x, 2.2, g.position.z]);
+  }
+  document.getElementById("legend").innerHTML = [["Strata GX", "#00a3a8"], ["Strata HX", "#0f6cbd"], ["SGX", "#6b4fd8"], ["DFC19", "#e8743b"], ["Blank-off", "#8d939b"], ["Gasbox", "#5f8fb8"],
+    [c.TURBO_PUMP === "2300AL" ? "2300AL turbo" : "Turbo", c.TURBO_PUMP === "2300AL" ? "#e8743b" : "#7a8089"]].map(function (x) { return "<span><i style='background:" + x[1] + "'></i>" + x[0] + "</span>"; }).join("");
+}
+function label(text, pos) { view.labels.push({ text: text, v: new THREE.Vector3(pos[0], pos[1], pos[2]) }); }
+function draw() {
+  var cv = document.getElementById("view"), w = cv.clientWidth, h = cv.clientHeight; if (!w) { return; }
+  if (cv.width !== Math.floor(w * view.ren.getPixelRatio())) { view.ren.setSize(w, h, false); view.cam.aspect = w / h; view.cam.updateProjectionMatrix(); }
+  view.cam.position.set(view.r * Math.sin(view.phi) * Math.sin(view.theta), view.r * Math.cos(view.phi) + 0.8, view.r * Math.sin(view.phi) * Math.cos(view.theta));
+  view.cam.lookAt(0, 0.9, 0.4);
+  view.ren.render(view.scene, view.cam);
+  document.getElementById("labels").innerHTML = view.labels.map(function (l) {
+    var p = l.v.clone().project(view.cam); return '<div class="lbl" style="left:' + ((p.x + 1) / 2 * w) + "px;top:" + ((1 - p.y) / 2 * h) + 'px">' + LK.esc(l.text) + "</div>"; }).join("");
+}
+
+/* ---------------------------------------------------------------- persistence (4.24) and Apply */
+function summary() {
+  var c = cfg, k = R.k, pm = c.pms.slice(0, nPos(c)).map(function (p, i) { return "PM" + (i + 1) + " " + (p.PM_TYPE ? (opt("PM_TYPE", p.PM_TYPE) || {}).label : "-"); }).join(", ");
+  var x = [(opt("SW_EI", c.SW_EI) || {}).label, (opt("SVC_PLAN", c.SVC_PLAN) || {}).label, (opt("WARRANTY", c.WARRANTY) || {}).label].filter(Boolean).map(function (s) { return s.replace(/\s*\(.*\)/, ""); });
+  return "Mach IQ, " + (c.SYSTEM_TYPE === "ADDON" ? "Add-on PM" : "Complete") + ", " + c.WAFER_SIZE + " mm, " + (c.TOOL_TYPE === "T2300" ? "2300" : "Nexus") + ", " + c.PLATFORM_TYPE + ", " + k.N_PM + " PMs (" + pm + ")" +
+    (x.length ? "; " + x.join(", ") + ", " + (c.TERM || 12) + " mo" : "");
+}
+function save(status) {
+  var data = JSON.parse(JSON.stringify(cfg)); data.status = status; data.saved = new Date().toISOString();
+  var body = { lam_cfgdata: JSON.stringify(data), lam_configstatus: CFGSTATUS[status === "Complete" ? "Valid" : "Incomplete"] };
+  if (status !== "Complete") { body.lam_configuration = summary() + " (draft)"; }
+  if (!X() || !REF.qid) { localStorage.setItem("miq_cfg", body.lam_cfgdata); return Promise.resolve(); }
+  return X().WebApi.updateRecord("quote", REF.qid, body);
+}
+function draftNow() {
+  busy = true; save(R.status === "Complete" ? "Incomplete" : R.status).then(function () {
+    busy = false; LK.toast("Draft saved on the quote (" + R.status + ") · you can come back to it later"); refreshForm(); render();
+  }, err);
+}
+function apply() {
+  if (R.status !== "Complete" || busy) { return; }
+  busy = true; renderHeader(); LK.toast("Applying configuration to the quote…");
+  var c = cfg, ls = R.lines, keys = R.keys, W = X() && X().WebApi;
+  var result = "Configure System (scripted demo rules, synthetic Mach IQ) " + new Date().toISOString().slice(0, 16).replace("T", " ") + "\n" +
+    "Status: consistent and complete. Rules active: " + R.T.filter(function (t) { return t.state === "applied"; }).map(function (t) { return t.brd; }).join(", ") + "\n" +
+    "Price " + money(R.price) + " · cost " + money(R.cost) + " · margin " + ((R.price - R.cost) / R.price * 100).toFixed(1) + "%\n" +
+    "Split (Q8): " + DEST.SO + " one-time " + money(R.so) + " · " + DEST.SC + " " + R.term + " months " + money(R.sc) + " (service months " + (R.wm + 1) + "-" + (R.wm + R.term) + ")\n" +
+    "Software keys sent to Software Key DB (mock): " + keys.map(function (k) { return k.feat + " " + k.key; }).join("; ");
+  if (!W || !REF.qid) { busy = false; LK.toast("Offline: " + ls.length + " lines would be written"); console.log(result, ls); render(); return; }
+  W.retrieveMultipleRecords("quotedetail", "?$select=quotedetailid,lineitemnumber,_productid_value&$filter=_quoteid_value eq " + REF.qid).then(function (r) {
+    var ours = {}; Object.keys(SKU).forEach(function (s) { ours[SKU[s].id] = 1; });
+    var keep = r.entities.filter(function (l) { return !ours[l._productid_value]; }), max = keep.reduce(function (m, l) { return Math.max(m, l.lineitemnumber || 0); }, 0);
+    return Promise.all(r.entities.filter(function (l) { return ours[l._productid_value]; }).map(function (l) { return W.deleteRecord("quotedetail", l.quotedetailid); })).then(function () { return max; });
+  }).then(function (max) {
+    var seq = Promise.resolve(), n = max, credit = 0;
+    ls.forEach(function (l) { if (l.price < 0) { credit -= l.price * l.qty; } });
+    ls.filter(function (l) { return l.price !== 0 || l.sku === "MIQ-SYS" || l.o.validto || /^MIQ-WAR-/.test(l.sku); }).forEach(function (l) {
+      seq = seq.then(function () {
+        var neg = l.price < 0;
+        var b = { lineitemnumber: ++n, quantity: l.qty, ispriceoverridden: true, priceperunit: neg ? 0 : l.price, lam_listprice: neg ? 0 : l.o.price,
+          lam_refurbished: !!REF.refurb, lam_toolconfiguration: ("[" + (l.dest === "SC" ? "Service contract" : "Sales order") + "] " + l.where.join(", ")).trim().slice(0, 400),
+          "quoteid@odata.bind": "/quotes(" + REF.qid + ")", "productid@odata.bind": "/products(" + l.o.id + ")" };
+        if (neg) { b.lam_toolconfiguration = "Variant condition " + money(l.price * l.qty) + " applied as discount on MIQ-SYS"; }
+        if (l.sku === "MIQ-SYS" && credit) { b.manualdiscountamount = credit; }
+        if (l.o.uom) { b["uomid@odata.bind"] = "/uoms(" + l.o.uom + ")"; }
+        if (!b.lam_toolconfiguration) { delete b.lam_toolconfiguration; }
+        return W.createRecord("quotedetail", b);
+      });
+    });
+    return seq;
+  }).then(function () {
+    var data = JSON.parse(JSON.stringify(c)); data.status = "Complete"; data.saved = new Date().toISOString(); data.keys = keys;
+    return W.updateRecord("quote", REF.qid, { lam_cfgdata: JSON.stringify(data), lam_configuration: summary().slice(0, 400), lam_configstatus: CFGSTATUS.Valid, lam_configresult: result });
+  }).then(function () {
+    busy = false; LK.toast("Applied: " + ls.length + " configured items written as quote lines; software keys sent (mock)", 4200); refreshForm(); render();
+  }, err);
+}
+function err(e) { busy = false; render(); LK.toast("Error: " + (e && e.message || e), 6000); }
+function refreshForm() {
+  try { var P = window.parent.Xrm.Page; P.data.refresh(false).then(function () { P.ui.controls.forEach(function (ct) { if (ct.getControlType && ct.getControlType() === "subgrid") { ct.refresh(); } }); }); } catch (e) { /* standalone */ }
+}
+
+/* ---------------------------------------------------------------- "Show me" scenarios (coverage tab) */
+function pmSet(i, t, ld, gb, sh) { cfg.pms[i] = { PM_TYPE: t }; if (ld) { cfg.pms[i].LIQUID_DELIVERY = ld; } if (gb) { cfg.pms[i].GASBOX = gb; } if (sh) { cfg.pms[i].SHOWERHEAD = sh; } }
+function goPane(p) { document.querySelectorAll("#rtabs button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-p") === p); });
+  document.querySelectorAll(".pane").forEach(function (x) { x.classList.toggle("on", x.id === "p-" + p); }); view.on = p === "d3"; if (view.on) { build3d(); } }
+var SHOW = {
+  p41: function () { cfg.SYSTEM_TYPE = "ADDON"; cfg.pms = [{ PM_TYPE: "BLANKOFF" }, {}, {}, {}, {}]; pmSel = 0; lastWhy = "4.1"; },
+  p42: function () { pmSet(0, "STRATA_HX", "NONE"); pmSel = 0; lastWhy = "4.2"; flashKey = "0.LIQUID_DELIVERY.LDS1"; },
+  p43: function () { cfg.SYSTEM_TYPE = "COMPLETE"; [0, 1, 2, 3].forEach(function (i) { pmSet(i, "STRATA_GX"); }); cfg.pms[4] = {}; pmSel = 4; lastWhy = "4.3"; },
+  p44: function () { pmSet(1, "SGX"); pmSel = 1; cfg.WAFER_SIZE = "300"; lastWhy = "4.4"; flashKey = "gen.WAFER_SIZE.200"; },
+  p45: function () { lastWhy = "4.5"; flashKey = "gen.ESC_COATING.LOWK"; },
+  p46: function () { cfg.TURBO_PUMP = "2300AL"; cfg.PLATFORM_OPTIONS = (cfg.PLATFORM_OPTIONS || []).concat(cfg.PLATFORM_OPTIONS.indexOf("LL_HEAT") < 0 ? ["LL_HEAT"] : []); lastWhy = "4.6"; },
+  p47: function () { cfg.TOOL_TYPE = "NEXUS"; cfg.PLATFORM_TYPE = "TM5"; pmSet(0, "STRATA_GX"); pmSet(1, "DFC19"); lastWhy = "4.7"; },
+  p48: function () { cfg.SPARE_KITS = 120; lastWhy = null; },
+  p49: function () { cfg.FCID = "FC-B"; pmSet(2, "SGX"); pmSel = 2; lastWhy = "4.9"; flashKey = "2.SHOWERHEAD.BLANKOFF"; },
+  p410: function () { cfg.TOOL_TYPE = "T2300"; cfg.TURBO_PUMP = "2300AL"; cfg.EXHAUST_WELDMENT = "S"; search = "857-801433"; lastWhy = "4.10"; return "bom"; },
+  pbom: function () { search = ""; return "bom"; },
+  p414: function () { REF.docType = "QUOTE"; return "bom"; },
+  p415: function () { lastWhy = "4.15"; flashKey = "gen.RF_MATCH.V2"; },
+  pkeys: function () { return "keys"; },
+  pref: function () { lastWhy = "4.17"; },
+  p419: function () { lastWhy = "4.19"; },
+  p3d: function () { return "d3"; },
+  psave: function () { cfg.pms[pmSel] = {}; lastWhy = null; },
+  psearch: function () { search = "MFC"; return "bom"; },
+  pben: function () { hot = "gen.TURBO_PUMP"; },
+  pq1: function () { cfg.SYSTEM_TYPE = "COMPLETE"; pmSet(0, "STRATA_HX", "LDS1"); pmSet(1, "SGX"); secSel = "sp"; lastWhy = "Q1"; },
+  pq2: function () { secSel = "sw"; lastWhy = "Q2"; return "sum"; },
+  pq3: function () { cfg.SW_EI = "NONE"; cfg.SVC_PLAN = "AFAB"; secSel = "sv"; lastWhy = "Q3"; flashKey = "x.SVC_PLAN.UPTIME"; },
+  pq4: function () { cfg.SVC_PLAN = "NONE"; cfg.SPARES_PLAN = "NONE"; secSel = "sp"; lastWhy = "Q4"; flashKey = "x.SPARES_PLAN.CONSIGN"; },
+  pq5: function () { secSel = "sv"; lastWhy = "Q5"; flashKey = REF.refurb ? "x.WARRANTY.EXT36" : "x.WARRANTY.STD12"; },
+  pq6: function () { cfg.SW_EI = cfg.SW_EI === "NONE" ? "BASIC" : cfg.SW_EI; cfg.SVC_PLAN = "AFAB"; cfg.TERM = "36"; secSel = "sv"; lastWhy = "Q6"; return "sum"; },
+  pq7: function () { cfg.SYSTEM_TYPE = "ADDON"; secSel = "sv"; lastWhy = "Q7"; },
+  pq8: function () { lastWhy = "Q8"; return "sum"; }
+};
+
+/* ---------------------------------------------------------------- events */
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("button"); if (!b) { return; }
+  var s = b.getAttribute("data-s"), chn = b.getAttribute("data-c"), v = b.getAttribute("data-v");
+  if (chn) {
+    if (b.classList.contains("off")) { var a = avail(cfg, s === "gen" || s === "x" ? s : +s, chn, v); lastWhy = a.brd || lastWhy; LK.toast((a.brd ? (/^Q/.test(a.brd) ? "Rule " : "BRD ") + a.brd + ": " : "") + (a.why || "Not allowed")); goPane("why"); render(); return; }
+    if (s === "x") { cfg[chn] = v; hot = "x." + chn; }
+    else if (s === "gen") { cfg[chn] = cfg[chn] === v && !def(chn) ? null : v; hot = "gen." + chn; }
+    else { var p = cfg.pms[+s]; if (p[chn] === v) { if (chn === "PM_TYPE") { cfg.pms[+s] = {}; } } else { if (chn === "PM_TYPE") { cfg.pms[+s] = { PM_TYPE: v }; } else { p[chn] = v; } } hot = s + "." + chn; }
+    var before = R ? R.T.map(function (t) { return t.brd + t.state; }).join() : "";
+    evaluate(); var ch2 = R.T.filter(function (t) { return before.indexOf(t.brd + t.state) < 0 && t.state === "applied"; })[0]; lastWhy = ch2 ? ch2.brd : lastWhy;
+    render(); return;
+  }
+  if (b.hasAttribute("data-multi")) { var mv = b.getAttribute("data-multi"), L = cfg.PLATFORM_OPTIONS, ix = L.indexOf(mv); if (ix >= 0) { L.splice(ix, 1); } else { L.push(mv); } lastWhy = "4.19"; render(); return; }
+  if (b.hasAttribute("data-sec")) { secSel = b.getAttribute("data-sec"); render(); return; }
+  if (b.hasAttribute("data-pm")) { pmSel = +b.getAttribute("data-pm"); render(); return; }
+  if (b.hasAttribute("data-gopm")) { pmSel = +b.getAttribute("data-gopm"); secSel = "tool"; render(); return; }
+  if (b.hasAttribute("data-fix")) { var f = R.bad[+b.getAttribute("data-fix")]; if (f && f.fix) { f.fix(); } render(); return; }
+  if (b.hasAttribute("data-why")) { lastWhy = b.getAttribute("data-why"); goPane("why"); render(); return; }
+  if (b.hasAttribute("data-d")) { REF.docType = b.getAttribute("data-d"); lastWhy = "4.14"; render(); return; }
+  if (b.hasAttribute("data-p")) { goPane(b.getAttribute("data-p")); return; }
+  if (b.hasAttribute("data-show")) { var pane = SHOW[b.getAttribute("data-show")](); render(); goPane(pane || "why"); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+  if (b.id === "draft") { draftNow(); return; }
+  if (b.id === "apply") { apply(); return; }
+  if (b.id === "reset") { cfg = fresh(); pmSel = 0; search = ""; lastWhy = null; render(); return; }
+});
+document.addEventListener("input", function (e) {
+  if (e.target.id === "qty") { var v = e.target.value; cfg.SPARE_KITS = v === "" ? 0 : +v; evaluate(); renderHeader(); renderBOM(); e.target.classList.toggle("bad", R.bad.some(function (b) { return b.brd === "4.8"; })); }
+  if (e.target.id === "bsearch") { search = e.target.value; renderBOM(); }
+});
+document.addEventListener("change", function (e) { if (e.target.id === "qty") { render(); } });
+
+/* called by quote.js (optional) and by the Validate Config ribbon guard */
+window.setContext = function () { /* the page reads the quote through Xrm.WebApi; nothing to do */ };
+
+// Hosted on a quote form (?id=...): wait for the host's Xrm.WebApi before reading data; standalone uses the offline fixture
+function hostReady() {
+  if (!LK.recordId()) { return Promise.resolve(); }
+  return new Promise(function (ok) { var n = 0; (function poll() { if (X() || ++n > 60) { ok(); } else { setTimeout(poll, 250); } })(); });
+}
+hostReady().then(function () { return Promise.all([loadCatalog(), loadQuote()]); }).then(function (res) {
+  if (!BY.PM_TYPE) { document.getElementById("hdr").innerHTML = '<div class="lk-muted">Mach IQ catalog (MIQ-* products) not found in this org.</div>'; return; }
+  var saved = res[1] || (!X() && localStorage.getItem("miq_cfg") ? JSON.parse(localStorage.getItem("miq_cfg")) : null);
+  cfg = fresh();
+  if (saved) { Object.keys(saved).forEach(function (k) { if (k !== "status" && k !== "saved" && k !== "keys") { cfg[k] = saved[k]; } }); cfg._guard = saved._guard || []; }
+  render();
+}, function (e) { document.getElementById("hdr").innerHTML = '<div class="lk-muted">Could not load the configurator: ' + LK.esc(e && e.message || e) + "</div>"; });
+</script>
+</body>
+</html>

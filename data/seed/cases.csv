@@ -1,0 +1,5 @@
+caseid,type,account,contact,channel,urgency,title,intent,status,oppid,approver,approvedprice,approval,raised,asset,alarmid,alarmcode,alarmtime,serviceassets
+1234,Spares Order,100245,C-5001,Email,Standard,Customer 1 Purchase Order,Order,Resolved,,,,,,,,,,
+1235,Spares Order,100245,C-5002,Email,Machine Down,MACHINE DOWN - turbo pump for Fab 1,Machine down order,Active,,,,,,,,,,
+NSR-3101,Non-Standard Request,100245,,Portal,Standard,NSR-3101 non-standard configuration request,,Resolved,23456,Product group (product line manager),150000,Approved,"Mr. John Doe, 2026-11-12",,,,,
+ALM-5001,Alarm,100245,C-5004,IoT,Machine Down,Equipment 21345 - turbo pump excessive vibration,,Active,,,,,,21345,ALM-5001,(synthetic) TMP-VIB-HIGH,2027-01-10T02:14:00Z,Equipment Intelligence (EI)

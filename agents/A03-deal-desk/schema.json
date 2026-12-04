@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["executiveSummary", "scopeNarrative", "valueNarrative", "assumptions", "citations", "confidence"],
+  "properties": {
+    "executiveSummary": {"type": "string"},
+    "scopeNarrative": {"type": "string"},
+    "valueNarrative": {"type": "string"},
+    "assumptions": {"type": "array", "items": {"type": "string"}},
+    "citations": {"type": "array", "items": {"type": "string"}},
+    "confidence": {"type": "number"}
+  }
+}

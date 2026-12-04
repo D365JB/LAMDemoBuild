@@ -1,0 +1,314 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Scenario 2 - transaction variants</title>
+<!-- Lam Research demo - POC gap package s2: refurb (Reliant), upgrade, evaluation, software and quote revisions. One page per variant
+     (?data=refurb|upgrade|eval|software|rules) with the configurable rule tables (lam_variantrule), live record state and the demo actions
+     (Demo Control "S2Action" logs handled by integration/ext/s2.py). -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  body { padding: 18px; }
+  .tabs { display: flex; gap: 4px; margin: 12px 0; flex-wrap: wrap; }
+  .tabs a { padding: 7px 14px; border-radius: 16px; background: #eef1f5; color: var(--ink2); cursor: pointer; font-weight: 600; font-size: 13px; text-decoration: none; }
+  .tabs a.on { background: var(--brand); color: #fff; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.t th { text-align: left; color: var(--ink3); font-weight: 600; border-bottom: 1px solid #e3e6ea; padding: 5px 6px; white-space: nowrap; }
+  table.t td { border-bottom: 1px solid #f1f2f4; padding: 6px; vertical-align: top; }
+  table.t td b[data-e] { color: var(--brand); cursor: pointer; }
+  .cols { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; }
+  .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .lk-card { margin-top: 12px; }
+  .kb { border-left: 4px solid var(--brand); }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body class="lk-embed">
+<div class="lk-card" style="margin-top:0"><div class="lk-eyebrow">Scenario 2 &middot; transaction variants</div>
+  <div style="font-size:22px;font-weight:600" id="ttl">Refurb, upgrade, evaluation, software and revisions</div>
+  <div class="lk-muted" id="lead"></div>
+  <div class="tabs" id="tabs"></div></div>
+<div id="out"></div>
+<div id="body"><div class="lk-card"><div class="lk-shimmer"></div></div></div>
+<script src="lamkit.js"></script>
+<script>
+var TABS = [["refurb", "Refurb (Reliant)"], ["upgrade", "Upgrade"], ["eval", "Evaluation"], ["software", "Software"], ["rules", "Rules & revisions"]];
+var LEAD = {
+  refurb: "Reliant (refurbished) tool on 70003: original vs new application, slot request to Kinaxis, SAP order at slot approval, and the net tool requirement after reused tools.",
+  upgrade: "Upgrade of installed tool 21345: SAP VC + installed-base check, IB data steward fix, slot / order / PO booking, IB link, entitlement and the KB-2001 install procedure.",
+  eval: "Evaluation tools: release gates in any order, slotting decline -> Lost, extension and overdue clock, buy-out PO through the PO Intake Agent with ownership transfer.",
+  software: "Software 23463: discount tier approval, legal review hold, SAP order 880145, license keys on the quote, entitlement and the renewal quote.",
+  rules: "Configurable rules: release by order type, guardrail tolerances and material change on revisions of the approved refurb quote 400127 (deal 70003)."
+};
+var OPP = { "23460": 1, "23461": 1, "23462": 1, "23463": 1, "23464": 1, "23465": 1, "23466": 1, "70003": 1, "90001": 1, "24567": 1 };
+var tab = (LK.param("data") || "refurb").replace(/[{}"]/g, ""), opps = {};
+if (!LEAD[tab]) { tab = "refurb"; }
+function E(s) { return LK.esc(s); }
+// Date-only columns (YYYY-MM-DD) must not shift a day in negative UTC offsets.
+(function (day) { LK.day = function (v) { var m = /^(\d{4}-\d{2}-\d{2})(T00:00:00Z)?$/.exec(v || ""); return m ? day(m[1] + "T12:00:00Z") : day(v); }; })(LK.day);
+function q(e, s) { return LK.get(e, s).catch(function () { return []; }); }
+function pill(t) { return t ? '<span class="lk-pill ' + (/^(invalid|lost|declined|rejected|overdue)/i.test(String(t)) ? LK.tone("Failed") : LK.tone(String(t))) + '">' + E(t) + "</span>" : '<span class="lk-faint">-</span>'; }
+function link(e, id, t) { return '<b data-e="' + e + '" data-id="' + id + '">' + E(t) + "</b>"; }
+function card(title, inner, cls) { return '<div class="lk-card ' + (cls || "") + '"><div class="lk-h3" style="margin-bottom:6px">' + title + "</div>" + inner + "</div>"; }
+function table(head, rows) {
+  return '<table class="t"><tr>' + head.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr>" +
+    (rows.length ? rows.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + (c == null ? "" : c) + "</td>"; }).join("") + "</tr>"; }).join("")
+      : '<tr><td colspan="' + head.length + '" class="lk-faint">None</td></tr>') + "</table>";
+}
+function kv(pairs) { return table(["Field", "Value"], pairs.map(function (p) { return ["<span class=\"lk-muted\">" + p[0] + "</span>", p[1]]; })); }
+function oppOf(id) { return opps[id] || {}; }
+
+function act(label, payload) {
+  LK.toast(label + "...");
+  var body = { lam_name: "S2 " + payload.action, lam_system: 520000021, lam_operation: "S2Action", lam_direction: 520000000, lam_logstatus: 520000000,
+    lam_retrycount: 0, lam_businessstate: label, lam_request: JSON.stringify(payload) };
+  LK.$("#out").innerHTML = '<div class="lk-card hl-warn">' + E(label) + ' &hellip;</div>';
+  LK.X().WebApi.createRecord("lam_integrationlog", body).then(function (r) {
+    var n = 0;
+    (function poll() {
+      LK.X().WebApi.retrieveRecord("lam_integrationlog", r.id, "?$select=lam_logstatus,lam_businessstate").then(function (g) {
+        if (g.lam_logstatus === 520000004 || g.lam_logstatus === 520000002) {
+          LK.$("#out").innerHTML = '<div class="lk-card ' + (g.lam_logstatus === 520000004 ? "hl-ok" : "hl-bad") + '">' + E(g.lam_businessstate) +
+            '<div class="lk-small lk-faint">Follow-on integration steps run in the background - Refresh to see them.</div></div>';
+          render(); setTimeout(render, 15000);
+        } else if (++n < 90) { setTimeout(poll, 2000); }
+      });
+    })();
+  });
+}
+function bar(list) {
+  var id = "a" + Math.random().toString(36).slice(2, 8);
+  setTimeout(function () {
+    var el = document.getElementById(id); if (!el) { return; }
+    LK.buttons(el, list.map(function (b) { return { label: b[0], icon: b[2] || "play", cls: b[3] || "", fn: function () { act(b[0], b[1]); } }; }));
+  }, 0);
+  return '<div class="acts" id="' + id + '"></div>';
+}
+
+var OPPCOLS = "opportunityid,lam_oppid,name,estimatedvalue,msdyn_forecastcategory,lam_transactiontype,lam_slottingapproval,lam_shippingapproval," +
+  "lam_acceptanceresult,lam_evaloutcome,lam_buyoutpo,lam_gatestatus,lam_forecastrisk,lam_toolownership,lam_ownershipdate,lam_acceptancewindowend,lam_extensionend," +
+  "lam_extensionnote,lam_evaloverdue,lam_returnref,lam_orderreference,lam_licensekeys,lam_discounttier,lam_renewaluplift,lam_application,lam_node,lam_newfab," +
+  "lam_originalapplication,lam_originalnode,lam_originalfab,lam_dealstatus,lam_approveddealvalue,lam_paymentterms,lam_margin,_lam_deal_value,_lam_installedasset_value";
+function loadOpps() {
+  return q("opportunity", "?$select=" + OPPCOLS + "&$filter=" + Object.keys(OPP).map(function (o) { return "lam_oppid eq '" + o + "'"; }).join(" or ")).then(function (r) {
+    opps = {}; r.forEach(function (o) { opps[o.lam_oppid] = o; }); return opps;
+  });
+}
+function rules(filter) {
+  return q("lam_variantrule", "?$select=lam_name,lam_ruletype,lam_ordertype,lam_trigger,lam_requirement,lam_setting,lam_active,lam_approverrole,lam_threshold," +
+    "lam_watchedinput,lam_comparator,lam_sequence,lam_variantruleid&$orderby=lam_sequence asc" + (filter ? "&$filter=" + filter : ""));
+}
+function ruleTable(rs, cols) {
+  return table(["Rule", "Type", "Order type", "Trigger", "Requirement", "Setting"].concat(cols ? ["Role", "Threshold"] : []), rs.map(function (r) {
+    return [link("lam_variantrule", r.lam_variantruleid, r.lam_name) + (r.lam_active ? "" : ' <span class="lk-pill bad">off</span>'), E(LK.fv(r, "lam_ruletype")), E(r.lam_ordertype || "All"),
+      E(r.lam_trigger), E(r.lam_requirement), "<b>" + E(r.lam_setting) + "</b>"].concat(cols ? [E(r.lam_approverrole || ""), r.lam_threshold == null ? "" : E(r.lam_threshold + " " + (r.lam_comparator || ""))] : []);
+  }));
+}
+function logs(oppIds, extra) {
+  var ids = oppIds.map(function (o) { return oppOf(o).opportunityid; }).filter(Boolean);
+  var f = ids.map(function (i) { return "_lam_opportunity_value eq " + i; });
+  (extra || []).forEach(function (x) { f.push(x); });
+  f.push("lam_operation eq 'S2Action'");
+  return q("lam_integrationlog", "?$select=lam_integrationlogid,lam_operation,lam_logstatus,lam_businessstate,createdon,lam_system&$orderby=createdon desc&$top=14&$filter=" +
+    f.join(" or ")).then(function (r) {
+    return card("Integration activity", table(["When", "System", "Operation", "Status", "Business state"], r.map(function (g) {
+      return [LK.ago(g.createdon), E(LK.fv(g, "lam_system")), link("lam_integrationlog", g.lam_integrationlogid, g.lam_operation), pill(LK.fv(g, "lam_logstatus")), E(g.lam_businessstate)];
+    })));
+  });
+}
+function orders(oppIds) {
+  var f = oppIds.map(function (o) { return oppOf(o).opportunityid; }).filter(Boolean).map(function (i) { return "_opportunityid_value eq " + i; }).join(" or ");
+  return f ? q("salesorder", "?$select=salesorderid,name,lam_sapsoid,lam_ordertype,lam_releaserule,lam_quoteversion,lam_customerpo,lam_billingref,totalamount,_opportunityid_value&$filter=" + f) : Promise.resolve([]);
+}
+function orderTable(r) {
+  return table(["SAP order", "Opp", "Order type", "Quote version", "Customer PO", "Release rule", "Billing", "Value"], r.map(function (s) {
+    return [link("salesorder", s.salesorderid, s.lam_sapsoid || s.name), E(LK.fv(s, "_opportunityid_value")), pill(LK.fv(s, "lam_ordertype")), E(s.lam_quoteversion),
+      E(s.lam_customerpo), "<b>" + E(s.lam_releaserule) + "</b>", E(s.lam_billingref), '<span class="num">' + LK.money(s.totalamount, 0) + "</span>"];
+  }));
+}
+function bookings(pos) {
+  return q("lam_booking", "?$select=lam_bookingid,lam_name,lam_ponumber,lam_bookingstatus,lam_poamount,lam_sapsoid,lam_holdreason,lam_requireddocs,lam_billingref,_lam_opportunity_value&$filter=" +
+    pos.map(function (p) { return "lam_ponumber eq '" + p + "'"; }).join(" or ")).then(function (r) {
+    return table(["PO", "Booking", "Status", "Opp", "Amount", "SAP order", "Required documents / hold"], r.map(function (b) {
+      return [link("lam_booking", b.lam_bookingid, b.lam_ponumber), E(b.lam_name), pill(LK.fv(b, "lam_bookingstatus")), E(LK.fv(b, "_lam_opportunity_value")),
+        '<span class="num">' + LK.money(b.lam_poamount, 0) + "</span>", E(b.lam_sapsoid) + (b.lam_billingref ? '<div class="lk-small">Billing: <b>' + E(b.lam_billingref) + "</b></div>" : ""),
+        E(b.lam_requireddocs || b.lam_holdreason || "")];
+    }));
+  });
+}
+function quotes(oppId) {
+  var o = oppOf(oppId); if (!o.opportunityid) { return Promise.resolve([]); }
+  return q("quote", "?$select=quoteid,lam_quoteversionid,totalamount,lam_isprimary,lam_versiontype,lam_configstatus,lam_orderreference,lam_licensekeys,paymenttermscode," +
+    "lam_changesfromprevious,lam_ibhold,lam_evalterms,lam_ownership&$orderby=lam_quoteversionid asc&$filter=_opportunityid_value eq " + o.opportunityid);
+}
+function quoteTable(r, extra) {
+  return table(["Version", "Total", "Primary", "Type", "Config", "Terms", "Order ref"].concat(extra ? [extra[0]] : []), r.map(function (x) {
+    return [link("quote", x.quoteid, x.lam_quoteversionid), '<span class="num">' + LK.money(x.totalamount, 0) + "</span>", x.lam_isprimary ? pill("Primary") : "",
+      E(LK.fv(x, "lam_versiontype")), pill(LK.fv(x, "lam_configstatus")), E(LK.fv(x, "paymenttermscode")), E(x.lam_orderreference)].concat(extra ? [extra[1](x)] : []);
+  }));
+}
+function slots(oppIds) {
+  var f = oppIds.map(function (o) { return oppOf(o).opportunityid; }).filter(Boolean).map(function (i) { return "_lam_opportunity_value eq " + i; }).join(" or ");
+  return q("lam_slotrequest", "?$select=lam_slotrequestid,lam_name,lam_slotstatus,lam_requesteddate,lam_committedshipdate,lam_buildlocation,_lam_opportunity_value,_lam_quote_value&$filter=" + f).then(function (r) {
+    return table(["Slot", "Opp", "Quote", "Status", "Requested", "Committed ship", "Build"], r.map(function (s) {
+      return [link("lam_slotrequest", s.lam_slotrequestid, s.lam_name), E(LK.fv(s, "_lam_opportunity_value")), E(LK.fv(s, "_lam_quote_value")), pill(LK.fv(s, "lam_slotstatus")),
+        LK.day(s.lam_requesteddate), LK.day(s.lam_committedshipdate), E(s.lam_buildlocation)];
+    }));
+  });
+}
+
+function refurb() {
+  var o = oppOf("23460"), d = oppOf("70003"), p = oppOf("90001");
+  return Promise.all([slots(["23460"]), orders(["23460"]), rules("lam_name eq 'TT-RELIANT' or lam_name eq 'REL-SYSTEM'"),
+    q("lam_toolrequirement", "?$select=lam_toolrequirementid,lam_name,lam_application,lam_node,lam_fab,lam_quarter,lam_required,lam_reused,lam_net,lam_source&$orderby=lam_quarter asc&$filter=_lam_opportunity_value eq " + (p.opportunityid || "00000000-0000-0000-0000-000000000000")),
+    logs(["23460", "90001"])]).then(function (r) {
+    return '<div class="cols"><div>' +
+      card("Reliant opportunity " + link("opportunity", o.opportunityid, "23460") + " under deal " + link("opportunity", d.opportunityid, "70003"), kv([
+        ["Transaction type", pill(LK.fv(o, "lam_transactiontype"))], ["Value", LK.money(o.estimatedvalue)],
+        ["Original application / node / fab", E([o.lam_originalapplication, o.lam_originalnode, o.lam_originalfab].join(" / "))],
+        ["New application / node / fab", "<b>" + E([o.lam_application, o.lam_node, o.lam_newfab].join(" / ")) + "</b>"],
+        ["Slotting approval", pill(LK.fv(o, "lam_slottingapproval"))], ["SAP order reference", E(o.lam_orderreference)],
+        ["Deal status", pill(LK.fv(d, "lam_dealstatus")) + " approved " + LK.money(d.lam_approveddealvalue)]]) +
+        bar([["Request slot for 23460 (400127_v1)", { action: "requestSlot", oppid: "23460" }, "calendar", "primary"]])) +
+      card("Slot request &rarr; Kinaxis &rarr; SAP order at slot approval", r[0] + '<div style="height:8px"></div>' + orderTable(r[1])) +
+      card("Net tool requirement - strategic opportunity " + link("opportunity", p.opportunityid, "90001"), table(["Quarter", "Application", "Node", "Fab", "Required", "Reused (Reliant)", "Net new", "Source"],
+        r[3].map(function (t) { return [E(t.lam_quarter), E(t.lam_application), E(t.lam_node), E(t.lam_fab), '<span class="num">' + t.lam_required + "</span>",
+          '<span class="num">' + (t.lam_reused || 0) + "</span>", '<b class="num">' + (t.lam_net == null ? "-" : t.lam_net) + "</b>", '<span class="lk-small">' + E(t.lam_source) + "</span>"]; })) +
+        bar([["Recompute net tool requirement", { action: "recomputeToolReq" }, "refresh", "primary"]])) +
+      "</div><div>" + card("Rules applied", ruleTable(r[2])) + r[4] + "</div></div>";
+  });
+}
+
+function upgrade() {
+  var o = oppOf("23461"), k = oppOf("23465");
+  return Promise.all([quotes("23461"), quotes("23465"),
+    q("msdyn_customerasset", "?$select=msdyn_customerassetid,msdyn_name,lam_equipmentid,lam_asmaintainedbom,lam_installedupgrades,lam_configasmaintained,lam_upgradestatus,_msdyn_parentasset_value&$filter=startswith(lam_equipmentid,'21345')"),
+    q("entitlement", "?$select=entitlementid,name,statecode,lam_entitlementtype,startdate,enddate,_lam_asset_value&$filter=startswith(name,'ENT-21345') or name eq 'ENT-23463-SW'"),
+    q("knowledgearticle", "?$select=knowledgearticleid,title,articlepublicnumber,description&$filter=knowledgearticleid eq 7b58ffdb-89e7-f111-84ea-7ced8d6f7afa"),
+    bookings(["4500099131", "4500099133"]), orders(["23461", "23465"]), slots(["23461"]),
+    rules("lam_name eq 'TT-UPGRADE' or lam_name eq 'REL-UPGRADE-CFG' or lam_name eq 'REL-UPGRADE-KIT' or lam_name eq 'ENT-CHECKPOINT'"),
+    logs(["23461", "23465"]),
+    q("task", "?$select=activityid,subject,statecode,lam_resolution&$orderby=createdon desc&$filter=_regardingobjectid_value eq " + o.opportunityid + (k.opportunityid ? " or _regardingobjectid_value eq " + k.opportunityid : ""))
+  ]).then(function (r) {
+    var kb = r[4][0] || {};
+    var assets = r[2].map(function (a) { return [link("msdyn_customerasset", a.msdyn_customerassetid, a.msdyn_name), E(a.lam_configasmaintained || (a._msdyn_parentasset_value ? "child of 21345" : "")),
+      E(a.lam_asmaintainedbom), E(a.lam_installedupgrades), E(a.lam_upgradestatus)]; });
+    return '<div class="cols"><div>' +
+      card("Configurable upgrade " + link("opportunity", o.opportunityid, "23461") + " for installed tool 21345", quoteTable(r[0], ["Change", function (x) { return '<span class="lk-small">' + E(x.lam_ibhold || x.lam_changesfromprevious || "") + "</span>"; }]) +
+        bar([["SAP VC + IB check", { action: "vcCheck", oppid: "23461" }, "check"], ["IB data steward: fix 21345 and re-check", { action: "stewardFix" }, "person"],
+          ["Customer accepts RF2 only: 400128_v2", { action: "newUpgradeVersion" }, "add"], ["Request slot (400128_v2)", { action: "requestSlot", oppid: "23461" }, "calendar"],
+          ["PO Intake: 4500099131", { action: "runIntake", po: "4500099131" }, "mail", "primary"]])) +
+      card("Upgrade kit without configuration " + link("opportunity", k.opportunityid, "23465") + " (no slot, order at booking)", quoteTable(r[1]) +
+        bar([["PO Intake: 4500099133 (UPG-KGX-LINER)", { action: "runIntake", po: "4500099133" }, "mail", "primary"]])) +
+      card("Installed base - tool 21345 and upgrade records", table(["Record", "Configuration", "As-maintained BOM", "Installed upgrades", "Upgrade status"], assets)) +
+      card("Slots, orders and bookings", r[7] + '<div style="height:8px"></div>' + orderTable(r[6]) + '<div style="height:8px"></div>' + r[5]) +
+      "</div><div>" +
+      card("Field service install procedure", '<div class="lk-small lk-muted">KB-2001 &middot; ' + E(kb.articlepublicnumber) + "</div><div style=\"font-weight:600;margin:4px 0\">" +
+        (kb.knowledgearticleid ? link("knowledgearticle", kb.knowledgearticleid, kb.title) : "Kit install procedure") + "</div>" +
+        '<div class="lk-small">' + E(kb.description || "Install the upgrade kit, run the qualification recipe, then update the tool's as-maintained configuration and installed upgrades.") + "</div>", "kb") +
+      card("Entitlements on 21345", table(["Entitlement", "Type", "State", "From", "To"], r[3].filter(function (e) { return /21345/.test(e.name); }).map(function (e) {
+        return [link("entitlement", e.entitlementid, e.name), E(LK.fv(e, "lam_entitlementtype")), pill(LK.fv(e, "statecode")), LK.day(e.startdate), LK.day(e.enddate)]; }))) +
+      card("Tasks", table(["Task", "State", "Resolution"], r[10].map(function (t) { return [link("task", t.activityid, t.subject), pill(LK.fv(t, "statecode")), '<span class="lk-small">' + E(t.lam_resolution) + "</span>"]; }))) +
+      card("Rules applied", ruleTable(r[8])) + r[9] + "</div></div>";
+  });
+}
+
+function evalTab() {
+  var ids = ["23462", "23464", "23466"];
+  return Promise.all([bookings(["4500099120", "4500099130", "4500099132"]), orders(ids), slots(["23466"]),
+    rules("lam_ordertype eq 'Evaluation' or lam_name eq 'DEMO-CLOCK'"), logs(ids, ["lam_operation eq 'Intake'"]), quotes("23464"), quotes("23466")]).then(function (r) {
+    var rows = ids.map(function (i) {
+      var o = oppOf(i);
+      return [link("opportunity", o.opportunityid, i), pill(LK.fv(o, "msdyn_forecastcategory")), pill(LK.fv(o, "lam_slottingapproval")), pill(LK.fv(o, "lam_shippingapproval")),
+        pill(LK.fv(o, "lam_acceptanceresult")), E(LK.fv(o, "lam_evaloutcome")) + (o.lam_returnref ? '<div class="lk-small"><b>' + E(o.lam_returnref) + "</b></div>" : ""), LK.day(o.lam_acceptancewindowend) + (o.lam_extensionend ? '<div class="lk-small">ext. <b>' + LK.day(o.lam_extensionend) + "</b></div>" : ""),
+        o.lam_evaloverdue ? pill("Overdue") : "", '<span class="lk-small">' + E(o.lam_toolownership || "Lam-owned (loaned)") + "</span>",
+        '<span class="lk-small">' + E(o.lam_gatestatus || o.lam_forecastrisk || "") + "</span>"];
+    });
+    return card("Evaluation opportunities", table(["FID", "Forecast", "Slotting", "Shipping", "Acceptance", "Outcome", "Window end", "Overdue", "Ownership", "Gates / risk"], rows)) +
+      '<div class="cols"><div>' +
+      card("23466 - release gates in any order", bar([["Run A: Product Group declines slotting", { action: "setSlotting", oppid: "23466", value: "Rejected" }, "dismiss"],
+        ["Reset 23466", { action: "resetBranch" }, "refresh"], ["Run B: shipping approved first", { action: "setShipping", oppid: "23466", value: "Approved" }, "check"],
+        ["PO Intake: zero-value PO 4500099132", { action: "runIntake", po: "4500099132" }, "mail"], ["Slotting approved (releases the order)", { action: "setSlotting", oppid: "23466", value: "Approved" }, "check"],
+        ["Tool fails acceptance: return (RMA)", { action: "evalReturn", oppid: "23466" }, "dismiss"]])) +
+      card("23464 - extension and overdue clock", bar([["Extend evaluation to 2027-07-31", { action: "extension" }, "calendar"], ["Run overdue check (demo clock)", { action: "overdueCheck" }, "clock", "primary"]])) +
+      card("23462 - buy-out PO 4500099120 through PO intake", bar([["PO Intake: buy-out PO 4500099120", { action: "runIntake", po: "4500099120" }, "mail", "primary"]]) +
+        '<div style="height:8px"></div>' + r[0]) +
+      card("Orders and slots", orderTable(r[1]) + '<div style="height:8px"></div>' + r[2]) +
+      card("Evaluation quotes - terms and ownership", quoteTable(r[5].concat(r[6]), ["Evaluation terms / ownership", function (x) {
+        return '<span class="lk-small">' + E(x.lam_evalterms || "") + (x.lam_ownership ? "<br><b>Ownership:</b> " + E(x.lam_ownership) : "") + "</span>"; }])) +
+      "</div><div>" + card("Evaluation rules", ruleTable(r[3])) + r[4] + "</div></div>";
+  });
+}
+
+function software() {
+  var o = oppOf("23463"), rn = oppOf("24567");
+  return Promise.all([quotes("23463"), rn.opportunityid ? quotes("24567") : Promise.resolve([]), bookings(["4500098776"]), orders(["23463"]),
+    q("lam_legalreview", "?$select=lam_legalreviewid,lam_name,lam_reviewer,lam_decision,lam_approvedversion,lam_terms,lam_reapproval,lam_decidedon&$filter=lam_name eq 'LR-23463-01'"),
+    q("entitlement", "?$select=entitlementid,name,statecode,lam_entitlementtype,startdate,enddate,description&$filter=name eq 'ENT-23463-SW'"),
+    rules("lam_ordertype eq 'Software'"), logs(["23463", "24567"], ["lam_operation eq 'Intake'"])]).then(function (r) {
+    var lr = r[4][0] || {};
+    return '<div class="cols"><div>' +
+      card("Software " + link("opportunity", o.opportunityid, "23463"), kv([["Value", LK.money(o.estimatedvalue)], ["Discount tier", "<b>" + E(o.lam_discounttier) + "</b>"],
+        ["Approval status", E(o.lam_gatestatus)], ["SAP order reference", "<b>" + E(o.lam_orderreference) + "</b>"], ["License keys", "<b>" + E(o.lam_licensekeys) + "</b>"],
+        ["Renewal opportunity", rn.opportunityid ? link("opportunity", rn.opportunityid, "24567") + " " + LK.money(rn.estimatedvalue) + " (uplift " + E(o.lam_renewaluplift) + "%)" : "-"]]) +
+        bar([["Route discount tier approval", { action: "tierApproval" }, "flow"], ["Software Product Manager approves", { action: "tierDecide", outcome: "Approve" }, "check"]])) +
+      card("Quote with keys and order reference", quoteTable(r[0].concat(r[1]), ["License keys", function (x) { return "<b>" + E(x.lam_licensekeys) + "</b>"; }])) +
+      card("PO 4500098776 (references 400129_v1)", r[2] + bar([["PO Intake: 4500098776", { action: "runIntake", po: "4500098776" }, "mail", "primary"]])) +
+      card("SAP order and entitlement", orderTable(r[3]) + '<div style="height:8px"></div>' + table(["Entitlement", "Type", "State", "From", "To", "Detail"], r[5].map(function (e) {
+        return [link("entitlement", e.entitlementid, e.name), E(LK.fv(e, "lam_entitlementtype")), pill(LK.fv(e, "statecode")), LK.day(e.startdate), LK.day(e.enddate), '<span class="lk-small">' + E(e.description) + "</span>"]; }))) +
+      "</div><div>" +
+      card("Legal review " + (lr.lam_legalreviewid ? link("lam_legalreview", lr.lam_legalreviewid, lr.lam_name) : ""), kv([["Reviewer", E(lr.lam_reviewer)], ["Decision", pill(LK.fv(lr, "lam_decision"))],
+        ["Terms under review", '<span class="lk-small">' + E(lr.lam_terms) + "</span>"], ["Approved version", "<b>" + E(lr.lam_approvedversion) + "</b>"], ["Decided on", LK.day(lr.lam_decidedon)],
+        ["Commercial re-approval", E(lr.lam_reapproval)]]) + bar([["Legal approves LR-23463-01", { action: "legalDecision", decision: "Approved" }, "check", "primary"]])) +
+      card("Software rules (discount tiers, release)", ruleTable(r[6], true)) + r[7] + "</div></div>";
+  });
+}
+
+function rulesTab() {
+  var d = oppOf("70003");
+  return Promise.all([rules(), quotes("23460"), slots(["23460"]), orders(["23460"]),
+    q("lam_integrationlog", "?$select=lam_integrationlogid,lam_operation,lam_logstatus,lam_businessstate,createdon,lam_request&$orderby=createdon desc&$top=12&$filter=_lam_opportunity_value eq " +
+      d.opportunityid + " and (lam_operation eq 'SubmitDeal' or lam_operation eq 'RequestApproval' or lam_operation eq 'Decide' or lam_operation eq 'GetCost')"),
+    logs(["23460"], ["lam_operation eq 'SubmitDeal'"])]).then(function (r) {
+    var slotT = r[2], ordT = r[3]; r.splice(2, 2);
+    var all = r[0], by = function (t) { return all.filter(function (x) { return LK.fv(x, "lam_ruletype") === t; }); };
+    var ap = r[2].map(function (g) {
+      var role = ""; try { role = JSON.parse(g.lam_request || "{}").role || ""; } catch (e) { role = ""; }
+      return [LK.ago(g.createdon), link("lam_integrationlog", g.lam_integrationlogid, g.lam_operation), E(role), pill(LK.fv(g, "lam_logstatus")), '<span class="lk-small">' + E(g.lam_businessstate) + "</span>"];
+    });
+    return card("Release rule by order type (system, upgrade, evaluation, software)", ruleTable(by("Release").concat(by("Booking Pass")))) +
+      '<div class="cols"><div>' +
+      card("Revisions of the approved refurb quote 400127 (Reliant 23460, deal " + link("opportunity", d.opportunityid, "70003") + ")", kv([["Deal status", pill(LK.fv(d, "lam_dealstatus"))],
+        ["Approved deal value", LK.money(d.lam_approveddealvalue)], ["Payment terms", E(d.lam_paymentterms)], ["Margin", E(d.lam_margin)], ["Gate status", '<span class="lk-small">' + E(d.lam_gatestatus) + "</span>"]]) +
+        quoteTable(r[1], ["Change", function (x) { return '<span class="lk-small">' + E(x.lam_changesfromprevious) + "</span>"; }]) +
+        bar([["Revision inside guardrails: 400127_v2 (Net 45, -50K)", { action: "revInside" }, "edit"], ["Second round outside guardrails: 400127_v3 (5.7M)", { action: "revRound2" }, "edit"],
+          ["Approve next pending role", { action: "approvePending" }, "check"], ["SAP cost check (cost change re-opens)", { action: "costCheck" }, "money"],
+          ["Configuration change on a revision (carried to the slot)", { action: "revConfig" }, "edit"]])) +
+      card("Configuration change carried to the slot request and SAP order (23460)", slotT + '<div style="height:8px"></div>' + orderTable(ordT)) +
+      card("Approval trail on 70003", table(["When", "Step", "Role", "Status", "Detail"], ap)) +
+      "</div><div>" + card("Guardrail tolerances (configurable)", ruleTable(by("Guardrail"), true)) + card("Material change rules", ruleTable(by("Material Change"), true)) + r[3] + "</div></div>" +
+      '<div class="cols"><div>' + card("Transaction types and required fields", ruleTable(by("Transaction Type"))) + "</div><div>" +
+      card("Other configurable rules", ruleTable(by("Entitlement Check").concat(by("Eval Auto-Category"), by("Automated Check"), by("Booking Threshold"), by("Demo Clock"), by("Software Tier")), true)) + "</div></div>";
+  });
+}
+
+var VIEWS = { refurb: refurb, upgrade: upgrade, eval: evalTab, software: software, rules: rulesTab };
+function render() {
+  LK.$("#tabs").innerHTML = TABS.map(function (t) { return '<a data-t="' + t[0] + '" class="' + (t[0] === tab ? "on" : "") + '">' + t[1] + "</a>"; }).join("") +
+    '<a data-t="refresh" style="margin-left:auto">&#x21bb; Refresh</a>';
+  LK.$("#lead").textContent = LEAD[tab];
+  loadOpps().then(VIEWS[tab]).then(function (h) {
+    LK.$("#body").innerHTML = h;
+    Array.prototype.forEach.call(document.querySelectorAll("b[data-e]"), function (b) { b.onclick = function () { LK.open(b.getAttribute("data-e"), b.getAttribute("data-id")); }; });
+  }).catch(function (e) { LK.$("#body").innerHTML = '<div class="lk-card hl-bad">' + E(e && e.message) + "</div>"; });
+}
+document.addEventListener("click", function (ev) {
+  var a = ev.target.closest && ev.target.closest("a[data-t]"); if (!a) { return; }
+  var t = a.getAttribute("data-t"); if (t !== "refresh") { tab = t; LK.$("#out").innerHTML = ""; }
+  render();
+});
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agent run</title>
+<!-- Lam Research demo - live "Agent run" side pane (solution LamSales). Opened by integration.js for every command that queues work
+     for the Lam integration service. Follows the lam_integrationlog rows for the run (and any agent decisions recorded with them)
+     as a timeline instead of a banner, then lands on an outcome card. data = {"title","filter","since","entity","recordId"} -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  body { padding: 14px 14px 24px; background: var(--bg); }
+  .hdr { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
+  .orb { width: 36px; height: 36px; border-radius: 11px; background: var(--ai-grad); color: #fff; display: flex; align-items: center;
+    justify-content: center; font-size: 17px; flex: none; box-shadow: 0 3px 12px rgba(107,79,216,.35); }
+  .orb.busy { animation: breathe 1.8s ease-in-out infinite; }
+  @keyframes breathe { 50% { transform: scale(.92); box-shadow: 0 1px 4px rgba(107,79,216,.2); } }
+  #outcome { display: none; text-align: center; padding: 18px 16px; }
+  #outcome .lk-check { margin: 0 auto 10px; }
+  #outcome.bad .lk-check { background: var(--bad); }
+  #outcome .head { font-size: 15px; font-weight: 600; }
+  #outcome .body { color: var(--ink2); margin-top: 6px; font-size: 12.5px; text-align: left; white-space: pre-wrap; }
+  .sys { font-size: 11px; color: var(--ink3); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .dec { padding: 12px 14px; }
+  .dec + .dec { margin-top: 10px; }
+  .dec .out { white-space: pre-wrap; font-size: 12.5px; color: var(--ink2); margin-top: 6px; max-height: 9.5em; overflow: hidden; position: relative; }
+  .dec .out.open { max-height: none; }
+  .more { font-size: 12px; margin-top: 4px; }
+  .conf { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 11.5px; color: var(--ink3); }
+  .conf .lk-meter { flex: 1; }
+  details { margin-top: 4px; } summary { cursor: pointer; color: var(--ink3); font-size: 11.5px; }
+  pre { white-space: pre-wrap; word-break: break-word; font-size: 11px; background: #f4f5f7; border-radius: 6px; padding: 8px; max-height: 220px; overflow: auto; }
+</style>
+</head>
+<body>
+<div class="hdr">
+  <div class="orb busy" id="orb" data-icon="sparkles" data-size="18"></div>
+  <div class="lk-grow">
+    <div class="lk-h2" id="title">Agent run</div>
+    <div class="lk-small lk-muted" id="lead" style="display:none"></div>
+    <div class="lk-small lk-faint" id="sub">Starting&hellip;</div>
+  </div>
+  <span class="lk-pill info" id="state"><span class="lk-dot"></span>Working</span>
+</div>
+<div class="lk-shimmer" id="shim"></div>
+<div class="lk-card" id="outcome" style="margin-top:12px"><div class="lk-check" id="chk" data-icon="check" data-size="22"></div><div class="head" id="ohead"></div><div class="body" id="obody"></div></div>
+<div class="lk-card" style="margin-top:12px">
+  <div class="lk-eyebrow" style="margin-bottom:10px">What happened</div>
+  <ul class="lk-tl" id="tl"><li><span class="ic run"></span><div class="t">Handing off to the Lam integration service</div><div class="m">Dataverse webhook &rarr; Azure Container Apps</div></li></ul>
+</div>
+<div id="decWrap" style="display:none;margin-top:12px">
+  <div class="lk-eyebrow" style="margin:0 2px 8px">Agent decisions</div>
+  <div id="decs"></div>
+</div>
+<div class="lk-row" style="margin-top:14px;justify-content:center">
+  <button class="lk-btn ghost" id="openRec" style="display:none">Open the record</button>
+</div>
+<script src="lamkit.js"></script>
+<script>
+(function () {
+  "use strict";
+  var d = LK.data(), started = Date.now(), since = d.since || new Date(Date.now() - 5000).toISOString();
+  var filter = d.filter || ("createdon ge " + since);
+  var last = "", stable = 0, finished = false, maxSec = d.timeout || 180;
+  LK.$("#title").textContent = d.title || "Agent run";
+  document.title = d.title || "Agent run";
+  if (d.lead) { LK.$("#lead").textContent = d.lead; LK.$("#lead").style.display = ""; }
+  if (d.entity && d.recordId) {
+    var b = LK.$("#openRec"); b.style.display = ""; b.onclick = function () { LK.open(d.entity, d.recordId); };
+  }
+
+  function label(l) {
+    var sys = LK.fv(l, "lam_system"), op = l.lam_operation || "";
+    var name = (l.lam_name || "").replace(sys, "").trim() || op;
+    return { sys: sys, name: name.replace(/([a-z])([A-Z])/g, "$1 $2") };
+  }
+
+  function summary(rows) {
+    for (var i = rows.length - 1; i >= 0; i--) { if (rows[i].lam_businessstate) { return rows[i].lam_businessstate; } }
+    return "";
+  }
+
+  /* Decision cards are appended once and never redrawn, so a review in progress survives later polls */
+  var shown = {};
+  function addDecision(a) {
+    if (shown[a.lam_agentactionid]) { return; }
+    shown[a.lam_agentactionid] = true;
+    LK.$("#decWrap").style.display = "";
+    var c = a.lam_confidence == null ? null : Math.round(a.lam_confidence * 100), out = a.lam_output || "";
+    var card = document.createElement("div");
+    card.className = "lk-card ai dec";
+    card.innerHTML = '<div class="lk-row"><span class="lk-pill ai">' + LK.icon("bot", { size: 12 }) + LK.esc(LK.fv(a, "lam_agent") || "Agent") + '</span></div>' +
+      '<div class="lk-h3" style="margin-top:8px">' + LK.esc(a.lam_name) + '</div>' +
+      '<div class="out">' + LK.esc(out) + '</div>' +
+      (out.length > 380 ? '<a class="lk-link more">Show all</a>' : "") +
+      (c != null ? '<div class="conf"><span>Confidence</span><div class="lk-meter"><i style="width:' + c + '%"></i></div><b>' + c + '%</b></div>' : "") +
+      '<div class="rv"></div>';
+    var m = card.querySelector(".more");
+    if (m) { m.onclick = function () { card.querySelector(".out").classList.add("open"); m.remove(); }; }
+    LK.$("#decs").appendChild(card);
+    LK.review(card.querySelector(".rv"), a, { here: d.recordId });
+  }
+
+  function render(rows, acts) {
+    var key = JSON.stringify(rows.map(function (l) { return [l.lam_integrationlogid, l.lam_logstatus, l.lam_retrycount, l.lam_businessstate]; })) +
+      "|" + acts.map(function (a) { return a.lam_agentactionid; }).join(",");
+    var done = rows.length > 0 && rows.every(function (l) { return l.lam_logstatus === 520000004 || l.lam_logstatus === 520000002; });
+    var failed = rows.some(function (l) { return l.lam_logstatus === 520000002; });
+    stable = (key === last && done) ? stable + 1 : 0;
+    if (key !== last) {
+      last = key;
+      var h = rows.map(function (l) {
+        var n = label(l), st = l.lam_logstatus, t = LK.LOGTONE[st];
+        var ic = t === "ok" ? LK.icon("check", { size: 12 }) : t === "bad" ? LK.icon("alert", { size: 12 }) : t === "warn" ? LK.icon("refresh", { size: 11 }) : "";
+        var meta = [n.sys, LK.LOG[st]];
+        if (l.lam_retrycount) { meta.push(l.lam_retrycount + " retr" + (l.lam_retrycount > 1 ? "ies" : "y")); }
+        meta.push(new Date(l.createdon).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" }));
+        var raw = l.lam_response || l.lam_request;
+        return '<li><span class="ic ' + (t || "run") + '">' + ic + '</span><div class="t">' + LK.esc(n.name) + '</div>' +
+          (l.lam_businessstate ? '<div class="d">' + LK.esc(l.lam_businessstate) + '</div>' : "") +
+          '<div class="m">' + LK.esc(meta.join(" \u00b7 ")) + '</div>' +
+          (raw ? '<details><summary>Payload</summary><pre>' + LK.esc(raw.slice(0, 6000)) + '</pre></details>' : "") + '</li>';
+      }).join("");
+      LK.$("#tl").innerHTML = h || LK.$("#tl").innerHTML;
+      acts.forEach(addDecision);
+    }
+    var secs = Math.round((Date.now() - started) / 1000);
+    LK.$("#sub").textContent = rows.length ? rows.length + " step" + (rows.length > 1 ? "s" : "") + " \u00b7 " + secs + "s" : "Waiting for the service\u2026 " + secs + "s";
+    if (done && stable >= 2) { finish(rows, failed, secs); return true; }
+    return false;
+  }
+
+  function finish(rows, failed, secs) {
+    finished = true;
+    var s = LK.$("#state"), o = LK.$("#outcome"), text = summary(rows);
+    LK.$("#orb").classList.remove("busy");
+    LK.$("#shim").style.visibility = "hidden";
+    var attention = failed || LK.tone(text) === "bad";
+    s.className = "lk-pill " + (attention ? "warn" : "ok");
+    s.innerHTML = '<span class="lk-dot"></span>' + (attention ? "Needs attention" : "Done in " + secs + "s");
+    o.style.display = "block";
+    o.className = "lk-card" + (failed ? " bad" : "");
+    LK.$("#chk").innerHTML = LK.icon(failed ? "alert" : "check", { size: 22 });
+    LK.$("#ohead").textContent = failed ? "A step failed" : (attention ? "Finished \u2014 needs a decision" : "All done");
+    LK.$("#obody").textContent = text;
+  }
+
+  function tick() {
+    var logs = LK.get("lam_integrationlog", "?$select=lam_integrationlogid,lam_name,lam_system,lam_operation,lam_logstatus,lam_retrycount,lam_businessstate," +
+      "lam_request,lam_response,createdon&$filter=" + filter + "&$orderby=createdon asc&$top=40");
+    var acts = LK.get("lam_agentaction", "?$select=" + LK.REVIEW_COLS + ",lam_output,lam_confidence,createdon" +
+      "&$filter=createdon ge " + since + "&$orderby=createdon asc&$top=12").catch(function () { return []; });
+    Promise.all([logs, acts]).then(function (r) {
+      var end = render(r[0], r[1]);
+      if (!end && Date.now() - started < maxSec * 1000) { setTimeout(tick, 1500); }
+      else if (!end) { LK.$("#sub").textContent = "Still processing \u2014 the service will finish in the background."; LK.$("#shim").style.visibility = "hidden"; }
+    }, function (e) { LK.$("#sub").textContent = e.message; });
+  }
+  tick();
+}());
+</script>
+</body>
+</html>

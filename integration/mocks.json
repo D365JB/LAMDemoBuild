@@ -1,0 +1,305 @@
+{
+  "kinaxis.slotrequest": {
+    "failFirst": 1,
+    "failStatus": 503,
+    "failBody": {
+      "error": "SERVICE_UNAVAILABLE",
+      "message": "RapidResponse scenario locked by planning run. Retry later."
+    },
+    "buildLocation": "Lam manufacturing site A",
+    "shipBeforeRequestedDays": 6
+  },
+  "sap.createsalesorder": {
+    "failFirst": 0,
+    "salesOrg": "1000",
+    "distributionChannel": "10"
+  },
+  "sap.getcost": {
+    "failFirst": 0,
+    "deals": {
+      "70001": {
+        "analysis": 12100000,
+        "current": 12400000,
+        "currency": "USD"
+      },
+      "70002": {
+        "analysis": 4100000,
+        "current": 4100000,
+        "currency": "USD"
+      }
+    },
+    "defaultCostRatio": 0.61
+  },
+  "mdm.customerrequest": {
+    "failFirst": 0,
+    "duplicates": {
+      "Customer B Semiconductor": "100245"
+    },
+    "goldenRecords": {
+      "Customer 1 APAC Ltd.": "100245",
+      "Customer 1 Global Corp.": "100200",
+      "Customer 2 APAC Ltd.": "100246",
+      "Customer 2 Global Corp.": "100201",
+      "Customer 3 APAC Ltd.": "100247",
+      "Customer 3 Global Corp.": "100202",
+      "Customer 4 Foundry": "100260"
+    },
+    "sanctionsWatch": [
+      "Orion",
+      "Sanction"
+    ]
+  },
+  "mdm.activatecustomer": {
+    "failFirst": 0
+  },
+  "sap.evalconversion": {
+    "failFirst": 0,
+    "conversionType": "Loan-to-sale (ZEVL evaluation order -> ZOR sale order)"
+  },
+  "sap.evalreturn": {
+    "failFirst": 0,
+    "pickupDays": 10,
+    "freight": "Lam paid, crated by FSE"
+  },
+  "sap.licensekeys": {
+    "failFirst": 0,
+    "licenseServer": "(synthetic) lic.lamresearch.example / EI analytics",
+    "renewalIds": {
+      "23463": "24567"
+    }
+  },
+  "sap.vccheck": {
+    "failFirst": 0,
+    "knowledgeBase": "KB-ETCH-2026.4 (synthetic)",
+    "reliantPricing": {
+      "newListByMaterial": {
+        "CFG-KGX-4": 11800000,
+        "CFG-KGX-L6-6PM": 12500000
+      },
+      "Refurbished": {
+        "method": "Reliant refurbished pricing",
+        "factor": 0.5,
+        "recertification": 100000
+      },
+      "Used": {
+        "method": "Reliant used (as-is) pricing",
+        "factor": 0.4,
+        "recertification": 0
+      }
+    },
+    "configurations": {
+      "CFG-KGX-L6-6PM": "L6, 6 PMs",
+      "CFG-KGX-4": "Kiyo GX_4"
+    },
+    "asMaintained": {
+      "21345": {
+        "source": "Teamcenter as-maintained BOM",
+        "bom": "BOM revision D (synthetic)",
+        "installedUpgrades": "UPG-KGX-LINER (field change FCO-2026-114, 2026-08-14)"
+      }
+    },
+    "models": [
+      {
+        "match": "Kiyo GX",
+        "material": "(synthetic) MAT-KGX",
+        "basePrice": 12500000,
+        "rules": [
+          {
+            "when": [
+              "L6",
+              "8 PMs"
+            ],
+            "message": "L6 platform supports at most 6 process modules (PMs)."
+          },
+          {
+            "when": [
+              "L6",
+              "7 PMs"
+            ],
+            "message": "L6 platform supports at most 6 process modules (PMs)."
+          }
+        ],
+        "options": [
+          {
+            "name": "(synthetic) RF generator upgrade",
+            "price": 420000
+          },
+          {
+            "name": "(synthetic) Chamber liner kit",
+            "price": 60000
+          }
+        ]
+      },
+      {
+        "match": "Vantex DX",
+        "material": "(synthetic) MAT-VDX",
+        "basePrice": 14500000,
+        "rules": [
+          {
+            "when": [
+              "L6"
+            ],
+            "message": "Vantex DX requires the L10 platform."
+          }
+        ],
+        "options": [
+          {
+            "name": "(synthetic) Dual-frequency RF",
+            "price": 380000
+          }
+        ]
+      },
+      {
+        "match": "Akara BX",
+        "material": "(synthetic) MAT-ABX",
+        "basePrice": 13200000,
+        "rules": [
+          {
+            "when": [
+              "L6",
+              "8 PMs"
+            ],
+            "message": "L6 platform supports at most 6 process modules (PMs)."
+          }
+        ],
+        "options": [
+          {
+            "name": "(synthetic) Advanced endpoint detection",
+            "price": 250000
+          }
+        ]
+      }
+    ]
+  },
+  "kinaxis.forecastupdate": {
+    "scenario": "DT-R2 Consensus Demand",
+    "categoryWeight": {
+      "Pipeline": 0.1,
+      "Upside": 0.5,
+      "Commit": 0.9,
+      "Won": 1.0,
+      "Omitted": 0,
+      "Lost": 0
+    }
+  },
+  "workday.forecastpublish": {
+    "planVersion": "FY27 Working Forecast",
+    "sheet": "Revenue by Customer",
+    "categoryWeight": {
+      "Pipeline": 0.1,
+      "Upside": 0.5,
+      "Commit": 0.9,
+      "Won": 1.0,
+      "Omitted": 0,
+      "Lost": 0
+    }
+  },
+  "icertis.termscheck": {
+    "failFirst": 0,
+    "template": "Lam A-Fab Service Agreement (synthetic template LAM-SVC-2026.2)",
+    "standardPaymentDays": 60,
+    "clauseRules": [
+      {
+        "match": [
+          "liabil",
+          "indemn"
+        ],
+        "category": "Limitation of liability",
+        "risk": "High",
+        "route": "Legal"
+      },
+      {
+        "match": [
+          "uptime credit",
+          "penalt",
+          "liquidated",
+          "service credit"
+        ],
+        "category": "Performance credits",
+        "risk": "High",
+        "route": "Legal"
+      },
+      {
+        "match": [
+          "terminat"
+        ],
+        "category": "Termination",
+        "risk": "Medium",
+        "route": "Legal"
+      },
+      {
+        "match": [
+          "governing law",
+          "jurisdiction",
+          "arbitration"
+        ],
+        "category": "Governing law",
+        "risk": "Medium",
+        "route": "Legal"
+      },
+      {
+        "match": [
+          "price",
+          "escalat",
+          "cap"
+        ],
+        "category": "Pricing",
+        "risk": "Medium",
+        "route": "Services Finance"
+      }
+    ],
+    "defaultClause": {
+      "category": "Other",
+      "risk": "Low",
+      "route": "Legal"
+    }
+  },
+  "icertis.contractassembly": {
+    "failFirst": 0,
+    "signer": "Mr. Lin Wu (Customer 1, synthetic)",
+    "lamSigner": "Services BD Executive (synthetic)"
+  },
+  "sap.createserviceorder": {
+    "failFirst": 0,
+    "serviceOrg": "4100 (synthetic)",
+    "contractType": "ZSC1 service contract"
+  },
+  "teamcenter.whereused": {
+    "changes": {
+      "PCN-6001": {
+        "fco": "FCO-2026-131",
+        "title": "(synthetic) Akara BX ESC helium manifold retrofit",
+        "reason": "Gate-etch CD drift traced to a backside-helium leak at the revision C ESC manifold; the revision D manifold and seals fix it.",
+        "appliesTo": {
+          "model": "Akara BX",
+          "config": "L6, 6 PMs",
+          "baseBom": "C",
+          "fixedInBom": "D"
+        },
+        "kit": "(synthetic) UPG-ABX-HEM-01",
+        "kitPerTool": 6,
+        "hoursPerTool": 10,
+        "engineers": 2,
+        "skill": "Akara BX L2+; ESC / helium",
+        "safety": "LOTO on RF and gas; helium line purge before opening the manifold",
+        "qc": "Helium leak rate below 1e-9 mbar l/s on every PM; CD within 0.3 nm on the qualification wafer"
+      }
+    },
+    "asMaintained": {
+      "435234": {
+        "bom": "C"
+      },
+      "324345": {
+        "bom": "C"
+      },
+      "545345": {
+        "bom": "C",
+        "note": "Tool has a PM due in the same quarter: combine the visits to save one tool-down."
+      },
+      "342346": {
+        "bom": "D",
+        "installedUpgrades": "UPG-ABX-HEM-01 fitted in the FCO-2026-131 pilot (2026-10-02)"
+      }
+    }
+  }
+}

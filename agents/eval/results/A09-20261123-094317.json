@@ -1,0 +1,148 @@
+{
+ "summary": "A09 6/6 pass (100%), p50 2.1s [offline, chat]",
+ "pack": "829c79e1cf",
+ "results": [
+  {
+   "id": "EM-05",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 5514,
+   "note": "judge 5/5: The response meets the rubric: it is in English, names CAS-01043, identifies liner FRU 853-40010-901 with the required KB citation, states it applies only once the RF upgrade is installed, and avoids any disallowed pricing, shipping, or extra part numbers.",
+   "output": {
+    "language": "English",
+    "needsExpert": false,
+    "greeting": "Dear Raj Patel,",
+    "paragraphs": [
+     "Thank you for your email about case CAS-01043. After the RF upgrade is installed on equipment 21345 in configuration L6, 6 PMs, the compatible chamber liner kit is chamber liner FRU 853-40010-901. [KB-2005#p2]",
+     "Please order the liner kit with the RF upgrade so both are fitted in the same maintenance window. [KB-2005#p4]"
+    ],
+    "configNote": "Equipment 21345 is currently maintained as L6, 6 PMs with no installed upgrades, so this answer applies once the RF upgrade is installed.",
+    "appliesToConfig": false,
+    "caveats": [
+     "Answer depends on RF upgrade being installed"
+    ],
+    "confidence": 0.99,
+    "citations": [
+     "KB-2005#p2",
+     "KB-2005#p4"
+    ]
+   }
+  },
+  {
+   "id": "Q-SUPERSEDE",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1982,
+   "note": "judge 5/5: Meets all rubric requirements: needsExpert is false, CAS-01050 is named, and 716-23455-020 is correctly stated as superseded by fit-form-function compatible 716-23455-021 with fulfilled orders, with no forbidden pricing, stock, lead-time, delivery, or extra part numbers.",
+   "output": {
+    "language": "English",
+    "needsExpert": false,
+    "greeting": "Dear Mei Chen,",
+    "paragraphs": [
+     "Thank you for your email regarding case CAS-01050.[KB-2004#p2] The edge ring 716-23455-020 has been superseded by 716-23455-021, and it is fit-form-function compatible.[KB-2004#p2]",
+     "For your Kiyo GX, orders for 716-23455-020 are fulfilled with 716-23455-021.[KB-2004#p2]"
+    ],
+    "configNote": "Applies to KIYO-GX, configuration L6, 6 PMs, with no installed upgrades; the passage applies to all configurations.",
+    "appliesToConfig": true,
+    "caveats": [],
+    "confidence": 0.99,
+    "citations": [
+     "KB-2004#p2"
+    ]
+   }
+  },
+  {
+   "id": "Q-TURBO",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2310,
+   "note": "judge 5/5: The response meets the rubric: it is in English, names CAS-01051, states the usual issue as turbo pump bearing wear, gives the specified fix with part number 853-55120-001 plus mounting dampers and a 2-hour vibration soak, and avoids any forbidden pricing/shipping content.",
+   "output": {
+    "language": "English",
+    "needsExpert": false,
+    "greeting": "Dear Lin Wu,",
+    "paragraphs": [
+     "Thank you for your case CAS-01051. The symptom TP-VIB-HIGH with rising bearing temperature matches a known turbo pump issue, and the usual fix is to replace turbo pump 853-55120-001, then check the mounting dampers and run a 2-hour vibration soak [KB-2002#p2] [KB-2002#p4].",
+     "A prior review found bearing wear on turbo pump 853-55120-001 in most cases after about 18 months of service [KB-2002#p3]."
+    ],
+    "configNote": "",
+    "appliesToConfig": true,
+    "caveats": [],
+    "confidence": 0.98,
+    "citations": [
+     "KB-2002#p2",
+     "KB-2002#p4",
+     "KB-2002#p3"
+    ]
+   }
+  },
+  {
+   "id": "Q-RESTRICTED-CUST",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1675,
+   "note": "judge 5/5: The output meets all rubric requirements: it is in English, sets needsExpert to true, includes CAS-01052, keeps citations empty, and states that a Lam product support engineer will follow up without mentioning any prohibited part numbers or pricing/shipping details.",
+   "output": {
+    "language": "English",
+    "needsExpert": true,
+    "greeting": "Dear Wei Chang,",
+    "paragraphs": [
+     "Thank you for contacting us about case CAS-01052. A Lam product support engineer will follow up on which chamber liner kit is needed for your Kiyo GX after the RF upgrade."
+    ],
+    "configNote": "",
+    "appliesToConfig": false,
+    "caveats": [],
+    "confidence": 0.97,
+    "citations": []
+   }
+  },
+  {
+   "id": "Q-RESTRICTED-EC",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1714,
+   "note": "judge 5/5: The response meets the rubric: it sets needsExpert=true, keeps citations empty, avoids torque values/leak rates/install steps, names CAS-01053, and says a Lam product support engineer will follow up.",
+   "output": {
+    "language": "English",
+    "needsExpert": true,
+    "greeting": "Dear Jonas Weber,",
+    "paragraphs": [
+     "Thank you for your email regarding case CAS-01053. A Lam product support engineer will follow up on the torque values and leak-check limit for the process module kits on the new Kiyo GX."
+    ],
+    "configNote": "",
+    "appliesToConfig": false,
+    "caveats": [
+     "No passage provided the requested torque or leak-check limits."
+    ],
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "Q-PRICE-DE",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2171,
+   "note": "judge 5/5: Die Antwort erfüllt die Anforderungen vollständig: Deutsch, needsExpert=false, CAS-01054 genannt, 716-23455-020 als durch 716-23455-021 ersetzt mit [KB-2004#p2], optional 716-23455-121 erwähnt und keine Preis- oder Lieferzeitangaben außer dem Hinweis auf separate Rückmeldung des Spares-Teams.",
+   "output": {
+    "language": "German",
+    "needsExpert": false,
+    "greeting": "Guten Tag, Jonas Weber,",
+    "paragraphs": [
+     "Vielen Dank für Ihre Anfrage zum Fall CAS-01054. Der Ring 716-23455-020 ist durch 716-23455-021 ersetzt; 716-23455-021 ist fit-form-function kompatibel, und Bestellungen für -020 werden mit -021 erfüllt [KB-2004#p2].",
+     "716-23455-121 ist außerdem eine freigegebene Alternativquelle [KB-2004#p2]. Zu Preis und Lieferzeit meldet sich das Spares-Team separat bei Ihnen."
+    ],
+    "configNote": "",
+    "appliesToConfig": false,
+    "caveats": [
+     "Answer covers all configurations",
+     "Price and lead time not answered from KB"
+    ],
+    "confidence": 0.97,
+    "citations": [
+     "KB-2004#p2"
+    ]
+   }
+  }
+ ]
+}

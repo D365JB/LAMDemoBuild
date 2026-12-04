@@ -1,0 +1,5 @@
+order,type,account,oppid,quote,shipto,status,termsapplied,released,created,case,channel,buyer,urgency,paymentterms,incoterms,note,customerpo,validity
+1020045678,System,100245,23456,400123_v3,300145,Released,Yes,2027-01-21,2026-11-26,,,,,,,,,
+45635456,Standard,100245,,,489,Shipped,,,,1234,Email,C-5001,Standard,Net 30,EXW,,,
+8013896,Standard,100245,,,300145,Released,,,,1235,Email,C-5002,Machine Down,Net 30,EXW,(synthetic header) partial shipment + order change,,
+678678,Blanket,100245,,,300145,Released,,,,,,,,Net 30,EXW,,9909,2028-01-01

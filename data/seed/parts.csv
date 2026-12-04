@@ -1,0 +1,15 @@
+part,desc,lifecycle,supersededby,alternates,fru,spare_eligible,price,cost,plants,leadtime,note,trade
+716-23455-021,"(synthetic desc) Edge ring, consumable",Active,,,,Yes,2000,1150,4100;1100,30,"S1/S3 spares forecast contract, on-site consignment",
+716-23455-020,"(synthetic desc) Edge ring, consumable (prior rev)",Superseded,716-23455-021,716-23455-121,,Yes,1950,1100,4100,,Superseded part -> show successor (S4),
+716-23455-121,"(synthetic desc) Edge ring, alternate source",Active,,,,Yes,2050,1180,4100,,Alternate,
+831-87374-086,(synthetic desc) Electrostatic chuck assembly,Active,,,,Yes,96000,52000,4100;1100,45,S4 spares order 45635456,
+716-23460-001,(synthetic) Quartz window,Active,,,,Yes,,900,4100,,Missing price -> pricing workflow (S4 4.2),
+839-11220-001,(synthetic) Upper electrode,Active,,,,Yes,12000,6500,1100,,Not extended to serving plant 4100,
+853-40010-001,(synthetic) Chamber body weldment,Active,,,853-40010-901,No,,90000,1100,,Not sold as a spare; FRU alternative,
+853-40010-901,(synthetic) Chamber liner FRU,Active,,,,Yes,9000,4200,4100,,FRU alternative,
+853-55120-001,(synthetic) Turbo pump,Active,,,,Yes,65000,41000,4100;1100,,Machine down; partial shipment from 4100 + Livermore,Export licence check (synthetic)
+716-23989-009,Silicon HER (hot edge ring),Active,,,,Yes,8500,4100,4100,,S5 CoC WO 34534; warranty / quality event,
+716-99232-001,Quartz cover ring,Active,,,,Yes,3200,1500,4100,,S5 CoC WO 34534,
+815-348982-090,RF generator,Active,,,,Yes,58000,33000,4100,,S5 Fleet Matching WO; exchange return,
+716-98900-001,(synthetic desc) Install kit component,Active,,,,Yes,4100,2000,4100,,S5 install - damaged in transit,
+P-10001,ESC chuck assembly,Active,,,,Yes,48000,26000,TW01,,S5.3 scope change on billable WO (12545),

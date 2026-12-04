@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Spares intake measures</title>
+<!-- Lam Research demo - Scenario 4 fix round (package zzz_fix4). Standalone page: every demo spares email with its expected
+     classification and outcome against what the agent did, email-to-case reconciliation, measures computed from the demo data
+     (touchless rate, intake-to-SAP time, time to disposition, entitlement check response time, classification accuracy),
+     source-system calls by system, back-order processing, and the Spares Rules configuration grouped by area. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  .box { padding: 14px 16px; margin-bottom: 12px; }
+  .box h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.t th { text-align: left; color: var(--ink3); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  table.t td { padding: 5px 6px; border-bottom: 1px solid #f0f1f3; vertical-align: top; }
+  .tiles { display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 10px; margin-bottom: 12px; }
+  .tile { padding: 12px 14px; }
+  .tile .k { font-size: 11px; color: var(--ink3); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  .tile .v { font-size: 22px; font-weight: 700; margin-top: 2px; }
+  .tile .s { font-size: 11.5px; color: var(--ink3); margin-top: 2px; }
+  .tag { font-weight: 700; font-size: 10.5px; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+  .tag.ok { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, white); }
+  .tag.bad { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, white); }
+  .tag.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, white); }
+  .mut { color: var(--ink3); font-size: 12px; }
+  .lnk { color: var(--brand); cursor: pointer; text-decoration: underline; }
+  .hl td { background: color-mix(in srgb, var(--brand) 6%, white); }
+  .btn { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .btn.p { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .run { padding: 12px 14px; margin-bottom: 12px; }
+  table.rules { table-layout: fixed; }
+  table.rules td { word-break: break-word; }
+  .grid2 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; }
+</style>
+</head>
+<body class="lk-embed">
+<div id="run"></div>
+<div id="app"><div class="lk-card box"><div class="lk-shimmer"></div></div></div>
+<script src="lamkit.js"></script>
+<script>
+(function () {
+  "use strict";
+  var X = LK.X, esc = LK.esc;
+  var SPARES = 520000017, LOG = { Completed: 520000004, Failed: 520000002 };
+  var app = LK.$("#app");
+  var SYS = ["SAP S/4HANA", "SAP Service Mgmt", "Icertis", "Teamcenter", "Servigistics", "Kinaxis", "Pricing", "Informatica MDM"];
+  var OPS = ["ProcessEmail", "CreateSparesOrder", "PriceRequest", "SupplyCheck", "GetEntitlement", "GetContractTerms", "GetPartData", "StockPositions",
+    "ChangeShippingCondition", "ReallocateStock", "BackorderProcessing", "CreateInvoice", "CheckCredit", "ExtendMaterial"];
+  function on(sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), function (e) { e.onclick = fn; }); }
+  function fv(r, f) { return LK.fv(r, f) || ""; }
+  function mins(a, b) { return (new Date(b) - new Date(a)) / 60000; }
+  function med(xs) { if (!xs.length) { return null; } var s = xs.slice().sort(function (a, b) { return a - b; }), m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+  function dur(m) { return m == null ? "-" : m < 1 ? Math.round(m * 60) + " s" : m < 120 ? m.toFixed(1) + " min" : (m / 60).toFixed(1) + " h"; }
+  function pct(a, b) { return b ? Math.round(100 * a / b) + "%" : "-"; }
+  function tile(k, v, s) { return '<div class="lk-card tile"><div class="k">' + esc(k) + '</div><div class="v">' + v + '</div><div class="s">' + esc(s || "") + "</div></div>"; }
+  function inList(field, ids) { return ids.length ? "(" + ids.map(function (i) { return field + " eq " + i; }).join(" or ") + ")" : "false"; }
+  function chunks(a, n) { var o = []; for (var i = 0; i < a.length; i += n) { o.push(a.slice(i, i + n)); } return o; }
+  function getIn(entity, sel, field, ids, extra) {
+    return Promise.all(chunks(ids, 15).map(function (c) { return LK.get(entity, sel + "&$filter=" + inList(field, c) + (extra || "")); }))
+      .then(function (r) { return [].concat.apply([], r); });
+  }
+
+  function run(op, title, request) {
+    var box = LK.$("#run");
+    box.innerHTML = '<div class="lk-card ai run"><div class="lk-row"><span class="lk-pill ai">' + LK.icon("sparkles", { size: 12 }) +
+      ' Spares Intake Agent</span><b class="lk-grow">' + esc(title) + '</b></div><div class="lk-shimmer" style="margin-top:8px"></div></div>';
+    var body = { lam_name: "Spares " + op, lam_system: SPARES, lam_operation: op, lam_direction: 520000000, lam_logstatus: 520000000,
+      lam_retrycount: 0, lam_businessstate: title, lam_request: JSON.stringify(request || {}) };
+    return X().WebApi.createRecord("lam_integrationlog", body).then(function (c) {
+      var t0 = Date.now();
+      (function tick() {
+        X().WebApi.retrieveRecord("lam_integrationlog", c.id, "?$select=lam_logstatus,lam_businessstate").then(function (l) {
+          var done = l.lam_logstatus === LOG.Completed || l.lam_logstatus === LOG.Failed;
+          if (done || Date.now() - t0 > 240000) {
+            var ok = l.lam_logstatus === LOG.Completed;
+            box.innerHTML = '<div class="lk-card run"><div class="lk-row"><span class="lk-pill ' + (ok ? "ok" : done ? "bad" : "warn") + '"><span class="lk-dot"></span>' +
+              (ok ? "Done" : done ? "Failed" : "Still running") + '</span><b class="lk-grow">' + esc(title) + '</b></div><div class="lk-small" style="margin-top:6px">' +
+              esc(l.lam_businessstate || "") + "</div></div>";
+            setTimeout(load, 300);
+          } else { setTimeout(tick, 1500); }
+        });
+      }());
+    });
+  }
+
+  var PE = {};
+  function load() {
+    var rules, emails, cases = {}, orders = [], tasks = [], outs = [], logs = [];
+    return Promise.all([
+      LK.get("lam_sparesconfig", "?$select=lam_name,lam_area,lam_value,lam_description&$orderby=lam_area asc,lam_name asc"),
+      LK.get("email", "?$select=activityid,subject,sender,createdon,modifiedon,statecode,lam_requesttype,lam_expectedclassification,_regardingobjectid_value&$filter=directioncode eq false and (startswith(lam_expectedclassification,'EM-') or startswith(lam_expectedclassification,'Workbook'))&$orderby=lam_expectedclassification asc"),
+      LK.get("lam_integrationlog", "?$select=lam_system,lam_operation,lam_logstatus&$filter=" + inList("lam_operation", OPS.map(function (o) { return "'" + o + "'"; })) + "&$top=5000"),
+      LK.get("lam_integrationlog", "?$select=lam_request,lam_response&$filter=lam_operation eq 'ProcessEmail'&$orderby=createdon asc&$top=5000")
+    ]).then(function (r) {
+      rules = r[0]; emails = r[1]; logs = r[2];
+      r[3].forEach(function (l) { try { var q = JSON.parse(l.lam_request || "{}"), a = JSON.parse(l.lam_response || "{}"); if (q.email) { PE[q.email.replace(/^S4 /, "")] = a; } } catch (x) { } });
+      var cids = emails.map(function (e) { return e._regardingobjectid_value; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; });
+      return Promise.all([
+        getIn("incident", "?$select=incidentid,lam_caseid,title,lam_intent,statecode,statuscode,createdon,modifiedon,lam_validationresults,lam_entitlementapplied,lam_closurecriteria", "incidentid", cids),
+        getIn("salesorder", "?$select=salesorderid,lam_sapsoid,createdon,_lam_case_value", "_lam_case_value", cids),
+        getIn("task", "?$select=subject,statecode,createdon,lam_exceptiontype,_regardingobjectid_value", "_regardingobjectid_value", cids),
+        getIn("email", "?$select=createdon,statecode,_regardingobjectid_value", "_regardingobjectid_value", cids, " and directioncode eq true")
+      ]);
+    }).then(function (r) {
+      r[0].forEach(function (c) { cases[c.incidentid] = c; });
+      orders = r[1]; tasks = r[2]; outs = r[3];
+      render(rules, emails, cases, orders, tasks, outs, logs);
+    }).catch(function (e) { app.innerHTML = '<div class="lk-card box">' + esc(e.message || e) + "</div>"; });
+  }
+
+  function render(rules, emails, cases, orders, tasks, outs, logs) {
+    var R = {};
+    rules.forEach(function (x) { R[x.lam_name] = x.lam_value; });
+    var exp = {};
+    (R.EXPECTED_INTENT || "").split(";").forEach(function (p) { var i = p.indexOf("="); if (i > 0) { p.slice(i + 1).split(",").forEach(function (k) { k = k.trim(); exp[/^\d+$/.test(k) ? "EM-" + k : k] = p.slice(0, i).trim(); }); } });
+    var first = {};
+    emails.slice().sort(function (a, b) { return new Date(a.createdon) - new Date(b.createdon); }).forEach(function (e) {
+      var c = e._regardingobjectid_value; if (c && !(c in first)) { first[c] = e.activityid; }
+    });
+    var nDup = 0, rows = [], acc = [0, 0], touch = {}, sapT = [], dispT = [], entT = [], e2c = [];
+    emails.forEach(function (e) {
+      var key = (e.lam_expectedclassification || "").split(":")[0];
+      var expected = exp[key] || exp[key.split(" ")[0]] || "-";
+      var c = cases[e._regardingobjectid_value];
+      var pe = PE[key] || PE[(e.lam_expectedclassification || "").split(" ")[0]];
+      var dup = c && (pe ? /^Duplicate/.test(pe.outcome || "") : first[c.incidentid] !== e.activityid);
+      var linked = c && !dup && first[c.incidentid] !== e.activityid;
+      var actual = !c ? (e.statecode === 1 ? "No case" : "Not processed") : dup ? "Duplicate" : ((pe && pe.intent && linked) ? pe.intent : (c.lam_intent || (pe && pe.intent) || fv(e, "lam_requesttype") || "-"));
+      var match = c && expected !== "-" ? actual.toLowerCase().indexOf(expected.toLowerCase()) === 0 : null;
+      if (match !== null) { acc[1]++; if (match) { acc[0]++; } }
+      var so = c ? orders.filter(function (o) { return o._lam_case_value === c.incidentid; }) : [];
+      var ct = c ? tasks.filter(function (t) { return t._regardingobjectid_value === c.incidentid; }) : [];
+      var co = c ? outs.filter(function (o) { return o._regardingobjectid_value === c.incidentid; }) : [];
+      var outcome = !c ? "-" : dup ? "Linked to " + c.lam_caseid + ", no second order" : linked ? (pe && pe.outcome ? pe.outcome : "Linked to existing case " + c.lam_caseid) :
+        (so.length ? "SAP order " + so.map(function (o) { return o.lam_sapsoid; }).join(", ") : "No order") + (ct.length ? "; " + ct.length + " task(s)" : "; no human task") + "; " + fv(c, "statuscode");
+      if (c && !dup && !linked) {
+        e2c.push(mins(e.createdon, c.createdon));
+        var t = expected === "-" ? (c.lam_intent || "Other").split(" (")[0] : expected;
+        touch[t] = touch[t] || [0, 0]; touch[t][1]++;
+        if (so.length && !ct.length) { touch[t][0]++; }
+        if (so.length) { sapT.push(mins(c.createdon, so[0].createdon)); }
+        else {
+          var ev = co.map(function (o) { return o.createdon; }).concat(c.statecode !== 0 ? [c.modifiedon] : []).sort()[0];
+          if (ev) { dispT.push(mins(c.createdon, ev)); }
+        }
+        var m = /Entitlement check response time: (\d+) ms/.exec(c.lam_validationresults || "");
+        if (m) { entT.push(+m[1]); }
+      }
+      if (dup) { nDup++; }
+      if (linked) {
+        var tt = expected === "-" ? (pe && pe.intent) || "Other" : expected;
+        touch[tt] = touch[tt] || [0, 0]; touch[tt][1]++;
+        if (!/exception|approval|held|review|needs/i.test(pe && pe.outcome || "")) { touch[tt][0]++; }
+      }
+      rows.push("<tr><td><b>" + esc(key) + '</b><div class="mut">' + esc(String(e.createdon).slice(0, 16).replace("T", " ")) + "</div></td><td>" + esc(e.subject || "") +
+        '<div class="mut">' + esc((e.lam_expectedclassification || "").replace(/^[^:]*:\s*/, "")) + "</div></td><td>" + esc(expected) + "</td><td>" + esc(actual) +
+        (match === null ? "" : ' <span class="tag ' + (match ? "ok" : "bad") + '">' + (match ? "match" : "differs") + "</span>") + "</td><td>" +
+        (c ? '<span class="lnk" data-case="' + c.incidentid + '">' + esc(c.lam_caseid) + "</span>" : "-") + "</td><td>" + esc(outcome) + "</td></tr>");
+    });
+    var processed = emails.filter(function (e) { return e.statecode === 1; }).length;
+    var linked = emails.filter(function (e) { return e._regardingobjectid_value; }).length;
+    var lost = emails.filter(function (e) { return e.statecode === 1 && !e._regardingobjectid_value; }).length;
+    var dups = nDup;
+    var tl = Object.keys(touch).reduce(function (a, k) { return [a[0] + touch[k][0], a[1] + touch[k][1]]; }, [0, 0]);
+    var h = '<div class="lk-card box"><h3>' + LK.icon("gauge", { size: 14 }) + " Spares intake measures <span class=\"mut\">computed live from the demo emails, cases, orders, tasks and logs</span></h3>" +
+      '<div class="row"><button class="btn p" data-bo="716-23989-009">Run SAP back-order processing (716-23989-009)</button> <button class="btn" data-reload="1">Refresh</button></div></div>';
+    h += '<div class="tiles">' +
+      tile("Touchless rate", pct(tl[0], tl[1]), tl[0] + " of " + tl[1] + " cases: SAP order, no human task") +
+      tile("Intake to SAP order", dur(med(sapT)), "median, case created to SAP order (" + sapT.length + ")") +
+      tile("Time to disposition", dur(med(dispT)), "median, non-order cases: to reply or close (" + dispT.length + ")") +
+      tile("Entitlement check", entT.length ? Math.round(med(entT)) + " ms" : "-", "median response time (" + entT.length + " checks)") +
+      tile("Classification accuracy", pct(acc[0], acc[1]), acc[0] + " of " + acc[1] + " emails match the expected type") +
+      tile("Email to case", dur(med(e2c)), "median, received to case opened") + "</div>";
+    h += '<div class="grid2"><div class="lk-card box"><h3>' + LK.icon("check", { size: 14 }) + " Email-to-case reconciliation</h3><table class=\"t\">" +
+      "<tr><td>Demo emails received</td><td><b>" + emails.length + "</b></td></tr><tr><td>Processed by the agent</td><td><b>" + processed + "</b></td></tr>" +
+      "<tr><td>Linked to a case</td><td><b>" + linked + "</b></td></tr><tr><td>Duplicates linked to an existing case (no second order)</td><td><b>" + dups + "</b></td></tr>" +
+      "<tr><td>Processed but no case (lost)</td><td><b>" + lost + '</b> <span class="tag ' + (lost ? "bad" : "ok") + '">' + (lost ? "check" : "none lost") + "</span></td></tr>" +
+      "<tr><td>Waiting in the mailbox</td><td><b>" + (emails.length - processed) + "</b></td></tr></table></div>" +
+      '<div class="lk-card box"><h3>' + LK.icon("layers", { size: 14 }) + " Touchless by transaction type</h3><table class=\"t\"><tr><th>Type</th><th>Cases</th><th>Touchless</th><th>Rate</th></tr>" +
+      Object.keys(touch).sort().map(function (k) { return "<tr><td>" + esc(k) + "</td><td>" + touch[k][1] + "</td><td>" + touch[k][0] + "</td><td>" + pct(touch[k][0], touch[k][1]) + "</td></tr>"; }).join("") + "</table></div></div>";
+    h += '<div class="lk-card box"><h3>' + LK.icon("mail", { size: 14 }) + " Expected classification and outcome per email</h3><table class=\"t\"><tr><th>Email</th><th>Subject / expected outcome</th><th>Expected type</th><th>Agent classification</th><th>Case</th><th>Actual outcome</th></tr>" + rows.join("") + "</table></div>";
+    var cnt = {};
+    logs.forEach(function (l) { var s = fv(l, "lam_system"), k = s + "|" + l.lam_operation; cnt[k] = cnt[k] || [s, l.lam_operation, 0, 0]; cnt[k][2]++; if (l.lam_logstatus === LOG.Failed) { cnt[k][3]++; } });
+    h += '<div class="grid2"><div class="lk-card box"><h3>' + LK.icon("plug", { size: 14 }) + " Source-system calls (simulated endpoints)</h3><table class=\"t\"><tr><th>System</th><th>Operation</th><th>Calls</th><th>Failed</th></tr>" +
+      Object.keys(cnt).sort().map(function (k) { var c = cnt[k]; return "<tr><td>" + esc(c[0]) + "</td><td>" + esc(c[1]) + "</td><td>" + c[2] + "</td><td>" + c[3] + "</td></tr>"; }).join("") + "</table></div>";
+    var areas = {};
+    rules.forEach(function (x) { (areas[x.lam_area || "Other"] = areas[x.lam_area || "Other"] || []).push(x); });
+    h += '<div class="lk-card box"><h3>' + LK.icon("sliders", { size: 14 }) + " Spares Rules configuration (" + rules.length + ")</h3><div class=\"mut\" style=\"margin-bottom:6px\">" +
+      esc(R.VALIDATION_SOURCES ? "Validation rules stay in the source systems; this table holds orchestration settings only." : "") + "</div><table class=\"t rules\"><colgroup><col style=\"width:17%\"/><col style=\"width:30%\"/><col/></colgroup><tr><th>Area</th><th>Rule</th><th>Value</th></tr>" +
+      Object.keys(areas).sort().map(function (a) { return areas[a].map(function (x, i) {
+        return '<tr class="' + (/^(VALIDATION_SOURCES|CASE_NUMBERING)$/.test(x.lam_name) ? "hl" : "") + '"><td>' + (i ? "" : "<b>" + esc(a) + "</b>") + "</td><td>" + esc(x.lam_name) +
+          '</td><td>' + esc((x.lam_value || "").slice(0, 220)) + "</td></tr>"; }).join(""); }).join("") + "</table></div></div>";
+    app.innerHTML = h;
+    on("[data-case]", function () { LK.page("gap_fix4_case", { case: this.textContent }); });
+    on("[data-bo]", function () { var p = this.getAttribute("data-bo"); run("Fix4Action", "SAP back-order processing " + p, { action: "backorder", part: p }); });
+    on("[data-reload]", function () { load(); });
+  }
+  load();
+}());
+</script>
+</body>
+</html>

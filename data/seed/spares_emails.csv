@@ -1,0 +1,11 @@
+id,sender,requesttype,form,content,expected
+EM-01,jane.smith@customer.example,Order,Customer 1 Purchase Order (PDF),831-87374-086 x1 ship-to 489,"Standard order, touchless (order 45635456)"
+EM-02,raj.patel@customer1.example,Order,Excel PO attached,716-23455-020 x50 ship-to 300145,Superseded -> successor 716-23455-021
+EM-03,mei.chen@customer1.example,Order,Lines in body,716-23460-001 x10 Fab 1,Missing price -> pricing workflow (4.2)
+EM-04,lin.wu@customer1.example,Order,"Part described, no number",'the edge ring for PM 2 on equipment 21345',Identify part from configuration
+EM-05,raj.patel@customer1.example,Technical Question,Technical question,Which liner kit fits equipment 21345 after the RF upgrade?,Cited answer (KB-2005)
+EM-06,raj.patel@customer1.example,Order,Forward of EM-01,Same as EM-01,Duplicate -> one demand
+EM-07,mei.chen@customer1.example,Machine Down,MACHINE DOWN,853-55120-001 x2 equipment 21345,Machine-down priority; partial ship 4100 + Livermore (order 8013896)
+EM-08,jonas.weber@customer3.example,Order,Order for Fab 1,716-23455-021 x1 to ship-to 300145,Sender outside scope (Customer 3)
+EM-09,mei.chen@customer1.example,Order,"Unknown part, no ship-to",999-99999-999 x3,Clarification agent asks
+EM-10,mei.chen@customer1.example,Change,Reply on EM-07 thread,Change delivery on order 8013896 line 10,Order change task (4.4)

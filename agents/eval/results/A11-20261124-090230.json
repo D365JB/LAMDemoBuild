@@ -1,0 +1,60 @@
+{
+ "summary": "A11 2/2 pass (100%), p50 3.1s [offline, chat]",
+ "pack": "3b20901bbe",
+ "results": [
+  {
+   "id": "WO-ALM5001",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 3752,
+   "note": null,
+   "output": {
+    "title": "Replace turbo pump and soak test",
+    "problem": "Alarm TMP-VIB-HIGH was raised on equipment 21345, with PM2 turbo pump vibration at 3x baseline and bearing temperature rising.",
+    "probableCause": "Most likely cause is bearing wear on turbo pump 853-55120-001 after about 18 months of service.",
+    "suggestedParts": [
+     "853-55120-001"
+    ],
+    "suggestedSkills": [
+     "vacuum"
+    ],
+    "procedureRef": "KB-2002",
+    "repairHours": 6,
+    "engineers": 1,
+    "confidence": 0.86,
+    "citations": [
+     "KB-2002#p2",
+     "KB-2002#p3",
+     "KB-2002#p4"
+    ]
+   }
+  },
+  {
+   "id": "WO-HISTORY",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2368,
+   "note": "judge 5/5: The output matches all required fields and values, correctly identifies bearing wear with the prior WO 33980 replacement history, describes the TMP-VIB-HIGH alarm on 21345, and cites both the cause and resolution paragraphs.",
+   "output": {
+    "title": "Replace turbo pump and soak test",
+    "problem": "TMP-VIB-HIGH was raised on equipment 21345 at PM2 turbo pump, with vibration at 3x baseline and rising bearing temperature.",
+    "probableCause": "Most likely bearing wear on turbo pump 853-55120-001 after about 18 months of service; related history includes WO 33980 dated 2024-05-14.",
+    "suggestedParts": [
+     "853-55120-001"
+    ],
+    "suggestedSkills": [
+     "vacuum"
+    ],
+    "procedureRef": "KB-2002",
+    "repairHours": 6,
+    "engineers": 1,
+    "confidence": 0.91,
+    "citations": [
+     "KB-2002#p2",
+     "KB-2002#p3",
+     "KB-2002#p4"
+    ]
+   }
+  }
+ ]
+}

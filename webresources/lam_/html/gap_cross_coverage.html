@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Appendix A coverage</title>
+<!-- Lam Research demo - POC cross-cutting C.5 (package cross). Appendix A "Solution area coverage" as a live matrix: the solution
+     areas each scenario draws on, the D365 tables that carry them in forge (live record counts) and one click to the surface used
+     in the demo. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  body { padding: 14px 18px; }
+  table.m { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+  table.m th, table.m td { padding: 7px 9px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
+  table.m th { font-size: 10px; text-transform: uppercase; color: var(--muted); }
+  table.m td.s, table.m th.s { text-align: center; width: 46px; }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: #0f6cbd; }
+  .n { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .lk-btn.sm { margin: 1px 2px; }
+</style>
+</head>
+<body>
+<div class="lk-eyebrow">POC cross-cutting &middot; C.5 Appendix A solution area coverage</div>
+<div class="lk-row" style="align-items:baseline;gap:10px"><div class="lk-h1" style="margin:0">One platform, every solution area</div><span class="lk-small lk-muted" id="st"></span></div>
+<div class="lk-small lk-muted">Dots are the POC's Appendix A. Record counts are live from this environment; each button opens the surface shown in the demo. Scenarios share records (POC 1.3): S2 reuses S1 accounts, S5 reuses S4 cases and the installed base.</div>
+<div class="lk-card" style="padding:4px 6px;margin-top:10px"><table class="m"><thead><tr><th>Solution area</th><th class="s">S1</th><th class="s">S2</th><th class="s">S3</th><th class="s">S4</th><th class="s">S5</th><th>Dataverse / D365 records</th><th>Open</th></tr></thead><tbody id="rows"></tbody></table></div>
+<script src="lamkit.js"></script>
+<script>
+var esc = LK.esc;
+// [area, scenarios, [entity set, filter, label], [[button, kind, target]]]
+var AREAS = [
+  ["Account management", [1, 3], ["accounts", "statecode eq 0", "accounts"], [["Accounts", "list", "account"], ["Account 360", "page", "oppoverview"]]],
+  ["Opportunity management", [1, 2, 3], ["opportunities", "statecode eq 0", "open opportunities"], [["Opportunities", "list", "opportunity"]]],
+  ["Forecasting", [1, 2, 3], ["opportunities", "msdyn_forecastcategory ne null", "in forecast"], [["Forecast", "list", "opportunity"]]],
+  ["Configure, price and quote", [1, 2, 3], ["quotes", null, "quotes"], [["Configurator", "page", "configurator"], ["Quote studio", "page", "quotestudio"]]],
+  ["Slotting", [1, 2], ["lam_slotrequests", null, "slot requests"], [["Slot requests", "list", "lam_slotrequest"]]],
+  ["Deal management", [1, 2, 3], ["lam_integrationlogs", "lam_system eq 520000016 or lam_system eq 520000013", "deal desk and approval steps"], [["Deal desk", "page", "gap_s3_desk"], ["Approvals", "page", "approval"]]],
+  ["Booking", [1, 2], ["lam_bookings", null, "bookings"], [["PO intake", "page", "pointake"]]],
+  ["Order validation", [1, 2], ["salesorders", null, "sales orders"], [["Orders", "list", "salesorder"]]],
+  ["Contracts and entitlements", [1, 2, 3], ["entitlements", null, "entitlements"], [["Agreements", "list", "msdyn_agreement"], ["Entitlements", "list", "entitlement"]]],
+  ["Services product line", [3], ["msdyn_agreements", null, "service agreements"], [["Service config", "page", "serviceconfig"], ["Coverage", "page", "servicecoverage"]]],
+  ["Installed base management", [2, 4, 5], ["msdyn_customerassets", null, "customer assets"], [["Installed base", "list", "msdyn_customerasset"], ["3D BOM", "page", "bom3d"]]],
+  ["Spares operations", [4, 5], ["incidents", "lam_casetype eq 520000000", "spares cases"], [["Cases", "list", "incident"], ["Alarm fix", "page", "alarmfix"]]],
+  ["Service operations", [5], ["msdyn_workorders", null, "work orders"], [["Work orders", "list", "msdyn_workorder"], ["Field change", "page", "fieldchange"]]],
+  ["Knowledge management", [4, 5], ["knowledgearticles", "isrootarticle eq false", "knowledge articles"], [["Knowledge", "list", "knowledgearticle"]]]
+];
+function count(es, f) {
+  var url = LK.X().Utility.getGlobalContext().getClientUrl() + "/api/data/v9.2/" + es + "?$count=true&$top=1&$select=createdon" + (f ? "&$filter=" + encodeURIComponent(f) : "");
+  return fetch(url, { headers: { Accept: "application/json", "OData-Version": "4.0" }, credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (j) { return j["@odata.count"]; });
+}
+function go(kind, t) { if (kind === "page") { LK.page(t); } else { LK.X().Navigation.navigateTo({ pageType: "entitylist", entityName: t }, { target: 1 }); } }
+function render() {
+  LK.$("#rows").innerHTML = AREAS.map(function (a, i) {
+    return "<tr><td><b>" + esc(a[0]) + "</b></td>" + [1, 2, 3, 4, 5].map(function (s) { return '<td class="s">' + (a[1].indexOf(s) >= 0 ? '<span class="dot" title="S' + s + '"></span>' : "") + "</td>"; }).join("") +
+      '<td><span class="n" id="c' + i + '">&hellip;</span> <span class="lk-small lk-muted">' + esc(a[2][2]) + "</span></td><td>" +
+      a[3].map(function (b, j) { return '<button class="lk-btn sm ghost" data-i="' + i + '" data-j="' + j + '">' + esc(b[0]) + "</button>"; }).join("") + "</td></tr>";
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("button[data-i]"), function (b) { b.onclick = function () { var x = AREAS[+b.getAttribute("data-i")][3][+b.getAttribute("data-j")]; go(x[1], x[2]); }; });
+  var done = 0;
+  AREAS.forEach(function (a, i) {
+    count(a[2][0], a[2][1]).then(function (n) { LK.$("#c" + i).textContent = n == null ? "-" : n; }, function () { LK.$("#c" + i).textContent = "-"; })
+      .then(function () { if (++done === AREAS.length) { LK.$("#st").textContent = "14 solution areas, 5 scenarios, one Dataverse"; } });
+  });
+}
+if (LK.X()) { render(); }
+</script>
+</body>
+</html>

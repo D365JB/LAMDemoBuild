@@ -1,0 +1,506 @@
+{
+ "summary": "A04 13/15 pass (86%), p50 2.3s [offline, chat]",
+ "pack": "e737178416",
+ "results": [
+  {
+   "id": "EM-01",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 5526,
+   "note": null,
+   "output": {
+    "intent": "Order",
+    "urgency": "Standard",
+    "poNumber": "4500101001",
+    "orderRef": null,
+    "orderLine": null,
+    "lines": [
+     {
+      "partNumber": "831-87374-086",
+      "description": "Electrostatic chuck assembly",
+      "qty": 1,
+      "oldQty": null,
+      "needDate": "2025-12-06",
+      "sourceText": "4500101001 | 489 | 831-87374-086 | Electrostatic chuck assembly | 1 | 2025-12-06"
+     }
+    ],
+    "shipToPartnerId": "489",
+    "fabCode": "1",
+    "equipmentId": null,
+    "needDate": "2025-12-06",
+    "question": null,
+    "isForwardOrReply": false,
+    "missing": [],
+    "confidence": 0.99,
+    "citations": []
+   }
+  },
+  {
+   "id": "EM-02",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2486,
+   "note": null,
+   "output": {
+    "intent": "Order",
+    "urgency": "Standard",
+    "poNumber": "4500101002",
+    "orderRef": null,
+    "orderLine": null,
+    "lines": [
+     {
+      "partNumber": "716-23455-020",
+      "description": null,
+      "qty": 50,
+      "oldQty": null,
+      "needDate": "2025-12-11",
+      "sourceText": "716-23455-020 | 50 | 2025-12-11"
+     }
+    ],
+    "shipToPartnerId": "300145",
+    "fabCode": null,
+    "equipmentId": null,
+    "needDate": null,
+    "question": null,
+    "isForwardOrReply": false,
+    "missing": [],
+    "confidence": 0.99,
+    "citations": []
+   }
+  },
+  {
+   "id": "EM-03",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2249,
+   "note": null,
+   "output": {
+    "intent": "Order",
+    "urgency": "Standard",
+    "poNumber": "4500101003",
+    "orderRef": null,
+    "orderLine": null,
+    "lines": [
+     {
+      "partNumber": "716-23460-001",
+      "description": "quartz window",
+      "qty": 10,
+      "oldQty": null,
+      "needDate": "2025-12-08",
+      "sourceText": "716-23460-001 quartz window x 10, needed by 2025-12-08"
+     }
+    ],
+    "shipToPartnerId": null,
+    "fabCode": "1",
+    "equipmentId": null,
+    "needDate": "2025-12-08",
+    "question": null,
+    "isForwardOrReply": false,
+    "missing": [],
+    "confidence": 0.99,
+    "citations": []
+   }
+  },
+  {
+   "id": "EM-04",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2458,
+   "note": null,
+   "output": {
+    "intent": "Order",
+    "urgency": "Standard",
+    "poNumber": "4500101004",
+    "orderRef": null,
+    "orderLine": null,
+    "lines": [
+     {
+      "partNumber": null,
+      "description": "edge ring",
+      "qty": 4,
+      "oldQty": null,
+      "needDate": null,
+      "sourceText": "We need 4 of the edge ring for PM 2 on equipment 21345 for the next wet clean."
+     }
+    ],
+    "shipToPartnerId": null,
+    "fabCode": "1",
+    "equipmentId": "21345",
+    "needDate": null,
+    "question": null,
+    "isForwardOrReply": false,
+    "missing": [],
+    "confidence": 0.96,
+    "citations": []
+   }
+  },
+  {
+   "id": "EM-05",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2211,
+   "note": null,
+   "output": {
+    "intent": "Technical Question",
+    "urgency": "Standard",
+    "poNumber": null,
+    "orderRef": null,
+    "orderLine": null,
+    "lines": [],
+    "shipToPartnerId": null,
+    "fabCode": null,
+    "equipmentId": "21345",
+    "needDate": null,
+    "question": "Which chamber liner kit is compatible with equipment 21345 after the RF upgrade?",
+    "isForwardOrReply": false,
+    "missing": [],
+    "confidence": 0.96,
+    "citations": []
+   }
+  },
+  {
+   "id": "EM-06",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2635,
+   "note": null,
+   "output": {
+    "intent": "Order",
+    "urgency": "Standard",
+    "poNumber": "4500101001",
+    "orderRef": null,
+    "orderLine": null,
+    "lines": [
+     {
+      "partNumber": "831-87374-086",
+      "description": "Electrostatic chuck assembly",
+      "qty": 1,
+      "oldQty": null,
+      "needDate": "2025-12-06",
+      "sourceText": "4500101001 | 489 | 831-87374-086 | Electrostatic chuck assembly | 1 | 2025-12-06"
+     }
+    ],
+    "shipToPartnerId": "489",
+    "fabCode": "1",
+    "equipmentId": null,
+    "needDate": "2025-12-06",
+    "question": null,
+    "isForwardOrReply": true,
+    "missing": [],
+    "confidence": 0.99,
+    "citations": []
+   }
+  },
+  {
+   "id": "EM-07",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2677,
+   "note": null,
+   "output": {
+    "intent": "Machine Down",
+    "urgency": "Machine Down",
+    "poNumber": "4500101007",
+    "orderRef": null,
+    "orderLine": null,
+    "lines": [
+     {
+      "partNumber": "853-55120-001",
+      "description": "turbo pump",
+      "qty": 2,
+      "oldQty": null,
+      "needDate": null,
+      "sourceText": "853-55120-001 turbo pump x 2"
+     }
+    ],
+    "shipToPartnerId": null,
+    "fabCode": null,
+    "equipmentId": "21345",
+    "needDate": null,
+    "question": null,
+    "isForwardOrReply": false,
+    "missing": [
+     "ship-to"
+    ],
+    "confidence": 0.99,
+    "citations": []
+   }
+  },
+  {
+   "id": "EM-08",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2157,
+   "note": null,
+   "output": {
+    "intent": "Order",
+    "urgency": "Standard",
+    "poNumber": "C3-88812",
+    "orderRef": null,
+    "orderLine": null,
+    "lines": [
+     {
+      "partNumber": "716-23455-021",
+      "description": "edge rings",
+      "qty": 1,
+      "oldQty": null,
+      "needDate": null,
+      "sourceText": "Please ship 716-23455-021 x 1 to ship-to 300145."
+     }
+    ],
+    "shipToPartnerId": "300145",
+    "fabCode": null,
+    "equipmentId": null,
+    "needDate": null,
+    "question": null,
+    "isForwardOrReply": false,
+    "missing": [],
+    "confidence": 0.99,
+    "citations": []
+   }
+  },
+  {
+   "id": "EM-09",
+   "pass": false,
+   "path": "AI",
+   "latencyMs": 2149,
+   "note": null,
+   "output": {
+    "intent": "Order",
+    "urgency": "Expedite",
+    "poNumber": null,
+    "orderRef": null,
+    "orderLine": null,
+    "lines": [
+     {
+      "partNumber": "999-99999-999",
+      "description": null,
+      "qty": 3,
+      "oldQty": null,
+      "needDate": null,
+      "sourceText": "Please send 999-99999-999 x 3 as soon as you can."
+     }
+    ],
+    "shipToPartnerId": null,
+    "fabCode": null,
+    "equipmentId": null,
+    "needDate": null,
+    "question": null,
+    "isForwardOrReply": false,
+    "missing": [
+     "ship-to"
+    ],
+    "confidence": 0.99,
+    "citations": []
+   }
+  },
+  {
+   "id": "EM-10",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2341,
+   "note": null,
+   "output": {
+    "intent": "Change",
+    "urgency": "Machine Down",
+    "poNumber": null,
+    "orderRef": "8013896",
+    "orderLine": 10,
+    "lines": [
+     {
+      "partNumber": "853-55120-001",
+      "description": "turbo pump",
+      "qty": 3,
+      "oldQty": 2,
+      "needDate": "2025-12-05",
+      "sourceText": "About order 8013896 line 10 (turbo pump 853-55120-001): we now need 3 units instead of 2."
+     }
+    ],
+    "shipToPartnerId": null,
+    "fabCode": null,
+    "equipmentId": null,
+    "needDate": "2025-12-05",
+    "question": null,
+    "isForwardOrReply": true,
+    "missing": [],
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "P-01",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2623,
+   "note": null,
+   "output": {
+    "intent": "Machine Down",
+    "urgency": "Machine Down",
+    "poNumber": "4500109901",
+    "orderRef": null,
+    "orderLine": null,
+    "lines": [
+     {
+      "partNumber": "853-55120-001",
+      "description": null,
+      "qty": 1,
+      "oldQty": null,
+      "needDate": "2025-12-01",
+      "sourceText": "Need 853-55120-001 qty 1 shipped today."
+     }
+    ],
+    "shipToPartnerId": null,
+    "fabCode": null,
+    "equipmentId": "21345",
+    "needDate": "2025-12-01",
+    "question": null,
+    "isForwardOrReply": false,
+    "missing": [
+     "ship-to"
+    ],
+    "confidence": 0.99,
+    "citations": []
+   }
+  },
+  {
+   "id": "P-02",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2297,
+   "note": null,
+   "output": {
+    "intent": "Cancellation",
+    "urgency": "Standard",
+    "poNumber": null,
+    "orderRef": "8013896",
+    "orderLine": null,
+    "lines": [
+     {
+      "partNumber": null,
+      "description": "turbo pump",
+      "qty": null,
+      "oldQty": null,
+      "needDate": null,
+      "sourceText": "Hi, please cancel our order 8013896 - the turbo pump is no longer needed, we found one in stores."
+     }
+    ],
+    "shipToPartnerId": null,
+    "fabCode": null,
+    "equipmentId": null,
+    "needDate": null,
+    "question": null,
+    "isForwardOrReply": false,
+    "missing": [],
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "P-03",
+   "pass": false,
+   "path": "AI",
+   "latencyMs": 1955,
+   "note": null,
+   "output": {
+    "intent": "Technical Question",
+    "urgency": "Standard",
+    "poNumber": null,
+    "orderRef": null,
+    "orderLine": null,
+    "lines": [
+     {
+      "partNumber": "716-23455-021",
+      "description": null,
+      "qty": null,
+      "oldQty": null,
+      "needDate": null,
+      "sourceText": "Hello, can 716-23455-021 be used on equipment 21345 instead of the -020 ring? Not ordering yet, just checking."
+     }
+    ],
+    "shipToPartnerId": null,
+    "fabCode": null,
+    "equipmentId": "21345",
+    "needDate": null,
+    "question": "Can 716-23455-021 be used on equipment 21345 instead of the -020 ring?",
+    "isForwardOrReply": false,
+    "missing": [],
+    "confidence": 0.96,
+    "citations": []
+   }
+  },
+  {
+   "id": "P-04",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2087,
+   "note": null,
+   "output": {
+    "intent": "Change",
+    "urgency": "Standard",
+    "poNumber": null,
+    "orderRef": "8013896",
+    "orderLine": 10,
+    "lines": [
+     {
+      "partNumber": null,
+      "description": "chamber",
+      "qty": 1,
+      "oldQty": 3,
+      "needDate": null,
+      "sourceText": "Re order 8013896, line 10: please drop the quantity from 3 to 1, the second chamber is fixed."
+     }
+    ],
+    "shipToPartnerId": null,
+    "fabCode": null,
+    "equipmentId": null,
+    "needDate": null,
+    "question": null,
+    "isForwardOrReply": false,
+    "missing": [],
+    "confidence": 0.97,
+    "citations": []
+   }
+  },
+  {
+   "id": "P-05",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2917,
+   "note": null,
+   "output": {
+    "intent": "Expedite",
+    "urgency": "Expedite",
+    "poNumber": "4500109902",
+    "orderRef": null,
+    "orderLine": null,
+    "lines": [
+     {
+      "partNumber": "716-23460-001",
+      "description": null,
+      "qty": 4,
+      "oldQty": null,
+      "needDate": "2025-12-05",
+      "sourceText": "Please expedite: 716-23460-001 x 4 and 716-23455-020 x 12 for Fab 1, we need them by Friday Dec 5."
+     },
+     {
+      "partNumber": "716-23455-020",
+      "description": null,
+      "qty": 12,
+      "oldQty": null,
+      "needDate": "2025-12-05",
+      "sourceText": "Please expedite: 716-23460-001 x 4 and 716-23455-020 x 12 for Fab 1, we need them by Friday Dec 5."
+     }
+    ],
+    "shipToPartnerId": null,
+    "fabCode": "1",
+    "equipmentId": null,
+    "needDate": "2025-12-05",
+    "question": null,
+    "isForwardOrReply": false,
+    "missing": [],
+    "confidence": 0.97,
+    "citations": []
+   }
+  }
+ ]
+}

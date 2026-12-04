@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "problem", "probableCause", "suggestedParts", "suggestedSkills", "procedureRef", "repairHours", "engineers", "confidence", "citations"],
+  "properties": {
+    "title": {"type": "string"},
+    "problem": {"type": "string"},
+    "probableCause": {"type": "string"},
+    "suggestedParts": {"type": "array", "items": {"type": "string"}},
+    "suggestedSkills": {"type": "array", "items": {"type": "string"}},
+    "procedureRef": {"type": "string"},
+    "repairHours": {"type": "number"},
+    "engineers": {"type": "integer"},
+    "confidence": {"type": "number"},
+    "citations": {"type": "array", "items": {"type": "string"}}
+  }
+}

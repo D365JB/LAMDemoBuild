@@ -1,0 +1,26 @@
+{
+  "kinaxis.slotrequest": {
+    "failFirst": 1,
+    "failStatus": 503,
+    "failBody": {"error": "SERVICE_UNAVAILABLE", "message": "RapidResponse scenario locked by planning run. Retry later."},
+    "buildLocation": "Lam manufacturing site A",
+    "shipBeforeRequestedDays": 6
+  },
+  "sap.createsalesorder": {
+    "failFirst": 0,
+    "salesOrg": "1000",
+    "distributionChannel": "10"
+  },
+  "sap.getcost": {
+    "failFirst": 0,
+    "deals": {
+      "70001": {"analysis": 12100000, "current": 12400000, "currency": "USD"},
+      "70002": {"analysis": 4100000, "current": 4100000, "currency": "USD"}
+    },
+    "defaultCostRatio": 0.61
+  },
+  "mdm.customerrequest": {
+    "failFirst": 0,
+    "duplicates": {"Customer B Semiconductor": "100245"}
+  }
+}

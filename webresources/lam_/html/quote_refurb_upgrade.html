@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Refurb / Upgrade</title>
+<!-- Lam Research demo - Scenario 2.1a / 2.2a / 2.5b. Launched from a Quote ("Refurb / Upgrade" command) for opportunities with transaction type
+     Reliant or Upgrade. Shows the Reliant or upgrade facts of this quote's opportunity and runs the Kinaxis slot request for this quote. -->
+<link rel="stylesheet" href="lamkit.css" />
+</head>
+<body class="lk-embed">
+<div id="out"></div>
+<div id="body"><div class="lk-card"><div class="lk-shimmer"></div></div></div>
+<script src="lamkit.js"></script>
+<script src="s2kit.js"></script>
+<script>
+var E = LK.esc;
+S2.mount(function () {
+  return S2.one("quote", S2.id(), "quoteid,name,lam_quoteversionid,totalamount,lam_configstatus,lam_ibhold,_opportunityid_value").then(function (qt) {
+    if (!qt) { return '<div class="lk-empty">Quote not found.</div>'; }
+    return S2.opp(qt._opportunityid_value).then(function (o) {
+      if (!o) { return '<div class="lk-empty">This quote has no opportunity.</div>'; }
+      var type = S2.tt(o), up = type === "Upgrade", kit = up && S2.kit(o);
+      return Promise.all([S2.related(o), S2.one("opportunity", o._lam_deal_value, "opportunityid,lam_oppid,lam_dealstatus,lam_approveddealvalue"),
+        S2.one("msdyn_customerasset", o._lam_installedasset_value, "msdyn_customerassetid,msdyn_name,lam_equipmentid,lam_configasmaintained,lam_asmaintainedbom,lam_installedupgrades,lam_upgradestatus"),
+        S2.slots([o.opportunityid]), S2.orders([o.opportunityid]), S2.rulesFor(o, up ? ["lam_name eq 'ENT-CHECKPOINT'"] : []), S2.logs([o.opportunityid]), S2.quotes([o.opportunityid])]).then(function (r) {
+        var d = r[1] || {}, a = r[2] || {}, pq = r[7].filter(function (x) { return x.lam_isprimary; })[0] || qt;
+        var facts = up ? S2.card("Upgrade of installed tool " + S2.link("msdyn_customerasset", a.msdyn_customerassetid, a.lam_equipmentid || a.msdyn_name), S2.kv([
+            ["Transaction type", S2.pill(type)], ["Upgrade type", "<b>" + (kit ? "Kit without configuration - not slotted (REL-UPGRADE-KIT)" : "Configurable upgrade - slotted (REL-UPGRADE-CFG)") + "</b>"],
+            ["Location", E(LK.fv(o, "lam_upgradelocation"))], ["Tool configuration (as maintained)", E(a.lam_configasmaintained)],
+            ["Installed-base revision", '<span class="lk-small">' + E(a.lam_asmaintainedbom) + "</span>"], ["Installed upgrades", E(a.lam_installedupgrades)],
+            ["Quote configuration check", S2.pill(LK.fv(qt, "lam_configstatus")) + (qt.lam_ibhold ? '<div class="lk-small">' + E(qt.lam_ibhold) + "</div>" : "")]]))
+          : S2.card("Reliant (refurbished) tool", S2.kv([
+            ["Transaction type", S2.pill(type)], ["Refurbished or used", E(LK.fv(o, "lam_refurbished"))],
+            ["Original application / node / fab", E([o.lam_originalapplication, o.lam_originalnode, o.lam_originalfab].join(" / "))],
+            ["New application / node / fab", "<b>" + E([o.lam_application, o.lam_node, o.lam_newfab].join(" / ")) + "</b>"],
+            ["Opportunity value", LK.money(o.estimatedvalue)], ["Slotting approval", S2.pill(LK.fv(o, "lam_slottingapproval"))],
+            ["Deal", d.opportunityid ? S2.link("opportunity", d.opportunityid, d.lam_oppid) + " " + S2.pill(LK.fv(d, "lam_dealstatus")) + " approved " + LK.money(d.lam_approveddealvalue) : "-"]]));
+        var acts = kit ? '<div class="lk-small lk-muted" style="margin-top:8px">Kit without configuration: no slot request. The SAP upgrade order is created when the PO is booked.</div>'
+          : S2.bar([{ label: "Request slot", icon: "calendar", cls: "primary", payload: { action: "requestSlot", oppid: o.lam_oppid },
+            preview: "Sends a slot request for opportunity <b>" + E(o.lam_oppid) + "</b>, primary quote <b>" + E(pq.lam_quoteversionid) + "</b> (" + E(LK.money(pq.totalamount, 0)) +
+              "), to Kinaxis. When the slot is approved, SAP creates the order (" + (up ? "REL-UPGRADE-CFG" : "REL-SYSTEM") + ") and it appears below." }]);
+        return S2.header("Quote " + qt.lam_quoteversionid + " · " + type, E(o.name), "", r[0]) +
+          '<div class="cols"><div>' + facts.replace(/<\/div>$/, acts + "</div>") +
+          S2.card("Slot request &rarr; Kinaxis &rarr; SAP order", r[3] + '<div style="height:8px"></div>' + S2.orderTable(r[4])) +
+          "</div><div>" + S2.card("Rules applied", S2.ruleTable(r[5])) + r[6] + "</div></div>";
+      });
+    });
+  });
+});
+</script>
+</body>
+</html>

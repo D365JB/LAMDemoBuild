@@ -1,0 +1,38 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["intent", "urgency", "poNumber", "orderRef", "orderLine", "lines", "shipToPartnerId", "fabCode", "equipmentId",
+               "needDate", "question", "isForwardOrReply", "missing", "confidence", "citations"],
+  "properties": {
+    "intent": {"type": "string", "enum": ["Order", "Change", "Cancellation", "Expedite", "Machine Down", "Technical Question", "Other"]},
+    "urgency": {"type": "string", "enum": ["Machine Down", "Expedite", "Standard"]},
+    "poNumber": {"type": ["string", "null"]},
+    "orderRef": {"type": ["string", "null"]},
+    "orderLine": {"type": ["integer", "null"]},
+    "lines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["partNumber", "description", "qty", "oldQty", "needDate", "sourceText"],
+        "properties": {
+          "partNumber": {"type": ["string", "null"]},
+          "description": {"type": ["string", "null"]},
+          "qty": {"type": ["integer", "null"]},
+          "oldQty": {"type": ["integer", "null"]},
+          "needDate": {"type": ["string", "null"]},
+          "sourceText": {"type": "string"}
+        }
+      }
+    },
+    "shipToPartnerId": {"type": ["string", "null"]},
+    "fabCode": {"type": ["string", "null"]},
+    "equipmentId": {"type": ["string", "null"]},
+    "needDate": {"type": ["string", "null"]},
+    "question": {"type": ["string", "null"]},
+    "isForwardOrReply": {"type": "boolean"},
+    "missing": {"type": "array", "items": {"type": "string", "enum": ["part number", "quantity", "ship-to", "order number"]}},
+    "confidence": {"type": "number"},
+    "citations": {"type": "array", "items": {"type": "string"}}
+  }
+}

@@ -1,0 +1,7 @@
+contract,account,type,product,model,tools,start,end,status,quote,paymentterms,signoff,sl,renewal,note
+456743,100245,Spares Forecast,SVC-SPARES-FCST,Transactional Spares Pricing,21345 23435 64567 567658 12545 98754,2027-01-01,2028-01-01,Estimate,400124_v2,30 Net,No,Parts availability service level: 98% within 3 days,2027-10-03,
+345345,100246,Results-Based,SVC-COC-OPT,Variable Pricing,45643 88743,2026-01-01,2026-12-31,Active,,30 Net,No,1) Parts: 98% within 4 hours 2) Wet clean Green-to-Green recovery: 48 hours,2026-10-01,Renewed by CID 67891
+86576,100246,Service,SVC-FLEET-MATCH,Fixed Price,435234 324345 545345 342346,2026-01-01,2028-01-01,Active,,30 Net,Yes,Parts availability service level: 98% within 4 hours,2027-10-03,
+86501,100245,Service,,Fixed Price,64567,2026-01-01,2027-03-31,Active,,30 Net,Yes,,,(synthetic) existing contract referenced by CID 12345; overlap test
+80999,100245,Service,,Fixed Price,12545,2023-01-01,2025-12-31,Expired,,,,,,(synthetic) expired - tool 12545 uncovered
+DEFAULT,*,Default,,,*,,,Active,,,,,,Default entitlement

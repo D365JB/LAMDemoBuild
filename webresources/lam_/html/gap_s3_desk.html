@@ -1,0 +1,326 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Contract desk</title>
+<!-- Lam Research demo - Scenario 3 contract desk (package s3). Quote form: Quote Approver release, revisions, customer price list,
+     per-line price source / commercial model / effective dates and the service-demand forecast. Agreement form: Icertis status events
+     and negotiated change, activation trigger and renewal lead days, customer PO intake, the services clean booking checklist,
+     activation through SAP S/4HANA Service Management, entitlements with approved exceptions and the renewal sweep. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  .grid2 { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); gap: 12px; }
+  .box { padding: 14px 16px; margin-bottom: 12px; }
+  .box h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.t th { text-align: left; color: var(--ink3); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  table.t td { padding: 5px 6px; border-bottom: 1px solid #f0f1f3; vertical-align: top; }
+  table.t tr.old td { color: var(--ink3); text-decoration: line-through; }
+  .kv { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
+  .kv .k { font-size: 11px; color: var(--ink3); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  .kv .v { font-weight: 600; font-size: 13.5px; margin-top: 2px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .row input, .row select { font: inherit; font-size: 12.5px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  .row input.w { flex: 1; min-width: 220px; }
+  .st { font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .st.Pass { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, white); }
+  .st.Fail { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, white); }
+  .st.Flag { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, white); }
+  .ev { font-size: 12.5px; padding: 3px 0; border-bottom: 1px dashed #eceef1; }
+  .run { padding: 12px 14px; margin-bottom: 12px; }
+  .mut { color: var(--ink3); font-size: 12px; }
+  .lnk { color: var(--brand); cursor: pointer; text-decoration: underline; }
+</style>
+</head>
+<body class="lk-embed">
+<div id="run"></div>
+<div id="app"><div class="lk-card box"><div class="lk-shimmer"></div></div></div>
+<script src="lamkit.js"></script>
+<script>
+(function () {
+  "use strict";
+  var X = LK.X, esc = LK.esc, money = LK.money;
+  var SYS = { engine: 520000015, icertis: 520000004 }, LOG = { Completed: 520000004, Failed: 520000002 };
+  var id = LK.recordId(), type = (LK.param("typename") || "").toLowerCase();
+  var app = LK.$("#app");
+  function d10(v) { return v ? String(v).slice(0, 10) : "-"; }
+  function n(v, dp) { return v == null ? "-" : Number(v).toLocaleString("en-US", { maximumFractionDigits: dp == null ? 0 : dp }); }
+
+  /* Queue an operation (integration log) on this record and narrate it until it finishes. */
+  function run(system, op, title, request, bind) {
+    var box = LK.$("#run");
+    box.innerHTML = '<div class="lk-card ai run"><div class="lk-row"><span class="lk-pill ai">' + LK.icon("sparkles", { size: 12 }) + " " +
+      (system === SYS.icertis ? "Icertis" : "Service Contract Engine") + '</span><b class="lk-grow">' + esc(title) + '</b></div><div class="lk-shimmer" style="margin-top:8px"></div></div>';
+    var body = { lam_name: (system === SYS.icertis ? "Icertis " : "Service Contract Engine ") + op, lam_system: system, lam_operation: op, lam_direction: 520000000,
+      lam_logstatus: 520000000, lam_retrycount: 0, lam_businessstate: title };
+    body[bind] = (bind.indexOf("lam_quote") === 0 ? "/quotes(" : "/msdyn_agreements(") + id + ")";
+    if (request) { body.lam_request = JSON.stringify(request); }
+    return X().WebApi.createRecord("lam_integrationlog", body).then(function (c) {
+      var t0 = Date.now();
+      return new Promise(function (resolve) {
+        (function tick() {
+          X().WebApi.retrieveRecord("lam_integrationlog", c.id, "?$select=lam_logstatus,lam_businessstate,lam_response").then(function (l) {
+            var done = l.lam_logstatus === LOG.Completed || l.lam_logstatus === LOG.Failed;
+            if (done || Date.now() - t0 > 90000) {
+              var ok = l.lam_logstatus === LOG.Completed;
+              box.innerHTML = '<div class="lk-card run"><div class="lk-row"><span class="lk-pill ' + (ok ? "ok" : done ? "bad" : "warn") + '"><span class="lk-dot"></span>' +
+                (ok ? "Done" : done ? "Held" : "Still running") + '</span><b class="lk-grow">' + esc(title) + '</b></div><div class="lk-small" style="margin-top:6px">' + esc(l.lam_businessstate || "") + "</div></div>";
+              resolve(l);
+              setTimeout(load, 300);
+            } else { setTimeout(tick, 1200); }
+          });
+        }());
+      });
+    });
+  }
+  function on(sel, fn) { var el = LK.$(sel); if (el) { el.onclick = fn; } }
+  function val(sel) { var el = LK.$(sel); return el ? el.value.trim() : ""; }
+
+  /* ------------------------------------------------------------ quote mode */
+  function loadQuote() {
+    return X().WebApi.retrieveRecord("quote", id, "?$select=lam_quoteversionid,lam_quoterelease,lam_quotereleasedby,lam_quotereleasedon,effectivefrom,effectiveto," +
+      "totalamount,paymenttermscode,_customerid_value,_opportunityid_value,_lam_priorquote_value,lam_versiontype&$expand=lam_priorquote($select=lam_quoteversionid)").then(function (q) {
+      return Promise.all([
+        LK.get("quotedetail", "?$select=lineitemnumber,productdescription,lam_equipmentids,priceperunit,quantity,lam_finalprice,lam_commercialmodel,lam_servicestart,lam_serviceend,lam_waterfall&$expand=productid($select=name)&$filter=_quoteid_value eq " + id + "&$orderby=lineitemnumber asc"),
+        X().WebApi.retrieveRecord("opportunity", q._opportunityid_value, "?$select=lam_oppid,estimatedvalue,msdyn_forecastcategory,estimatedclosedate,lam_contracttype,lam_pricemin,lam_pricemax,_lam_serviceproduct_value&$expand=lam_serviceproduct($select=productnumber,name)"),
+        LK.get("lam_integrationlog", "?$select=lam_businessstate,lam_logstatus,createdon&$filter=_lam_opportunity_value eq " + q._opportunityid_value + " and lam_operation eq 'ForecastPublish'&$orderby=createdon desc&$top=1")
+      ]).then(function (r) {
+        var cid = r[1], pn = (cid.lam_serviceproduct || {}).productnumber;
+        var pq = pn ? LK.get("lam_customerprice", "?$select=lam_name,lam_customerprice,lam_listprice,lam_effectivefrom,lam_expiry,lam_bandmin,lam_bandmax,lam_sourcecontract,lam_unit&$filter=_lam_account_value eq " + q._customerid_value + " and lam_productnumber eq '" + pn + "'&$orderby=lam_effectivefrom desc") : Promise.resolve([]);
+        return pq.then(function (prices) { drawQuote(q, r[0], cid, r[2][0], prices); });
+      });
+    });
+  }
+
+  function drawQuote(q, lines, cid, fc, prices) {
+    var rel = LK.fv(q, "lam_quoterelease") || "Not released", tone = rel === "Released" ? "ok" : rel === "Rejected" ? "bad" : "warn";
+    var asof = new Date(q.effectivefrom || Date.now());
+    var ln = lines.map(function (l) {
+      var wf = {}; try { wf = JSON.parse(l.lam_waterfall || "{}"); } catch (e) { wf = {}; }
+      var ps = wf.priceSource || {};
+      return "<tr><td>" + l.lineitemnumber + "</td><td>" + esc(l.lam_equipmentids || (l.productid || {}).name || l.productdescription || "") + "</td><td>" + esc(LK.fv(l, "lam_commercialmodel") || "-") +
+        "</td><td>" + d10(l.lam_servicestart || q.effectivefrom) + " &rarr; " + d10(l.lam_serviceend || q.effectiveto) + "</td><td>" + money(l.lam_finalprice != null ? l.lam_finalprice : l.priceperunit * (l.quantity || 1), 1) +
+        '</td><td class="mut">' + esc(ps.source || "List price") + (ps.expiry ? " (expires " + d10(ps.expiry) + ")" : "") + (ps.expired ? "; expired " + n(ps.expired.price, 4) + " from " + esc(ps.expired.source) + " not used" : "") + "</td></tr>";
+    }).join("");
+    var pl = prices.map(function (p) {
+      var old = p.lam_expiry && new Date(p.lam_expiry) < asof;
+      return '<tr class="' + (old ? "old" : "") + '"><td>' + esc(p.lam_name) + "</td><td>" + n(p.lam_customerprice, 4) + " " + esc(p.lam_unit || "") + "</td><td>" + n(p.lam_listprice, 4) + "</td><td>" +
+        n(p.lam_bandmin, 4) + " &ndash; " + n(p.lam_bandmax, 4) + "</td><td>" + d10(p.lam_effectivefrom) + " &rarr; " + d10(p.lam_expiry) + "</td><td>" + esc(p.lam_sourcecontract || "") + "</td></tr>";
+    }).join("");
+    app.innerHTML =
+      '<div class="lk-card box"><h3>' + LK.icon("shield-check", { size: 15 }) + ' Quote Approver<span class="lk-grow"></span><span class="lk-pill ' + tone + '"><span class="lk-dot"></span>' + esc(rel) + "</span></h3>" +
+      '<div class="kv"><div><div class="k">Version</div><div class="v">' + esc(q.lam_quoteversionid) + '</div></div><div><div class="k">Released by</div><div class="v">' + esc(q.lam_quotereleasedby || "-") +
+      '</div></div><div><div class="k">Released on</div><div class="v">' + d10(q.lam_quotereleasedon) + '</div></div><div><div class="k">Revision of</div><div class="v">' +
+      (q.lam_priorquote ? '<span class="lnk" id="prior">' + esc(q.lam_priorquote.lam_quoteversionid) + "</span>" : "-") + "</div></div></div>" +
+      '<div class="mut" style="margin-top:6px">Deal approval does not send the quote: the Quote Approver releases it, and a released quote is locked (changes create a new version).</div>' +
+      '<div class="row"><button class="lk-btn primary" id="rel">Release to customer</button><input class="w" id="rnote" placeholder="Reason (for reject or revise)" />' +
+      '<button class="lk-btn" id="rej">Reject</button><select id="chg"><option value="">Revise: no term change</option><option value="Net 60">Revise: Net 60</option><option value="Net 90">Revise: Net 90</option></select>' +
+      '<button class="lk-btn" id="rev">Revise (new version)</button></div></div>' +
+      '<div class="grid2"><div class="lk-card box"><h3>' + LK.icon("receipt", { size: 15 }) + " Lines: commercial model, effective dates, price source</h3>" +
+      '<table class="t"><tr><th>#</th><th>Tool / item</th><th>Model</th><th>Effective</th><th>Net</th><th>Price source</th></tr>' + (ln || '<tr><td colspan="6" class="mut">Not priced yet.</td></tr>') + "</table></div>" +
+      '<div class="lk-card box"><h3>' + LK.icon("chart-line", { size: 15 }) + " Service demand forecast</h3>" +
+      '<div class="kv"><div><div class="k">CID</div><div class="v">' + esc(cid.lam_oppid) + '</div></div><div><div class="k">Category</div><div class="v">' + esc(LK.fv(cid, "msdyn_forecastcategory") || "-") +
+      '</div></div><div><div class="k">Value</div><div class="v">' + money(cid.estimatedvalue) + '</div></div><div><div class="k">Close</div><div class="v">' + d10(cid.estimatedclosedate) + "</div></div></div>" +
+      '<div class="mut" style="margin-top:8px">' + (fc ? "Workday Adaptive: " + esc(fc.lam_businessstate || "") + " (" + esc(LK.ago(fc.createdon)) + ")" : "Not published yet; published on every configure / cost model run.") + "</div></div></div>" +
+      '<div class="lk-card box"><h3>' + LK.icon("tag", { size: 15 }) + " Customer price list: " + esc((cid.lam_serviceproduct || {}).name || "") + "</h3>" +
+      '<table class="t"><tr><th>Price</th><th>Customer price</th><th>List</th><th>Band</th><th>Valid</th><th>Source</th></tr>' + (pl || '<tr><td colspan="6" class="mut">No customer-specific price; list price applies.</td></tr>') + "</table>" +
+      (cid.lam_pricemin != null ? '<div class="mut" style="margin-top:6px">CID price band ' + n(cid.lam_pricemin, 4) + " &ndash; " + n(cid.lam_pricemax, 4) + " (from the current customer price).</div>" : "") + "</div>" +
+      checksCard(lines) +
+      '<div class="grid2"><div class="lk-card box" id="psteps"><h3>' + LK.icon("sliders", { size: 15 }) + " Pricing steps (configured)</h3><div class=\"lk-shimmer\"></div></div>" +
+      '<div class="lk-card box"><h3>' + LK.icon("file-text", { size: 15 }) + ' Quote document<span class="lk-grow"></span><button class="lk-btn" id="docD">Detailed</button><button class="lk-btn" id="docS">Summary</button></h3>' +
+      '<div class="mut">Detailed shows every tool line with its price steps; Summary shows one line per tool and the total. Save either to the quote as a note.</div><div id="qdoc"></div></div></div>';
+    drawSteps();
+    on("#docD", function () { doc(q, lines, cid, true); });
+    on("#docS", function () { doc(q, lines, cid, false); });
+    on("#prior", function () { LK.open("quote", q._lam_priorquote_value); });
+    on("#rel", function () { run(SYS.engine, "QuoteRelease", "Quote Approver: release " + q.lam_quoteversionid, { decision: "Release", approver: me() }, "lam_quote@odata.bind"); });
+    on("#rej", function () { run(SYS.engine, "QuoteRelease", "Quote Approver: reject " + q.lam_quoteversionid, { decision: "Reject", approver: me(), note: val("#rnote") }, "lam_quote@odata.bind"); });
+    on("#rev", function () {
+      var c = val("#chg"), ch = c ? { paymentTerms: c } : {};
+      run(SYS.engine, "ReviseQuote", "Revising " + q.lam_quoteversionid, { reason: val("#rnote") || (c ? "customer asked for " + c : "customer change"), changes: ch }, "lam_quote@odata.bind").then(function (l) {
+        var o = {}; try { o = JSON.parse(l.lam_response || "{}"); } catch (e) { o = {}; }
+        if (o.quote) { LK.$("#run").insertAdjacentHTML("beforeend", '<div class="row"><span class="lnk" id="newq">Open ' + esc(o.quote.version) + "</span></div>"); on("#newq", function () { LK.open("quote", o.quote.id); }); }
+      });
+    });
+  }
+  function me() { try { return X().Utility.getGlobalContext().userSettings.userName; } catch (e) { return "Quote Approver"; } }
+
+  function wfOf(l) { try { var w = JSON.parse(l.lam_waterfall || "{}"); return w && typeof w === "object" ? w : {}; } catch (e) { return {}; } }
+
+  /* Per-feature customer price bands and scope-level overlap with other contracts, stamped by the engine on configure. */
+  function checksCard(lines) {
+    var bands = null, ov = [], sp = null;
+    lines.forEach(function (l) {
+      var w = wfOf(l);
+      if (w.kind === "spares") { sp = w; }
+      if (w.featureBands && !bands) { bands = w.featureBands; }
+      (w.scopeOverlap || []).forEach(function (o) { ov.push({ eq: l.lam_equipmentids, o: o }); });
+    });
+    if (sp) { return sparesCard(sp); }
+    if (!bands && !ov.length) { return ""; }
+    var bt = (bands || []).map(function (b) {
+      var out = (b.outPct || 0) > 0;
+      return "<tr><td>" + esc(b.name) + '</td><td>' + n(b.base, 2) + "</td><td><b>" + n(b.quoted, 2) + "</b></td><td>" + (b.bandMax != null ? n(b.bandMin, 2) + " &ndash; " + n(b.bandMax, 2) + ' <span class="mut">' + esc(b.priceList || "") + "</span>" : "-") +
+        '</td><td><span class="st ' + (out ? "Fail" : b.bandMax != null ? "Pass" : "Flag") + '">' + esc(b.status) + (out ? " +" + n(b.outPct, 2) + "%" : "") + "</span></td></tr>";
+    }).join("");
+    var ot = ov.map(function (x) {
+      return "<tr><td>" + esc(x.eq) + "</td><td>" + esc(x.o.contract) + "</td><td>" + esc(x.o.scope) + "</td><td>" + d10(x.o.from) + " &rarr; " + d10(x.o.to) +
+        '</td><td><span class="st ' + (x.o.excluded ? "Flag" : "Pass") + '">' + (x.o.excluded ? "Same scope: dates excluded" : "Different scope: kept") + "</span></td></tr>";
+    }).join("");
+    return '<div class="lk-card box"><h3>' + LK.icon("scale", { size: 15 }) + " Pricing checks: feature price bands and scope overlap</h3>" +
+      (bt ? '<table class="t"><tr><th>Feature</th><th>Base / PM-month</th><th>Quoted</th><th>Customer band</th><th>Status</th></tr>' + bt + "</table>" +
+        '<div class="mut" style="margin-top:4px">A feature quoted outside its customer band raises the deal\'s Price Band input; the "Renewal price outside band" rule routes it to Services Finance.</div>' : "") +
+      (ot ? '<table class="t" style="margin-top:10px"><tr><th>Tool</th><th>Other contract</th><th>Scope</th><th>Dates</th><th>Overlap</th></tr>' + ot + "</table>" : "") + "</div>";
+  }
+
+  /* Spares forecast: customer parts list matched against SAP consumption, and the SAP unit cost behind the margin. */
+  function sparesCard(w) {
+    var rows = (w.lines || []).map(function (l) {
+      return "<tr><td>" + esc(l.part) + "</td><td>" + n(l.history) + " &rarr; <b>" + n(l.forecast) + "</b></td><td>" + money(l.contractPrice) + "</td><td><b>" + money(l.unitCost) +
+        '</b> <span class="mut">' + esc(l.unitCostSource || "") + "</span></td><td>" + n(l.margin, 1) + "%</td></tr>";
+    }).join("");
+    var pl = (w.partsList || []).map(function (p) {
+      var ok = p.forecast != null;
+      return "<tr><td>" + esc(p.part) + "</td><td>" + (p.customerQty == null ? "-" : n(p.customerQty)) + "</td><td>" + (ok ? n(p.forecast) : "-") + '</td><td><span class="st ' + (ok ? "Pass" : "Flag") + '">' + esc(p.status) + "</span></td></tr>";
+    }).join("");
+    return '<div class="lk-card box"><h3>' + LK.icon("package", { size: 15 }) + " Spares forecast: SAP history, SAP unit cost" + (pl ? ", customer parts list" : "") + "</h3>" +
+      (pl ? '<table class="t"><tr><th>Customer part</th><th>Customer qty</th><th>Forecast</th><th>Match</th></tr>' + pl + "</table>" : "") +
+      '<table class="t" style="margin-top:8px"><tr><th>Part</th><th>History &rarr; forecast</th><th>Contract price</th><th>Unit cost</th><th>Margin</th></tr>' + rows + "</table>" +
+      '<div class="mut" style="margin-top:4px">' + esc(w.unitCostSource || "Unit cost from the product catalog") + ".</div></div>";
+  }
+
+  /* Configurable price waterfall steps (environment variable lam_S3PricingSteps); applied by the engine on the next configure. */
+  var PS_DEF = "?$select=environmentvariabledefinitionid,defaultvalue&$filter=schemaname eq 'lam_S3PricingSteps'&$expand=environmentvariabledefinition_environmentvariablevalue($select=environmentvariablevalueid,value)";
+  function drawSteps() {
+    var box = LK.$("#psteps");
+    X().WebApi.retrieveMultipleRecords("environmentvariabledefinition", PS_DEF).then(function (r) {
+      var d = r.entities[0];
+      if (!d) { box.innerHTML += '<div class="mut">Setting lam_S3PricingSteps not provisioned.</div>'; return; }
+      var vals = d.environmentvariabledefinition_environmentvariablevalue || [], cur = vals[0];
+      var steps = []; try { steps = JSON.parse((cur && cur.value) || d.defaultvalue || "[]"); } catch (e) { steps = []; }
+      steps.sort(function (a, b) { return (a.seq || 0) - (b.seq || 0); });
+      box.innerHTML = "<h3>" + LK.icon("sliders", { size: 15 }) + ' Pricing steps (configured)<span class="lk-grow"></span><span class="lk-pill ' + (cur ? "warn" : "ok") + '">' + (cur ? "Customised" : "Default") + "</span></h3>" +
+        '<table class="t"><tr><th>Step</th><th>Label on the quote</th><th>Order</th></tr>' + steps.map(function (s, i) {
+          return "<tr><td>" + esc(s.key) + '</td><td><input data-i="' + i + '" class="pl" value="' + esc(s.label) + '" style="width:100%" /></td><td><input data-i="' + i + '" class="ps" value="' + esc(s.seq) + '" style="width:50px" /></td></tr>';
+        }).join("") + "</table>" +
+        '<div class="row"><button class="lk-btn primary" id="psave">Save pricing steps</button><span class="mut">Labels and order are configuration; the next configure re-prices with them (the discounts compound, so the net does not change).</span></div>';
+      on("#psave", function () {
+        Array.prototype.forEach.call(box.querySelectorAll("input.pl"), function (el) { steps[+el.getAttribute("data-i")].label = el.value.trim(); });
+        Array.prototype.forEach.call(box.querySelectorAll("input.ps"), function (el) { steps[+el.getAttribute("data-i")].seq = Number(el.value) || 0; });
+        var v = JSON.stringify(steps);
+        var p = cur ? X().WebApi.updateRecord("environmentvariablevalue", cur.environmentvariablevalueid, { value: v })
+          : X().WebApi.createRecord("environmentvariablevalue", { schemaname: "lam_S3PricingSteps", value: v, "EnvironmentVariableDefinitionId@odata.bind": "/environmentvariabledefinitions(" + d.environmentvariabledefinitionid + ")" });
+        p.then(function () {
+          LK.$("#run").innerHTML = '<div class="lk-card run"><div class="lk-row"><span class="lk-pill ok"><span class="lk-dot"></span>Saved</span><b class="lk-grow">Pricing steps saved</b></div><div class="lk-small" style="margin-top:6px">' +
+            esc(steps.map(function (s) { return s.seq + ". " + s.label; }).join("  |  ")) + "</div></div>";
+          drawSteps();
+        }, function (e) { LK.$("#run").innerHTML = '<div class="lk-card run lk-empty">' + esc(e.message) + "</div>"; });
+      });
+    });
+  }
+
+  /* Quote document in two formats: Detailed (every tool line and its price steps) or Summary (one line per tool and the total). */
+  function doc(q, lines, cid, detailed) {
+    var tot = 0;
+    var body = lines.map(function (l) {
+      var w = wfOf(l), net = l.lam_finalprice != null ? l.lam_finalprice : (l.priceperunit || 0) * (l.quantity || 1);
+      tot += net || 0;
+      var what = l.lam_equipmentids ? "Tool " + l.lam_equipmentids + " - " + ((l.productid || {}).name || l.productdescription || "") : (l.productdescription || (l.productid || {}).name || "");
+      var row = "<tr><td>" + l.lineitemnumber + "</td><td><b>" + esc(what) + "</b>" + (l.lam_servicestart ? '<div class="mut">' + d10(l.lam_servicestart) + " to " + d10(l.lam_serviceend) + "</div>" : "") +
+        "</td><td style=\"text-align:right\">" + money(net, 1) + "</td></tr>";
+      if (detailed && (w.steps || []).length) {
+        row += (w.steps || []).filter(function (s) { return !s.total; }).map(function (s) {
+          return '<tr><td></td><td class="mut" style="padding-left:18px">' + esc(s.label) + '</td><td class="mut" style="text-align:right">' + money(s.amount, 1) + "</td></tr>";
+        }).join("");
+      }
+      return row;
+    }).join("");
+    var title = (detailed ? "Detailed" : "Summary") + " quote " + q.lam_quoteversionid;
+    var html = '<div style="border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:8px;background:#fff"><div style="display:flex;gap:8px"><b class="lk-grow">' + esc(title) + "</b><span class=\"mut\">" +
+      esc(LK.fv(q, "_customerid_value") || "") + " | " + esc((cid.lam_serviceproduct || {}).name || "") + " | " + esc(LK.fv(q, "paymenttermscode") || "") + "</span></div>" +
+      '<table class="t" style="margin-top:6px"><tr><th>#</th><th>' + (detailed ? "Tool line and price steps" : "Tool line") + '</th><th style="text-align:right">Amount</th></tr>' + body +
+      '<tr><td></td><td><b>Total</b></td><td style="text-align:right"><b>' + money(q.totalamount != null ? q.totalamount : tot, 1) + "</b></td></tr></table>" +
+      '<div class="row"><button class="lk-btn" id="dsave">Save to quote as note</button></div></div>';
+    LK.$("#qdoc").innerHTML = html;
+    on("#dsave", function () {
+      var full = "<html><head><meta charset=\"utf-8\"><title>" + esc(title) + "</title></head><body style=\"font-family:Segoe UI,Arial\">" + LK.$("#qdoc").innerHTML.replace(/<div class="row">[\s\S]*?<\/div><\/div>$/, "</div>") + "</body></html>";
+      X().WebApi.createRecord("annotation", { subject: title, notetext: title + " generated on the Contract Desk.", filename: title.replace(/\s+/g, "_") + ".html", mimetype: "text/html",
+        documentbody: btoa(unescape(encodeURIComponent(full))), "objectid_quote@odata.bind": "/quotes(" + id + ")" }).then(function () {
+        LK.$("#run").innerHTML = '<div class="lk-card run"><div class="lk-row"><span class="lk-pill ok"><span class="lk-dot"></span>Saved</span><b class="lk-grow">' + esc(title) + " saved to the quote's notes</b></div></div>";
+      }, function (e) { LK.$("#run").innerHTML = '<div class="lk-card run lk-empty">' + esc(e.message) + "</div>"; });
+    });
+  }
+
+  /* ------------------------------------------------------------ agreement mode */
+  function loadAgreement() {
+    return X().WebApi.retrieveRecord("msdyn_agreement", id, "?$select=lam_contractnumber,lam_contracttype,lam_commercialmodel,msdyn_systemstatus,msdyn_startdate,msdyn_enddate,lam_icertisid,lam_icertisstatus," +
+      "lam_icertisevents,lam_activationtrigger,lam_activationstatus,lam_renewalleaddays,lam_renewalwindowstart,lam_ponumber,lam_pocontractref,lam_poamount,lam_bookingchecklist,lam_s4contract,lam_legalreview,lam_activatedon,_lam_quote_value")
+      .then(function (a) {
+        return LK.get("entitlement", "?$select=name,startdate,enddate,statecode,lam_approvedexceptions,description&$expand=lam_asset($select=lam_equipmentid)&$filter=_lam_agreement_value eq " + id + "&$orderby=name asc")
+          .then(function (ents) { drawAgreement(a, ents); });
+      });
+  }
+
+  function drawAgreement(a, ents) {
+    var ck = null; try { ck = JSON.parse(a.lam_bookingchecklist || "null"); } catch (e) { ck = null; }
+    var trig = LK.fv(a, "lam_activationtrigger") || "Manual", active = LK.fv(a, "msdyn_systemstatus") === "Active";
+    var evs = (a.lam_icertisevents || "").split("\n").filter(Boolean).map(function (e) { return '<div class="ev">' + esc(e) + "</div>"; }).join("");
+    var trigOpts = ["On signature", "On PO received", "On start date", "Manual"].map(function (t) { return "<option" + (t === trig ? " selected" : "") + ">" + t + "</option>"; }).join("");
+    app.innerHTML =
+      '<div class="lk-card box"><h3>' + LK.icon("file-text", { size: 15 }) + " Contract " + esc(a.lam_contractnumber) + '<span class="lk-grow"></span><span class="lk-pill ' + (active ? "ok" : "warn") + '"><span class="lk-dot"></span>' +
+      esc(LK.fv(a, "msdyn_systemstatus")) + "</span></h3>" +
+      '<div class="kv"><div><div class="k">Type / model</div><div class="v">' + esc(LK.fv(a, "lam_contracttype")) + " &middot; " + esc(LK.fv(a, "lam_commercialmodel") || "-") + '</div></div><div><div class="k">Term</div><div class="v">' +
+      d10(a.msdyn_startdate) + " &rarr; " + d10(a.msdyn_enddate) + '</div></div><div><div class="k">Icertis</div><div class="v">' + esc((a.lam_icertisid || "-") + " " + (a.lam_icertisstatus || "")) +
+      '</div></div><div><div class="k">SAP S/4 contract</div><div class="v">' + esc(a.lam_s4contract || "-") + "</div></div></div>" +
+      '<div class="mut" style="margin-top:8px"><b>Activation:</b> ' + esc(a.lam_activationstatus || "-") + (a.lam_activatedon ? " (activated " + d10(a.lam_activatedon) + ")" : "") + "</div>" +
+      '<div class="row"><label class="mut">Activation trigger</label><select id="trig">' + trigOpts + '</select><label class="mut">Renewal lead days</label><input id="lead" type="number" style="width:80px" value="' +
+      (a.lam_renewalleaddays || 120) + '" /><span class="mut">window opens ' + d10(a.lam_renewalwindowstart) + '</span><button class="lk-btn" id="save">Save settings</button></div></div>' +
+      '<div class="grid2"><div class="lk-card box"><h3>' + LK.icon("history", { size: 15 }) + " Icertis status events</h3>" + (evs || '<div class="mut">No events yet.</div>') +
+      '<div class="row"><input class="w" id="clause" placeholder="Customer redline (negotiated change)" value="Service credits capped at 10% of the annual fee" /><button class="lk-btn" id="neg">Receive negotiated change</button>' +
+      '<button class="lk-btn" id="exe">Execute in Icertis</button></div></div>' +
+      '<div class="lk-card box"><h3>' + LK.icon("inbox", { size: 15 }) + " Customer PO</h3>" +
+      '<div class="mut">' + (a.lam_ponumber ? "PO " + esc(a.lam_ponumber) + " &middot; ref " + esc(a.lam_pocontractref || "none") + " &middot; " + money(a.lam_poamount, 1) : "No PO received yet.") + "</div>" +
+      '<div class="row"><input id="po" placeholder="PO number" value="' + esc(a.lam_ponumber || "PO-4500") + '" style="width:120px" /><input id="poref" placeholder="Contract ref on PO" value="" style="width:130px" />' +
+      '<input id="poamt" placeholder="Amount" type="number" value="" style="width:120px" /><button class="lk-btn" id="rpo">Receive PO</button></div></div></div>' +
+      '<div class="lk-card box"><h3>' + LK.icon("list-checks", { size: 15 }) + " Services clean booking checklist" + (ck ? '<span class="lk-grow"></span><span class="lk-pill ' + (ck.ok ? "ok" : "bad") + '"><span class="lk-dot"></span>' + (ck.ok ? "Passed" : "Held") + " " + d10(ck.on) + "</span>" : "") + "</h3>" +
+      (ck ? '<table class="t"><tr><th>Check</th><th>Status</th><th>Detail</th></tr>' + ck.items.map(function (i) { return "<tr><td>" + esc(i.item) + '</td><td><span class="st ' + i.status + '">' + i.status + "</span></td><td>" + esc(i.detail) + "</td></tr>"; }).join("") + "</table>" : '<div class="mut">Not run yet.</div>') +
+      '<div class="row"><button class="lk-btn" id="chk">Run booking checklist</button><button class="lk-btn primary" id="act"' + (active ? " disabled" : "") + '>Activate contract</button></div></div>' +
+      '<div class="lk-card box"><h3>' + LK.icon("badge-check", { size: 15 }) + " Entitlements (" + ents.length + ")</h3>" +
+      (ents.length ? '<table class="t"><tr><th>Entitlement</th><th>Tool</th><th>Dates</th><th>State</th><th>Approved exceptions</th></tr>' + ents.map(function (e) {
+        return "<tr><td>" + esc(e.name) + "</td><td>" + esc((e.lam_asset || {}).lam_equipmentid || "account") + "</td><td>" + d10(e.startdate) + " &rarr; " + d10(e.enddate) + "</td><td>" + esc(LK.fv(e, "statecode")) +
+          '</td><td class="mut">' + esc(e.lam_approvedexceptions || "-").replace(/\n/g, "<br>") + "</td></tr>";
+      }).join("") + "</table>" : '<div class="mut">Created when the contract is activated.</div>') + "</div>" +
+      '<div class="lk-card box"><h3>' + LK.icon("refresh", { size: 15 }) + " Renewal sweep</h3><div class=\"mut\">Generates the renewal deal, CID and quote when the window is open: per-line co-term and proration, removed services, warranty-ending tools added, current customer price.</div>" +
+      '<div class="row"><label class="mut">As of</label><input id="asof" type="date" value="2027-10-01" /><label class="mut">Co-term to</label><input id="coterm" type="date" value="2028-12-31" />' +
+      '<button class="lk-btn ai" id="sweep">' + LK.icon("sparkles", { size: 14 }) + " Run renewal sweep</button></div></div>";
+    on("#save", function () { run(SYS.engine, "ContractSettings", "Saving activation trigger and renewal lead time", { trigger: val("#trig"), leadDays: val("#lead") }, "lam_agreement@odata.bind"); });
+    on("#neg", function () { run(SYS.icertis, "NegotiatedChange", "Icertis: negotiated change on " + a.lam_contractnumber, { clause: val("#clause") }, "lam_agreement@odata.bind"); });
+    on("#exe", function () { run(SYS.icertis, "Execute", "Icertis: execute " + a.lam_contractnumber, null, "lam_agreement@odata.bind"); });
+    on("#rpo", function () { run(SYS.engine, "ReceivePO", "Customer PO " + val("#po"), { po: val("#po"), contractRef: val("#poref"), amount: val("#poamt") }, "lam_agreement@odata.bind"); });
+    on("#chk", function () { run(SYS.engine, "BookingCheck", "Services clean booking checklist for " + a.lam_contractnumber, null, "lam_agreement@odata.bind"); });
+    on("#act", function () { run(SYS.engine, "Activate", "Activating contract " + a.lam_contractnumber, null, "lam_agreement@odata.bind"); });
+    on("#sweep", function () {
+      run(SYS.engine, "RenewalSweep", "Renewal sweep for " + a.lam_contractnumber + " as of " + val("#asof"), { asOf: val("#asof"), coterm: val("#coterm"), contract: a.lam_contractnumber }, "lam_agreement@odata.bind").then(function (l) {
+        var o = {}; try { o = JSON.parse(l.lam_response || "{}"); } catch (e) { o = {}; }
+        var r = (o.renewals || [])[0];
+        if (r) {
+          LK.$("#run").insertAdjacentHTML("beforeend", '<div class="row"><span class="lnk" data-e="opportunity" data-id="' + r.deal.id + '">Deal ' + esc(r.deal.oppid) + '</span><span class="lnk" data-e="opportunity" data-id="' + r.cid.id + '">CID ' + esc(r.cid.oppid) +
+            '</span><span class="lnk" data-e="quote" data-id="' + r.quote.id + '">Quote ' + esc(r.quote.version) + "</span></div>");
+          Array.prototype.forEach.call(document.querySelectorAll("#run [data-e]"), function (el) { el.onclick = function () { LK.open(el.getAttribute("data-e"), el.getAttribute("data-id")); }; });
+        }
+      });
+    });
+  }
+
+  function load() {
+    var p = type === "quote" ? loadQuote() : type === "msdyn_agreement" ? loadAgreement()
+      : X().WebApi.retrieveRecord("quote", id, "?$select=quoteid").then(function () { type = "quote"; return loadQuote(); }, function () { type = "msdyn_agreement"; return loadAgreement(); });
+    return p.catch(function (e) { app.innerHTML = '<div class="lk-card box lk-empty">' + esc(e.message) + "</div>"; });
+  }
+  if (!X() || !id) { app.innerHTML = '<div class="lk-card box lk-empty">Save the record to use the contract desk.</div>'; return; }
+  load();
+}());
+</script>
+</body>
+</html>

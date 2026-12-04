@@ -1,0 +1,14 @@
+po,format,language,expected_quote,expected_match,disposition
+4500098765,PDF,en,400123_v3,Match,Book (BK-23456-01)
+4500098766,PDF,en,400124_v2,Match,Book services (CID 12345)
+4500098767,EDI,en,(synthetic) 400130_v1,Match,Hold until Customer 4 (NCR-2003) active
+4500098768,Portal,en,400125_v1,Match,Book (CID 67891)
+4500098769,PDF,en,VPA-5001,VPA-5001 release,Book against VPA-5001
+4500098770,PDF,en,400126_v1,Wrong opp ref (FID 23456),Escalate to Sales Rep
+4500098771,PDF,en,400123_v3,Duplicate of 4500098765,Reject before receipt confirmation
+4500098772,Portal,en,,Header only,Do not book
+4500098773,PDF,en,(synthetic) 400127_v1,Fab code F1-DOCK2 instead of ship-to,Map to ship-to 300145
+4500099120,PDF,zh-TW,(evaluation buy-out),Local language,Translate and book buy-out (23462)
+4500098774,PDF,en,VPA-5001,(synthetic) Third tool at 26.4% discount (agreed 16-24%),Scene 1.6c: hold + exception to affected VPA approvers only
+4500098775,PDF,en,FID 23464,(synthetic) Zero-value evaluation PO,Scene 2.3: book at zero value; release waits for shipping approval
+4500098776,Portal,en,(synthetic) 400129_v1,(synthetic) Software subscription,Scene 2.4: book; SAP returns license keys; renewal created

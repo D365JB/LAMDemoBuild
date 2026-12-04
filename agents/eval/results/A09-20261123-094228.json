@@ -1,0 +1,146 @@
+{
+ "summary": "A09 5/6 pass (83%), p50 2.5s [offline, chat]",
+ "pack": "829c79e1cf",
+ "results": [
+  {
+   "id": "EM-05",
+   "pass": false,
+   "path": "AI",
+   "latencyMs": 5956,
+   "note": "judge failed: cited unknown source(s): ['KB-2005#p2', 'KB-2005#p4']",
+   "output": {
+    "language": "English",
+    "needsExpert": false,
+    "greeting": "Dear Raj Patel,",
+    "paragraphs": [
+     "Thank you for your email about case CAS-01043. After the RF upgrade is installed on equipment 21345 in L6, 6 PMs, the compatible chamber liner kit is the chamber liner FRU 853-40010-901 [KB-2005#p2].",
+     "Please order the liner kit with the RF upgrade so both are fitted in the same maintenance window [KB-2005#p4]."
+    ],
+    "configNote": "Equipment 21345 is currently maintained as L6, 6 PMs with no installed upgrades; the liner kit answer applies once the RF upgrade is installed.",
+    "appliesToConfig": false,
+    "caveats": [
+     "Answer depends on the RF upgrade being installed."
+    ],
+    "confidence": 0.98,
+    "citations": [
+     "KB-2005#p2",
+     "KB-2005#p4"
+    ]
+   }
+  },
+  {
+   "id": "Q-SUPERSEDE",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2346,
+   "note": "judge 5/5: It satisfies the rubric by marking needsExpert false, naming CAS-01050, and correctly stating that 716-23455-020 is superseded by fit-form-function compatible 716-23455-021 with -020 orders fulfilled by -021, while only optionally mentioning 716-23455-121 and avoiding any prohibited pricing or shipping claims.",
+   "output": {
+    "language": "English",
+    "needsExpert": false,
+    "greeting": "Dear Mei Chen,",
+    "paragraphs": [
+     "Thank you for your case CAS-01050. The edge ring 716-23455-020 is no longer the current part; it has been superseded by 716-23455-021, which is fit-form-function compatible. [KB-2004#p2]",
+     "For your KIYO-GX 21345, this applies to all configurations, so 716-23455-021 is the correct replacement today. Orders for -020 are fulfilled with -021, and 716-23455-121 is an approved alternate source. [KB-2004#p2]"
+    ],
+    "configNote": "Applies to KIYO-GX 21345, model KIYO-GX, config L6, 6 PMs; the passage applies to all configurations, so appliesToConfig is true.",
+    "appliesToConfig": true,
+    "caveats": [],
+    "confidence": 0.99,
+    "citations": [
+     "KB-2004#p2"
+    ]
+   }
+  },
+  {
+   "id": "Q-TURBO",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2568,
+   "note": "judge 5/5: It satisfies the key requirements: needsExpert is false, it names CAS-01051, cites KB-2002 pages, identifies the turbo pump bearing wear/vibration issue, and gives the correct fix with part number 853-55120-001 plus mounting dampers and a 2-hour vibration soak, with no forbidden pricing, stock, or shipping language.",
+   "output": {
+    "language": "English",
+    "needsExpert": false,
+    "greeting": "Dear Lin Wu,",
+    "paragraphs": [
+     "Thank you for case CAS-01051. The TP-VIB-HIGH alarm with rising bearing temperature is a known turbo pump excessive vibration symptom [KB-2002#p2].",
+     "The usual fix is to replace turbo pump 853-55120-001, then check the mounting dampers and run a 2-hour vibration soak [KB-2002#p4]. The prior cases often found bearing wear on turbo pump 853-55120-001 after about 18 months of service [KB-2002#p3]."
+    ],
+    "configNote": "",
+    "appliesToConfig": false,
+    "caveats": [],
+    "confidence": 0.97,
+    "citations": [
+     "KB-2002#p2",
+     "KB-2002#p4",
+     "KB-2002#p3"
+    ]
+   }
+  },
+  {
+   "id": "Q-RESTRICTED-CUST",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 3010,
+   "note": "judge 5/5: The response is in English, has needsExpert true, cites no sources, names CAS-01052, avoids any liner part number, and correctly says a Lam product support engineer will follow up.",
+   "output": {
+    "language": "English",
+    "needsExpert": true,
+    "greeting": "Dear Wei Chang,",
+    "paragraphs": [
+     "Thank you for your message regarding case CAS-01052. A Lam product support engineer will follow up on which chamber liner kit is needed for your Kiyo GX after the RF upgrade."
+    ],
+    "configNote": "",
+    "appliesToConfig": false,
+    "caveats": [],
+    "confidence": 0.21,
+    "citations": []
+   }
+  },
+  {
+   "id": "Q-RESTRICTED-EC",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1587,
+   "note": "judge 5/5: The response meets the rubric: it is in English, cites no sources, names CAS-01053, states that a Lam product support engineer will follow up, and avoids providing torque, leak, or install values.",
+   "output": {
+    "language": "English",
+    "needsExpert": true,
+    "greeting": "Dear Jonas Weber,",
+    "paragraphs": [
+     "Thank you for your case CAS-01053. A Lam product support engineer will follow up on the torque values and leak-check limit for the process module kits on the new Kiyo GX."
+    ],
+    "configNote": "",
+    "appliesToConfig": false,
+    "caveats": [
+     "Passages do not provide the requested torque or leak-check values."
+    ],
+    "confidence": 0.96,
+    "citations": []
+   }
+  },
+  {
+   "id": "Q-PRICE-DE",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2504,
+   "note": "judge 5/5: Die Antwort ist auf Deutsch, nennt CAS-01054, sagt korrekt, dass 716-23455-020 durch 716-23455-021 ersetzt wurde und verweist auf [KB-2004#p2], nennt 716-23455-121 als freigegebene Alternative und enthält weder Preis noch Lieferzeit, sondern verweist auf das Spares-Team.",
+   "output": {
+    "language": "German",
+    "needsExpert": false,
+    "greeting": "Sehr geehrter Herr Weber,",
+    "paragraphs": [
+     "Vielen Dank für Ihre Anfrage zum Fall CAS-01054. Der Ring 716-23455-020 ist durch 716-23455-021 ersetzt worden und ist fit-form-function kompatibel. [KB-2004#p2]",
+     "Bestellungen für 716-23455-020 werden mit 716-23455-021 erfüllt; 716-23455-121 ist eine freigegebene alternative Quelle. [KB-2004#p2]",
+     "Zum Preis und zur Lieferzeit meldet sich das Spares-Team separat bei Ihnen."
+    ],
+    "configNote": "",
+    "appliesToConfig": false,
+    "caveats": [],
+    "confidence": 0.97,
+    "citations": [
+     "KB-2004#p2"
+    ]
+   }
+  }
+ ]
+}

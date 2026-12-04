@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Scenario 3 measures</title>
+<!-- Lam Research demo - Scenario 3 fix round (package zzz_fix3). Section 7.8 measures computed live from Dataverse rows
+     (contracts, quotes, quote lines, entitlements, integration logs). Every number is computed from demo data, not a benchmark. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  body { padding: 14px 18px; }
+  .hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .box { margin-bottom: 12px; }
+  .box h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.t th { text-align: left; color: var(--ink3); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; padding: 4px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  table.t td { padding: 5px 6px; border-bottom: 1px solid #f0f1f3; vertical-align: top; }
+  .m { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 10px; margin-bottom: 12px; }
+  .m .lk-card { padding: 12px 14px; }
+  .m .k { font-size: 11px; color: var(--ink3); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; min-height: 28px; }
+  .m .v { font-size: 26px; font-weight: 700; margin: 4px 0; }
+  .m .s { font-size: 11.5px; color: var(--ink2); }
+  .src { font-size: 11px; color: var(--ink3); margin-top: 6px; }
+  .ok { color: #107c10; } .bad { color: #c50f1f; }
+</style>
+</head>
+<body class="lk-embed">
+<div class="hd">
+  <div><div class="lk-eyebrow">Scenario 3 - measures (Section 7.8)</div><div class="lk-h1">Services contract measures</div></div>
+  <span class="lk-pill info">Computed live from demo data</span>
+</div>
+<div id="out"><div class="lk-card lk-shimmer" style="height:120px"></div></div>
+<script src="lamkit.js"></script>
+<script>
+(function () {
+  var CONTRACTS = ["456800", "345346", "456743", "456801"], CIDS = ["12350", "12351", "12352", "12353"];
+  var SYSTEM_USER = "453c5e84", E = LK.esc;
+  function api(path) {
+    return fetch(LK.X().Utility.getGlobalContext().getClientUrl() + "/api/data/v9.2/" + path, { headers: { Accept: "application/json", "OData-Version": "4.0",
+      Prefer: 'odata.include-annotations="*",odata.maxpagesize=5000' }, credentials: "same-origin" }).then(function (r) { return r.json(); })
+      .then(function (j) { if (j.error) { throw new Error(j.error.message); } return j.value || j; });
+  }
+  function inList(f, v) { return "(" + v.map(function (x) { return f + " eq '" + x + "'"; }).join(" or ") + ")"; }
+  function orIds(f, v) { return "(" + v.map(function (x) { return f + " eq " + x; }).join(" or ") + ")"; }
+  function d10(v) { return v ? String(v).slice(0, 10) : ""; }
+  function auto(l) { return (l._createdby_value || "").slice(0, 8) === SYSTEM_USER; }
+  function table(cols, rows) {
+    return '<table class="t"><tr>' + cols.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr>" +
+      rows.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + c + "</td>"; }).join("") + "</tr>"; }).join("") + "</table>";
+  }
+  function secs(a, b) { return (new Date(b) - new Date(a)) / 1000; }
+  function fmtS(s) { return s == null ? "-" : s < 90 ? Math.round(s) + " s" : (s / 60).toFixed(1) + " min"; }
+  function tile(k, v, s, good) { return '<div class="lk-card"><div class="k">' + k + '</div><div class="v ' + (good ? "ok" : "bad") + '">' + v + '</div><div class="s">' + s + "</div></div>"; }
+
+  var A, SEEDED, Q, L, ENT, AS, LOGS, OPPS, OLOGS;
+  api("msdyn_agreements?$select=msdyn_agreementid,lam_contractnumber,_lam_quote_value,_msdyn_serviceaccount_value,lam_coveredtools,msdyn_startdate,msdyn_enddate,lam_agreedstart,lam_renewalwindowstart,_createdby_value&$filter=" + inList("lam_contractnumber", CONTRACTS))
+  .then(function (a) {
+    a.forEach(function (x) { x.seeded = !auto(x); });
+    A = a.filter(function (x) { return !x.seeded; }); SEEDED = a.filter(function (x) { return x.seeded; }); a = A;
+    var qids = a.map(function (x) { return x._lam_quote_value; }).filter(Boolean), aids = a.map(function (x) { return x.msdyn_agreementid; });
+    return Promise.all([
+      api("quotes?$select=quoteid,lam_quoteversionid,_customerid_value,_opportunityid_value&$filter=" + orIds("quoteid", qids)),
+      api("quotedetails?$select=quotedetailid,_quoteid_value,lam_equipmentids,lam_servicestart,lam_serviceend&$filter=" + orIds("_quoteid_value", qids)),
+      api("entitlements?$select=entitlementid,name,_lam_agreement_value,_lam_sourcequoteline_value,_lam_asset_value,_customerid_value,startdate,enddate,_createdby_value&$filter=" + orIds("_lam_agreement_value", aids)),
+      api("lam_integrationlogs?$select=lam_operation,createdon,_createdby_value,lam_logstatus,lam_request,_lam_quote_value,_lam_agreement_value&$filter=" + orIds("_lam_quote_value", qids) + " or " + orIds("_lam_agreement_value", aids) + "&$orderby=createdon asc"),
+      api("opportunities?$select=opportunityid,lam_oppid,createdon,_customerid_value&$filter=" + inList("lam_oppid", CIDS))]);
+  }).then(function (r) {
+    Q = r[0]; L = r[1]; ENT = r[2]; LOGS = r[3]; OPPS = r[4];
+    var aIds = ENT.map(function (e) { return e._lam_asset_value; }).filter(Boolean);
+    return Promise.all([aIds.length ? api("msdyn_customerassets?$select=msdyn_customerassetid,lam_equipmentid&$filter=" + orIds("msdyn_customerassetid", aIds)) : [],
+      OPPS.length ? api("lam_integrationlogs?$select=lam_operation,createdon,_createdby_value,_lam_opportunity_value&$filter=" + orIds("_lam_opportunity_value", OPPS.map(function (o) { return o.opportunityid; })) + "&$orderby=createdon asc") : []]);
+  }).then(function (r) {
+    AS = {}; r[0].forEach(function (x) { AS[x.msdyn_customerassetid] = x.lam_equipmentid; }); OLOGS = r[1];
+    render();
+  }).catch(function (e) { document.getElementById("out").innerHTML = '<div class="lk-card hl-bad">' + E(e.message || e) + "</div>"; });
+
+  function render() {
+    var qBy = {}, rows1 = [], rows2 = [], rows3 = [], rows5 = [], rk = 0, checked = 0;
+    Q.forEach(function (q) { qBy[q.quoteid] = q; });
+    A.sort(function (x, y) { return CONTRACTS.indexOf(x.lam_contractnumber) - CONTRACTS.indexOf(y.lam_contractnumber); }).forEach(function (a) {
+      var q = qBy[a._lam_quote_value] || {}, lines = L.filter(function (l) { return l._quoteid_value === a._lam_quote_value; });
+      var ents = ENT.filter(function (e) { return e._lam_agreement_value === a.msdyn_agreementid; });
+      /* 1. re-keyed fields: every value the contract and entitlements carry is compared with the quote it came from */
+      var tools = {}; lines.forEach(function (l) { (l.lam_equipmentids || "").split(/\s+/).filter(Boolean).forEach(function (t) { tools[t] = l; }); });
+      var diffs = [], n = 0;
+      function chk(label, src, dst) { n++; if (String(src || "") !== String(dst || "")) { diffs.push(label); } }
+      chk("customer", q._customerid_value, a._msdyn_serviceaccount_value);
+      chk("covered tools", Object.keys(tools).sort().join(" "), (a.lam_coveredtools || "").split(/\s+/).filter(Boolean).sort().join(" "));
+      ents.forEach(function (e) {
+        var eq = AS[e._lam_asset_value], l = e._lam_sourcequoteline_value ? L.filter(function (x) { return x.quotedetailid === e._lam_sourcequoteline_value; })[0] : null;
+        chk("ent customer", q._customerid_value, e._customerid_value);
+        if (l) { chk(e.name + " tool on line", "1", (" " + l.lam_equipmentids + " ").indexOf(" " + eq + " ") >= 0 ? "1" : "0"); chk(e.name + " start", d10(l.lam_servicestart) || a.lam_agreedstart, d10(e.startdate)); }
+      });
+      rk += diffs.length; checked += n;
+      rows1.push([E(a.lam_contractnumber), E(q.lam_quoteversionid || "-"), n, diffs.length ? '<span class="bad">' + E(diffs.join(", ")) + "</span>" : '<span class="ok">0</span>']);
+      /* 2. entitlements created from what was sold */
+      var autoE = ents.filter(function (e) { return auto(e); }).length;
+      rows2.push([E(a.lam_contractnumber), ents.length, autoE, ents.filter(function (e) { return e._lam_sourcequoteline_value; }).length + " per quote line, " + ents.filter(function (e) { return !e._lam_sourcequoteline_value; }).length + " contract level"]);
+      /* 3. user steps from customer acceptance to contract request + service documents */
+      var lg = LOGS.filter(function (l) { return l._lam_quote_value === a._lam_quote_value || l._lam_agreement_value === a.msdyn_agreementid; });
+      var acc = lg.filter(function (l) { return l.lam_operation === "Accept" && l.lam_logstatus === 520000004; }).slice(-1)[0];
+      var so = lg.filter(function (l) { return l.lam_operation === "CreateServiceOrder"; })[0];
+      if (acc && so) {
+        var between = lg.filter(function (l) { return l.createdon > acc.createdon && l.createdon <= so.createdon; });
+        var user = between.filter(function (l) { return !auto(l); });
+        rows3.push([E(a.lam_contractnumber), "Accept (user) " + d10(acc.createdon), between.map(function (l) { return E(l.lam_operation) + (auto(l) ? "" : " (user)"); }).join(" \u2192 "), user.length, fmtS(secs(acc.createdon, so.createdon))]);
+      }
+    });
+    var aSet = A.map(function (a) { return a.msdyn_agreementid; }); ENT = ENT.filter(function (e) { return aSet.indexOf(e._lam_agreement_value) >= 0; });
+    var totE = ENT.length, autoAll = ENT.filter(auto).length;
+    var steps = rows3.reduce(function (s, r) { return s + r[3]; }, 0);
+    /* 4. renewal inside the window */
+    var sweep = LOGS.filter(function (l) { return l.lam_operation === "RenewalSweep"; }).slice(-1)[0], rq = {};
+    try { rq = JSON.parse(sweep && sweep.lam_request || "{}"); } catch (e) { rq = {}; }
+    var exp = A.filter(function (a) { return a.lam_contractnumber === (rq.contract || "456800"); })[0] || {};
+    var inWin = rq.asOf && exp.lam_renewalwindowstart && rq.asOf >= exp.lam_renewalwindowstart && rq.asOf <= d10(exp.msdyn_enddate);
+    var ren = A.filter(function (a) { return a.lam_contractnumber === "456801"; })[0];
+    /* 5. forecast latency: opportunity created / changed -> published to the sales forecast */
+    var lat = [];
+    OPPS.forEach(function (o) {
+      var lg = OLOGS.filter(function (l) { return l._lam_opportunity_value === o.opportunityid; });
+      var pubs = lg.filter(function (l) { return l.lam_operation === "ForecastPublish"; });
+      if (pubs.length) { lat.push({ cid: o.lam_oppid, ev: "created", s: secs(o.createdon, pubs[0].createdon) }); }
+      lg.filter(function (l) { return l.lam_operation === "ForecastUpdate"; }).forEach(function (u) {
+        var p = pubs.filter(function (x) { return x.createdon >= u.createdon; })[0];
+        if (p) { lat.push({ cid: o.lam_oppid, ev: "changed", s: secs(u.createdon, p.createdon) }); }
+      });
+    });
+    lat.forEach(function (x) { rows5.push([E(x.cid), x.ev, fmtS(x.s)]); });
+    var maxLat = lat.length ? Math.max.apply(null, lat.map(function (x) { return x.s; })) : null;
+
+    var html = '<div class="m">' +
+      tile("Fields re-keyed (account 360 \u2192 contract)", rk, checked + " values compared across " + A.length + " contracts; target zero", rk === 0) +
+      tile("Entitlements created from what was sold", totE ? Math.round(100 * autoAll / totE) + "%" : "-", autoAll + " of " + totE + " created by the engine, none set up by hand; target all", totE && autoAll === totE) +
+      tile("User steps: acceptance \u2192 contract request + service docs", steps, "after the user's Accept, across " + rows3.length + " contracts; Icertis, SAP contract, service order and project are automatic", steps === 0) +
+      tile("Renewal generated inside the window", inWin ? "Yes" : "No", "456800 window opens " + E(exp.lam_renewalwindowstart || "-") + "; sweep as of " + E(rq.asOf || "-") + (ren ? "; renewal \u2192 456801" : ""), !!inWin) +
+      tile("Forecast latency (opportunity \u2192 sales forecast)", fmtS(maxLat), "worst of " + lat.length + " create / change events on the services CIDs", maxLat != null && maxLat < 300) + "</div>";
+    html += '<div class="lk-grid c2">' +
+      '<div class="lk-card box"><h3>Re-keyed fields per contract</h3>' + table(["Contract", "Accepted quote", "Values compared", "Mismatches"], rows1) +
+      '<div class="src">Customer, covered tools, and for every entitlement its customer, tool and start date are compared with the accepted quote and its lines.</div></div>' +
+      '<div class="lk-card box"><h3>Entitlements per contract</h3>' + table(["Contract", "Entitlements", "Created by engine", "Source"], rows2) +
+      '<div class="src">Created by the Service Contract Engine on activation (created-by = integration user).</div></div>' +
+      '<div class="lk-card box"><h3>Acceptance \u2192 contract request and service documents</h3>' + table(["Contract", "Start", "Steps after acceptance", "User steps", "Elapsed"], rows3) +
+      '<div class="src">Integration Log rows on the accepted quote and the contract between the Accept and the SAP CreateServiceOrder response.</div></div>' +
+      '<div class="lk-card box"><h3>Forecast latency per services CID</h3>' + table(["CID", "Event", "Opportunity \u2192 forecast publish"], rows5) +
+      '<div class="src">Opportunity created on / ForecastUpdate log \u2192 next ForecastPublish log for the same CID.</div></div></div>';
+    if (SEEDED.length) { html += '<div class="src">Excluded: ' + SEEDED.map(function (a) { return E(a.lam_contractnumber); }).join(", ") + ' - contract record seeded as the existing base (Scene 3.7 executes it live); measures cover contracts the engine created.</div>'; }
+    html += '<div class="src">All measures are computed from the demo records in this environment at page load (Section 7.8). They are not customer benchmarks.</div>';
+    document.getElementById("out").innerHTML = html;
+  }
+})();
+</script>
+</body>
+</html>

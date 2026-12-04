@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Software</title>
+<!-- Lam Research demo - Scenario 2.4a / 2.4b. "Software" command on a Booking (software PO) and on a software Quote. Shows the software
+     opportunity, discount tier, legal review, PO intake state (held alert), SAP order, license keys, entitlement and renewal, and runs the
+     tier approval, legal decision and PO intake. Opened with data {id, et} where et is lam_booking, quote or opportunity. -->
+<link rel="stylesheet" href="lamkit.css" />
+</head>
+<body class="lk-embed">
+<div id="out"></div>
+<div id="body"><div class="lk-card"><div class="lk-shimmer"></div></div></div>
+<script src="lamkit.js"></script>
+<script src="s2kit.js"></script>
+<script>
+var E = LK.esc, PENDING = /pending/i;
+function source() {
+  var id = S2.id(), et = (LK.data() || {}).et || LK.param("typename") || "";
+  var bk = function () { return S2.one("lam_booking", id, "lam_bookingid,lam_ponumber,lam_pooppref,_lam_opportunity_value").then(function (b) {
+    if (!b) { return null; }
+    if (b._lam_opportunity_value) { return { from: "Booking PO " + b.lam_ponumber, oppId: b._lam_opportunity_value }; }
+    var m = /FID\s*(\d+)/.exec(b.lam_pooppref || "");
+    return m ? S2.q("opportunity", "?$select=opportunityid&$filter=lam_oppid eq '" + m[1] + "'").then(function (o) { return { from: "Booking PO " + b.lam_ponumber, oppId: (o[0] || {}).opportunityid }; }) : { from: "Booking PO " + b.lam_ponumber };
+  }); };
+  var qt = function () { return S2.one("quote", id, "quoteid,lam_quoteversionid,_opportunityid_value").then(function (x) { return x ? { from: "Quote " + x.lam_quoteversionid, oppId: x._opportunityid_value } : null; }); };
+  if (et === "opportunity") { return Promise.resolve({ from: "Opportunity", oppId: id }); }
+  return et === "quote" ? qt() : bk().then(function (r) { return r || qt(); });
+}
+S2.mount(function () {
+  return source().then(function (s) {
+    if (!s || !s.oppId) { return '<div class="lk-empty">No software opportunity found for this record.</div>'; }
+    return S2.opp(s.oppId).then(function (o) {
+      var rn = o._lam_renewalopportunity_value;
+      return Promise.all([S2.related(o), S2.quotes([o.opportunityid, rn]), S2.oppBookings([o]), S2.orders([o.opportunityid]),
+        S2.q("lam_legalreview", "?$select=lam_legalreviewid,lam_name,lam_reviewer,lam_decision,lam_approvedversion,lam_terms,lam_reapproval,lam_decidedon&$filter=_lam_opportunity_value eq " + o.opportunityid),
+        S2.q("entitlement", "?$select=entitlementid,name,statecode,lam_entitlementtype,startdate,enddate,description&$filter=startswith(name,'ENT-" + o.lam_oppid + "')"),
+        S2.rulesFor(o), rn ? S2.one("opportunity", rn, "opportunityid,lam_oppid,estimatedvalue,estimatedclosedate") : Promise.resolve(null)]).then(function (r) {
+        var bks = r[2], lr = r[4][0] || {}, ren = r[7];
+        return S2.logs([o.opportunityid, rn], bks.map(function (b) { return "_lam_booking_value eq " + b.lam_bookingid; })).then(function (logHtml) {
+          var held = bks.filter(function (b) { return b.lam_bookingstatus === 520000002; });
+          var alert = held.map(function (b) {
+            return '<div class="lk-card hl-bad"><b>Intake held</b> - PO ' + E(b.lam_ponumber) + ": " + E(b.lam_holdreason || "") + " &middot; " + S2.link("lam_booking", b.lam_bookingid, "Open booking") + "</div>";
+          }).join("");
+          var tierBtns = [
+            S2.fixed("tierApproval", o) ? { label: "Route discount tier approval", icon: "send", payload: { action: "tierApproval" },
+              preview: "Routes <b>" + E(o.lam_discounttier) + "</b> on " + E(o.lam_oppid) + " to the approver in its SW-TIER rule. Tier 1 is auto-approved; Tier 2 goes to the Software Product Manager; Tier 3 adds Finance." } : null,
+            S2.fixed("tierDecide", o) ? { label: "Software Product Manager approves", icon: "check", payload: { action: "tierDecide", outcome: "Approve" },
+              preview: "Records the Software Product Manager's approval of " + E(o.lam_discounttier) + " on " + E(o.lam_oppid) + "." } : null];
+          var legalBtns = [lr.lam_legalreviewid && PENDING.test(LK.fv(lr, "lam_decision")) && S2.fixed("legalDecision", o) ? { label: "Legal approves " + lr.lam_name, icon: "check", cls: "primary",
+            payload: { action: "legalDecision", decision: "Approved" },
+            preview: "Legal approves " + E(lr.lam_name) + " for " + E(lr.lam_approvedversion || "the quote") + ". REL-SOFTWARE then lets the held PO book: it is re-queued to the PO Intake Agent." } : null];
+          bks.filter(S2.received).forEach(function (b) {
+            legalBtns.push(S2.intakeBtn(b, "REL-SOFTWARE: the PO books only when the legal and commercial approvals are complete; otherwise it is held with the open item as the reason."));
+          });
+          return S2.header(s.from + " · Software " + o.lam_oppid, E(o.name), "", r[0]) + alert +
+            '<div class="cols"><div>' +
+            S2.card("Software opportunity " + S2.link("opportunity", o.opportunityid, o.lam_oppid), S2.kv([["Transaction type", S2.pill(S2.tt(o))], ["Value", LK.money(o.estimatedvalue)],
+              ["Discount tier", "<b>" + E(o.lam_discounttier) + "</b>"], ["Approval status", '<span class="lk-small">' + E(o.lam_gatestatus) + "</span>"],
+              ["SAP order reference", "<b>" + E(o.lam_orderreference) + "</b>"], ["License keys", "<b>" + E(o.lam_licensekeys) + "</b>"],
+              ["Renewal", ren ? S2.link("opportunity", ren.opportunityid, ren.lam_oppid) + " " + LK.money(ren.estimatedvalue) + " (uplift " + E(o.lam_renewaluplift) + "%), closes " + LK.day(ren.estimatedclosedate) : "Created when the PO is booked"]]) + S2.bar(tierBtns)) +
+            S2.card("PO intake", S2.bookingTable(bks)) +
+            S2.card("Quotes with keys and order reference", S2.quoteTable(r[1], ["License keys", function (x) { return "<b>" + E(x.lam_licensekeys) + "</b>"; }])) +
+            S2.card("SAP order and entitlement", S2.orderTable(r[3]) + '<div style="height:8px"></div>' + S2.table(["Entitlement", "Type", "State", "From", "To", "Detail"], r[5].map(function (e) {
+              return [S2.link("entitlement", e.entitlementid, e.name), E(LK.fv(e, "lam_entitlementtype")), S2.pill(LK.fv(e, "statecode")), LK.day(e.startdate), LK.day(e.enddate), '<span class="lk-small">' + E(e.description) + "</span>"]; }))) +
+            "</div><div>" +
+            S2.card("Legal review " + (lr.lam_legalreviewid ? S2.link("lam_legalreview", lr.lam_legalreviewid, lr.lam_name) : ""), lr.lam_legalreviewid ? S2.kv([["Reviewer", E(lr.lam_reviewer)], ["Decision", S2.pill(LK.fv(lr, "lam_decision"))],
+              ["Terms under review (redline)", '<span class="lk-small">' + E(lr.lam_terms) + "</span>"], ["Approved version", "<b>" + E(lr.lam_approvedversion) + "</b>"], ["Decided on", LK.day(lr.lam_decidedon)],
+              ["Commercial re-approval", E(lr.lam_reapproval)]]) + S2.bar(legalBtns) : '<div class="lk-faint">No legal review.</div>' + S2.bar(legalBtns)) +
+            S2.card("Software rules (discount tiers, release)", S2.ruleTable(r[6], true)) + logHtml + "</div></div>";
+        });
+      });
+    });
+  });
+});
+</script>
+</body>
+</html>

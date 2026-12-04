@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Upgrades</title>
+<!-- Lam Research demo - Scenario 2.2a. "Upgrades" tab on the Customer Asset (tool) form. Upgrade opportunities whose Installed Tool is this
+     asset, their quotes, the SAP VC + installed-base check, IB data steward fix, slot / PO intake, installed-base child records, entitlements,
+     the field service install procedure and the rules applied. -->
+<link rel="stylesheet" href="lamkit.css" />
+</head>
+<body class="lk-embed">
+<div id="out"></div>
+<div id="body"><div class="lk-card"><div class="lk-shimmer"></div></div></div>
+<script src="lamkit.js"></script>
+<script src="s2kit.js"></script>
+<script>
+var E = LK.esc, ACCEPTED = 520000002, INVALID = /invalid|hold/i;
+S2.mount(function () {
+  var aid = S2.id();
+  return Promise.all([S2.one("msdyn_customerasset", aid, "msdyn_customerassetid,msdyn_name,lam_equipmentid,lam_configasmaintained,lam_asmaintainedbom,lam_installedupgrades,lam_upgradestatus,_msdyn_account_value"),
+    S2.opps("_lam_installedasset_value eq " + aid + " and lam_transactiontype eq 520000003")]).then(function (h) {
+    var a = h[0], os = h[1];
+    if (!a) { return '<div class="lk-empty">Tool not found.</div>'; }
+    var ids = os.map(function (o) { return o.opportunityid; });
+    return Promise.all([S2.quotes(ids), S2.oppBookings(os), S2.orders(ids), S2.slots(ids),
+      S2.q("msdyn_customerasset", "?$select=msdyn_customerassetid,msdyn_name,lam_configasmaintained,lam_asmaintainedbom,lam_installedupgrades,lam_upgradestatus&$filter=_msdyn_parentasset_value eq " + aid),
+      S2.q("entitlement", "?$select=entitlementid,name,statecode,lam_entitlementtype,startdate,enddate&$filter=_lam_asset_value eq " + aid),
+      S2.q("task", "?$select=activityid,subject,statecode,lam_resolution&$orderby=createdon desc&$filter=" + S2.ors("_regardingobjectid_value", ids)),
+      os[0] ? S2.rulesFor(os[0], ["lam_name eq 'ENT-CHECKPOINT'"]) : Promise.resolve([]), S2.logs(ids)]).then(function (r) {
+      var qs = r[0], bks = r[1], tasks = r[6];
+      if (!os.length) {
+        return S2.header("Tool " + (a.lam_equipmentid || "") + " · upgrades", E(a.msdyn_name), "No upgrade opportunities reference this tool.", "");
+      }
+      var kb = ((tasks.map(function (t) { return t.subject; }).join(" ").match(/KB-\d+/) || [])[0]);
+      var cards = os.map(function (o) {
+        var mine = qs.filter(function (x) { return x._opportunityid_value === o.opportunityid; }), kit = S2.kit(o);
+        var pq = mine.filter(function (x) { return x.lam_isprimary; })[0] || mine[0] || {};
+        var held = mine.some(function (x) { return x.lam_ibhold || INVALID.test(LK.fv(x, "lam_configstatus")); }), accepted = mine.some(function (x) { return x.lam_versiontype === ACCEPTED; });
+        var steward = tasks.some(function (t) { return t.statecode === 0 && /IB data steward/i.test(t.subject); });
+        var pos = bks.filter(function (b) { return b._lam_opportunity_value === o.opportunityid || (b.lam_pooppref || "").indexOf("FID " + o.lam_oppid) >= 0; });
+        var btns = kit ? [] : [
+          { label: "SAP VC + IB check", icon: "check", payload: { action: "vcCheck", oppid: o.lam_oppid },
+            preview: "Checks primary quote <b>" + E(pq.lam_quoteversionid) + "</b> in SAP VC against tool <b>" + E(a.lam_equipmentid) + "</b> as maintained (" + E(a.lam_asmaintainedbom) + "). Kits that do not fit are flagged and the quote is held." },
+          steward && S2.fixed("stewardFix", o) ? { label: "IB data steward: fix and re-check", icon: "user", payload: { action: "stewardFix", oppid: o.lam_oppid },
+            preview: "The IB data steward updates tool <b>" + E(a.lam_equipmentid) + "</b> from Teamcenter (BOM revision and installed field changes), closes the steward task and re-runs the SAP VC check." } : null,
+          held && !accepted && S2.fixed("newUpgradeVersion", o) ? { label: "Customer accepts RF2 only: new version", icon: "plus", payload: { action: "newUpgradeVersion", oppid: o.lam_oppid },
+            preview: "Creates the next accepted version of <b>" + E(pq.lam_quoteversionid) + "</b> with only the kit that fits the tool as maintained; the locked kit is dropped. The opportunity value follows the new total and SAP VC re-checks the new version." } : null,
+          { label: "Request slot", icon: "calendar", payload: { action: "requestSlot", oppid: o.lam_oppid },
+            preview: "Sends a slot request for the accepted quote of <b>" + E(o.lam_oppid) + "</b> to Kinaxis. At slot approval SAP creates the upgrade order (REL-UPGRADE-CFG)." }];
+        pos.filter(S2.received).forEach(function (b) { btns.push(S2.intakeBtn(b, kit ? "No slot for a kit: the agent books it and SAP creates and releases the upgrade order (REL-UPGRADE-KIT)." : "At booking the upgrade is linked to the tool (child record, entitlement, FS install task).")); });
+        return S2.card((kit ? "Upgrade kit without configuration " : "Configurable upgrade ") + S2.link("opportunity", o.opportunityid, o.lam_oppid) + ' <span class="lk-muted lk-small">' + E(o.name) + "</span>",
+          S2.quoteTable(mine, ["IB check / change", function (x) { return '<span class="lk-small">' + E(x.lam_ibhold || x.lam_changesfromprevious || "") + "</span>"; }]) +
+          (pos.length ? '<div style="height:8px"></div>' + S2.bookingTable(pos) : "") +
+          (kit ? '<div class="lk-small lk-muted" style="margin-top:6px">Not slotted: the SAP upgrade order is created at booking.</div>' : "") + S2.bar(btns));
+      }).join("");
+      var ib = [[S2.link("msdyn_customerasset", a.msdyn_customerassetid, a.msdyn_name), E(a.lam_configasmaintained), '<span class="lk-small">' + E(a.lam_asmaintainedbom) + "</span>", E(a.lam_installedupgrades), E(a.lam_upgradestatus)]]
+        .concat(r[4].map(function (c) { return [S2.link("msdyn_customerasset", c.msdyn_customerassetid, c.msdyn_name), "child of " + E(a.lam_equipmentid), '<span class="lk-small">' + E(c.lam_asmaintainedbom) + "</span>", E(c.lam_installedupgrades), E(c.lam_upgradestatus)]; }));
+      var kbCard = kb ? S2.q("knowledgearticle", "?$select=knowledgearticleid,title,description&$filter=lam_articleid eq '" + kb + "' and islatestversion eq true").then(function (k) {
+        k = k[0] || {};
+        return S2.card("Field service install procedure", '<div class="lk-small lk-muted">' + E(kb) + "</div><div style=\"font-weight:600;margin:4px 0\">" +
+          (k.knowledgearticleid ? S2.link("knowledgearticle", k.knowledgearticleid, k.title) : E(kb)) + '</div><div class="lk-small">' + E(k.description) + "</div>", "kb");
+      }) : Promise.resolve(S2.card("Field service install procedure", '<div class="lk-small lk-muted">The install task and its knowledge article are created when the upgrade PO is booked.</div>', "kb"));
+      return kbCard.then(function (kbHtml) {
+        return S2.header("Tool " + (a.lam_equipmentid || "") + " · upgrades", E(a.msdyn_name), "", S2.chips(os.map(function (o) { return ["Upgrade", "opportunity", o.opportunityid, o.lam_oppid]; }))) +
+          '<div class="cols"><div>' + cards +
+          S2.card("Installed base - this tool and its upgrade records", S2.table(["Record", "Configuration", "As-maintained BOM", "Installed upgrades", "Upgrade status"], ib)) +
+          S2.card("Slots and SAP orders", r[3] + '<div style="height:8px"></div>' + S2.orderTable(r[2])) +
+          "</div><div>" + kbHtml +
+          S2.card("Entitlements on this tool", S2.table(["Entitlement", "Type", "State", "From", "To"], r[5].map(function (e) {
+            return [S2.link("entitlement", e.entitlementid, e.name), E(LK.fv(e, "lam_entitlementtype")), S2.pill(LK.fv(e, "statecode")), LK.day(e.startdate), LK.day(e.enddate)]; }))) +
+          S2.card("Tasks", S2.table(["Task", "State", "Resolution"], tasks.map(function (t) { return [S2.link("task", t.activityid, t.subject), S2.pill(LK.fv(t, "statecode")), '<span class="lk-small">' + E(t.lam_resolution) + "</span>"]; }))) +
+          S2.card("Rules applied", S2.ruleTable(r[7])) + r[8] + "</div></div>";
+      });
+    });
+  });
+});
+</script>
+</body>
+</html>

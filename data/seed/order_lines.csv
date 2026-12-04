@@ -1,0 +1,4 @@
+order,line,part,qty,price,contract,pricesource,entitlement,requested,commit,status
+45635456,10,831-87374-086,1,96000,456743,Contract,Delivery Service Level: 98% within 3 days,2026-07-05,2026-07-08,Shipped
+8013896,10,853-55120-001,2,65000,,Customer Price,Machine down,2026-07-05,2026-07-08,Ordered
+678678,10,831-87374-086,1,96000,456743,Contract,,,,Ordered

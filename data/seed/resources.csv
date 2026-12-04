@@ -1,0 +1,14 @@
+key,name,role,skills,exportclass,badges,location,note,assettype
+ENG-AK,Adam Kempf,Employee,Vantex DX L3;PM,EC-2,Fab 10;Fab 1,Hsinchu,WO 34534 primary,
+ENG-SK,Sheetal Kothari,Employee,Vantex DX L2,EC-2,Fab 10,Hsinchu,WO 34534 secondary,
+ENG-MB,Murali Bati,Employee,Akara BX L3;RF,EC-2,Fab 12A,Hsinchu,WO 34535 primary,
+ENG-DS,Don Sanborn,Employee,Akara BX L2,EC-2,Fab 12A,Hsinchu,WO 34535 secondary,
+ENG-JA,Joseph Aurore,Employee,Kiyo GX L3;Install Lead,EC-2,Fab 1,Taipei,WO 34536 primary (install),
+ENG-MK,Matt Kolb,Employee,Kiyo GX L2;Install,EC-2,Fab 1,Taipei,WO 34536 secondary,
+ENG-KM,Kenji Mori,Employee,Kiyo GX L3;Install Lead,EC-1,Fab 1,Taipei,(synthetic) best-ranked but lacks EC-2 export eligibility,
+ENG-AS,Ana Silva,Employee,Kiyo GX L3,EC-2,,Taipei,(synthetic) lacks Fab 1 badge,
+ENG-PN,Priya Nair,Employee,Kiyo GX L3;Flex HX L3;Install,EC-2,Fab 1,Fab 1 (resident),(synthetic) resident engineer (5.5),
+ENG-ER,Dr. Elena Rossi,Employee,Product Support;Turbo pump;RF,EC-2,,Livermore,(synthetic) escalation expert,
+LSP-01,Partner Engineer (LSP),Partner,Kiyo GX L1,EC-1,Fab 1,Taipei,(synthetic) local service provider,
+COBOT-01,Dextro Cobot DC-1,Service Asset,Chamber Lift,,Fab 1;Fab 10;Fab 12A,Hsinchu,Required by CoC / Fleet Matching contracts,Maintenance cobot
+EI-01,EI Server Fab 1,Service Asset,,,Fab 1,Fab 1,Sends tool alarms (5.2),Equipment Intelligence server

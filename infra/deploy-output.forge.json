@@ -1,0 +1,11 @@
+{
+    "resourceGroup":  "rg-lamdemo-integration",
+    "appName":  "lamdemo-lamint-rypr5v",
+    "baseUrl":  "https://lamdemo-lamint-rypr5v.gentleglacier-2866a3f7.eastus2.azurecontainerapps.io",
+    "webhookUrl":  "https://lamdemo-lamint-rypr5v.gentleglacier-2866a3f7.eastus2.azurecontainerapps.io/api/dataverse/webhook",
+    "principalId":  "36d3c76c-6f08-4433-a9a3-9b88701e2206",
+    "appId":  "ebe1bc1f-612b-482a-954b-86c82bf70f80",
+    "aiName":  "lamdemo-ai-rypr5v",
+    "aiEndpoint":  "https://lamdemo-ai-rypr5v.openai.azure.com",
+    "aiMode":  "ai"
+}

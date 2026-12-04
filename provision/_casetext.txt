@@ -1,0 +1,1194 @@
+
+
+===== SP-4002
+CASE
+SP-4002
+STATUS
+On Hold
+SAP ORDER
+8154748
+COMMIT
+2026-12-03
+URGENCY
+Standard
+Entitlement applied
+Contract 456745 (Scenario 3 spares contract): delivery within 3 business days (Parts availability service level: 98% within 3 days); priority 2; billing contract price
+Decisions (2 open)
+Part Extension
+Extend 839-11220-001 to plant 4100 (case SP-4002)
+Owner: Master data steward 839-11220-001 is not extended to serving plant 4100 (extended to 1100) -> part-extension workflow: MDM extension request; line held until extended, then processing resumes
+Approve
+Reject
+Price Discrepancy
+Price discrepancy: 831-87374-086 line 20 (case SP-4002)
+Owner: Spares pricing analyst 831-87374-086: PO price 90,000 vs contract price 96,000 (-6.2%, tolerance 2%) -> reconciliation task on this line; line proceeds at 96,000 (BLOCKING_RULES: price is not blocking)
+Approve
+Reject
+Validation results
+OK
+Sender Raj Patel <raj.patel@customer1.example> -> contact C-5003, customer Customer 1 APAC Ltd. (100245), Premium tier; authorised sites: Fab 1
+OK
+Received 2026-11-26 01:19 local (Asia/Taipei (UTC+8)) - rules: Spares Rules table; data pack: Lam POC data pack S4 v1.3; run sheet 2026-12-17 v2
+OK
+Intent: Order
+OK
+Attachment PO_4500101012.xlsx (spreadsheet, 2,100 bytes) read: 3 text row(s), PO table with 2 line(s) - 839-11220-001 x2; 831-87374-086 x1
+OK
+Line: 839-11220-001 x2 need 2026-12-03 ship-to 489 @ 12,000 (from: 4500101012 | 489 | 839-11220-001 | Gas box valve kit | 2 | 12000 | 202)
+OK
+Line: 831-87374-086 x1 need 2026-12-03 ship-to 489 @ 90,000 (from: 4500101012 | 489 | 831-87374-086 | Electrostatic chuck assembly | 1 | )
+OK
+Entitlement applied: Contract 456745 (Scenario 3 spares contract): delivery within 3 business days (Parts availability service level: 98% within 3 days); priority 2; billing contract price
+OK
+Credit: Customer 1 APAC Ltd. Clear (SAP credit check)
+EXCEPTION
+839-11220-001 is not extended to serving plant 4100 (extended to 1100) -> part-extension workflow: MDM extension request; line held until extended, then processing resumes
+EXCEPTION
+831-87374-086: PO price 90,000 vs contract price 96,000 (-6.2%, tolerance 2%) -> reconciliation task on this line; line proceeds at 96,000 (BLOCKING_RULES: price is not blocking)
+OK
+Line 10 839-11220-001 x2: Exception; customer price 12,000
+OK
+Line 20 831-87374-086 x1: Validated; contract price 96,000 (456745); need 2026-12-03 after SL date 2026-12-01: commit = need date; stock 4100:3 (allocated to open orders 2; allocation by priority 2); delivery 2026-12-03 at TW dock = ship 2026-12-02 + 1d transit [Delivery date at the ship-to]; strategy: Ship complete from plant 4100; commit 2026-12-03
+Order lines
+LINE	PART	QTY	PRICE	STATUS	COMMIT	SHIP-TO
+10	839-11220-001
+(synthetic) Upper electrode
+	2	$12,000
+Customer Price
+	Exception	-	489
+20	831-87374-086
+(synthetic desc) Electrostatic chuck assembly
+	1	$96,000
+Contract
+	Ordered	2026-12-03	489
+Shipments
+SHIPMENT	SHIP-TO	CARRIER	SHIP / DELIVER	STATUS	
+8154748-20-1	489		2026-12-02 → 2026-12-03	Planned	In transit Delay 2d Delivered
+Parts knowledge
+PART	ALTERNATE	TRADE	CANCELLABLE	STOCK BY PLANT	LAST ORDER
+839-11220-001	-	none	Yes	1100:6	-
+831-87374-086	-	none	Yes	4100:3;1100:1	- / 45d
+Fulfilment, commit and notification history
+2026-11-25 18:10 UTC  SAP: SAP spares order 8154748 released (case SP-4002); commit 2026-12-03; 1 shipment(s): 831-87374-086 x1 from Lam APAC spares hub, plant 4100, delivery 2026-12-03. Acknowledgment drafted to Raj Patel; MyLam status Confirmed. (held lines: 10)
+2026-11-25 18:10 UTC  EM-12: Order case SP-4002: SAP spares order 8154748 released (case SP-4002); commit 2026-12-03; 1 shipment(s): 831-87374-086 x1 from Lam APAC spares hub, plant 4100, delivery 2026-12-03. Acknowledgment drafted to Raj Patel; MyLam status Confirmed. (lines 10 held); open: Part Extension, Price Discrepancy
+SAP shipment events
+Close case
+
+===== BL-678678
+CASE
+BL-678678
+STATUS
+In Progress
+SAP ORDER
+678678, 8155373 (blanket release)
+COMMIT
+2026-12-05
+URGENCY
+Standard
+Entitlement applied
+Contract 456745 (Scenario 3 spares contract): delivery within 3 business days (Parts availability service level: 98% within 3 days); priority 2; billing contract price
+Decisions (0 open)
+No open decisions.
+Validation results
+OK
+Sender Mei Chen <mei.chen@customer1.example> -> contact C-5002, customer Customer 1 APAC Ltd. (100245), Premium tier; authorised sites: Fab 1
+OK
+Received 2026-11-26 01:21 local (Asia/Taipei (UTC+8)) - rules: Spares Rules table; data pack: Lam POC data pack S4 v1.3; run sheet 2026-12-17 v2
+OK
+Intent: Order
+OK
+Line: 716-23455-121 x10 need 2026-12-05 ship-to 489 (from: 716-23455-121 x 10, ship-to 489, need by 2026-12-05)
+OK
+Entitlement applied: Contract 456745 (Scenario 3 spares contract): delivery within 3 business days (Parts availability service level: 98% within 3 days); priority 2; billing contract price
+OK
+Credit: Customer 1 APAC Ltd. Clear (SAP credit check)
+OK
+Blanket release against 678678 (PO 9909) -> existing case BL-678678 updated; no new case [CASE_PER_REQUEST]
+OK
+Line 10 716-23455-121 x10: Validated; price 2,050 from blanket 678678 line 20; need 2026-12-05 after SL date 2026-12-01: commit = need date; stock 4100:0 (allocated to open orders 50; allocation by priority 2); supply reserved for blanket 678678; delivery 2026-12-05 at TW dock = ship 2026-12-04 + 1d transit [Delivery date at the ship-to]; commit 2026-12-05
+Order lines
+LINE	PART	QTY	PRICE	STATUS	COMMIT	SHIP-TO
+10	831-87374-086
+(synthetic desc) Electrostatic chuck assembly
+	1	$96,000
+Contract
+	Ordered	-	header
+10	716-23455-121
+(synthetic desc) Edge ring, alternate source
+	10	$2,050
+Contract
+	Ordered	2026-12-05	489
+20	716-23455-121
+(synthetic desc) Edge ring, alternate source
+	50	$2,050
+	Ordered	-	header
+Shipments
+SHIPMENT	SHIP-TO	CARRIER	SHIP / DELIVER	STATUS	
+8155373-10-1	489		2026-12-04 → 2026-12-05	Planned	In transit Delay 2d Delivered
+Parts knowledge
+PART	ALTERNATE	TRADE	CANCELLABLE	STOCK BY PLANT	LAST ORDER
+831-87374-086	-	none	Yes	4100:3;1100:1	- / 45d
+716-23455-121	-	none	Yes	4100:0;1100:0	-
+Fulfilment, commit and notification history
+Blanket 678678 / PO 9909: line 10 831-87374-086 x1, line 20 716-23455-121 x50. Released so far: none.
+2026-11-25 18:11 UTC  Release EM-13 (PO 9909): 716-23455-121 x10 against blanket line 20 - remaining 40 of 50
+2026-11-25 18:11 UTC  SAP: SAP spares order 8155373 released (case BL-678678); commit 2026-12-05; 1 shipment(s): 716-23455-121 x10 from Lam APAC spares hub, plant 4100, delivery 2026-12-05. Acknowledgment drafted to Mei Chen; MyLam status Confirmed.
+2026-11-25 18:11 UTC  EM-13: Blanket release case BL-678678: SAP spares order 8155373 released (case BL-678678); commit 2026-12-05; 1 shipment(s): 716-23455-121 x10 from Lam APAC spares hub, plant 4100, delivery 2026-12-05. Acknowledgment drafted to Mei Chen; MyLam status Confirmed.; touchless
+SAP shipment events
+Close case
+
+===== SP-4003
+CASE
+SP-4003
+STATUS
+In Progress
+SAP ORDER
+8173901
+COMMIT
+2026-12-04
+URGENCY
+Standard
+Entitlement applied
+Contract 456745 (Scenario 3 spares contract): delivery within 3 business days (Parts availability service level: 98% within 3 days); priority 2; billing contract price
+Decisions (0 open)
+No open decisions.
+Validation results
+OK
+Sender Ana Lopez (synthetic) <ana.lopez@customer1.example> -> contact C-5006, customer Customer 1 APAC Ltd. (100245), Premium tier; authorised sites: Fab 1;Fab 2
+OK
+Received 2026-11-26 01:23 local (Asia/Taipei (UTC+8)) - rules: Spares Rules table; data pack: Lam POC data pack S4 v1.3; run sheet 2026-12-17 v2
+OK
+Intent: Order
+OK
+Line: 716-99232-001 x4 need 2026-12-04 ship-to 489 (from: 716-99232-001 x 4, ship-to 489, need by 2026-12-04)
+OK
+Line: 716-98900-001 x2 need 2026-12-04 ship-to 300146 (from: 716-98900-001 x 2, ship-to 300146, need by 2026-12-04)
+OK
+Lines for 2 ship-tos (300146, 489); buyer authorised for Fab 1;Fab 2 -> one consolidated order, ship-to kept per line
+OK
+Entitlement applied: Contract 456745 (Scenario 3 spares contract): delivery within 3 business days (Parts availability service level: 98% within 3 days); priority 2; billing contract price
+OK
+Credit: Customer 1 APAC Ltd. Clear (SAP credit check)
+OK
+Line 10 716-99232-001 x4: Validated; customer price 3,200; need 2026-12-04 after SL date 2026-12-01: commit = need date; stock 4100:40 (allocated to open orders 2; allocation by priority 2); delivery 2026-12-04 at TW dock = ship 2026-12-03 + 1d transit [Delivery date at the ship-to]; strategy: Ship complete from plant 4100; commit 2026-12-04
+OK
+Line 20 716-98900-001 x2: Validated; customer price 4,100; need 2026-12-04 after SL date 2026-12-01: commit = need date; stock 4100:2 (allocated to open orders 0; allocation by priority 2); delivery 2026-12-04 at TW dock = ship 2026-12-03 + 1d transit [Delivery date at the ship-to]; strategy: Ship complete from plant 4100; commit 2026-12-04
+Order lines
+LINE	PART	QTY	PRICE	STATUS	COMMIT	SHIP-TO
+10	716-99232-001
+Quartz cover ring
+	4	$3,200
+Customer Price
+	Ordered	2026-12-04	489
+20	716-98900-001
+(synthetic desc) Install kit component
+	2	$4,100
+Customer Price
+	Ordered	2026-12-04	300146
+Shipments
+SHIPMENT	SHIP-TO	CARRIER	SHIP / DELIVER	STATUS	
+8173901-10-1	489		2026-12-03 → 2026-12-04	Planned	In transit Delay 2d Delivered
+8173901-20-1	300146		2026-12-03 → 2026-12-04	Planned	In transit Delay 2d Delivered
+Parts knowledge
+PART	ALTERNATE	TRADE	CANCELLABLE	STOCK BY PLANT	LAST ORDER
+716-99232-001	-	none	Yes	4100:40;1100:10	-
+716-98900-001	-	none	Yes	4100:2;1100:0	-
+Fulfilment, commit and notification history
+2026-11-25 18:12 UTC  SAP: SAP spares order 8173901 released (case SP-4003); commit 2026-12-04; 2 shipment(s): 716-99232-001 x4 from Lam APAC spares hub, plant 4100, delivery 2026-12-04; 716-98900-001 x2 from Lam APAC spares hub, plant 4100, delivery 2026-12-04. Acknowledgment drafted to Ana Lopez (synthetic); MyLam status Co
+2026-11-25 18:12 UTC  EM-14: Order case SP-4003: SAP spares order 8173901 released (case SP-4003); commit 2026-12-04; 2 shipment(s): 716-99232-001 x4 from Lam APAC spares hub, plant 4100, delivery 2026-12-04; 716-98900-001 x2 from Lam APAC spares hub, plant 4100, delivery 2026-12-04. Acknowledgment drafted to Ana Lopez (synthetic); MyLam status Co; touchless
+SAP shipment events
+Close case
+
+===== SP-4004
+CASE
+SP-4004
+STATUS
+On Hold
+SAP ORDER
+Spares order (pending SAP) - case SP-4004
+COMMIT
+-
+URGENCY
+Standard
+Entitlement applied
+Premium tier default terms: delivery within 3 business days; priority 2; billing customer price. PENDING: Entitlement agent (tier 2): tool 88790 is the same model as tool 435234 at the same site, which contract 86576 covers (Parts availability service level: 98% within 4 hours). Proposed link: 88790 -> 86576 (confidence 0.72, below 0.90) -> tier 3: account team confirms
+Decisions (1 open)
+Entitlement Review
+Entitlement Review: case SP-4004
+Owner: Account team (John Doe) Entitlement agent (tier 2): tool 88790 is the same model as tool 435234 at the same site, which contract 86576 covers (Parts availability service level: 98% within 4 hours). Proposed link: 88790 -> 86576 (confidence 0.72, below 0.90) -> tier 3: account team confirms
+Approve
+Reject
+Validation results
+OK
+Sender Wei Chang <wei.chang@customer2.example> -> contact C-5101, customer Customer 2 APAC Ltd. (100246), Premium tier; authorised sites: Fab 10;Fab 12A
+OK
+Received 2026-11-26 01:25 local (Asia/Taipei (UTC+8)) - rules: Spares Rules table; data pack: Lam POC data pack S4 v1.3; run sheet 2026-12-17 v2
+OK
+Intent: Order
+OK
+Equipment 88790 -> 88790 - Akara BX (config ?, upgrades none)
+OK
+Ship-to from equipment 88790 install location -> Fab 12A
+OK
+Line: 716-99232-001 x2 need 2026-12-02 (from: 716-99232-001 x 2, need by 2026-12-02)
+EXCEPTION
+Entitlement agent (tier 2): tool 88790 is the same model as tool 435234 at the same site, which contract 86576 covers (Parts availability service level: 98% within 4 hours). Proposed link: 88790 -> 86576 (confidence 0.72, below 0.90) -> tier 3: account team confirms
+OK
+Entitlement applied: Premium tier default terms: delivery within 3 business days; priority 2; billing customer price. PENDING: Entitlement agent (tier 2): tool 88790 is the same model as tool 435234 at the same site, which contract 86576 covers (Parts availability service level: 98% within 4 hours). Proposed link: 88790 -> 86576 (confidence 0.72, below 0.90) -> tier 3: account team confirms
+OK
+Credit: Customer 2 APAC Ltd. Clear (SAP credit check)
+OK
+Line 10 716-99232-001 x2: Validated; customer price 3,200; need 2026-12-02 after SL date 2026-12-01: commit = need date; stock 4100:40 (allocated to open orders 6; allocation by priority 2); delivery 2026-12-02 at TW dock = ship 2026-12-01 + 1d transit [Delivery date at the ship-to]; strategy: Ship complete from plant 4100; commit 2026-12-02
+Order lines
+LINE	PART	QTY	PRICE	STATUS	COMMIT	SHIP-TO
+10	716-99232-001
+Quartz cover ring
+	2	$3,200
+Customer Price
+	Validated	2026-12-02	SITE-FAB-12A
+Shipments
+SHIPMENT	SHIP-TO	CARRIER	SHIP / DELIVER	STATUS	
+No shipments yet.
+Parts knowledge
+PART	ALTERNATE	TRADE	CANCELLABLE	STOCK BY PLANT	LAST ORDER
+716-99232-001	-	none	Yes	4100:40;1100:10	-
+Fulfilment, commit and notification history
+2026-11-25 18:16 UTC  EM-15: On hold: Entitlement Review -> case SP-4004; order not released to SAP
+SAP shipment events
+Close case
+
+===== SP-4005
+CASE
+SP-4005
+STATUS
+In Progress
+SAP ORDER
+8199215
+COMMIT
+2026-12-02
+URGENCY
+Standard
+Entitlement applied
+Contract 456745 (Scenario 3 spares contract); service contract 456744 (overlap rule): delivery within 3 business days (Parts availability service level: 98% within 3 days); priority 2; billing contract price
+Decisions (0 open)
+No open decisions.
+Validation results
+OK
+Sender Jane Smith <jane.smith@customer.example> -> contact C-5001, customer Customer 1 APAC Ltd. (100245), Premium tier; authorised sites: Fab 1
+OK
+Received 2026-11-26 01:27 local (Asia/Taipei (UTC+8)) - rules: Spares Rules table; data pack: Lam POC data pack S4 v1.3; run sheet 2026-12-17 v2
+OK
+Intent: Order
+OK
+Equipment 64567 -> 64567 - Kiyo GX (config L6, 6 PMs, upgrades none)
+OK
+Line: 716-99232-001 x1 need 2026-12-02 ship-to 489 (from: 716-99232-001 x 1, ship-to 489, need by 2026-12-02)
+OK
+Tool 64567 matches 2 active service contracts: 86501 2026-01-01..2027-03-31; 456744 2026-07-01..2027-12-31 -> ENTITLEMENT_OVERLAP_RULE 'Latest start date wins; tie -> most specific (fewest tools)' -> 456744
+OK
+Entitlement applied: Contract 456745 (Scenario 3 spares contract); service contract 456744 (overlap rule): delivery within 3 business days (Parts availability service level: 98% within 3 days); priority 2; billing contract price
+OK
+Credit: Customer 1 APAC Ltd. Clear (SAP credit check)
+OK
+Line 10 716-99232-001 x1: Validated; customer price 3,200; need 2026-12-02 after SL date 2026-12-01: commit = need date; stock 4100:40 (allocated to open orders 6; allocation by priority 2); delivery 2026-12-02 at TW dock = ship 2026-12-01 + 1d transit [Delivery date at the ship-to]; strategy: Ship complete from plant 4100; commit 2026-12-02
+Order lines
+LINE	PART	QTY	PRICE	STATUS	COMMIT	SHIP-TO
+10	716-99232-001
+Quartz cover ring
+	1	$3,200
+Customer Price
+	Ordered	2026-12-02	489
+Shipments
+SHIPMENT	SHIP-TO	CARRIER	SHIP / DELIVER	STATUS	
+8199215-10-1	489		2026-12-01 → 2026-12-02	Planned	In transit Delay 2d Delivered
+Parts knowledge
+PART	ALTERNATE	TRADE	CANCELLABLE	STOCK BY PLANT	LAST ORDER
+716-99232-001	-	none	Yes	4100:40;1100:10	-
+Fulfilment, commit and notification history
+2026-11-25 18:17 UTC  SAP: SAP spares order 8199215 released (case SP-4005); commit 2026-12-02; 1 shipment(s): 716-99232-001 x1 from Lam APAC spares hub, plant 4100, delivery 2026-12-02. Acknowledgment drafted to Jane Smith; MyLam status Confirmed.
+2026-11-25 18:17 UTC  EM-16: Order case SP-4005: SAP spares order 8199215 released (case SP-4005); commit 2026-12-02; 1 shipment(s): 716-99232-001 x1 from Lam APAC spares hub, plant 4100, delivery 2026-12-02. Acknowledgment drafted to Jane Smith; MyLam status Confirmed.; touchless
+SAP shipment events
+Close case
+
+===== SP-4006
+CASE
+SP-4006
+STATUS
+In Progress
+SAP ORDER
+8197631
+COMMIT
+2026-12-02
+URGENCY
+Standard
+Entitlement applied
+Premium tier default terms (contract 80998 expired): delivery within 3 business days; priority 2; billing customer price
+Decisions (0 open)
+No open decisions.
+Validation results
+OK
+Sender Wei Chang <wei.chang@customer2.example> -> contact C-5101, customer Customer 2 APAC Ltd. (100246), Premium tier; authorised sites: Fab 10;Fab 12A
+OK
+Received 2026-11-26 01:29 local (Asia/Taipei (UTC+8)) - rules: Spares Rules table; data pack: Lam POC data pack S4 v1.3; run sheet 2026-12-17 v2
+OK
+Intent: Order
+OK
+Equipment 88791 -> 88791 - Vantex DX (config ?, upgrades none)
+OK
+Ship-to from equipment 88791 install location -> Fab 10
+OK
+Line: 716-98900-001 x1 need 2026-12-02 (from: 716-98900-001 x 1, need by 2026-12-02)
+OK
+Tool 88791: only expired contract(s) 80998 Expired (ended 2025-12-31) -> Lam DEFAULT entitlement governs (Delivery within 3 days; priority 2; customer price; expedite allowed); no exception raised
+OK
+Entitlement applied: Premium tier default terms (contract 80998 expired): delivery within 3 business days; priority 2; billing customer price
+OK
+Credit: Customer 2 APAC Ltd. Clear (SAP credit check)
+OK
+716-98900-001 x1: available 0 at 4100, none elsewhere -> short 1; entitled SL date 2026-12-01 (need 2026-12-02). Routine supply request: supply commit 2026-11-29 still meets 2026-12-02 -> no exception [Meets SL if commit <= SL date (same local day counts)]
+OK
+Line 10 716-98900-001 x1: Validated; customer price 4,100; need 2026-12-02 after SL date 2026-12-01: commit = need date; stock 4100:2 (allocated to open orders 2; allocation by priority 2); delivery 2026-12-02 at TW dock = ship 2026-12-01 + 1d transit [Delivery date at the ship-to]; commit 2026-12-02
+Order lines
+LINE	PART	QTY	PRICE	STATUS	COMMIT	SHIP-TO
+10	716-98900-001
+(synthetic desc) Install kit component
+	1	$4,100
+Customer Price
+	Ordered	2026-12-02	SITE-FAB-10
+Shipments
+SHIPMENT	SHIP-TO	CARRIER	SHIP / DELIVER	STATUS	
+8197631-10-1	SITE-FAB-10		2026-12-01 → 2026-12-02	Planned	In transit Delay 2d Delivered
+Supply request SR-716-98900-001
+STATUS
+Committed (routine)
+QTY
+8
+NEED
+2026-12-02
+SUPPLY COMMIT
+2026-11-29
+EXPEDITE COST
+-
+Source: (synthetic) Kinaxis supply plan / supplier · linked cases: SP-4006: 716-98900-001 x1 need 2026-12-02 (Customer 2 APAC Ltd.) SP-4009: 716-98900-001 x1 need 2026-12-05 (Customer 2 APAC Ltd.) SP-4016: 716-98900-001 x6 need 2026-11-30 (Customer 1 APAC Ltd.)
+2026-11-25 18:17 created by SP-4006: Committed (routine); standard 2026-11-29; expedite 2026-11-28 @ 900.0
+2026-11-25 18:19 SP-4009 linked (shared shortage; SHORTAGE_CONSOLIDATION on)
+2026-11-25 18:26 SP-4016 linked (shared shortage; SHORTAGE_CONSOLIDATION on)
+Parts knowledge
+PART	ALTERNATE	TRADE	CANCELLABLE	STOCK BY PLANT	LAST ORDER
+716-98900-001	-	none	Yes	4100:2;1100:0	-
+Fulfilment, commit and notification history
+2026-11-25 18:17 UTC  Supply request SR-716-98900-001: need 2026-12-02, supply commit 2026-11-29, status Committed (routine)
+2026-11-25 18:17 UTC  SAP: SAP spares order 8197631 released (case SP-4006); commit 2026-12-02; 1 shipment(s): 716-98900-001 x1 from Lam APAC spares hub, plant 4100, delivery 2026-12-02. Acknowledgment drafted to Wei Chang; MyLam status Confirmed.
+2026-11-25 18:17 UTC  EM-17: Order case SP-4006: SAP spares order 8197631 released (case SP-4006); commit 2026-12-02; 1 shipment(s): 716-98900-001 x1 from Lam APAC spares hub, plant 4100, delivery 2026-12-02. Acknowledgment drafted to Wei Chang; MyLam status Confirmed.; touchless
+SAP shipment events
+Close case
+
+===== SP-4007
+CASE
+SP-4007
+STATUS
+On Hold
+SAP ORDER
+Spares order (pending SAP) - case SP-4007
+COMMIT
+-
+URGENCY
+Standard
+Entitlement applied
+Basic tier default terms: delivery within 5 business days; priority 3; billing customer price
+Decisions (1 open)
+Credit Hold
+Credit Hold: case SP-4007
+Owner: Credit Management (SAP) Customer 3 APAC Ltd. (100247) is on CREDIT HOLD in SAP -> whole order held [BLOCKING_RULES: order-level]; hold-release workflow to Credit Management
+Approve
+Reject
+Validation results
+OK
+Sender Jonas Weber <jonas.weber@customer3.example> -> contact C-5201, customer Customer 3 APAC Ltd. (100247), Basic tier; authorised sites: Fab 3
+OK
+Received 2026-11-26 01:31 local (Asia/Taipei (UTC+8)) - rules: Spares Rules table; data pack: Lam POC data pack S4 v1.3; run sheet 2026-12-17 v2
+OK
+Intent: Order
+OK
+Equipment 77001 -> 77001 - Kiyo GX (config ?, upgrades none)
+OK
+Ship-to from equipment 77001 install location -> Fab 3 (Customer 3)
+OK
+Line: 716-99232-001 x2 need 2026-12-02 (from: 716-99232-001 x 2, need by 2026-12-02)
+OK
+Tool 77001: no contract in tiers 1-2 -> Basic default terms (Delivery within 5 days; priority 3; customer price; expedite not included)
+OK
+Entitlement applied: Basic tier default terms: delivery within 5 business days; priority 3; billing customer price
+EXCEPTION
+Customer 3 APAC Ltd. (100247) is on CREDIT HOLD in SAP -> whole order held [BLOCKING_RULES: order-level]; hold-release workflow to Credit Management
+OK
+Requested 2026-12-02 is earlier than the entitlement service-level date 2026-12-03 (5 business days from receipt 2026-11-26 Asia/Taipei (UTC+8), calendar Mon-Fri; holidays 2026-12-25, 2027-01-01); commit 2026-12-03 meets the entitlement [Meets SL if commit <= SL date (same local day counts)] -> proceeds as a standard order, no exception
+OK
+Line 10 716-99232-001 x2: Validated; customer price 3,200; stock 4100:40 (allocated to open orders 7; allocation by priority 3); delivery 2026-12-03 at TW dock = ship 2026-12-02 + 1d transit [Delivery date at the ship-to]; strategy: Ship complete from plant 4100; commit 2026-12-03
+Order lines
+LINE	PART	QTY	PRICE	STATUS	COMMIT	SHIP-TO
+10	716-99232-001
+Quartz cover ring
+	2	$3,200
+Customer Price
+	Validated	2026-12-03	SITE-FAB-3
+Shipments
+SHIPMENT	SHIP-TO	CARRIER	SHIP / DELIVER	STATUS	
+No shipments yet.
+Parts knowledge
+PART	ALTERNATE	TRADE	CANCELLABLE	STOCK BY PLANT	LAST ORDER
+716-99232-001	-	none	Yes	4100:40;1100:10	-
+Fulfilment, commit and notification history
+2026-11-25 18:18 UTC  EM-18: On hold: Credit Hold -> case SP-4007; order not released to SAP
+SAP shipment events
+Close case
+
+===== SP-4008
+
+
+===== SP-4009
+CASE
+SP-4009
+STATUS
+On Hold
+SAP ORDER
+8117236
+COMMIT
+2026-12-05
+URGENCY
+Standard
+Entitlement applied
+Premium tier default terms: delivery within 3 business days; priority 2; billing customer price
+Decisions (1 open)
+Trade Restriction
+Trade screen: 853-55120-001 to SITE-FAB-12A (case SP-4009)
+Owner: Trade Compliance 853-55120-001: Export licence check (synthetic) - no licence on file for Customer 2 APAC Ltd. (100246) and ship-to SITE-FAB-12A -> line held, routed to Trade Compliance; the rest of the order proceeds
+Approve
+Reject
+Validation results
+OK
+Sender Wei Chang <wei.chang@customer2.example> -> contact C-5101, customer Customer 2 APAC Ltd. (100246), Premium tier; authorised sites: Fab 10;Fab 12A
+OK
+Received 2026-11-26 01:35 local (Asia/Taipei (UTC+8)) - rules: Spares Rules table; data pack: Lam POC data pack S4 v1.3; run sheet 2026-12-17 v2
+OK
+Intent: Order
+OK
+'Fab 12A' mentioned; the site has no separate dock records -> ship to the site itself (SITE-FAB-12A)
+OK
+Line: 853-55120-001 x1 need 2026-12-05 (from: 853-55120-001 x 1, need by 2026-12-05)
+OK
+Line: 716-98900-001 x1 need 2026-12-05 (from: 716-98900-001 x 1, need by 2026-12-05)
+OK
+Entitlement applied: Premium tier default terms: delivery within 3 business days; priority 2; billing customer price
+OK
+Credit: Customer 2 APAC Ltd. Clear (SAP credit check)
+EXCEPTION
+853-55120-001: Export licence check (synthetic) - no licence on file for Customer 2 APAC Ltd. (100246) and ship-to SITE-FAB-12A -> line held, routed to Trade Compliance; the rest of the order proceeds
+OK
+716-98900-001 x1: available 0 at 4100, none elsewhere -> short 1; entitled SL date 2026-12-01 (need 2026-12-05). Routine supply request: supply commit 2026-11-29 still meets 2026-12-05 -> no exception [Meets SL if commit <= SL date (same local day counts)]
+OK
+Line 10 853-55120-001 x1: Exception; customer price 65,000
+OK
+Line 20 716-98900-001 x1: Validated; customer price 4,100; need 2026-12-05 after SL date 2026-12-01: commit = need date; stock 4100:2 (allocated to open orders 3; allocation by priority 2); delivery 2026-12-05 at TW dock = ship 2026-12-04 + 1d transit [Delivery date at the ship-to]; commit 2026-12-05
+OK
+Shared shortage: SP-4009 linked to existing supply request SR-716-98900-001 for 716-98900-001 (now 2 units) [SHORTAGE_CONSOLIDATION]
+Order lines
+LINE	PART	QTY	PRICE	STATUS	COMMIT	SHIP-TO
+10	853-55120-001
+(synthetic) Turbo pump
+	1	$65,000
+Customer Price
+	Exception	-	SITE-FAB-12A
+20	716-98900-001
+(synthetic desc) Install kit component
+	1	$4,100
+Customer Price
+	Ordered	2026-12-05	SITE-FAB-12A
+Shipments
+SHIPMENT	SHIP-TO	CARRIER	SHIP / DELIVER	STATUS	
+8117236-20-1	SITE-FAB-12A		2026-12-04 → 2026-12-05	Planned	In transit Delay 2d Delivered
+Supply request SR-716-98900-001
+STATUS
+Committed (routine)
+QTY
+8
+NEED
+2026-12-02
+SUPPLY COMMIT
+2026-11-29
+EXPEDITE COST
+-
+Source: (synthetic) Kinaxis supply plan / supplier · linked cases: SP-4006: 716-98900-001 x1 need 2026-12-02 (Customer 2 APAC Ltd.) SP-4009: 716-98900-001 x1 need 2026-12-05 (Customer 2 APAC Ltd.) SP-4016: 716-98900-001 x6 need 2026-11-30 (Customer 1 APAC Ltd.)
+2026-11-25 18:17 created by SP-4006: Committed (routine); standard 2026-11-29; expedite 2026-11-28 @ 900.0
+2026-11-25 18:19 SP-4009 linked (shared shortage; SHORTAGE_CONSOLIDATION on)
+2026-11-25 18:26 SP-4016 linked (shared shortage; SHORTAGE_CONSOLIDATION on)
+Parts knowledge
+PART	ALTERNATE	TRADE	CANCELLABLE	STOCK BY PLANT	LAST ORDER
+853-55120-001	-	Export licence check (synthetic)	No	4100:1;1100:3	-
+716-98900-001	-	none	Yes	4100:2;1100:0	-
+Fulfilment, commit and notification history
+2026-11-25 18:19 UTC  Supply request SR-716-98900-001: need 2026-12-05, supply commit 2026-11-29, status Committed (routine)
+2026-11-25 18:19 UTC  SAP: SAP spares order 8117236 released (case SP-4009); commit 2026-12-05; 1 shipment(s): 716-98900-001 x1 from Lam APAC spares hub, plant 4100, delivery 2026-12-05. Acknowledgment drafted to Wei Chang; MyLam status Confirmed. (held lines: 10)
+2026-11-25 18:19 UTC  EM-20: Order case SP-4009: SAP spares order 8117236 released (case SP-4009); commit 2026-12-05; 1 shipment(s): 716-98900-001 x1 from Lam APAC spares hub, plant 4100, delivery 2026-12-05. Acknowledgment drafted to Wei Chang; MyLam status Confirmed. (lines 10 held); open: Trade Restriction
+SAP shipment events
+Close case
+
+===== SP-4010
+CASE
+SP-4010
+STATUS
+In Progress
+SAP ORDER
+8154800
+COMMIT
+2026-12-03
+URGENCY
+Standard
+Entitlement applied
+Basic tier default terms: delivery within 5 business days; priority 3; billing customer price
+Decisions (0 open)
+No open decisions.
+Decided: Expedite rejected: case SP-4010
+Validation results
+OK
+Sender Kenji Mori (synthetic) <kenji.mori@customer4.example> -> contact C-5301, customer Customer 4 Foundry (100260), Basic tier; authorised sites: C4-FAB-S1 - Customer 4 Singapore fab
+OK
+Received 2026-11-26 01:37 local (Asia/Taipei (UTC+8)) - rules: Spares Rules table; data pack: Lam POC data pack S4 v1.3; run sheet 2026-12-17 v2
+OK
+Intent: Expedite
+OK
+Line: 716-99232-001 x2 need 2026-11-26 ship-to C4-FAB-S1 (from: 716-99232-001 x 2, ship-to C4-FAB-S1, need by 2026-11-26)
+OK
+Entitlement applied: Basic tier default terms: delivery within 5 business days; priority 3; billing customer price
+EXCEPTION
+Expedite requested but not covered: Customer 4 Foundry is Basic tier; EXPEDITE_ELIGIBLE_TIERS = Premium (DEFAULT_TERMS_BASIC: Delivery within 5 days; priority 3; customer price; expedite not included) -> expedite REJECTED with reason EXP-NOT-ENTITLED; order proceeds as a standard order
+OK
+Credit: Customer 4 Foundry Clear (SAP credit check)
+OK
+Requested 2026-11-26 is earlier than the entitlement service-level date 2026-12-03 (5 business days from receipt 2026-11-26 Asia/Taipei (UTC+8), calendar Mon-Fri; holidays 2026-12-25, 2027-01-01); commit 2026-12-03 meets the entitlement [Meets SL if commit <= SL date (same local day counts)] -> proceeds as a standard order, no exception
+OK
+Line 10 716-99232-001 x2: Validated; customer price 3,200; stock 4100:40 (allocated to open orders 10; allocation by priority 3); delivery 2026-12-03 at SG dock = ship 2026-12-01 + 2d transit [Delivery date at the ship-to]; strategy: Ship complete from plant 4100; commit 2026-12-03
+Order lines
+LINE	PART	QTY	PRICE	STATUS	COMMIT	SHIP-TO
+10	716-99232-001
+Quartz cover ring
+	2	$3,200
+Customer Price
+	Ordered	2026-12-03	C4-FAB-S1
+Shipments
+SHIPMENT	SHIP-TO	CARRIER	SHIP / DELIVER	STATUS	
+8154800-10-1	C4-FAB-S1		2026-12-02 → 2026-12-03	Planned	In transit Delay 2d Delivered
+Parts knowledge
+PART	ALTERNATE	TRADE	CANCELLABLE	STOCK BY PLANT	LAST ORDER
+716-99232-001	-	none	Yes	4100:40;1100:10	-
+Fulfilment, commit and notification history
+2026-11-25 18:20 UTC  SAP: SAP spares order 8154800 released (case SP-4010); commit 2026-12-03; 1 shipment(s): 716-99232-001 x2 from Lam APAC spares hub, plant 4100, delivery 2026-12-03. Acknowledgment drafted to Kenji Mori (synthetic); MyLam status Confirmed.
+2026-11-25 18:20 UTC  EM-21: Order case SP-4010: SAP spares order 8154800 released (case SP-4010); commit 2026-12-03; 1 shipment(s): 716-99232-001 x2 from Lam APAC spares hub, plant 4100, delivery 2026-12-03. Acknowledgment drafted to Kenji Mori (synthetic); MyLam status Confirmed.; touchless
+SAP shipment events
+Close case
+
+===== SP-4011
+
+
+===== SP-4012
+CASE
+SP-4012
+STATUS
+In Progress
+SAP ORDER
+8123982
+COMMIT
+2026-12-01
+URGENCY
+Standard
+Entitlement applied
+Contract 456745 (Scenario 3 spares contract): delivery within 3 business days (Parts availability service level: 98% within 3 days); priority 2; billing contract price
+Decisions (0 open)
+No open decisions.
+Validation results
+OK
+Sender Lin Wu <lin.wu@customer1.example> -> contact C-5004, customer Customer 1 APAC Ltd. (100245), Premium tier; authorised sites: Fab 1
+OK
+Received 2026-11-26 01:41 local (Asia/Taipei (UTC+8)) - rules: Spares Rules table; data pack: Lam POC data pack S4 v1.3; run sheet 2026-12-17 v2
+OK
+Intent: Order
+OK
+Line: 716-99232-001 x5 need 2026-11-26 ship-to 489 (from: 716-99232-001 x 5, ship-to 489, need by 2026-11-26)
+OK
+Entitlement applied: Contract 456745 (Scenario 3 spares contract): delivery within 3 business days (Parts availability service level: 98% within 3 days); priority 2; billing contract price
+OK
+Credit: Customer 1 APAC Ltd. Clear (SAP credit check)
+OK
+Requested 2026-11-26 is earlier than the entitlement service-level date 2026-12-01 (3 business days from receipt 2026-11-26 Asia/Taipei (UTC+8), calendar Mon-Fri; holidays 2026-12-25, 2027-01-01); commit 2026-12-01 meets the entitlement [Meets SL if commit <= SL date (same local day counts)] -> proceeds as a standard order, no exception
+OK
+Line 10 716-99232-001 x5: Validated; customer price 3,200; stock 4100:40 (allocated to open orders 12; allocation by priority 2); delivery 2026-12-01 at TW dock = ship 2026-11-30 + 1d transit [Delivery date at the ship-to]; strategy: Ship complete from plant 4100; commit 2026-12-01
+Order lines
+LINE	PART	QTY	PRICE	STATUS	COMMIT	SHIP-TO
+10	716-99232-001
+Quartz cover ring
+	5	$3,200
+Customer Price
+	Ordered	2026-12-01	489
+Shipments
+SHIPMENT	SHIP-TO	CARRIER	SHIP / DELIVER	STATUS	
+8123982-10-1	489		2026-11-30 → 2026-12-01	Planned	In transit Delay 2d Delivered
+Parts knowledge
+PART	ALTERNATE	TRADE	CANCELLABLE	STOCK BY PLANT	LAST ORDER
+716-99232-001	-	none	Yes	4100:40;1100:10	-
+Fulfilment, commit and notification history
+2026-11-25 18:22 UTC  SAP: SAP spares order 8123982 released (case SP-4012); commit 2026-12-01; 1 shipment(s): 716-99232-001 x5 from Lam APAC spares hub, plant 4100, delivery 2026-12-01. Acknowledgment drafted to Lin Wu; MyLam status Confirmed.
+2026-11-25 18:22 UTC  EM-23: Order case SP-4012: SAP spares order 8123982 released (case SP-4012); commit 2026-12-01; 1 shipment(s): 716-99232-001 x5 from Lam APAC spares hub, plant 4100, delivery 2026-12-01. Acknowledgment drafted to Lin Wu; MyLam status Confirmed.; touchless
+SAP shipment events
+Close case
+
+===== 1234
+CASE
+1234
+STATUS
+In Progress
+SAP ORDER
+45635456
+COMMIT
+-
+URGENCY
+Standard
+Entitlement applied
+Not evaluated yet
+Decisions (2 open)
+Cancellation
+Cancellation after shipment: order 45635456/10
+Owner: Customer Service rep Cancellation requested after the material shipped (shipment) [CANCEL_RULE: Not after pick/ship; not for non-cancellable parts] -> exception: cannot cancel; return request RMA-6180731 created in SAP and linked to case 1234
+Order Change
+Change after shipment: order 45635456/10
+Owner: Customer Service rep Change requested after the material shipped (shipment) -> exception: the order cannot be changed; CSR contacts the customer (new order or return)
+Decided: Return request RMA-6180731 for order 45635456
+Validation results
+OK
+Sender Jane Smith <jane.smith@customer.example> -> contact C-5001, customer Customer 1 APAC Ltd. (100245), Premium tier; authorised sites: Fab 1
+OK
+Received 2026-11-26 01:57 local (Asia/Taipei (UTC+8)) - rules: Spares Rules table; data pack: Lam POC data pack S4 v1.3; run sheet 2026-12-17 v2
+OK
+Intent: Change
+OK
+Change for order 45635456 line 10 (831-87374-086 (synthetic desc) Electrostatic chuck assembly) -> existing case 1234 ('Customer 1 Purchase Order'), same thread, no new case
+EXCEPTION
+Change requested after the material shipped (shipment) -> exception: the order cannot be changed; CSR contacts the customer (new order or return)
+Order lines
+LINE	PART	QTY	PRICE	STATUS	COMMIT	SHIP-TO
+10	831-87374-086
+(synthetic desc) Electrostatic chuck assembly
+	1	$96,000
+Contract
+	Shipped	2026-07-08	header
+Shipments
+SHIPMENT	SHIP-TO	CARRIER	SHIP / DELIVER	STATUS	
+No shipments yet.
+Parts knowledge
+PART	ALTERNATE	TRADE	CANCELLABLE	STOCK BY PLANT	LAST ORDER
+831-87374-086	-	none	Yes	4100:3;1100:1	- / 45d
+Fulfilment, commit and notification history
+2026-11-25 18:23 UTC  EM-24: cancellation after shipment -> return RMA-6180731 linked
+2026-11-25 18:27 UTC  EM-31: change after shipment -> exception
+SAP shipment events
+Close case
+
+===== 1235
+CASE
+1235
+STATUS
+In Progress
+SAP ORDER
+8013896
+COMMIT
+2026-07-08
+URGENCY
+Machine Down
+Entitlement applied
+Not evaluated yet
+Decisions (2 open)
+Cancellation
+Non-cancellable line: order 8013896/10
+Owner: Customer Service rep 853-55120-001 (synthetic) Turbo pump cannot be cancelled (non-cancellable part) [CANCEL_RULE: Not after pick/ship; not for non-cancellable parts] -> exception routed to the customer service rep; line stays on order
+Approve
+Reject
+Fee Approval
+Fee approval: earlier delivery order 8013896/10 (1,850 USD)
+Owner: Customer Service rep Change assessment: price: unchanged (65,000 per unit); delivery: commit 2026-07-08 -> requested 2026-11-27; serviceLevel: earlier than the entitled date: needs premium freight; fees: premium freight 1,850 USD [CHANGE_FEES]; credit: within limit (Clear) -> NOT eligible for automatic change (fee) -> CSR approval
+Approve
+Reject
+Validation results
+OK
+Sender Mei Chen <mei.chen@customer1.example> -> contact C-5002, customer Customer 1 APAC Ltd. (100245), Premium tier; authorised sites: Fab 1
+OK
+Received 2026-11-26 01:47 local (Asia/Taipei (UTC+8)) - rules: Spares Rules table; data pack: Lam POC data pack S4 v1.3; run sheet 2026-12-17 v2
+OK
+Intent: Change
+OK
+Change for order 8013896 line 10 (853-55120-001 (synthetic) Turbo pump) -> existing case 1235 ('MACHINE DOWN - turbo pump for Fab 1'), same thread, no new case
+EXCEPTION
+Change assessment: price: unchanged (65,000 per unit); delivery: commit 2026-07-08 -> requested 2026-11-27; serviceLevel: earlier than the entitled date: needs premium freight; fees: premium freight 1,850 USD [CHANGE_FEES]; credit: within limit (Clear) -> NOT eligible for automatic change (fee) -> CSR approval
+Order lines
+LINE	PART	QTY	PRICE	STATUS	COMMIT	SHIP-TO
+10	853-55120-001
+(synthetic) Turbo pump
+	2	$65,000
+Customer Price
+	Ordered	2026-07-08	header
+Shipments
+SHIPMENT	SHIP-TO	CARRIER	SHIP / DELIVER	STATUS	
+778700	300145	UPS 343245-67657	2026-07-06 → 2026-07-08	In Transit	In transit Delay 2d Delivered
+778701	300145	(synthetic) DHL (synthetic) 778701-01	2026-07-07 → 2026-07-07	Delivered	In transit Delay 2d Delivered
+Parts knowledge
+PART	ALTERNATE	TRADE	CANCELLABLE	STOCK BY PLANT	LAST ORDER
+853-55120-001	-	Export licence check (synthetic)	No	4100:1;1100:3	-
+Fulfilment, commit and notification history
+2026-11-25 18:23 UTC  EM-25: cancellation of non-cancellable 853-55120-001 -> exception
+2026-11-25 18:23 UTC  EM-26: Change needs approval (fee 1,850 USD) on case 1235
+SAP shipment events
+Close case
+
+===== SP-4013
+CASE
+SP-4013
+STATUS
+In Progress
+SAP ORDER
+8147518
+COMMIT
+2026-12-18
+URGENCY
+Standard
+Entitlement applied
+Contract 456745 (Scenario 3 spares contract): delivery within 3 business days (Parts availability service level: 98% within 3 days); priority 2; billing contract price
+Decisions (0 open)
+No open decisions.
+Child cases:
+SP-4014 Spares escalation: 716-23989-009 shortage (from SP-4013)
+Validation results
+OK
+Sender Jane Smith <jane.smith@customer.example> -> contact C-5001, customer Customer 1 APAC Ltd. (100245), Premium tier; authorised sites: Fab 1
+OK
+Received 2026-11-26 01:49 local (Asia/Taipei (UTC+8)) - rules: Spares Rules table; data pack: Lam POC data pack S4 v1.3; run sheet 2026-12-17 v2
+OK
+Intent: Order
+OK
+Line: 716-23989-009 x2 need 2026-11-30 ship-to 489 (from: 716-23989-009 x 2, ship-to 489, need by 2026-11-30)
+OK
+Entitlement applied: Contract 456745 (Scenario 3 spares contract): delivery within 3 business days (Parts availability service level: 98% within 3 days); priority 2; billing contract price
+OK
+Credit: Customer 1 APAC Ltd. Clear (SAP credit check)
+OK
+Requested 2026-11-30 is earlier than the entitlement service-level date 2026-12-01 (3 business days from receipt 2026-11-26 Asia/Taipei (UTC+8), calendar Mon-Fri; holidays 2026-12-25, 2027-01-01); commit 2026-12-01 meets the entitlement [Meets SL if commit <= SL date (same local day counts)] -> proceeds as a standard order, no exception
+EXCEPTION
+716-23989-009 x2: available 0 at 4100, none elsewhere -> short 2; entitled SL date 2026-12-01 (need 2026-11-30). Expedite not recovered (expedite 2026-12-05 at 7,200 USD misses the SL and exceeds the 5,000 USD threshold) -> supply shortage: supply request to supply chain, back-order in SAP at the supply date 2026-12-18, spares escalations specialist decides
+OK
+Line 10 716-23989-009 x2: Validated; customer price 8,500; stock 4100:0 (allocated to open orders 1; allocation by priority 2); delivery 2026-12-18 at TW dock = ship 2026-12-17 + 1d transit [Delivery date at the ship-to]; commit 2026-12-18
+ACTION
+Child case SP-4014 opened for the spares escalations specialist (parent SP-4013)
+Order lines
+LINE	PART	QTY	PRICE	STATUS	COMMIT	SHIP-TO
+10	716-23989-009
+Silicon HER (hot edge ring)
+	2	$8,500
+Customer Price
+	Ordered	2026-12-18	489
+Shipments
+SHIPMENT	SHIP-TO	CARRIER	SHIP / DELIVER	STATUS	
+8147518-10-1	489		2026-12-17 → 2026-12-18	Planned	In transit Delay 2d Delivered
+Supply request SR-716-23989-009
+STATUS
+Back-order / escalated
+QTY
+3
+NEED
+2026-11-30
+SUPPLY COMMIT
+2026-12-18
+EXPEDITE COST
+$7,200
+Source: (synthetic) Kinaxis supply plan / supplier · linked cases: SP-4013: 716-23989-009 x2 need 2026-11-30 (Customer 1 APAC Ltd.) SP-4015: 716-23989-009 x1 need 2026-12-01 (Customer 2 APAC Ltd.)
+2026-11-25 18:25 created by SP-4013: Back-order / escalated; standard 2026-12-18; expedite 2026-12-05 @ 7200.0
+2026-11-25 18:26 SP-4015 linked (shared shortage; SHORTAGE_CONSOLIDATION on)
+Parts knowledge
+PART	ALTERNATE	TRADE	CANCELLABLE	STOCK BY PLANT	LAST ORDER
+716-23989-009	-	none	Yes	4100:0;1100:0	-
+Fulfilment, commit and notification history
+2026-11-25 18:25 UTC  Supply request SR-716-23989-009: need 2026-11-30, supply commit 2026-12-18, status Back-order / escalated
+2026-11-25 18:25 UTC  Escalated to the spares escalations specialist: child case SP-4014
+2026-11-25 18:25 UTC  SAP: SAP spares order 8147518 released (case SP-4013); commit 2026-12-18; 1 shipment(s): 716-23989-009 x2 from Lam APAC spares hub, plant 4100, delivery 2026-12-18. Acknowledgment drafted to Jane Smith; MyLam status Confirmed.
+2026-11-25 18:25 UTC  EM-27: Order case SP-4013: SAP spares order 8147518 released (case SP-4013); commit 2026-12-18; 1 shipment(s): 716-23989-009 x2 from Lam APAC spares hub, plant 4100, delivery 2026-12-18. Acknowledgment drafted to Jane Smith; MyLam status Confirmed.; open: Spares Escalation
+SAP shipment events
+Close case
+
+===== SP-4015
+CASE
+SP-4015
+STATUS
+In Progress
+SAP ORDER
+8171715
+COMMIT
+2026-12-18
+URGENCY
+Standard
+Entitlement applied
+Premium tier default terms: delivery within 3 business days; priority 2; billing customer price
+Decisions (1 open)
+Supply Shortage
+Supply shortage: 716-23989-009 (shared, case SP-4015)
+Owner: Spares supply planner SP-4015 is short 1 x 716-23989-009; linked to the shared supply request SR-716-23989-009, which is already with the spares escalations specialist. Back-order at 2026-12-18.
+Validation results
+OK
+Sender Wei Chang <wei.chang@customer2.example> -> contact C-5101, customer Customer 2 APAC Ltd. (100246), Premium tier; authorised sites: Fab 10;Fab 12A
+OK
+Received 2026-11-26 01:51 local (Asia/Taipei (UTC+8)) - rules: Spares Rules table; data pack: Lam POC data pack S4 v1.3; run sheet 2026-12-17 v2
+OK
+Intent: Order
+OK
+'Fab 10' mentioned; the site has no separate dock records -> ship to the site itself (SITE-FAB-10)
+OK
+Line: 716-23989-009 x1 need 2026-12-01 (from: Please send 716-23989-009 x 1 to Fab 10, need by 2026-12-01.)
+OK
+Entitlement applied: Premium tier default terms: delivery within 3 business days; priority 2; billing customer price
+OK
+Credit: Customer 2 APAC Ltd. Clear (SAP credit check)
+EXCEPTION
+716-23989-009 x1: available 0 at 4100, none elsewhere -> short 1; entitled SL date 2026-12-01 (need 2026-12-01). Expedite not recovered (expedite 2026-12-05 at 7,200 USD misses the SL and exceeds the 5,000 USD threshold) -> supply shortage: supply request to supply chain, back-order in SAP at the supply date 2026-12-18, spares escalations specialist decides
+OK
+Line 10 716-23989-009 x1: Validated; customer price 8,500; stock 4100:0 (allocated to open orders 3; allocation by priority 2); delivery 2026-12-18 at TW dock = ship 2026-12-17 + 1d transit [Delivery date at the ship-to]; commit 2026-12-18
+OK
+Shared shortage: SP-4015 linked to existing supply request SR-716-23989-009 for 716-23989-009 (now 3 units) [SHORTAGE_CONSOLIDATION]
+Order lines
+LINE	PART	QTY	PRICE	STATUS	COMMIT	SHIP-TO
+10	716-23989-009
+Silicon HER (hot edge ring)
+	1	$8,500
+Customer Price
+	Ordered	2026-12-18	SITE-FAB-10
+Shipments
+SHIPMENT	SHIP-TO	CARRIER	SHIP / DELIVER	STATUS	
+8171715-10-1	SITE-FAB-10		2026-12-17 → 2026-12-18	Planned	In transit Delay 2d Delivered
+Supply request SR-716-23989-009
+STATUS
+Back-order / escalated
+QTY
+3
+NEED
+2026-11-30
+SUPPLY COMMIT
+2026-12-18
+EXPEDITE COST
+$7,200
+Source: (synthetic) Kinaxis supply plan / supplier · linked cases: SP-4013: 716-23989-009 x2 need 2026-11-30 (Customer 1 APAC Ltd.) SP-4015: 716-23989-009 x1 need 2026-12-01 (Customer 2 APAC Ltd.)
+2026-11-25 18:25 created by SP-4013: Back-order / escalated; standard 2026-12-18; expedite 2026-12-05 @ 7200.0
+2026-11-25 18:26 SP-4015 linked (shared shortage; SHORTAGE_CONSOLIDATION on)
+Parts knowledge
+PART	ALTERNATE	TRADE	CANCELLABLE	STOCK BY PLANT	LAST ORDER
+716-23989-009	-	none	Yes	4100:0;1100:0	-
+Fulfilment, commit and notification history
+2026-11-25 18:26 UTC  Supply request SR-716-23989-009: need 2026-12-01, supply commit 2026-12-18, status Back-order / escalated
+2026-11-25 18:26 UTC  SAP: SAP spares order 8171715 released (case SP-4015); commit 2026-12-18; 1 shipment(s): 716-23989-009 x1 from Lam APAC spares hub, plant 4100, delivery 2026-12-18. Acknowledgment drafted to Wei Chang; MyLam status Confirmed.
+2026-11-25 18:26 UTC  EM-28: Order case SP-4015: SAP spares order 8171715 released (case SP-4015); commit 2026-12-18; 1 shipment(s): 716-23989-009 x1 from Lam APAC spares hub, plant 4100, delivery 2026-12-18. Acknowledgment drafted to Wei Chang; MyLam status Confirmed.; open: Spares Escalation
+SAP shipment events
+Close case
+
+===== SP-4016
+CASE
+SP-4016
+STATUS
+In Progress
+SAP ORDER
+8105627
+COMMIT
+2026-12-01
+URGENCY
+Standard
+Entitlement applied
+Contract 456745 (Scenario 3 spares contract): delivery within 3 business days (Parts availability service level: 98% within 3 days); priority 2; billing contract price
+Decisions (0 open)
+No open decisions.
+Validation results
+OK
+Sender Raj Patel <raj.patel@customer1.example> -> contact C-5003, customer Customer 1 APAC Ltd. (100245), Premium tier; authorised sites: Fab 1
+OK
+Received 2026-11-26 01:53 local (Asia/Taipei (UTC+8)) - rules: Spares Rules table; data pack: Lam POC data pack S4 v1.3; run sheet 2026-12-17 v2
+OK
+Intent: Order
+OK
+Line: 716-98900-001 x6 need 2026-11-30 ship-to 489 (from: 716-98900-001 x 6, ship-to 489, need by 2026-11-30)
+OK
+Entitlement applied: Contract 456745 (Scenario 3 spares contract): delivery within 3 business days (Parts availability service level: 98% within 3 days); priority 2; billing contract price
+OK
+Credit: Customer 1 APAC Ltd. Clear (SAP credit check)
+OK
+Requested 2026-11-30 is earlier than the entitlement service-level date 2026-12-01 (3 business days from receipt 2026-11-26 Asia/Taipei (UTC+8), calendar Mon-Fri; holidays 2026-12-25, 2027-01-01); commit 2026-12-01 meets the entitlement [Meets SL if commit <= SL date (same local day counts)] -> proceeds as a standard order, no exception
+OK
+716-98900-001 x6: available 0 at 4100, none elsewhere -> short 6; entitled SL date 2026-12-01 (need 2026-11-30). Routine supply request: supply commit 2026-11-29 still meets 2026-12-01 -> no exception [Meets SL if commit <= SL date (same local day counts)]
+OK
+Line 10 716-98900-001 x6: Validated; customer price 4,100; stock 4100:2 (allocated to open orders 4; allocation by priority 2); delivery 2026-12-01 at TW dock = ship 2026-11-30 + 1d transit [Delivery date at the ship-to]; commit 2026-12-01
+OK
+Shared shortage: SP-4016 linked to existing supply request SR-716-98900-001 for 716-98900-001 (now 8 units) [SHORTAGE_CONSOLIDATION]
+Order lines
+LINE	PART	QTY	PRICE	STATUS	COMMIT	SHIP-TO
+10	716-98900-001
+(synthetic desc) Install kit component
+	6	$4,100
+Customer Price
+	Ordered	2026-12-01	489
+Shipments
+SHIPMENT	SHIP-TO	CARRIER	SHIP / DELIVER	STATUS	
+8105627-10-1	489		2026-11-30 → 2026-12-01	Planned	In transit Delay 2d Delivered
+Supply request SR-716-98900-001
+STATUS
+Committed (routine)
+QTY
+8
+NEED
+2026-12-02
+SUPPLY COMMIT
+2026-11-29
+EXPEDITE COST
+-
+Source: (synthetic) Kinaxis supply plan / supplier · linked cases: SP-4006: 716-98900-001 x1 need 2026-12-02 (Customer 2 APAC Ltd.) SP-4009: 716-98900-001 x1 need 2026-12-05 (Customer 2 APAC Ltd.) SP-4016: 716-98900-001 x6 need 2026-11-30 (Customer 1 APAC Ltd.)
+2026-11-25 18:17 created by SP-4006: Committed (routine); standard 2026-11-29; expedite 2026-11-28 @ 900.0
+2026-11-25 18:19 SP-4009 linked (shared shortage; SHORTAGE_CONSOLIDATION on)
+2026-11-25 18:26 SP-4016 linked (shared shortage; SHORTAGE_CONSOLIDATION on)
+Parts knowledge
+PART	ALTERNATE	TRADE	CANCELLABLE	STOCK BY PLANT	LAST ORDER
+716-98900-001	-	none	Yes	4100:2;1100:0	-
+Fulfilment, commit and notification history
+2026-11-25 18:26 UTC  Supply request SR-716-98900-001: need 2026-11-30, supply commit 2026-11-29, status Committed (routine)
+2026-11-25 18:26 UTC  SAP: SAP spares order 8105627 released (case SP-4016); commit 2026-12-01; 1 shipment(s): 716-98900-001 x6 from Lam APAC spares hub, plant 4100, delivery 2026-12-01. Acknowledgment drafted to Raj Patel; MyLam status Confirmed.
+2026-11-25 18:26 UTC  EM-29: Order case SP-4016: SAP spares order 8105627 released (case SP-4016); commit 2026-12-01; 1 shipment(s): 716-98900-001 x6 from Lam APAC spares hub, plant 4100, delivery 2026-12-01. Acknowledgment drafted to Raj Patel; MyLam status Confirmed.; touchless
+SAP shipment events
+Close case
+
+===== SP-4017
+CASE
+SP-4017
+STATUS
+In Progress
+SAP ORDER
+Spares order (pending SAP) - case SP-4017
+COMMIT
+-
+URGENCY
+Standard
+Entitlement applied
+Contract 456745 (Scenario 3 spares contract): delivery within 3 business days (Parts availability service level: 98% within 3 days); priority 2; billing contract price
+Decisions (1 open)
+Supplier Verification
+Verify supplier lead time/cost: 815-348982-090 (case SP-4017)
+Owner: Spares supply planner 815-348982-090 is dormant (last order 2022-03-15, > 24 months): the stored lead time (30 days) is NOT used for a commit; supplier lead time and cost requested first -> no commit date yet
+Approve
+Reject
+Validation results
+OK
+Sender Mei Chen <mei.chen@customer1.example> -> contact C-5002, customer Customer 1 APAC Ltd. (100245), Premium tier; authorised sites: Fab 1
+OK
+Received 2026-11-26 01:55 local (Asia/Taipei (UTC+8)) - rules: Spares Rules table; data pack: Lam POC data pack S4 v1.3; run sheet 2026-12-17 v2
+OK
+Intent: Order
+OK
+Line: 815-348982-090 x1 need 2026-12-15 ship-to 489 (from: 815-348982-090 x 1, ship-to 489, need by 2026-12-15)
+OK
+Entitlement applied: Contract 456745 (Scenario 3 spares contract): delivery within 3 business days (Parts availability service level: 98% within 3 days); priority 2; billing contract price
+OK
+Credit: Customer 1 APAC Ltd. Clear (SAP credit check)
+EXCEPTION
+815-348982-090 is dormant (last order 2022-03-15, > 24 months): the stored lead time (30 days) is NOT used for a commit; supplier lead time and cost requested first -> no commit date yet
+OK
+Line 10 815-348982-090 x1: New; customer price 58,000
+Order lines
+LINE	PART	QTY	PRICE	STATUS	COMMIT	SHIP-TO
+10	815-348982-090
+RF generator
+	1	$58,000
+Customer Price
+	New	-	489
+Shipments
+SHIPMENT	SHIP-TO	CARRIER	SHIP / DELIVER	STATUS	
+No shipments yet.
+Parts knowledge
+PART	ALTERNATE	TRADE	CANCELLABLE	STOCK BY PLANT	LAST ORDER
+815-348982-090	-	none	No	4100:0;1100:0	2022-03-15 / 30d
+Fulfilment, commit and notification history
+2026-11-25 18:27 UTC  EM-30: Order case SP-4017: no releasable lines (held: 10); open: Supplier Verification
+SAP shipment events
+Close case
+
+===== SP-4018
+CASE
+SP-4018
+STATUS
+In Progress
+SAP ORDER
+8134675
+COMMIT
+2026-12-01
+URGENCY
+Standard
+Entitlement applied
+Contract 456745 (Scenario 3 spares contract): delivery within 3 business days (Parts availability service level: 98% within 3 days); priority 2; billing contract price
+Decisions (0 open)
+No open decisions.
+Validation results
+OK
+Sender Lin Wu <lin.wu@customer1.example> -> contact C-5004, customer Customer 1 APAC Ltd. (100245), Premium tier; authorised sites: Fab 1
+OK
+Received 2026-11-26 01:59 local (Asia/Taipei (UTC+8)) - rules: Spares Rules table; data pack: Lam POC data pack S4 v1.3; run sheet 2026-12-17 v2
+OK
+Intent: Order
+OK
+Line: 716-23455-121 x3 need 2026-11-28 ship-to 489 (from: 716-23455-121 x 3, ship-to 489, need by 2026-11-28)
+OK
+Entitlement applied: Contract 456745 (Scenario 3 spares contract): delivery within 3 business days (Parts availability service level: 98% within 3 days); priority 2; billing contract price
+OK
+Credit: Customer 1 APAC Ltd. Clear (SAP credit check)
+OK
+Requested 2026-11-28 is earlier than the entitlement service-level date 2026-12-01 (3 business days from receipt 2026-11-26 Asia/Taipei (UTC+8), calendar Mon-Fri; holidays 2026-12-25, 2027-01-01); commit 2026-12-01 meets the entitlement [Meets SL if commit <= SL date (same local day counts)] -> proceeds as a standard order, no exception
+OK
+716-23455-121 x3: available 0 at 4100, none elsewhere -> short 3; entitled SL date 2026-12-01 (need 2026-11-28). Standard supply 2026-12-09 misses; expedite 2026-11-29 at 2,400 USD meets the SL within the 5,000 USD threshold -> expedite approved automatically, case stays in the automated flow
+OK
+Line 10 716-23455-121 x3: Validated; customer price 2,050; stock 4100:0 (allocated to open orders 60; allocation by priority 2); delivery 2026-12-01 at TW dock = ship 2026-11-30 + 1d transit [Delivery date at the ship-to]; commit 2026-12-01
+Order lines
+LINE	PART	QTY	PRICE	STATUS	COMMIT	SHIP-TO
+10	716-23455-121
+(synthetic desc) Edge ring, alternate source
+	3	$2,050
+Customer Price
+	Ordered	2026-12-01	489
+Shipments
+SHIPMENT	SHIP-TO	CARRIER	SHIP / DELIVER	STATUS	
+8134675-10-1	489		2026-11-30 → 2026-12-01	Planned	In transit Delay 2d Delivered
+Supply request SR-716-23455-121
+STATUS
+Expedite approved (auto)
+QTY
+3
+NEED
+2026-11-28
+SUPPLY COMMIT
+2026-11-29
+EXPEDITE COST
+$2,400
+Source: (synthetic) Kinaxis supply plan / supplier · linked cases: SP-4018: 716-23455-121 x3 need 2026-11-28 (Customer 1 APAC Ltd.)
+2026-11-25 18:27 created by SP-4018: Expedite approved (auto); standard 2026-12-09; expedite 2026-11-29 @ 2400.0
+Parts knowledge
+PART	ALTERNATE	TRADE	CANCELLABLE	STOCK BY PLANT	LAST ORDER
+716-23455-121	-	none	Yes	4100:0;1100:0	-
+Fulfilment, commit and notification history
+2026-11-25 18:27 UTC  Supply request SR-716-23455-121: need 2026-11-28, supply commit 2026-11-29, status Expedite approved (auto)
+2026-11-25 18:28 UTC  SAP: SAP spares order 8134675 released (case SP-4018); commit 2026-12-01; 1 shipment(s): 716-23455-121 x3 from Lam APAC spares hub, plant 4100, delivery 2026-12-01. Acknowledgment drafted to Lin Wu; MyLam status Confirmed.
+2026-11-25 18:28 UTC  EM-32: Order case SP-4018: SAP spares order 8134675 released (case SP-4018); commit 2026-12-01; 1 shipment(s): 716-23455-121 x3 from Lam APAC spares hub, plant 4100, delivery 2026-12-01. Acknowledgment drafted to Lin Wu; MyLam status Confirmed.; touchless
+SAP shipment events
+Close case
+
+===== SP-4008
+CASE
+SP-4008
+STATUS
+In Progress
+SAP ORDER
+8137544
+COMMIT
+2026-12-02
+URGENCY
+Standard
+Entitlement applied
+Premium tier default terms: delivery within 3 business days; priority 2; billing customer price
+Decisions (0 open)
+No open decisions.
+Validation results
+OK
+Sender Wei Chang <wei.chang@customer2.example> -> contact C-5101, customer Customer 2 APAC Ltd. (100246), Premium tier; authorised sites: Fab 10;Fab 12A
+OK
+Received 2026-11-26 01:33 local (Asia/Taipei (UTC+8)) - rules: Spares Rules table; data pack: Lam POC data pack S4 v1.3; run sheet 2026-12-17 v2
+OK
+Intent: Order
+OK
+'Fab 10' mentioned; the site has no separate dock records -> ship to the site itself (SITE-FAB-10)
+OK
+Line: 716-99232-001 x3 need 2026-12-02 (from: Please send 716-99232-001 x 3 to Fab 10, need by 2026-12-02.)
+OK
+Entitlement applied: Premium tier default terms: delivery within 3 business days; priority 2; billing customer price
+OK
+Credit: Customer 2 APAC Ltd. Clear (SAP credit check)
+OK
+Line 10 716-99232-001 x3: Validated; customer price 3,200; need 2026-12-02 after SL date 2026-12-01: commit = need date; stock 4100:40 (allocated to open orders 7; allocation by priority 2); delivery 2026-12-02 at TW dock = ship 2026-12-01 + 1d transit [Delivery date at the ship-to]; strategy: Ship complete from plant 4100; commit 2026-12-02
+Order lines
+LINE	PART	QTY	PRICE	STATUS	COMMIT	SHIP-TO
+10	716-99232-001
+Quartz cover ring
+	3	$3,200
+Customer Price
+	Ordered	2026-12-02	SITE-FAB-10
+Shipments
+SHIPMENT	SHIP-TO	CARRIER	SHIP / DELIVER	STATUS	
+8137544-10-1	SITE-FAB-10		2026-12-01 → 2026-12-02	Planned	In transit Delay 2d Delivered
+Parts knowledge
+PART	ALTERNATE	TRADE	CANCELLABLE	STOCK BY PLANT	LAST ORDER
+716-99232-001	-	none	Yes	4100:40;1100:10	-
+Fulfilment, commit and notification history
+2026-11-25 18:18 UTC  SAP: SAP spares order 8137544 released (case SP-4008); commit 2026-12-02; 1 shipment(s): 716-99232-001 x3 from Lam APAC spares hub, plant 4100, delivery 2026-12-02. Acknowledgment drafted to Wei Chang; MyLam status Confirmed.
+2026-11-25 18:18 UTC  EM-19: Order case SP-4008: SAP spares order 8137544 released (case SP-4008); commit 2026-12-02; 1 shipment(s): 716-99232-001 x3 from Lam APAC spares hub, plant 4100, delivery 2026-12-02. Acknowledgment drafted to Wei Chang; MyLam status Confirmed.; touchless
+SAP shipment events
+Close case
+
+===== SP-4011
+CASE
+SP-4011
+STATUS
+On Hold
+SAP ORDER
+Spares order (pending SAP) - case SP-4011
+COMMIT
+-
+URGENCY
+Machine Down
+Entitlement applied
+Premium tier default terms (contract 456743 expired): delivery within 3 business days (Parts availability service level: 98% within 3 days); priority 1; billing contract price
+Decisions (1 open)
+Priority Override
+Priority Override: case SP-4011
+Owner: Spares escalation lead Machine down claimed for tool 21345 but the installed base shows status Up [Tool status Down in the installed base] -> not qualifying: urgent review by the Spares escalation lead for an override; order created, held until the decision Cases this override would displace (allocation queue for the same parts): - 716-23455-021 x2: order 8118333, case DRILL-9503 (Standard), commit 2026-11-28
+Approve
+Reject
+Validation results
+OK
+Sender Mei Chen <mei.chen@customer1.example> -> contact C-5002, customer Customer 1 APAC Ltd. (100245), Premium tier; authorised sites: Fab 1
+OK
+Received 2026-11-26 01:39 local (Asia/Taipei (UTC+8)) - rules: Spares Rules table; data pack: Lam POC data pack S4 v1.3; run sheet 2026-12-17 v2
+OK
+Intent: Machine Down
+OK
+Equipment 21345 -> 21345 - Kiyo GX (config L6, 6 PMs, upgrades None)
+OK
+Line: 716-23455-021 x4 ship-to 489 (from: 716-23455-021 x 4, ship-to 489)
+OK
+Tool 21345: only expired contract(s) 456743 Estimate (ended 2028-01-01) -> Lam DEFAULT entitlement governs (Delivery within 3 days; priority 2; customer price; expedite allowed); no exception raised
+OK
+Entitlement applied: Premium tier default terms (contract 456743 expired): delivery within 3 business days (Parts availability service level: 98% within 3 days); priority 1; billing contract price
+EXCEPTION
+Machine down claimed for tool 21345 but the installed base shows status Up [Tool status Down in the installed base] -> not qualifying: urgent review by the Spares escalation lead for an override; order created, held until the decision
+OK
+Credit: Customer 1 APAC Ltd. Clear (SAP credit check)
+OK
+Line 10 716-23455-021 x4: Validated; contract price 2,000 (456745); stock 4100:60 (allocated to open orders 2; allocation by priority 1); delivery 2026-12-01 at TW dock = ship 2026-11-30 + 1d transit [Delivery date at the ship-to]; strategy: Ship complete from plant 4100; commit 2026-12-01
+Order lines
+LINE	PART	QTY	PRICE	STATUS	COMMIT	SHIP-TO
+10	716-23455-021
+(synthetic desc) Edge ring, consumable
+	4	$2,000
+Contract
+	Validated	2026-12-01	489
+Shipments
+SHIPMENT	SHIP-TO	CARRIER	SHIP / DELIVER	STATUS	
+No shipments yet.
+Parts knowledge
+PART	ALTERNATE	TRADE	CANCELLABLE	STOCK BY PLANT	LAST ORDER
+716-23455-021	716-23455-121	none	Yes	4100:60;1100:20	- / 30d
+Fulfilment, commit and notification history
+2026-11-25 18:21 UTC  EM-22: On hold: Priority Override -> case SP-4011; order not released to SAP
+SAP shipment events
+Close case

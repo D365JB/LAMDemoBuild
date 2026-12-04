@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Spec responses</title>
+<!-- Lam Research demo - A02 Spec Response agent (Quote form > "Spec Responses" tab, POC 5.5 Scenario 1, solution LamSales).
+     "Suggest responses" asks the agent for a cited draft per open question (or flags it for an expert). Nothing reaches the
+     customer until the seller accepts it; accepted answers become approved responses the agent reuses on later quotes. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  .bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .q { padding: 14px 16px; margin-bottom: 10px; }
+  .q .h { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+  .q .qt { font-weight: 600; }
+  .q .ans { white-space: pre-wrap; line-height: 1.5; margin: 6px 0; }
+  .q textarea { width: 100%; min-height: 70px; font: inherit; padding: 8px; border: 1px solid var(--line); border-radius: 8px; box-sizing: border-box; }
+  .q .act { display: flex; gap: 8px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<div id="list"></div>
+<script src="lamkit.js"></script>
+<script>
+var qid = LK.recordId(), esc = LK.esc, ST = { Open: 520000000, Suggested: 520000001, Expert: 520000002, Approved: 520000003, Rejected: 520000004 };
+var PILL = {}; PILL[ST.Open] = ["", "Open"]; PILL[ST.Suggested] = ["ai", "Suggested"]; PILL[ST.Expert] = ["warn", "Needs expert"];
+PILL[ST.Approved] = ["ok", "Approved"]; PILL[ST.Rejected] = ["bad", "Rejected"];
+
+function load() {
+  if (!LK.X() || !qid) { LK.$("#list").innerHTML = '<div class="lk-empty">Save the quote first.</div>'; return; }
+  LK.get("lam_specresponse", "?$select=lam_specresponseid,lam_name,lam_question,lam_answer,lam_suggestion,lam_sourcereference,lam_specstatus," +
+    "lam_specconfidence,lam_specpath,lam_approvedby,lam_customerscoped&$filter=_lam_quote_value eq " + qid + "&$orderby=lam_name asc")
+    .then(render).catch(function (e) { LK.$("#list").innerHTML = '<div class="lk-empty">' + esc(e.message) + "</div>"; });
+}
+
+function render(rows) {
+  var open = rows.filter(function (r) { return r.lam_specstatus === ST.Open || r.lam_specstatus === ST.Suggested || r.lam_specstatus === ST.Expert; }).length;
+  var count = function (s) { return rows.filter(function (r) { return r.lam_specstatus === s; }).length; };
+  LK.$("#bar").innerHTML = '<span class="lk-pill">' + rows.length + " question(s)</span>" +
+    (count(ST.Suggested) ? '<span class="lk-pill ai">' + count(ST.Suggested) + " suggested</span>" : "") +
+    (count(ST.Expert) ? '<span class="lk-pill warn">' + count(ST.Expert) + " need an expert</span>" : "") +
+    (count(ST.Approved) ? '<span class="lk-pill ok">' + count(ST.Approved) + " approved</span>" : "") +
+    '<span class="lk-grow"></span>' + (open ? '<button class="lk-btn ai" id="sug">' + LK.icon("sparkles", { size: 14 }) + " Suggest responses</button>" : "");
+  if (LK.$("#sug")) { LK.$("#sug").onclick = function () { run("Suggest", {}, "Spec response agent drafting cited answers..."); }; }
+  if (!rows.length) { LK.$("#list").innerHTML = '<div class="lk-empty">No customer specification questions on this quote.</div>'; return; }
+  LK.$("#list").innerHTML = rows.map(function (r) {
+    var p = PILL[r.lam_specstatus] || ["", "Open"], s = r.lam_specstatus, text = s === ST.Approved ? r.lam_answer : r.lam_suggestion;
+    var meta = s === ST.Suggested ? (r.lam_specpath === "AI" ? "Drafted by AI" : "Copied by rules from a prior approved answer") +
+      (r.lam_specconfidence != null ? " &middot; confidence " + Math.round(r.lam_specconfidence * 100) + "%" : "") : "";
+    return '<div class="lk-card q" data-id="' + r.lam_specresponseid + '"><div class="h"><span class="lk-small lk-muted">' + esc(r.lam_name) + '</span><span class="lk-pill ' +
+      p[0] + '">' + p[1] + '</span><span class="lk-small lk-muted">' + meta + '</span></div><div class="qt">' + esc(r.lam_question) + "</div>" +
+      (s === ST.Suggested || s === ST.Expert ? '<textarea placeholder="' + (s === ST.Expert ? "No approved source answers this. Write the expert's answer to approve it for reuse." : "") +
+        '">' + esc(text || "") + "</textarea>" : text ? '<div class="ans">' + esc(text) + "</div>" : "") +
+      (r.lam_sourcereference ? '<div class="lk-small lk-muted">Sources: ' + esc(r.lam_sourcereference) + (r.lam_customerscoped ? " &middot; this customer only" : "") + "</div>" : "") +
+      (s === ST.Suggested || s === ST.Expert ? '<div class="act"><button class="lk-btn primary" data-d="accept">Accept</button><button class="lk-btn" data-d="reject">Reject</button></div>' : "") +
+      "</div>";
+  }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll(".q button[data-d]"), function (b) {
+    b.onclick = function () {
+      var card = b.closest(".q"), ta = card.querySelector("textarea"), d = b.getAttribute("data-d");
+      run("Decide", { id: card.getAttribute("data-id"), decision: d, answer: ta ? ta.value : null }, d === "accept" ? "Approving..." : "Rejecting...");
+    };
+  });
+}
+
+function run(op, req, label) {
+  var since = new Date(Date.now() - 5000).toISOString();
+  Array.prototype.forEach.call(document.querySelectorAll("button"), function (b) { b.disabled = true; });
+  LK.toast(label);
+  LK.X().WebApi.createRecord("lam_integrationlog", { lam_name: "Spec Response Agent " + op, lam_system: 520000019, lam_operation: op, lam_direction: 520000000,
+    lam_logstatus: 520000000, lam_retrycount: 0, lam_request: JSON.stringify(req), lam_businessstate: label, "lam_quote@odata.bind": "/quotes(" + qid + ")" }).then(function () {
+    var n = 0, t = setInterval(function () {
+      LK.get("lam_integrationlog", "?$select=lam_logstatus,lam_businessstate&$filter=_lam_quote_value eq " + qid + " and lam_operation eq '" + op +
+        "' and createdon ge " + since + "&$orderby=createdon desc&$top=1").then(function (r) {
+        var l = r[0];
+        if ((l && (l.lam_logstatus === 520000004 || l.lam_logstatus === 520000002)) || ++n > 40) {
+          clearInterval(t);
+          LK.toast(l ? l.lam_businessstate || "Done" : "Still running: refresh in a moment.");
+          load();
+        }
+      });
+    }, 3000);
+  }, function (e) { LK.toast(e.message); load(); });
+}
+load();
+</script>
+</body>
+</html>

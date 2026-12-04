@@ -1,0 +1,9 @@
+code,partnerid,function,parent,account,name,node,region,badge,exportclass,country,city,addr,postal,plant
+FAB-1,SITE-FAB-1,Site / Fab,,100245,Fab 1,130 nm,APAC,Yes,EC-2,Taiwan,Taipei City,"9F, Zhifu Rd., Zhongshan Dist.",10466,"Lam APAC spares hub, plant 4100"
+F1-DOCK2,300145,Ship-To,FAB-1,100245,300145 - Customer 1 Fab 1,,APAC,Yes,EC-2,Taiwan,Taipei City,"9F, Zhifu Rd., Zhongshan Dist.",10466,"Lam APAC spares hub, plant 4100"
+C1-SOLDTO,290,Sold-To,,100245,290 - Customer 1 sold-to,,APAC,No,EC-1,Taiwan,Taipei City,"9F, Zhifu Rd., Zhongshan Dist.",10466,
+F1-DOCK4,489,Ship-To,FAB-1,100245,489 - Customer 1 Fab 1 dock 4 (S4 order),,APAC,Yes,EC-2,Taiwan,Taipei City,"9F, Zhifu Rd., Zhongshan Dist.",10466,"Lam APAC spares hub, plant 4100"
+FAB-10,SITE-FAB-10,Site / Fab,,100246,Fab 10,(synthetic) 28 nm,APAC,Yes,EC-2,Taiwan,Hsinchu,(synthetic) 10 Science Park Rd.,300,"Lam APAC spares hub, plant 4100"
+FAB-12A,SITE-FAB-12A,Site / Fab,,100246,Fab 12A,(synthetic) 16 nm,APAC,Yes,EC-2,Taiwan,Hsinchu,(synthetic) 12 Science Park Rd.,300,"Lam APAC spares hub, plant 4100"
+C4-FAB-S1,C4-FAB-S1,Ship-To,,100260,C4-FAB-S1 - Customer 4 Singapore fab,(synthetic) 40 nm,APAC,No,EC-1,Singapore,Singapore,(synthetic) 4 Woodlands Ave.,738000,"Lam APAC spares hub, plant 4100"
+FAB-3,SITE-FAB-3,Site / Fab,,100247,Fab 3 (Customer 3),(synthetic) 65 nm,APAC,No,EC-1,Taiwan,Taichung,(synthetic) 3 Industrial Rd.,407,"Lam APAC spares hub, plant 4100"

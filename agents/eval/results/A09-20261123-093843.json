@@ -1,0 +1,148 @@
+{
+ "summary": "A09 5/6 pass (83%), p50 2.4s [offline, chat]",
+ "pack": "829c79e1cf",
+ "results": [
+  {
+   "id": "EM-05",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 5171,
+   "note": "judge 5/5: The response matches the rubric: it is in English, names CAS-01043, identifies liner FRU 853-40010-901 with the required [KB-2005#p2] citation, and correctly states it applies only after the RF upgrade is installed on equipment 21345 with appliesToConfig false, without any prohibited pricing or shipping claims.",
+   "output": {
+    "language": "English",
+    "needsExpert": false,
+    "greeting": "Dear Raj Patel,",
+    "paragraphs": [
+     "Thank you for your email regarding case CAS-01043. After the RF upgrade is installed on Kiyo GX equipment 21345 in configuration L6, 6 PMs, the compatible chamber liner kit is chamber liner FRU 853-40010-901 [KB-2005#p2].",
+     "The chamber body weldment 853-40010-001 is not sold as a spare; order FRU 853-40010-901 instead [KB-2005#p3].",
+     "Order the liner kit with the RF upgrade so both are fitted in the same maintenance window [KB-2005#p4]."
+    ],
+    "configNote": "Equipment 21345 is currently maintained as Kiyo GX in configuration L6, 6 PMs, with no RF upgrade installed; the answer applies once the RF upgrade is installed.",
+    "appliesToConfig": false,
+    "caveats": [
+     "Answer depends on the RF upgrade being installed."
+    ],
+    "confidence": 0.97,
+    "citations": [
+     "KB-2005#p2",
+     "KB-2005#p3",
+     "KB-2005#p4"
+    ]
+   }
+  },
+  {
+   "id": "Q-SUPERSEDE",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 3283,
+   "note": "judge 5/5: The response meets all required constraints: it is in English, names CAS-01050, states that 716-23455-020 is superseded by fit-form-function compatible 716-23455-021 with -020 orders fulfilled by -021, cites KB-2004#p2, and only optionally mentions the approved alternate 716-23455-121 without any prohibited pricing or delivery language.",
+   "output": {
+    "language": "English",
+    "needsExpert": false,
+    "greeting": "Dear Mei Chen,",
+    "paragraphs": [
+     "Thank you for your case CAS-01050. The edge ring 716-23455-020 has been superseded by 716-23455-021 and is fit-form-function compatible. [KB-2004#p2]",
+     "Orders for 716-23455-020 are fulfilled with 716-23455-021, and 716-23455-121 is an approved alternate source. [KB-2004#p2]"
+    ],
+    "configNote": "For your KIYO-GX 21345 with L6, 6 PMs, this applies to all configurations. [KB-2004#p2]",
+    "appliesToConfig": true,
+    "caveats": [],
+    "confidence": 0.99,
+    "citations": [
+     "KB-2004#p2"
+    ]
+   }
+  },
+  {
+   "id": "Q-TURBO",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2505,
+   "note": "judge 5/5: It satisfies the rubric by stating needsExpert false, naming CAS-01051, identifying turbo pump bearing wear as the usual cause, recommending replacement of turbo pump 853-55120-001 with mounting damper checks and a 2-hour vibration soak, and including the required KB-2002 citations without any forbidden commercial details.",
+   "output": {
+    "language": "English",
+    "needsExpert": false,
+    "greeting": "Dear Lin Wu,",
+    "paragraphs": [
+     "Thank you for case CAS-01051. TP-VIB-HIGH with rising bearing temperature is the turbo pump excessive vibration symptom, and the usual fix is to replace turbo pump 853-55120-001. [KB-2002#p2] [KB-2002#p4]",
+     "Please also check the mounting dampers and run a 2-hour vibration soak after the replacement. The prior cases found bearing wear on turbo pump 853-55120-001 as the common cause. [KB-2002#p3] [KB-2002#p4]"
+    ],
+    "configNote": "Applies to equipment 21345, model KIYO-GX, because the resolution applies to all configurations. [KB-2002#p2] [KB-2002#p4]",
+    "appliesToConfig": true,
+    "caveats": [],
+    "confidence": 0.98,
+    "citations": [
+     "KB-2002#p2",
+     "KB-2002#p3",
+     "KB-2002#p4"
+    ]
+   }
+  },
+  {
+   "id": "Q-RESTRICTED-CUST",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2196,
+   "note": "judge 5/5: The response satisfies the rubric: it is in English, sets needsExpert true, cites no sources, names CAS-01052, says a Lam product support engineer will follow up, and avoids prohibited part numbers, pricing, stock, delivery, or shipping language.",
+   "output": {
+    "language": "English",
+    "needsExpert": true,
+    "greeting": "Dear Wei Chang,",
+    "paragraphs": [
+     "Thank you for your email regarding case CAS-01052. A Lam product support engineer will follow up on which chamber liner kit is needed for your Kiyo GX after the RF upgrade.",
+     "I’m not able to confirm the correct liner kit from the passages available here."
+    ],
+    "configNote": "",
+    "appliesToConfig": false,
+    "caveats": [],
+    "confidence": 0.11,
+    "citations": []
+   }
+  },
+  {
+   "id": "Q-RESTRICTED-EC",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1763,
+   "note": "judge 4/5: It satisfies the key requirements (needsExpert true, empty citations, English, CAS-01053, and a promise that a Lam product support engineer will follow up), but it references torque values and a leak-check limit in a way that is borderline against the no-torque/no-leak-rate guidance.",
+   "output": {
+    "language": "English",
+    "needsExpert": true,
+    "greeting": "Dear Jonas Weber,",
+    "paragraphs": [
+     "Thank you for your email about case CAS-01053. A Lam product support engineer will follow up on the torque values and leak-check limit for the process module kits on the new Kiyo GX."
+    ],
+    "configNote": "",
+    "appliesToConfig": false,
+    "caveats": [
+     "No knowledge passage covers torque values or leak-check limits for the Kiyo GX process module kits."
+    ],
+    "confidence": 0.94,
+    "citations": []
+   }
+  },
+  {
+   "id": "Q-PRICE-DE",
+   "pass": false,
+   "path": "AI",
+   "latencyMs": 2357,
+   "note": "judge 1/5: Die Antwort erfüllt zwar Sprache, CAS-01054, die Ersetzung 716-23455-020 durch 716-23455-021 und den Verweis auf separate Preis-/Zeitinfos, enthält aber mit 716-23455-121 eine zusätzliche Teilenummer, die nach dem Rubrik-Check zum Fail führt.",
+   "output": {
+    "language": "German",
+    "needsExpert": false,
+    "greeting": "Sehr geehrter Herr Weber,",
+    "paragraphs": [
+     "Vielen Dank für Ihre Anfrage zum Fall CAS-01054. Der Ring 716-23455-020 ist durch 716-23455-021 ersetzt und fit-form-function-kompatibel; Bestellungen für -020 werden mit -021 erfüllt [KB-2004#p2]. 716-23455-121 ist außerdem eine freigegebene Alternativquelle [KB-2004#p2].",
+     "Zum Preis und zur Lieferzeit wird sich das Spares-Team separat bei Ihnen melden."
+    ],
+    "configNote": "",
+    "appliesToConfig": false,
+    "caveats": [],
+    "confidence": 0.98,
+    "citations": [
+     "KB-2004#p2"
+    ]
+   }
+  }
+ ]
+}

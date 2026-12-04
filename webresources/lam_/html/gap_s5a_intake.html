@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Service intake</title>
+<!-- Lam Research demo - POC gap package s5a (V-08, ST-01, V-10): one service intake for email, phone, AI-assistant and tool-alarm demand.
+     Every channel lands as a case carrying customer, tool, site and contract context; the coordinator accepts it before a WO is proposed. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  body { padding: 18px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 600; color: var(--ink3); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; padding: 6px 8px; border-bottom: 1px solid #e6e8eb; }
+  td { padding: 8px; border-top: 1px solid #f1f2f4; vertical-align: top; }
+  tr.r { cursor: pointer; } tr.r:hover td { background: #f7f9fc; }
+  .ctx { color: var(--ink3); font-size: 12px; max-width: 360px; }
+</style>
+</head>
+<body class="lk-embed">
+<div class="lk-card"><div class="lk-row"><div class="lk-grow"><div class="lk-eyebrow">Field Service &middot; intake</div>
+  <div style="font-size:22px;font-weight:600">Service intake</div>
+  <div class="lk-muted">Email, phone, AI assistant and tool alarms land in one queue. Each case is matched to customer, tool, site and contract before a coordinator accepts it.</div></div>
+  <div id="acts" class="lk-row wrap" style="gap:6px"></div></div></div>
+<div id="out"></div>
+<div class="lk-card" style="margin-top:12px" id="g"><div class="lk-shimmer"></div></div>
+<script src="lamkit.js"></script>
+<script>
+var CH = { 1: "Phone", 2: "Email", 3: "Web" }, IC = { Phone: "message", Email: "mail", "AI assistant": "sparkles", Web: "inbox", "Tool alarm": "bell-ring" };
+var SAMPLES = {
+  Email: { channel: "Email", from: "lin.wu@customer1.example", subject: "Flex HX 12545 - RF match faults on PM2",
+    text: "Hi team, tool 12545 has thrown RF match faults on PM2 three times since Monday and wafers are drifting out of spec. Can you send an engineer this week? Thanks, Lin" },
+  Phone: { channel: "Phone", from: "Jonas Weber", subject: "Kiyo GX 77001 down after a power event",
+    text: "Call from Jonas Weber (Customer 3): tool 77001 is down after a fab power event and will not pump down. Customer asks for an engineer on site as soon as possible." },
+  AI: { channel: "AI assistant", from: "ana.lopez@customer1.example", subject: "Kiyo GX 98754 - endpoint detection unstable",
+    text: "Customer asked the Lam service assistant: 'Endpoint detection on 98754 is unstable on the oxide step, can someone look at it?' Assistant summarised the request and raised it for service." }
+};
+function E(s) { return LK.esc(s); }
+function q(e, s) { return LK.get(e, s).catch(function () { return []; }); }
+function channel(c) {
+  if (c.lam_alarmid) { return "Tool alarm"; }
+  var m = /^Channel: ([^.]+)\./.exec(c.description || "");
+  return m ? m[1] : (CH[c.caseorigincode] || "Web");
+}
+function render() {
+  q("incident", "?$select=incidentid,lam_caseid,title,description,caseorigincode,lam_alarmid,lam_urgency,createdon,_customerid_value,_lam_asset_value,_msdyn_functionallocation_value," +
+    "_primarycontactid_value&$filter=statecode eq 0 and (lam_casetype eq 520000003 or lam_casetype eq 520000005)&$orderby=createdon desc&$top=40").then(function (cs) {
+    return Promise.all([
+      cs.length ? q("msdyn_workorder", "?$select=msdyn_name,_msdyn_servicerequest_value&$filter=" + cs.map(function (c) { return "_msdyn_servicerequest_value eq " + c.incidentid; }).join(" or ")) : [],
+      cs.length ? q("annotation", "?$select=subject,_objectid_value&$filter=startswith(subject,'Case accepted by')") : []
+    ]).then(function (r) {
+      var wo = {}, acc = {};
+      r[0].forEach(function (w) { wo[w._msdyn_servicerequest_value] = w.msdyn_name; });
+      r[1].forEach(function (n) { acc[n._objectid_value] = n.subject.replace(/^Case accepted by /, ""); });
+      var h = "<table><tr><th>Channel</th><th>Case</th><th>Customer / tool / site</th><th>Contract context</th><th>Urgency</th><th>Opened</th><th>Status</th></tr>";
+      cs.forEach(function (c) {
+        var chn = channel(c), d = c.description || "";
+        var ctx = (/Intake context: [^\n]*?coverage ([^\n]+)/.exec(d) || /Coverage at alarm time: ([^\n]+)/.exec(d) || [])[1] || "";
+        var st = wo[c.incidentid] ? '<span class="lk-pill ok">WO ' + E(wo[c.incidentid]) + "</span>" : acc[c.incidentid] ? '<span class="lk-pill info">Accepted by ' + E(acc[c.incidentid]) + "</span>" :
+          '<span class="lk-pill warn">To accept</span>';
+        h += '<tr class="r" data-id="' + c.incidentid + '"><td><span class="lk-pill ' + (chn === "Tool alarm" ? "bad" : "info") + '">' + LK.icon(IC[chn] || "inbox", { size: 12 }) + E(chn) + "</span></td>" +
+          "<td><b>" + E(c.lam_caseid || "") + "</b><div class=\"lk-small\">" + E(c.title) + "</div></td>" +
+          "<td>" + E(LK.fv(c, "_customerid_value")) + '<div class="lk-small lk-faint">' + E([LK.fv(c, "_lam_asset_value"), LK.fv(c, "_msdyn_functionallocation_value"), LK.fv(c, "_primarycontactid_value")].filter(Boolean).join(" \u00b7 ")) + "</div></td>" +
+          '<td class="ctx">' + E(ctx.replace(/\.$/, "")) + "</td><td>" + E(LK.fv(c, "lam_urgency") || "") + "</td><td class=\"lk-small\">" + E(LK.day(c.createdon)) + "</td><td>" + st + "</td></tr>";
+      });
+      LK.$("#g").innerHTML = cs.length ? h + "</table>" : '<div class="lk-empty">No open service cases.</div>';
+      Array.prototype.forEach.call(document.querySelectorAll("tr[data-id]"), function (t) { t.onclick = function () { LK.open("incident", t.getAttribute("data-id")); }; });
+    });
+  });
+}
+function intake(s) {
+  LK.toast(s.channel + " request arriving...");
+  var body = { lam_name: "Service intake " + s.channel, lam_system: 520000018, lam_operation: "IntakeRequest", lam_direction: 520000000, lam_logstatus: 520000000,
+    lam_retrycount: 0, lam_businessstate: s.channel + " request", lam_request: JSON.stringify(s) };
+  LK.X().WebApi.createRecord("lam_integrationlog", body).then(function (r) {
+    var t0 = Date.now();
+    (function poll() {
+      LK.X().WebApi.retrieveRecord("lam_integrationlog", r.id, "?$select=lam_logstatus,lam_businessstate").then(function (g) {
+        if (g.lam_logstatus === 520000004 || g.lam_logstatus === 520000002 || Date.now() - t0 > 120000) {
+          LK.$("#out").innerHTML = '<div class="lk-card ' + (g.lam_logstatus === 520000004 ? "hl-ok" : "hl-bad") + '" style="margin-top:12px">' +
+            LK.icon(IC[s.channel] || "inbox", { size: 14 }) + " " + E(g.lam_businessstate) + "</div>";
+          render();
+        } else { setTimeout(poll, 2000); }
+      });
+    })();
+  });
+}
+LK.buttons(LK.$("#acts"), [
+  { label: "Simulate customer email", icon: "mail", cls: "primary", fn: function () { intake(SAMPLES.Email); } },
+  { label: "Log phone call", icon: "message", fn: function () { intake(SAMPLES.Phone); } },
+  { label: "AI assistant request", icon: "sparkles", cls: "ai", fn: function () { intake(SAMPLES.AI); } },
+  { label: "Refresh", icon: "refresh", fn: render }]);
+render();
+</script>
+</body>
+</html>

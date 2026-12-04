@@ -1,0 +1,58 @@
+{
+ "summary": "A06 4/4 pass (100%), p50 1.6s [offline, chat]",
+ "pack": "e95341b4a3",
+ "results": [
+  {
+   "id": "ENT-COVERED",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 4167,
+   "note": "judge 5/5: It correctly says coverage is Covered, identifies equipment 21345 as covered on 2025-12-10 under contract SC-2024-0117, and explains that SC-2022-0040 expired and the warranty had ended using only facts from the inputs in clear plain language.",
+   "output": {
+    "coverage": "Covered",
+    "explanation": "Equipment 21345, model Kiyo GX, is Covered on 2025-12-10 under contract SC-2024-0117. The work is covered because the contract listing the tool includes the event date, and the earlier contract SC-2022-0040 expired before the date; the warranty to 2024-06-30 had also ended before the event date.",
+    "confidence": 0.97,
+    "citations": []
+   }
+  },
+  {
+   "id": "ENT-WARRANTY",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1351,
+   "note": "judge 5/5: The response correctly states Warranty coverage, includes that equipment 30211 is under warranty through 2026-03-31 on 2025-12-10, and says no contract covers the date; it is concise, uses 2 sentences, and does not add invented terms or reason codes.",
+   "output": {
+    "coverage": "Warranty",
+    "explanation": "Equipment 30211 on 2025-12-10 is covered by warranty to 2026-03-31. No contract covers the date, so the factory warranty covers the work.",
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "ENT-NOTCOVERED",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1859,
+   "note": "judge 5/5: The response correctly states coverage is Not Covered, says equipment 18877 was not covered on 2025-12-10 and the work is billable, explains that the warranty ended on 2025-09-30 and contract SC-2026-0002 had not started, and avoids invented terms or extra reason codes.",
+   "output": {
+    "coverage": "Not Covered",
+    "explanation": "Equipment 18877, model Kiyo GX, was Not Covered on 2025-12-10 and no contract or warranty covers it and the work is billable. This is because no active agreement applied on the event date; contract SC-2026-0002 had not started, and the warranty to 2025-09-30 had already ended.",
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "ENT-SPARES",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1312,
+   "note": "judge 4/5: It correctly states Default terms, names Northwind Semiconductor and Gold tier default terms, explains there is no spares agreement for the ship-to, and gives the 3-day delivery and Gold tier customer price list basis, but it also adds an extra date/number that the rubric says to avoid.",
+   "output": {
+    "coverage": "Default terms",
+    "explanation": "Northwind Semiconductor is covered by Gold tier default terms on 2025-12-10. There is no spares agreement on record for this ship-to, so the account tier’s default spares terms apply: delivery within 3 days and pricing from the Gold tier customer price list.",
+    "confidence": 0.98,
+    "citations": []
+   }
+  }
+ ]
+}

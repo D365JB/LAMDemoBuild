@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["coverage", "explanation", "confidence", "citations"],
+  "properties": {
+    "coverage": {"type": "string", "description": "Copy of decision.coverage"},
+    "explanation": {"type": "string"},
+    "confidence": {"type": "number"},
+    "citations": {"type": "array", "items": {"type": "string"}}
+  }
+}

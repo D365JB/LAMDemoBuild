@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lam Research · Tell</title>
+<style>
+:root{--bg:#060a14;--fg:#e8eefc;--mut:#9fb0d0;--card:rgba(13,22,44,.82);--line:rgba(140,170,255,.18);--brand:#3b9bff;--ai:#a78bfa;--ok:#2ecc71;--warn:#f59e0b;--bad:#ff4d5e;--chip:rgba(10,18,38,.9)}
+body.light{--bg:#f3f6fb;--fg:#0f1b33;--mut:#4b5b78;--card:rgba(255,255,255,.9);--line:rgba(30,60,120,.16);--brand:#0f6cbd;--ai:#6b4fd8;--ok:#107c10;--warn:#bc4b09;--bad:#c50f1f;--chip:rgba(255,255,255,.95)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+/* top bar */
+#top{position:fixed;left:0;right:0;top:0;height:56px;display:flex;align-items:center;gap:14px;padding:0 18px;background:linear-gradient(var(--bg),transparent);z-index:5}
+#top .brand{font-weight:700;letter-spacing:.14em;font-size:12px;color:var(--brand);white-space:nowrap}
+#top .ttl{min-width:0;flex:1;overflow:hidden}
+#title{font-weight:600;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#who{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#count{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.tb{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 11px;font-size:12.5px}
+.tb kbd{opacity:.6;font-family:inherit;margin-left:4px}
+.tb:hover{border-color:var(--brand)}
+/* panel */
+#panel{position:fixed;left:22px;top:76px;width:420px;max-height:calc(100% - 180px);overflow:auto;background:var(--card);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:16px;padding:22px 24px;z-index:4;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+#panel.in{animation:pin .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes pin{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+#eyebrow{font-size:11px;letter-spacing:.14em;color:var(--mut);font-weight:600}
+.stagechip{display:inline-block;margin:12px 0 8px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;background:rgba(59,155,255,.16);color:var(--brand);border:1px solid rgba(59,155,255,.35)}
+.stagechip.today{background:rgba(255,77,94,.14);color:var(--bad);border-color:rgba(255,77,94,.35)}
+.stagechip.change{background:rgba(167,139,250,.16);color:var(--ai);border-color:rgba(167,139,250,.4)}
+.stagechip.see{background:rgba(46,204,113,.14);color:var(--ok);border-color:rgba(46,204,113,.4)}
+.stagechip.recap{background:var(--ok);color:#fff;border-color:var(--ok)}
+#kpi table{width:100%;margin-top:18px;border-collapse:collapse;font-size:12.5px}
+#kpi th{text-align:left;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-weight:600;padding:0 6px 6px 0;border-bottom:1px solid var(--line)}
+#kpi table{table-layout:fixed}#kpi th:nth-child(1){width:40%}#kpi th:nth-child(2){width:27%}#kpi td{padding:7px 6px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+#kpi td.was{color:var(--bad)}
+#kpi td.now{color:var(--ok);font-weight:650}
+#kpi .kfoot{margin-top:6px;font-size:10.5px;color:var(--warn)}
+.live{margin-top:16px;background:var(--ok);border:0;color:#fff;border-radius:10px;padding:9px 16px;font-weight:650;font-size:13.5px}
+.live:hover{filter:brightness(1.1)}
+#livenote{display:inline-block;margin-left:10px;font-size:12px;color:var(--mut)}
+#h1{font-size:26px;line-height:1.18;margin:4px 0 16px;font-weight:650;letter-spacing:-.01em}
+#bullets{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+#bullets li{display:flex;gap:12px;font-size:14.5px;line-height:1.45;color:var(--fg)}
+#bullets li b{font-weight:650}
+#bullets .ic{flex:0 0 34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(59,155,255,.13);color:var(--brand)}
+#bullets .ic svg{width:19px;height:19px}
+.tag{font-style:normal;display:inline-block;margin-left:8px;padding:1px 7px;border-radius:6px;font-size:10.5px;font-weight:700;letter-spacing:.04em;vertical-align:2px;border:1px solid}
+.t-ai{color:var(--ai);border-color:var(--ai);background:rgba(167,139,250,.12)}
+.t-rules{color:var(--brand);border-color:var(--brand);background:rgba(59,155,255,.1)}
+.t-integration{color:#14b8a6;border-color:#14b8a6;background:rgba(20,184,166,.1)}
+.t-person{color:var(--warn);border-color:var(--warn);background:rgba(245,158,11,.1)}
+.t-today{color:var(--bad);border-color:var(--bad);background:rgba(255,77,94,.1)}
+.disc{margin-top:18px;font-size:11px;color:var(--mut)}
+/* bottom */
+#bottom{position:fixed;left:0;right:0;bottom:0;height:76px;display:flex;align-items:center;justify-content:center;gap:12px;padding:0 18px;background:linear-gradient(transparent,var(--bg));z-index:5}
+#pills{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.pill{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--mut)}
+.pill.done{color:var(--fg)}
+.pill.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.nav{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 16px;font-size:13.5px;font-weight:600}
+.nav:disabled{opacity:.35;cursor:default}
+#next{background:var(--brand);border-color:var(--brand);color:#fff}
+#auto.on{border-color:var(--ok);color:var(--ok)}
+/* world labels */
+.plate,.chip,.mark{position:absolute;left:0;top:0;white-space:nowrap;transition:opacity .4s}
+.plate{transform-origin:0 0;margin:0;padding:5px 10px 6px;border-radius:9px;background:var(--chip);border:1px solid var(--line);font-size:12px;translate:-50% 0;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.plate i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:0}
+.plate b{font-weight:650}
+.plate span{display:block;font-size:10.5px;color:var(--mut);margin-top:1px}
+.plate.sys{translate:0 -50%;padding:4px 9px}
+.plate.sys span{display:none}
+.plate.sys.hl span{display:block}
+.plate.hl{border-color:var(--brand);box-shadow:0 0 0 2px rgba(59,155,255,.35),0 6px 18px rgba(0,0,0,.25)}
+.plate.ai{translate:-50% -100%}
+.plate.mini{padding:2px 7px;font-size:10.5px;translate:-50% -50%;background:rgba(15,60,140,.75);color:#fff;border-color:transparent;box-shadow:none}
+.chip{translate:-50% -50%;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;background:var(--chip);border:1px solid}
+.chip.k-f{color:var(--brand);border-color:var(--brand)}
+.chip.k-ai{color:var(--ai);border-color:var(--ai)}
+.chip.k-p{color:var(--bad);border-color:var(--bad)}
+.chip.k-ok{color:var(--ok);border-color:var(--ok)}
+.mark{translate:-50% -100%;padding:5px 10px;border-radius:9px;font-size:12px;font-weight:600;background:var(--chip);border:1px solid;animation:mk .6s cubic-bezier(.2,.8,.2,1)}
+.mark .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:currentColor;vertical-align:1px}
+.mark.k-p{color:var(--bad);border-color:var(--bad)}
+.mark.k-ok{color:var(--ok);border-color:var(--ok)}
+@keyframes mk{from{opacity:0;margin-top:10px}to{opacity:1;margin-top:0}}
+/* overlays */
+#library{position:fixed;inset:0;background:rgba(3,6,14,.72);backdrop-filter:blur(6px);z-index:10;display:none;padding:70px 40px 40px;overflow:auto}
+#library.open{display:block}
+#libgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px;max-width:1400px;margin:0 auto}
+#libgrid section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+#libgrid h4{margin:0 0 8px;font-size:12px;letter-spacing:.14em;color:var(--brand);text-transform:uppercase}
+.libitem{display:block;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:8px;padding:7px 9px;font-size:13px}
+.libitem span{display:inline-block;min-width:74px;color:var(--mut);font-size:11.5px}
+.libitem:hover{border-color:var(--line)}
+.libitem.on{background:rgba(59,155,255,.16);border-color:var(--brand)}
+#notes{position:fixed;right:0;top:56px;bottom:76px;width:380px;background:var(--card);backdrop-filter:blur(14px);border-left:1px solid var(--line);padding:18px 22px;z-index:6;transform:translateX(100%);transition:transform .35s;overflow:auto;font-size:14px;line-height:1.5}
+#notes.open{transform:none}
+#notes h3{margin:0 0 8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+#notes .flag{color:var(--warn);font-weight:600}
+#notes .src{color:var(--mut);font-size:11.5px}
+@media (max-width:900px){#panel{left:12px;right:12px;width:auto;top:auto;bottom:86px;max-height:46%}#h1{font-size:21px}}
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="labels"></div>
+<header id="top">
+  <div class="brand">LAM RESEARCH · TELL</div>
+  <div class="ttl"><div id="title"></div><div id="who"></div></div>
+  <span id="count"></span>
+  <button class="tb" id="btnLib">Library<kbd>M</kbd></button>
+  <button class="tb" id="btnNotes">Notes<kbd>N</kbd></button>
+  <button class="tb" id="btnTheme">Theme<kbd>T</kbd></button>
+  <button class="tb" id="btnFull">Full screen<kbd>F</kbd></button>
+</header>
+<aside id="panel">
+  <div id="eyebrow"></div>
+  <div id="stagechip" class="stagechip"></div>
+  <h1 id="h1"></h1>
+  <ul id="bullets"></ul>
+  <div id="kpi"></div>
+  <button id="live" class="live" style="display:none">▶ Show me live</button><span id="livenote"></span>
+  <div class="disc">Illustrative. The demo screens that follow are the real build.</div>
+</aside>
+<footer id="bottom">
+  <button class="nav" id="prev">‹ Back</button>
+  <div id="pills"></div>
+  <button class="nav" id="next">Next ›</button>
+  <button class="nav" id="auto" title="Auto-play (A)">▶ Auto</button>
+</footer>
+<div id="library"><div id="libgrid"></div></div>
+<aside id="notes"></aside>
+<script>
+/* Lam Tell stories: content only. Shot keys: f focus zones, h highlight, fl flows [from,to,kind,label] (kind f|ai|p|ok), m markers [zone,kind,text].
+   Bullet: [icon, bold, text, tag]  tag: AI | Rules | Integration | Person | Today | "" */
+window.TELL_STORIES = (function () {
+  "use strict";
+  var ACT = ["The situation", "How it works today", "What changes", "What you'll see"];
+  var SC = ["Today", "What changes", "Watch for", "What you just saw"];
+  /* Recap per scene: [title, bullets, kp [[measure, today, in the demo]], markers]. Shot = the "What changes" flows, all shown as outcomes. */
+  var RECAP = {
+    "s1.1": ["One record, enforced gates, three transactions in one click", [["check", "90001 stayed at PTOR", "until the gate items were filled; the gate result is recorded.", "Rules"], ["users", "The rep decided", "when to move on and when to create the transactions.", "Person"], ["layers", "Three transactions and the deal", "created under the strategy by rules; no AI in this scene.", "Rules"]],
+      [["Customer keyed in CRM and SAP", "Twice", "Once, from MDM"], ["Missing gate items", "Found at review", "Named at the gate"]], [["d365", "ok", "3 transactions + deal"]]],
+    "s1.2": ["Invalid build caught at the quote, one primary version", [["check", "8 PMs on L6 held", "SAP VC caught it before any order.", "Integration"], ["users", "Overrides need an approver and a reason", "every price round kept on the line.", "Person"], ["layers", "v4 set primary", "only the primary version books.", "Rules"]],
+      [["Invalid builds reaching the order", "Found after entry", "0: held at the quote"]], [["sap", "ok", "Valid · 6 PMs"]]],
+    "s1.3": ["Slot committed, sales order created, nothing re-keyed", [["check", "Ship date committed", "Kinaxis committed the slot; SAP created the sales order.", "Integration"], ["refresh", "The 503 was retried", "request and response logged.", "Integration"], ["gear", "No AI in this scene", "prefill and retry are rules and integration.", "Rules"]],
+      [["Slot dates re-keyed", "CRM and SAP", "0"], ["Failed calls noticed", "When someone asks", "Retried and logged"]], [["d365", "ok", "Ship committed + SO"]]],
+    "s1.4": ["A cost change re-asked one approver, not the chain", [["check", "Cost +250K caught", "margin 39.5% → 38%; the deal reopened itself.", "Integration"], ["users", "Financial ADM re-approved", "Business Development kept: its discount didn't move.", "Person"], ["gear", "The route is code", "who is asked is a rule, not the model.", "Rules"]],
+      [["Approvers re-asked", "Whole chain", "1 of 2"]], [["sales", "ok", "BD: Kept"]]],
+    "s1.5": ["Clean POs booked touchless; exceptions held with a reason", [["check", "Clean POs booked and released", "to SAP with no keying.", "Integration"], ["spark", "The model read the PDFs", "header, lines and ship-to; the checks were code.", "AI"], ["users", "Exceptions wait for a person", "in Needs you, with the reason.", "Person"]],
+      [["POs booked touchless", "0: all keyed", "6 of 10 in this batch"], ["Fields re-keyed into SAP", "Every PO", "0 on touchless POs"]], [["d365", "ok", "6 of 10 touchless"]]],
+    "s1.6a": ["MDM mastered the customer and released the held PO", [["check", "Duplicate blocked", "on name and alias.", "Integration"], ["gear", "Prospect: quote yes, book no", "the PO was held by a status rule.", "Rules"], ["users", "Master data activated the customer", "SAP sold-to created; the held PO re-ran on its own.", "Person"]],
+      [["Customer created", "Twice, by hand", "Once, in MDM"]], [["d365", "ok", "PO released"]]],
+    "s1.6b": ["Changed once, published to planning and finance", [["check", "Kinaxis and Workday Adaptive updated", "firm demand and commit revenue.", "Integration"], ["users", "The rep moved Upside to Commit", "the only human step.", "Person"], ["doc", "Publication history", "timestamped on the opportunity; no AI involved.", "Rules"]],
+      [["Forecast re-entered", "In 2 systems", "0"], ["Forecast latency", "Days", "On save"]], [["d365", "ok", "Published ×2"]]],
+    "s1.6c": ["Out-of-terms release held; only the affected approvers asked", [["check", "Held at intake", "26.4% vs. 24% max on VPA-5001, before booking.", "Rules"], ["users", "BD and Financial ADM decided", "Treasury kept; the agreement stays Approved.", "Person"], ["spark", "AI read the PO; code did the math", "approval re-queued it and booked to SAP.", "AI"]],
+      [["Out-of-terms releases found", "At invoicing", "At intake"], ["Approvers re-asked", "Whole agreement", "2 of 3"]], [["d365", "ok", "Booked vs. VPA"]]],
+    "s2.1": ["Refurbished price computed and explained", [["check", "6.0M from 11.8M new list", "50% plus 100K recertification.", "Rules"], ["link", "Same SAP VC check", "as a new tool.", "Integration"], ["doc", "Price source on the line", "no AI involved.", "Rules"]],
+      [["Refurbished prices from spreadsheets", "Yes", "0"]], [["d365", "ok", "6.0M"]]],
+    "s2.2": ["Upgrade configured against the tool as it is today", [["check", "Rev D, not rev C", "the as-maintained Teamcenter BOM.", "Integration"], ["gear", "HT ESC locked", "the quote held before an incompatible kit ships.", "Rules"], ["users", "The steward decides", "a task on 23461; nothing overwritten.", "Person"]],
+      [["Upgrades checked against", "As-shipped", "As-maintained"]], [["tc", "ok", "Rev D"]]],
+    "s2.3": ["One record from evaluation to sale", [["check", "Booked at zero, bought out at 9.5M", "release waited for shipping approval.", "Rules"], ["spark", "The agent read the eval PO", "gates and conversion are rules.", "AI"], ["link", "SAP converted it to a sale", "or issues the RMA on return.", "Integration"]],
+      [["Buy-out re-keyed", "From scratch", "0"]], [["d365", "ok", "BK-23464-02"]]],
+    "s2.4": ["Keys and renewal created at booking", [["check", "License keys from SAP", "for the subscription term.", "Integration"], ["spark", "Touchless intake", "no shipment for a fab-code ship-to.", "AI"], ["gear", "Renewal 24567 at 157,500", "5% uplift and close date, by rule.", "Rules"]],
+      [["Renewals set up by hand", "After booking", "0: at booking"]], [["d365", "ok", "Renewal 24567"]]],
+    "s2.5": ["Guardrails decided who was asked", [["check", "+100K auto re-approved", "inside every guardrail; nobody asked.", "Rules"], ["users", "Net 90 asked only Treasury", "outside its 60 days.", "Person"], ["layers", "v4 is primary", "the version that books.", "Rules"]],
+      [["Approvers re-asked on revision", "All", "0 or 1"]], [["d365", "ok", "v4 primary"]]],
+    "s3.1": ["Coverage scanned, contract signed, entitlements live", [["check", "Seven tools scanned", "no overlap; net 3,967,200 at 37.3%.", "Rules"], ["link", "Icertis and SAP", "deviation to Legal, e-signature, SAP contract.", "Integration"], ["users", "Approvers in order", "contract 456800 activated: one entitlement per tool.", "Person"]],
+      [["Entitlements set up by hand", "After signing", "0: at activation"]], [["field", "ok", "Entitlements"]]],
+    "s3.2": ["Lam's rule approved the safe deal and routed the risky one", [["check", "Low case 11.8%", "auto-approved: no cards.", "Rules"], ["chart", "At $0.24 it routed", "low case 8.1%: three approvers.", "Rules"], ["gear", "No AI in the math", "cost model and sensitivity are code.", "Rules"]],
+      [["Safe deals routed for approval", "All", "0"]], [["d365", "ok", "Auto-approved"]]],
+    "s3.3": ["Spares contract priced from real consumption", [["check", "12 months of SAP goods issues", "edge ring 833 used → 1,000 at $2,000.", "Integration"], ["gear", "Three flags before signing", "superseded, not a spare, no price.", "Rules"], ["doc", "Contract 2.96M", "the customer saves 155,530 a year.", "Rules"]],
+      [["Missing prices found", "After signing", "Before signing"]], [["d365", "ok", "2.96M · 43.6%"]]],
+    "s3.4": ["Renewal generated, priced inside the band", [["check", "1.08M RF-minutes at $0.2575", "inside the $0.24–0.28 band.", "Rules"], ["users", "$0.22 is outside the band", "Services Finance sees why.", "Person"], ["link", "Icertis terms check", "on the renewal.", "Integration"]],
+      [["Renewals re-keyed", "From the old contract", "0: generated"]], [["d365", "ok", "Inside band"]]],
+    "s4.1": ["Ten emails, one run, every decision on a card", [["check", "4 of 10 touchless", "SP-4004's part resolved from tool 21345.", "AI"], ["spark", "Answers from governed knowledge only", "SP-4005 cites KB-2005.", "AI"], ["users", "The CSR rejected SP-4007", "the reason is stored.", "Person"]],
+      [["Spares emails keyed by hand", "10 of 10", "4 of 10 touchless"], ["Manual entitlement lookups", "Per order", "0"]], [["d365", "ok", "4 touchless"]]],
+    "s4.2": ["Missing price became an owned task, then an order", [["check", "Typed task with an SLA", "owned by pricing.", "Rules"], ["users", "Pricing set 1,500", "the only human step.", "Person"], ["link", "Resumed into SAP", "no re-keying.", "Integration"]],
+      [["Price requests by email", "Yes", "0: typed task"]], [["d365", "ok", "1,500 → SAP"]]],
+    "s4.4": ["Shortfall solved from supply, commit revised", [["check", "Singapore lateral transfer", "arrives Nov 25 instead of Dec 9.", "Integration"], ["gear", "Machine-down policy approved it", "no phone calls.", "Rules"], ["mail", "Revised commit drafted", "to the buyer.", "Rules"]],
+      [["Supply found by", "Phone", "Kinaxis check"]], [["spares", "ok", "Nov 25"]]],
+    "s5.1": ["Install plan generated from the procedure, released by a person", [["check", "Tasks cite KB-2001 v7", "step 6 pulled ahead for the short kit.", "Rules"], ["users", "The install lead released it", "3 phase WOs, 18 bookings.", "Person"], ["refresh", "A 2-day slip re-planned", "not moved by hand.", "Rules"]],
+      [["Install plan built", "By hand", "Generated, then released"]], [["field", "ok", "Finish Jan 18"]]],
+    "s5.2": ["Alarm to an entitled case and the right engineer", [["check", "Two alarms, one case", "coverage checked at alarm time.", "Rules"], ["users", "Priya, and why", "others ruled out on export control, badge and skills.", "Rules"], ["spark", "Troubleshooting from governed knowledge", "KB-2002 cited; the debrief updates IB, CQ and SAP.", "AI"]],
+      [["Alarm to work order", "Calls + lookup", "Automatic"], ["Installed base after debrief", "Updated separately", "In the debrief"]], [["d365", "ok", "ALM-5001 · Entitled"]]],
+    "s5.3": ["Nothing scheduled before the PO; scope change approved", [["check", "PO 4500123987 authorised 3,600", "then Priya was scheduled.", "Rules"], ["users", "The service manager accepted 53,000", "the scope change was routed, not assumed.", "Person"], ["mail", "Re-authorisation drafted", "to the customer.", "Rules"]],
+      [["Billable work before the PO", "Happens", "0"]], [["d365", "ok", "3,600 → 53,000"]]],
+    "s5.4": ["PM forecast from RF-hours; work orders created on their own", [["chart", "Due dates from usage", "11,145 RF-hours on 21345 puts the wet clean due today.", "Rules"], ["wrench", "WO 00035 and 00036", "created on 98754 inside the lead window.", "Rules"], ["eye", "Preview feature", "intervals and readings are synthetic.", ""]],
+      [["PM work orders keyed by hand", "All", "0"]], [["tool", "ok", "11,145 RF-h"], ["field", "ok", "WO 00035"]]],
+    "s5.5": ["Claim validated on actuals, quality loop closed", [["check", "Credit 9,900", "380 of 1,200 RF-hours: premature, covered.", "Rules"], ["gear", "Not claimable removed", "quartz rings and 4 h PM labor.", "Rules"], ["link", "ComplianceQuest NCR + EHS", "raised with the claim.", "Integration"]],
+      [["Claims validated", "On paper", "On EI actuals"]], [["d365", "ok", "Credit 9,900"]]],
+    "s5.6": ["Campaign scoped to the tools that need it", [["check", "3 tools need the change", "342346 skipped: already compliant.", "Integration"], ["gear", "Staggered, combined with PMs", "never two tools down.", "Rules"], ["users", "The coordinator accepted", "one Lam-funded WO per tool in Q2 2027.", "Person"]],
+      [["Affected tools found", "Spreadsheets, days", "Teamcenter, per tool"]], [["field", "ok", "Campaign WOs"]]]
+  };
+  /* Outcome measures on the act "What you'll see" steps. */
+  var ACTKP = {
+    open: [["Fields re-keyed between systems", "Every hand-off", "Target: zero"], ["PO and spares emails keyed by hand", "All", "Touchless where clean"], ["Installed base updated", "After the debrief", "In the debrief"]],
+    a1: [["POs booked touchless", "0", "6 of 10"], ["Approvers re-asked after a change", "Whole chain", "Only the affected"]],
+    a2: [["Spreadsheets / unlinked apps for variants", "Yes", "0"]],
+    a3: [["Entitlements set up by hand", "After signing", "0"], ["Renewals re-keyed", "Yes", "0: generated"]],
+    a4: [["Spares emails keyed by hand", "10 of 10", "4 of 10 touchless"], ["Manual entitlement lookups", "Per order", "0"]],
+    a5: [["Alarm to work order", "Calls + lookup", "Automatic"], ["Installed base after debrief", "Separately", "In the debrief"]]
+  };
+  function recap(id, steps) {
+    var r = RECAP[id], ch = steps[1].sh;
+    return { t: r[0], rc: 1, b: r[1], kp: r[2],
+      sh: { f: ch.f, h: ch.h, fl: (ch.fl || []).map(function (x) { return [x[0], x[1], "ok", x[3]]; }), m: r[3] },
+      n: "Close the scene: what changed, who decided, and what was AI vs. rules. The measures are the POC measures; today's values are inferred, so confirm with Lam." };
+  }
+  function story(id, grp, no, title, who, stages, steps) {
+    if (RECAP[id]) { steps.push(recap(id, steps)); }
+    if (ACTKP[id]) { steps[steps.length - 1].kp = ACTKP[id]; }
+    return { id: id, grp: grp, no: no, title: title, who: who, live: stages === SC, steps: steps.map(function (s, i) { s.st = stages[i]; return s; }) };
+  }
+  var ALL = ["fab", "buyer", "sales", "d365", "agents", "spares", "field", "mdm", "sap", "kin", "ice", "tc", "wd", "cq"];
+  return [
+    story("open", "Opening", "", "One customer, one tool, one record", "Opening · 5 min", ACT, [
+      { t: "One customer. One tool. One record.", sh: { f: ALL, h: ["tool"], m: [["tool", "ok", "Tool 21345 · Kiyo GX"]] },
+        b: [["fab", "A Lam customer's fab", "runs Lam tools around the clock; every hour a tool is down costs wafers.", ""],
+            ["users", "Many Lam teams touch it", "sales, order management, services, spares and field service.", ""],
+            ["box", "We follow one tool", "tool 21345 at Customer 1 APAC, from the deal to the install, the alarm and the fix.", ""]],
+        n: "Set the frame: this is Lam's business, not a generic CRM. The thread through every act is one customer record and one tool." },
+      { t: "Today, every hand-off breaks the record", sh: { f: ALL, fl: [["buyer", "sap", "p", "PO keyed by hand"], ["sales", "sap", "p", "Re-keyed"], ["field", "tc", "p", "Updated later"]],
+          m: [["sales", "p", "Spreadsheets"], ["field", "p", "Installed base drifts"]] },
+        b: [["doc", "Re-keyed", "quotes, POs and spares emails are keyed again into SAP.", "Today"],
+            ["link", "Unlinked", "variants, contracts and entitlements sit in spreadsheets and separate apps.", "Today"],
+            ["alert", "Out of date", "the installed base drifts from what is really on the tool.", "Today"]],
+        n: "These pain points come from the RFP measures: fields re-keyed (target zero), manual PO intervention, entitlements set up by hand, installed base updated after debrief." },
+      { t: "One platform, connected to Lam's systems", sh: { f: ALL, h: ["d365", "agents"],
+          fl: [["d365", "sap", "f", ""], ["d365", "kin", "f", ""], ["d365", "ice", "f", ""], ["d365", "tc", "f", ""], ["mdm", "d365", "f", ""], ["d365", "wd", "f", ""], ["d365", "cq", "f", ""], ["agents", "d365", "ai", "Agents"]] },
+        b: [["layers", "Dynamics 365", "Sales, Customer Service and Field Service share one Dataverse record.", ""],
+            ["link", "Systems of record stay", "SAP S/4HANA, Kinaxis, Icertis, Teamcenter, MDM: connected, logged and retried.", "Integration"],
+            ["spark", "Agents read and draft; rules decide", "AI reads POs and emails and drafts answers. Rules do the math. People approve.", "AI"]],
+        n: "Be explicit about honesty: we label every step as AI, rules or integration on screen. Pricing, approvals and scheduling math are always code." },
+      { t: "Five acts, one thread", sh: { f: ALL, h: ["tool"], fl: [["sales", "d365", "f", "I–II Deal to order"], ["d365", "sap", "f", ""], ["d365", "spares", "ok", "IV Spares"], ["spares", "field", "ok", ""], ["field", "fab", "ok", "V Install & fix"], ["sales", "fab", "f", "III Service contract"]] },
+        b: [["chart", "Acts I–II", "win the deal and book the order, then the variants in the same flow.", ""],
+            ["doc", "Act III", "sell and activate the service contract on the installed base.", ""],
+            ["wrench", "Acts IV–V", "keep the fab running: spares, install, alarm, billable work, warranty, field change.", ""]],
+        n: "Run of show: Opening 5, Act I 35, II 15, III 20, IV 20, V 25, Close 5 minutes." }
+    ]),
+
+    /* ---------------- ACT I ---------------- */
+    story("a1", "Act I", "I", "Opportunity to order", "Sales Rep · Sales Ops · Deal Desk · Order Manager", ACT, [
+      { t: "A strategic deal for Customer 1 APAC", sh: { f: ["sales", "d365", "buyer", "fab", "sap", "kin"], h: ["sales"] },
+        b: [["chart", "Opportunity 90001", "a strategic, multi-tool opportunity on Lam's own stages.", ""],
+            ["doc", "Quotes and slots", "configured, versioned and priced; build slots committed by Kinaxis.", ""],
+            ["check", "Deal and POs", "the deal approves the transactions together; the customer's POs book against them.", ""]],
+        n: "Strategic vs. transactional opportunities, and Lam's stages (open, quoting, slotting, verification, ordering) come straight from the RFP." },
+      { t: "Checks come late and POs are keyed by hand", sh: { f: ["sales", "d365", "buyer", "sap", "kin"], fl: [["buyer", "sap", "p", "PO keyed by hand"], ["sales", "kin", "p", "Slot by email"]], m: [["sap", "p", "Config invalid, found late"]] },
+        b: [["alert", "Late surprises", "configuration found invalid late; slot dates chased by email.", "Today"],
+            ["clock", "Any change restarts approvals", "even when only one approver's inputs moved.", "Today"],
+            ["doc", "POs keyed into SAP", "with exceptions: wrong opportunity, duplicates, header-only portal POs, fab codes instead of ship-to.", "Today"]],
+        n: "The PO exceptions are the ones the POC script says Lam encounters today." },
+      { t: "Deal to order in one flow", sh: { f: ["sales", "d365", "agents", "buyer", "sap", "kin"], h: ["agents"],
+          fl: [["d365", "sap", "f", "Config · cost · order"], ["d365", "kin", "f", "Slot"], ["buyer", "agents", "ai", "PO PDF"], ["agents", "d365", "ai", "Checked PO"]] },
+        b: [["gear", "Lam stages, gates, targeted re-approval", "enforced in D365 Sales; only the approver whose inputs changed is asked.", "Rules"],
+            ["link", "SAP VC, Kinaxis, SAP cost", "called from the quote and opportunity; every call logged.", "Integration"],
+            ["spark", "PO Intake agent", "reads the PO PDF, checks it against quote and deal, then books to SAP or holds with a reason.", "AI"]],
+        n: "The PO agent's reading is the model; the checks against the quote and deal are rules. Say so if asked." },
+      { t: "Eight scenes", sh: { f: ["sales", "d365", "agents", "buyer", "mdm", "sap", "kin", "wd"] },
+        b: [["flag", "1.1–1.3", "Account 360, quote configuration and pricing, slot request.", ""],
+            ["flag", "1.4–1.5", "cost change with targeted re-approval; PO Intake agent and booking.", ""],
+            ["flag", "1.6a–c", "new customer through MDM, forecast publish, VPA release exception.", ""]],
+        n: "Start from Presenter mode → Act I. Check the Ready light first." }
+    ]),
+    story("s1.1", "Act I", "1.1", "Account 360 and the strategic opportunity", "Sales Rep", SC, [
+      { t: "The customer picture is scattered", sh: { f: ["sales", "mdm", "fab", "d365"], fl: [["mdm", "sales", "p", "Copied by hand"]], m: [["sales", "p", "Strategy ≠ transactions"]] },
+        b: [["users", "Customer data in several places", "and fabs named differently in sales and service.", "Today"],
+            ["doc", "Strategy and transactions apart", "the strategic opportunity isn't linked to the tool and service deals under it.", "Today"],
+            ["alert", "Gates on trust", "missing items surface at the review, not at the gate.", "Today"]], n: "" },
+      { t: "One customer, Lam's stages, enforced gates", sh: { f: ["sales", "mdm", "fab", "d365"], h: ["d365"], fl: [["mdm", "d365", "f", "Golden record"], ["d365", "fab", "ok", "Fabs = locations"]] },
+        b: [["shield", "One customer from MDM", "with its fabs as functional locations, the same ones Field Service uses.", "Integration"],
+            ["gear", "8 stages, Research to Ramp", "gates name exactly what's missing before the next stage.", "Rules"],
+            ["layers", "One click, three transactions", "Tool A, Tool B and Services, each on the transactional process.", "Rules"]], n: "" },
+      { t: "Watch for", sh: { f: ["sales", "d365"], h: ["sales"], m: [["sales", "ok", "90001 at PTOR"]] },
+        b: [["eye", "Opportunity 90001 at PTOR", "with its gate chips.", ""],
+            ["eye", "Try to move on", "the process bar won't advance until the required items are filled.", ""],
+            ["eye", "Create transactions", "the transactions and the deal appear under the strategy.", ""]], n: "Scene 1.1 opens 90001. Delete the three new transactions after the demo." }
+    ]),
+    story("s1.2", "Act I", "1.2", "Quote: configure, version, price", "Sales Ops", SC, [
+      { t: "Configuration and price live in different places", sh: { f: ["sales", "sap", "d365"], fl: [["sales", "sap", "p", "Checked late"]], m: [["sales", "p", "Which version?"]] },
+        b: [["alert", "Invalid builds found late", "after the order is entered.", "Today"],
+            ["mail", "Price rounds in email", "and spreadsheets; the history isn't on the line.", "Today"],
+            ["doc", "Which version is current?", "versions multiply with no single primary.", "Today"]], n: "" },
+      { t: "SAP VC checks the build from the quote", sh: { f: ["sales", "sap", "d365"], h: ["sap"], fl: [["d365", "sap", "f", "SAP VC check"], ["sap", "d365", "ok", "Valid + option prices"]] },
+        b: [["link", "SAP Variant Configuration", "validates the configuration and returns option prices.", "Integration"],
+            ["tag", "Price waterfall", "list, target, offered, final; an override needs an approver and a reason.", "Rules"],
+            ["layers", "Versions", "v1, v2, v3… and only the primary version books.", "Rules"]], n: "" },
+      { t: "Watch for", sh: { f: ["d365", "sap"], h: ["sap"], m: [["sap", "p", "8 PMs on L6: invalid"]] },
+        b: [["eye", "Quote 400123_v3", "Kiyo GX on L6 with 6 PMs, and its version rail.", ""],
+            ["eye", "Change 6 PMs to 8", "SAP says L6 supports at most 6; the quote is held.", ""],
+            ["eye", "New version", "400123_v4, then Set primary.", ""]], n: "Reset: delete 400123_v4, then load_seed --only quotes." }
+    ]),
+    story("s1.3", "Act I", "1.3", "Slot request: Kinaxis to SAP", "Sales Ops", SC, [
+      { t: "Slots are requested by email", sh: { f: ["sales", "kin", "sap"], fl: [["sales", "kin", "p", "Email to planning"], ["kin", "sap", "p", "Dates re-keyed"]] },
+        b: [["mail", "Slot requests by email", "to planning, outside the opportunity.", "Today"],
+            ["doc", "Committed dates re-keyed", "into CRM and SAP.", "Today"],
+            ["alert", "Failures are silent", "if a request is lost, nobody knows until someone asks.", "Today"]], n: "" },
+      { t: "Request the slot from the opportunity", sh: { f: ["d365", "kin", "sap"], h: ["kin"], fl: [["d365", "kin", "f", "Slot request"], ["kin", "sap", "f", "Sales order"], ["kin", "d365", "ok", "Ship date"]] },
+        b: [["doc", "Prefilled request", "opportunity, quote and requested date.", "Rules"],
+            ["link", "Kinaxis commits", "ship date and build location; SAP creates the sales order.", "Integration"],
+            ["refresh", "Retried and logged", "a failed call retries automatically, with request and response kept.", "Integration"]], n: "" },
+      { t: "Watch for", sh: { f: ["d365", "kin", "sap"], h: ["kin"], m: [["kin", "p", "503, then retried"]] },
+        b: [["eye", "Opportunity 23456", "Request slot, then Submit to Kinaxis.", ""],
+            ["eye", "First attempt fails with 503", "the platform retries and Kinaxis commits.", ""],
+            ["eye", "Ship committed", "and the SAP order reference on the opportunity.", ""]], n: "Seeded CTL-610045 stays Approved as the finished example." }
+    ]),
+    story("s1.4", "Act I", "1.4", "Deal cost change and targeted re-approval", "Deal Desk", SC, [
+      { t: "Costs move after approval", sh: { f: ["sales", "sap", "d365"], fl: [["sap", "sales", "p", "Noticed late"]], m: [["sales", "p", "Whole chain again"]] },
+        b: [["chart", "Cost changes after approval", "unnoticed until a margin review.", "Today"],
+            ["clock", "Every approver asked again", "even those whose inputs didn't move.", "Today"],
+            ["mail", "Approvals by email", "with the context in attachments.", "Today"]], n: "" },
+      { t: "Only the affected approver re-approves", sh: { f: ["sales", "sap", "d365"], h: ["d365"], fl: [["sap", "d365", "f", "Get cost"], ["d365", "sales", "ok", "Financial ADM only"]] },
+        b: [["link", "Get cost from SAP S/4", "margin recalculated, deal reopened automatically.", "Integration"],
+            ["gear", "Targeted route", "only the role whose inputs changed is asked; the others are kept.", "Rules"],
+            ["users", "Approver decides", "in Teams or on the in-app card: the same request, the first answer wins.", "Person"]], n: "" },
+      { t: "Watch for", sh: { f: ["sales", "d365", "sap"], h: ["sales"], m: [["sales", "ok", "BD: Kept"]] },
+        b: [["eye", "Deal 70001", "approved by Business Development and Financial ADM.", ""],
+            ["eye", "Cost +250K", "margin drops to 38%; the deal reopens.", ""],
+            ["eye", "Approval history", "Financial ADM re-approves; BD marked Kept.", ""]], n: "" }
+    ]),
+    story("s1.5", "Act I", "1.5", "PO Intake agent and booking", "Order Manager", SC, [
+      { t: "POs are keyed by hand", sh: { f: ["buyer", "sales", "sap"], fl: [["buyer", "sales", "p", "PDF by email"], ["sales", "sap", "p", "Keyed into SAP"]], m: [["buyer", "p", "Duplicates · wrong deal"]] },
+        b: [["doc", "Every PO keyed", "from PDF into SAP by an order manager.", "Today"],
+            ["alert", "Exceptions found late", "wrong opportunity, duplicates, header-only portal POs.", "Today"],
+            ["map", "Fab codes, local language", "the ship-to has to be worked out by hand.", "Today"]], n: "" },
+      { t: "The PO Intake agent reads and checks", sh: { f: ["buyer", "agents", "d365", "sap"], h: ["agents"], fl: [["buyer", "agents", "ai", "PO PDF"], ["agents", "d365", "ai", "Matched"], ["d365", "sap", "f", "Booked & released"]] },
+        b: [["spark", "Reads the PDF", "header, lines, ship-to, even in a local language.", "AI"],
+            ["gear", "Checks against quote and deal", "price, quantity, customer, duplicates.", "Rules"],
+            ["users", "Holds with a reason", "exceptions land in Needs you; a person decides.", "Person"]], n: "If asked 'is the AI reading the PDF?': yes, the model reads the PDF as an image; the checks are code." },
+      { t: "Watch for", sh: { f: ["agents", "d365", "sap"], h: ["agents"], m: [["d365", "ok", "Booked"], ["agents", "p", "Needs you"]] },
+        b: [["eye", "PO Intake Board", "the batch of received POs.", ""],
+            ["eye", "Run the intake agent", "touchless POs book and release to SAP.", ""],
+            ["eye", "PO 4500098767", "lands in Needs you with the reason.", ""]], n: "" }
+    ]),
+    story("s1.6a", "Act I", "1.6a", "New customer through MDM", "Master Data", SC, [
+      { t: "New customers are created by hand", sh: { f: ["sales", "mdm", "sap"], fl: [["sales", "sap", "p", "Sold-to by hand"]], m: [["mdm", "p", "Duplicates"]] },
+        b: [["users", "Accounts created twice", "in CRM and SAP, so duplicates creep in.", "Today"],
+            ["clock", "PO waits", "while the customer is set up; nobody owns the hold.", "Today"],
+            ["alert", "Prospects can't be quoted", "or are quoted outside any record.", "Today"]], n: "" },
+      { t: "MDM is the gate", sh: { f: ["sales", "mdm", "d365", "sap"], h: ["mdm"], fl: [["d365", "mdm", "f", "Duplicate check"], ["mdm", "sap", "f", "Sold-to"], ["mdm", "d365", "ok", "Active"]] },
+        b: [["shield", "Duplicate check", "Informatica MDM blocks a duplicate at the lead.", "Integration"],
+            ["gear", "Prospects may be quoted", "but their PO is held until the customer is active.", "Rules"],
+            ["link", "Activation", "MDM distributes the golden record; SAP creates the sold-to; the PO is released.", "Integration"]], n: "" },
+      { t: "Watch for", sh: { f: ["mdm", "d365", "sap"], h: ["mdm"], m: [["mdm", "ok", "NCR-2003"]] },
+        b: [["eye", "Lead NCR-2003", "Customer 4 Foundry, Prospect Created, already quoted.", ""],
+            ["eye", "Duplicate block", "MDM stops a second record.", ""],
+            ["eye", "Activate Customer (MDM)", "the held PO is released.", ""]], n: "" }
+    ]),
+    story("s1.6b", "Act I", "1.6b", "Forecast publish: Kinaxis and Workday Adaptive", "Sales Rep", SC, [
+      { t: "The forecast is typed three times", sh: { f: ["sales", "kin", "wd"], fl: [["sales", "kin", "p", "Re-entered"], ["sales", "wd", "p", "Re-entered"]] },
+        b: [["doc", "Re-entered", "in Kinaxis for demand and Workday Adaptive for revenue.", "Today"],
+            ["clock", "Forecast latency", "planning sees a change days after sales does.", "Today"],
+            ["alert", "No trail", "what was published, and when, isn't on the opportunity.", "Today"]], n: "Forecast latency is one of the POC measures." },
+      { t: "Change it once, publish to both", sh: { f: ["d365", "kin", "wd"], h: ["d365"], fl: [["d365", "kin", "f", "Firm demand"], ["d365", "wd", "f", "Commit revenue"]] },
+        b: [["gear", "Forecast category", "Lam's Upside and Commit map to D365 categories.", "Rules"],
+            ["link", "Publish", "firm demand to Kinaxis and revenue to Workday Adaptive.", "Integration"],
+            ["doc", "History", "timestamped publications on the opportunity.", "Rules"]], n: "" },
+      { t: "Watch for", sh: { f: ["d365", "kin", "wd"], h: ["kin", "wd"] },
+        b: [["eye", "Opportunity 78689", "Fleet Matching, Customer 2, 12M, 4 tools, Best case (Upside).", ""],
+            ["eye", "Change to Commit", "and publish.", ""],
+            ["eye", "Integration Log", "Kinaxis ForecastUpdate and Workday Adaptive ForecastPublish completed.", ""]], n: "" }
+    ]),
+    story("s1.6c", "Act I", "1.6c", "VPA release outside the agreed discount", "Order Manager", SC, [
+      { t: "Out-of-terms releases slip through", sh: { f: ["buyer", "sales", "sap"], fl: [["buyer", "sap", "p", "Booked anyway"]], m: [["sales", "p", "Re-approve everything?"]] },
+        b: [["alert", "Found late", "a release outside the agreed discount surfaces at invoicing.", "Today"],
+            ["mail", "Chased by email", "someone works out the math and finds the approvers.", "Today"],
+            ["clock", "Whole agreement re-approved", "even for one release.", "Today"]], n: "" },
+      { t: "Hold, compute, ask only who's affected", sh: { f: ["buyer", "agents", "d365", "sales", "sap"], h: ["agents"], fl: [["buyer", "agents", "ai", "Release PO"], ["agents", "sales", "f", "Exception"], ["sales", "d365", "ok", "Approved"], ["d365", "sap", "f", "Booked"]] },
+        b: [["spark", "The agent reads the PO", "and holds it: price outside VPA-5001 terms.", "AI"],
+            ["gear", "Exception on the agreement", "26.4% vs. 24% max; BD and Financial ADM asked, Treasury kept.", "Rules"],
+            ["link", "Approval re-queues the PO", "booked against the VPA and released to SAP.", "Integration"]], n: "The discount math is code, not the model." },
+      { t: "Watch for", sh: { f: ["agents", "d365", "sales", "sap"], h: ["sales"], m: [["agents", "p", "Held: 26.4%"]] },
+        b: [["eye", "PO 4500098774", "the third release at 9.2M.", ""],
+            ["eye", "Two approval cards", "Business Development, then Financial ADM.", ""],
+            ["eye", "Booked", "BK-VPA-5001-0n with an SAP order; the agreement stays Approved.", ""]], n: "Have Teams open as admin@ for the two cards." }
+    ]),
+
+    /* ---------------- ACT II ---------------- */
+    story("a2", "Act II", "II", "Beyond the new tool", "Sales Ops · Order Manager", ACT, [
+      { t: "Not every deal is a new tool", sh: { f: ["sales", "d365", "fab", "buyer"], h: ["tool"] },
+            b: [["refresh", "Reliant", "refurbished tools, priced from the new list.", ""],
+                ["wrench", "Upgrades", "configured against a tool already in the fab.", ""],
+                ["box", "Evaluations and software", "zero-value POs, license keys and subscriptions.", ""]], n: "Lightning round, about 15 minutes. One message for all five scenes." },
+      { t: "Each variant has its own workaround", sh: { f: ["sales", "d365", "sap", "tc"], fl: [["sales", "sap", "p", "Spreadsheet price"], ["tc", "sales", "p", "As-shipped only"]], m: [["sales", "p", "Separate apps"]] },
+            b: [["link", "Spreadsheets and unlinked apps", "for refurbished, eval and software deals.", "Today"],
+                ["alert", "Upgrades checked as shipped", "not as the tool is maintained today.", "Today"],
+                ["clock", "Keys and renewals after the fact", "set up by hand after booking.", "Today"]], n: "Spreadsheets/unlinked apps for variants is a POC measure." },
+      { t: "Same flow; the transaction type changes the rules", sh: { f: ["sales", "d365", "agents", "sap", "tc"], h: ["d365"], fl: [["d365", "sap", "f", "SAP VC"], ["tc", "sap", "f", "As-maintained BOM"], ["agents", "d365", "ai", "PO agent"]] },
+            b: [["layers", "One opportunity, quote and PO agent", "the type switches pricing, gates and booking.", "Rules"],
+                ["link", "As-maintained BOM", "SAP VC reads Teamcenter for upgrades.", "Integration"],
+                ["shield", "Guardrails", "decide when a revision needs re-approval, and by whom.", "Rules"]], n: "Say it: same opportunity, same quote, same PO agent; the transaction type changes the rules, not the process." },
+      { t: "Five quick scenes", sh: { f: ["sales", "d365", "sap", "tc", "buyer"] },
+            b: [["flag", "2.1–2.2", "Reliant pricing; upgrade against the as-maintained installed base.", ""],
+                ["flag", "2.3–2.4", "evaluation tool to buy-out; software keys and renewal at booking.", ""],
+                ["flag", "2.5", "quote revision inside vs. outside the approved guardrails.", ""]], n: "Act II uses its own records; it can run before or after Act I." }
+    ]),
+    story("s2.1", "Act II", "2.1", "Refurbished tool: Reliant pricing", "Sales Ops", SC, [
+      { t: "Refurbished prices are worked out offline", sh: { f: ["sales", "sap"], fl: [["sales", "sap", "p", "Manual price"]] },
+            b: [["tag", "Priced in a spreadsheet", "from the new list, by hand.", "Today"],
+                ["alert", "Hard to explain", "the source of the target price isn't on the quote.", "Today"],
+                ["doc", "Separate process", "from new-tool quotes.", "Today"]], n: "" },
+      { t: "The refurbished attribute switches the method", sh: { f: ["d365", "sap"], h: ["d365"], fl: [["d365", "sap", "f", "SAP VC"], ["sap", "d365", "ok", "Reliant price"]] },
+            b: [["link", "Same SAP VC check", "the build is validated as usual.", "Integration"],
+                ["gear", "Reliant pricing", "50% of new list plus recertification.", "Rules"],
+                ["doc", "Explainable", "the line keeps list, target and the target-price source.", "Rules"]], n: "" },
+      { t: "Watch for", sh: { f: ["d365", "sap"], h: ["sap"], m: [["d365", "ok", "6.0M, 49% below new"]] },
+            b: [["eye", "Quote 400127_v1", "a refurbished Kiyo GX.", ""],
+                ["eye", "Validate configuration", "11.8M new list → 50% + 100K = 6.0M.", ""],
+                ["eye", "Lam Pricing tab", "the refurbished flag and price source.", ""]], n: "" }
+    ]),
+    story("s2.2", "Act II", "2.2", "Upgrade against the as-maintained installed base", "Sales Ops", SC, [
+      { t: "Upgrades are checked against the wrong build", sh: { f: ["sales", "tc", "fab"], h: ["tool"], fl: [["tc", "sales", "p", "As-shipped"]], m: [["tool", "p", "Record out of date"]] },
+            b: [["alert", "As-shipped configuration", "field changes since shipment are missed.", "Today"],
+                ["box", "Wrong option sold", "an incompatible kit is found at install.", "Today"],
+                ["doc", "Installed base drifts", "nobody notices the record is stale.", "Today"]], n: "" },
+      { t: "Configure against the tool as it is today", sh: { f: ["d365", "sap", "tc", "fab"], h: ["tool", "tc"], fl: [["d365", "sap", "f", "SAP VC"], ["tc", "sap", "f", "As-maintained BOM"], ["d365", "fab", "ok", "Steward task"]] },
+            b: [["link", "Teamcenter BOM", "SAP VC reads the as-maintained BOM.", "Integration"],
+                ["gear", "Incompatible options locked", "and the quote is held.", "Rules"],
+                ["users", "Steward confirms", "a task goes to the IB data steward; nothing is overwritten.", "Person"]], n: "" },
+      { t: "Watch for", sh: { f: ["d365", "sap", "tc", "fab"], h: ["tool"], m: [["sap", "p", "HT ESC: locked"], ["tc", "ok", "Rev D, FCO-2026-114"]] },
+            b: [["eye", "Quote 400128_v1", "tool 21345: RF upgrade and high-temperature ESC.", ""],
+                ["eye", "RF fits; HT ESC locked", "it needs a Kiyo GX_4.", ""],
+                ["eye", "Rev D vs. rev C", "a task on 23461 for the IB data steward.", ""]], n: "" }
+    ]),
+    story("s2.3", "Act II", "2.3", "Evaluation tool: zero-value PO to buy-out or return", "Order Manager", SC, [
+      { t: "Evaluations run outside the order flow", sh: { f: ["buyer", "sales", "sap"], fl: [["buyer", "sales", "p", "Zero-value PO"]], m: [["sales", "p", "Tracked on the side"]] },
+            b: [["doc", "Zero-value POs", "don't fit the normal booking.", "Today"],
+                ["alert", "Release gates by memory", "shipping approval and acceptance tracked separately.", "Today"],
+                ["refresh", "Buy-out re-keyed", "the sale is entered again from scratch.", "Today"]], n: "" },
+      { t: "One record from evaluation to sale", sh: { f: ["buyer", "agents", "d365", "sap"], h: ["d365"], fl: [["buyer", "agents", "ai", "Eval PO"], ["agents", "d365", "f", "Booked at 0"], ["d365", "sap", "f", "Eval order → sale"]] },
+            b: [["spark", "PO agent reads the eval PO", "it books at zero; release waits for shipping approval.", "AI"],
+                ["gear", "Release gates", "booking, validation and shipping approval.", "Rules"],
+                ["link", "Buy-out or return", "SAP converts to a sale, or issues the RMA.", "Integration"]], n: "" },
+      { t: "Watch for", sh: { f: ["d365", "sap"], h: ["d365"], m: [["d365", "ok", "BK-23464-02: 9.5M"]] },
+            b: [["eye", "PO 4500098775", "zero value, booked BK-23464-01.", ""],
+                ["eye", "Shipping approved", "the evaluation order is released, no charge.", ""],
+                ["eye", "Buy-out", "a 9.5M booking with its own SAP order.", ""]], n: "Alternate: Failed + Return gives an RMA and a de-install task." }
+    ]),
+    story("s2.4", "Act II", "2.4", "Software: license keys and renewal at booking", "Order Manager", SC, [
+      { t: "Software is set up after the order", sh: { f: ["buyer", "sales", "sap"], fl: [["sales", "sap", "p", "Keys requested later"]] },
+            b: [["clock", "Keys requested after booking", "by email to licensing.", "Today"],
+                ["alert", "Renewals remembered", "or missed.", "Today"],
+                ["map", "Fab code as ship-to", "a software PO confuses shipping.", "Today"]], n: "" },
+      { t: "Booking creates the keys and the renewal", sh: { f: ["buyer", "agents", "d365", "sap"], h: ["d365"], fl: [["buyer", "agents", "ai", "Portal PO"], ["d365", "sap", "f", "Software order"], ["sap", "d365", "ok", "License keys"]] },
+            b: [["spark", "Touchless intake", "no physical shipment for a fab-code ship-to.", "AI"],
+                ["link", "License keys from SAP", "for the subscription term.", "Integration"],
+                ["gear", "Renewal created at booking", "with the uplift and close date.", "Rules"]], n: "" },
+      { t: "Watch for", sh: { f: ["d365", "sap"], h: ["d365"], m: [["d365", "ok", "Renewal 24567"]] },
+            b: [["eye", "Opportunity 23463", "EI analytics, 12 months, 5% uplift.", ""],
+                ["eye", "PO 4500098776", "books and releases with an SAP software order.", ""],
+                ["eye", "Renewal 24567", "157,500, created at booking.", ""]], n: "" }
+    ]),
+    story("s2.5", "Act II", "2.5", "Quote revision inside vs. outside guardrails", "Sales Ops · approvers", SC, [
+      { t: "Every revision restarts approval", sh: { f: ["sales", "d365"], m: [["sales", "p", "All approvers again"]] },
+            b: [["clock", "Any change, full chain", "even a higher price.", "Today"],
+                ["mail", "Approvers don't see what changed", "since they last approved.", "Today"],
+                ["alert", "Which version booked?", "isn't always clear.", "Today"]], n: "" },
+      { t: "Guardrails decide who is asked", sh: { f: ["sales", "d365"], h: ["d365"], fl: [["d365", "sales", "ok", "Only Treasury"]] },
+            b: [["shield", "An approval stays valid", "while its inputs are no worse: discount, margin, value, payment days.", "Rules"],
+                ["gear", "Auto re-approval", "inside every guardrail, nobody is asked.", "Rules"],
+                ["users", "Outside one guardrail", "only that role decides.", "Person"]], n: "" },
+      { t: "Watch for", sh: { f: ["sales", "d365"], h: ["sales"], m: [["d365", "ok", "+100K: auto"], ["sales", "p", "Net 90: Treasury"]] },
+            b: [["eye", "400123_v4 at +100K", "auto re-approved; deal value 20.1M.", ""],
+                ["eye", "Net 90", "outside Treasury's 60 days: only Treasury is asked.", ""],
+                ["eye", "Set primary", "v4 is now the version that books.", ""]], n: "" }
+    ]),
+
+    /* ---------------- ACT III ---------------- */
+    story("a3", "Act III", "III", "Services contracts", "Account Manager · Services Ops · Services Finance", ACT, [
+      { t: "Service is sold on the installed base", sh: { f: ["sales", "d365", "fab", "ice", "sap"], h: ["fab"] },
+            b: [["shield", "Coverage per tool", "warranty and contracts across every tool in the fab.", ""],
+                ["chart", "Results-based contracts", "the customer pays per RF-minute; Lam carries the cost.", ""],
+                ["box", "Spares and renewals", "spares forecast contracts and renewals from tool health.", ""]], n: "" },
+      { t: "Coverage and entitlements by hand", sh: { f: ["sales", "d365", "fab", "ice", "sap", "field"], fl: [["sales", "ice", "p", "Whole contract to Legal"], ["ice", "field", "p", "Entitlements keyed"]], m: [["fab", "p", "Who is covered?"]] },
+            b: [["doc", "Coverage worked out tool by tool", "across warranty and contracts.", "Today"],
+                ["alert", "Entitlements set up by hand", "after the contract is signed.", "Today"],
+                ["refresh", "Renewals re-keyed", "from the old contract.", "Today"]], n: "Manual entitlement set-up is a POC measure." },
+      { t: "Price, check, sign, activate", sh: { f: ["sales", "d365", "agents", "fab", "ice", "sap", "field"], h: ["d365"], fl: [["d365", "ice", "f", "Terms · e-sign"], ["d365", "sap", "f", "Service contract"], ["d365", "field", "ok", "Entitlements"], ["agents", "d365", "ai", "Proposal draft"]] },
+            b: [["gear", "Contract engine", "coverage scan, cost models, sensitivity, Lam's approval rules.", "Rules"],
+                ["link", "Icertis and SAP", "terms check and e-signature; SAP creates the service contract.", "Integration"],
+                ["spark", "Deal desk proposal", "drafted by AI; the margin math and the route stay rules.", "AI"]], n: "Activation creates one entitlement per tool, the same ones Customer Service and Field Service use." },
+      { t: "Four scenes", sh: { f: ["sales", "d365", "fab", "ice", "sap"] },
+            b: [["flag", "3.1", "from Account 360 to an activated service contract.", ""],
+                ["flag", "3.2–3.3", "results-based cost model; spares forecast contract from SAP consumption.", ""],
+                ["flag", "3.4", "renewal from contract data and tool health.", ""]], n: "" }
+    ]),
+    story("s3.1", "Act III", "3.1", "Account 360 to services contract", "Account Manager", SC, [
+      { t: "Which tools are covered?", sh: { f: ["sales", "fab", "ice"], h: ["fab"], fl: [["sales", "ice", "p", "Full legal review"]], m: [["fab", "p", "Spreadsheet of tools"]] },
+            b: [["doc", "Coverage in spreadsheets", "warranty and contracts checked by hand.", "Today"],
+                ["alert", "Double coverage", "new contracts overlap old ones.", "Today"],
+                ["clock", "Every contract to Legal", "whatever changed.", "Today"]], n: "" },
+      { t: "Scan, configure, check, activate", sh: { f: ["sales", "d365", "fab", "ice", "sap", "field"], h: ["d365"], fl: [["d365", "fab", "f", "Coverage scan"], ["d365", "ice", "f", "Terms check"], ["d365", "field", "ok", "Entitlements"]] },
+            b: [["gear", "Coverage scan", "a down tool needs a billable inspection first; co-term avoids overlap.", "Rules"],
+                ["link", "Icertis", "flags the deviation for Legal; e-signature; SAP contract.", "Integration"],
+                ["users", "Approvers in order", "and Net 90 later asks only Treasury.", "Person"]], n: "" },
+      { t: "Watch for", sh: { f: ["d365", "fab", "ice"], h: ["fab"], m: [["d365", "ok", "Net 3,967,200 · 37.3%"]] },
+            b: [["eye", "Customer 1 APAC", "seven tools; scan coverage.", ""],
+                ["eye", "Quote 400131_v1", "Fleet Match, etch-rate monitoring, uptime guarantee.", ""],
+                ["eye", "Contract 456800", "activated: one entitlement per tool.", ""]], n: "" }
+    ]),
+    story("s3.2", "Act III", "3.2", "Results-based contract: cost model and auto-approve rule", "Services Ops", SC, [
+      { t: "Results-based risk is hard to see", sh: { f: ["sales", "d365"], m: [["sales", "p", "Margin by gut"]] },
+            b: [["chart", "One margin number", "no low or high case.", "Today"],
+                ["alert", "Cost of uptime unclear", "PMs, parts and labor priced separately.", "Today"],
+                ["clock", "Every deal routed", "even the safe ones.", "Today"]], n: "" },
+      { t: "Cost model, sensitivity, Lam's rule", sh: { f: ["sales", "d365"], h: ["d365"], fl: [["d365", "sales", "ok", "Auto-approved"]] },
+            b: [["gear", "Cost and value per feature", "PM consumables, PM labor, the Dextro cobot.", "Rules"],
+                ["chart", "Sensitivity", "most likely, low case and high case margin.", "Rules"],
+                ["shield", "Lam's rule", "low case at or above 10% auto-approves; below routes.", "Rules"]], n: "" },
+      { t: "Watch for", sh: { f: ["d365", "sales"], h: ["d365"], m: [["d365", "ok", "Low case 11.8%"], ["sales", "p", "$0.24 → 8.1%"]] },
+            b: [["eye", "Quote 400125_v1", "1M RF-minutes at $0.25.", ""],
+                ["eye", "Low case 11.8%", "auto-approved, no cards.", ""],
+                ["eye", "Rate $0.24", "low case 8.1%: it routes to three approvers.", ""]], n: "" }
+    ]),
+    story("s3.3", "Act III", "3.3", "Spares forecast contract from SAP consumption", "Services Sales", SC, [
+      { t: "Spares contracts are priced from spreadsheets", sh: { f: ["sales", "sap", "spares"], fl: [["sap", "sales", "p", "Export"]] },
+            b: [["doc", "Consumption exported", "from SAP into a spreadsheet.", "Today"],
+                ["alert", "Superseded parts missed", "history splits across old and new numbers.", "Today"],
+                ["tag", "Missing prices", "found after the contract is signed.", "Today"]], n: "" },
+      { t: "Forecast from actual consumption", sh: { f: ["d365", "sap", "spares"], h: ["sap"], fl: [["sap", "d365", "f", "12 months goods issues"], ["d365", "spares", "ok", "Consignment"]] },
+            b: [["link", "SAP consumption history", "for the customer's tools.", "Integration"],
+                ["gear", "Forecast and flags", "supersession roll-in, not-a-spare, no-price.", "Rules"],
+                ["doc", "Price schedule", "PN, price, quantity per year, consignment, into the contract.", "Rules"]], n: "" },
+      { t: "Watch for", sh: { f: ["d365", "sap", "spares"], h: ["spares"], m: [["d365", "ok", "2.96M · 43.6%"]] },
+            b: [["eye", "Edge ring", "833 used → 1,000 forecast at $2,000.", ""],
+                ["eye", "Three flags", "superseded, not a spare, no price.", ""],
+                ["eye", "Contract value", "2.96M; the customer saves 155,530 a year.", ""]], n: "" }
+    ]),
+    story("s3.4", "Act III", "3.4", "Renewal from contract data and tool health", "Services Ops", SC, [
+      { t: "Renewals start from a blank page", sh: { f: ["sales", "fab", "d365"], fl: [["sales", "d365", "p", "Re-keyed"]] },
+            b: [["refresh", "Re-keyed", "from the old contract.", "Today"],
+                ["alert", "Priced without tool health", "usage and wear aren't considered.", "Today"],
+                ["clock", "No price band", "every renewal routed.", "Today"]], n: "" },
+      { t: "Generated from the contract and the tools", sh: { f: ["d365", "fab", "ice", "sales"], h: ["fab"], fl: [["fab", "d365", "f", "Health & usage"], ["d365", "ice", "f", "Terms check"], ["d365", "sales", "ok", "Inside band"]] },
+            b: [["gear", "Generate Renewal", "usage, tool health, price list plus escalator.", "Rules"],
+                ["shield", "Approval band", "inside the band and low case ≥ 10% auto-approves.", "Rules"],
+                ["link", "Icertis terms check", "on the renewal.", "Integration"]], n: "" },
+      { t: "Watch for", sh: { f: ["d365", "fab", "sales"], h: ["fab"], m: [["d365", "ok", "$0.2575, band $0.24–0.28"]] },
+            b: [["eye", "Contract 345345", "Generate Renewal.", ""],
+                ["eye", "1.08M RF-minutes", "8% more than this year.", ""],
+                ["eye", "Procurement asks $0.22", "outside the band: Services Finance sees why.", ""]], n: "" }
+    ]),
+
+    /* ---------------- ACT IV ---------------- */
+    story("a4", "Act IV", "IV", "Spares", "Spares CSR · Pricing · Order admin", ACT, [
+      { t: "The spares mailbox at 7 AM", sh: { f: ["buyer", "sales", "spares", "fab"], h: ["buyer"], m: [["buyer", "p", "10 new emails"]] },
+        b: [["mail", "POs in every shape", "tables in the body, Excel, a part described in words.", ""],
+                ["alert", "Machine down", "one fab needs a pump tomorrow.", ""],
+                ["doc", "Questions and changes", "a technical question, a forward, a change to an open order.", ""]], n: "" },
+      { t: "A CSR keys every one into SAP", sh: { f: ["buyer", "sales", "sap", "kin", "spares"], fl: [["buyer", "sales", "p", "Read by hand"], ["sales", "sap", "p", "Keyed into SAP"], ["sales", "kin", "p", "Supply by phone"]] },
+        b: [["doc", "Manual entry", "each email becomes an SAP order by hand.", "Today"],
+                ["shield", "Entitlement looked up", "per customer and part.", "Today"],
+                ["mail", "Exceptions chased", "missing prices and supply shortfalls by email.", "Today"]], n: "Manual entitlement lookup and spares exceptions are POC measures." },
+      { t: "The Spares Intake agent works the inbox", sh: { f: ["buyer", "agents", "d365", "sap", "kin", "spares"], h: ["agents"], fl: [["buyer", "agents", "ai", "Emails"], ["agents", "d365", "ai", "Cases"], ["d365", "sap", "f", "Orders"], ["d365", "kin", "f", "Supply"], ["sap", "spares", "ok", "Ship"]] },
+        b: [["spark", "Reads each email", "sender, part, ship-to; answers only from governed knowledge; asks for what's missing.", "AI"],
+                ["gear", "Entitlement, price, supply policy", "superseded parts, machine-down urgency, pricing exceptions.", "Rules"],
+                ["users", "CSR has the last word", "accept, modify or reject, with a reason kept.", "Person"]], n: "Spares Intake (A04), technical answers (A09) and clarification emails (A05) are model-backed. Exception resolution is still rules." },
+      { t: "Three beats", sh: { f: ["buyer", "agents", "d365", "sap", "kin", "spares"] },
+        b: [["flag", "4.1", "email to order: ten emails, one run.", ""],
+                ["flag", "4.2", "missing price to the pricing workflow and back.", ""],
+                ["flag", "4.4–4.5", "order change and supply: a lateral transfer.", ""]], n: "" }
+    ]),
+    story("s4.1", "Act IV", "4.1", "Email to order", "Spares CSR", SC, [
+      { t: "Ten emails, ten manual entries", sh: { f: ["buyer", "sales", "sap"], fl: [["buyer", "sales", "p", "Read & keyed"]], m: [["buyer", "p", "Forward = 2nd order?"]] },
+        b: [["doc", "Every email keyed", "even the clean PO tables.", "Today"],
+                ["alert", "Described, not numbered", "'hot edge rings for PM 2 on tool 21345'.", "Today"],
+                ["mail", "Forwards and vague asks", "duplicates and back-and-forth.", "Today"]], n: "" },
+      { t: "Each email becomes a case", sh: { f: ["buyer", "agents", "d365", "sap", "spares", "fab"], h: ["agents"], fl: [["buyer", "agents", "ai", "Read"], ["agents", "d365", "ai", "Case"], ["d365", "sap", "f", "Order"]] },
+        b: [["spark", "Reads and resolves", "sender, ship-to, part from the tool's configuration; cited answers.", "AI"],
+                ["gear", "Superseded → successor", "entitlement and machine-down urgency.", "Rules"],
+                ["users", "Out of scope? Held", "a person checks, and their reason is stored.", "Person"]], n: "" },
+      { t: "Watch for", sh: { f: ["agents", "d365", "sap", "spares"], h: ["agents"], m: [["d365", "ok", "SP-4001 touchless"], ["agents", "p", "SP-4007 held"]] },
+        b: [["eye", "SP-4001 and SP-4004", "touchless; the part resolved from tool 21345.", ""],
+                ["eye", "SP-4005", "a draft answer citing KB-2005 only.", ""],
+                ["eye", "SP-4007", "held for sender scope: Reject with a reason.", ""]], n: "" }
+    ]),
+    story("s4.2", "Act IV", "4.2", "Missing price to the pricing workflow", "Spares CSR · Pricing", SC, [
+      { t: "No price, the case stalls", sh: { f: ["sales", "sap"], m: [["sales", "p", "Email to pricing"]] },
+        b: [["tag", "No price for the part", "the CSR emails pricing.", "Today"],
+                ["clock", "No owner, no SLA", "the request waits in an inbox.", "Today"],
+                ["refresh", "Re-keyed when it returns", "the order is entered by hand.", "Today"]], n: "" },
+      { t: "A typed exception with an owner", sh: { f: ["d365", "sap", "sales"], h: ["d365"], fl: [["d365", "sales", "f", "Price request"], ["sales", "d365", "ok", "Price"], ["d365", "sap", "f", "Resumes"]] },
+        b: [["gear", "Pricing workflow", "a typed exception with an owner and an SLA.", "Rules"],
+                ["link", "Price comes back", "the case resumes into SAP on its own.", "Integration"],
+                ["clock", "Measured", "the task shows how long it was open.", "Rules"]], n: "" },
+      { t: "Watch for", sh: { f: ["d365", "sap"], h: ["d365"], m: [["d365", "ok", "1,500"]] },
+        b: [["eye", "SP-4003", "the quartz window with no price.", ""],
+                ["eye", "Task: Missing price", "completed by pricing.", ""],
+                ["eye", "Order line", "1,500, released to SAP.", ""]], n: "" }
+    ]),
+    story("s4.4", "Act IV", "4.4–4.5", "Order change and supply", "Order admin", SC, [
+      { t: "Changes and shortfalls by phone", sh: { f: ["buyer", "sales", "kin", "spares"], fl: [["sales", "kin", "p", "Calls"]], m: [["spares", "p", "No stock"]] },
+        b: [["mail", "Order changes by email", "matched to the open order by hand.", "Today"],
+                ["alert", "Shortfall", "planning is called to find stock.", "Today"],
+                ["clock", "Buyer waits", "for a revised date.", "Today"]], n: "" },
+      { t: "Supply check, policy, revised commit", sh: { f: ["d365", "kin", "spares", "buyer"], h: ["kin"], fl: [["d365", "kin", "f", "Supply check"], ["kin", "spares", "ok", "Lateral transfer"], ["d365", "buyer", "f", "Revised commit"]] },
+        b: [["link", "Kinaxis supply check", "and a proposed lateral transfer.", "Integration"],
+                ["gear", "Machine-down policy", "auto-approves the transfer.", "Rules"],
+                ["mail", "Revised commit", "drafted to the buyer.", "Rules"]], n: "" },
+      { t: "Watch for", sh: { f: ["kin", "spares", "d365"], h: ["spares"], m: [["spares", "ok", "Singapore → Nov 25"]] },
+        b: [["eye", "Case 1235", "Mei adds one more pump.", ""],
+                ["eye", "No free stock until Dec 9", "Kinaxis proposes Singapore.", ""],
+                ["eye", "Arrives Nov 25", "shipment 8013896-10-X1.", ""]], n: "" }
+    ]),
+
+    /* ---------------- ACT V ---------------- */
+    story("a5", "Act V", "V", "Field service", "Install Lead · Coordinator · Engineer · Warranty", ACT, [
+      { t: "Tool 21345 has shipped", sh: { f: ["fab", "field", "d365", "spares"], h: ["tool"], m: [["tool", "ok", "Kiyo GX · Fab 1"]] },
+        b: [["wrench", "Install", "to a customer move-in date.", ""],
+                ["alert", "Alarms at 2 AM", "from Equipment Intelligence on the tool.", ""],
+                ["shield", "Billable, warranty, field change", "the rest of the tool's life.", ""]], n: "" },
+      { t: "Plans, lookups and updates by hand", sh: { f: ["fab", "field", "d365", "tc", "cq", "sap"], fl: [["fab", "field", "p", "Phone call"], ["field", "tc", "p", "IB later"], ["field", "cq", "p", "Re-keyed"]] },
+        b: [["doc", "Install plan by hand", "from a 60-page procedure.", "Today"],
+                ["clock", "Alarm to work order", "calls and a manual entitlement lookup.", "Today"],
+                ["refresh", "After the debrief", "installed base, quality and SAP updated separately.", "Today"]], n: "Time from alarm to WO and IB updates after debrief are POC measures." },
+      { t: "One work order, one debrief", sh: { f: ["fab", "field", "d365", "agents", "tc", "cq", "sap", "spares"], h: ["field"], fl: [["fab", "d365", "f", "EI alarm"], ["agents", "field", "ai", "Troubleshoot"], ["field", "cq", "f", ""], ["field", "sap", "f", ""], ["field", "d365", "ok", "IB → steward"]] },
+        b: [["gear", "Rules", "micro-schedule, entitlement at alarm time, crew ranking with export control.", "Rules"],
+                ["spark", "AI from governed knowledge", "troubleshooting answers, knowledge drafts and pass-down.", "AI"],
+                ["link", "One debrief updates everything", "installed base steward, ComplianceQuest, SAP.", "Integration"]], n: "Micro-schedule (A10) and WO from alarm (A11) are rules today; troubleshooting (A12) and knowledge (A13) are model-backed." },
+      { t: "Five scenes", sh: { f: ["fab", "field", "d365", "spares", "tc", "cq"] },
+        b: [["flag", "5.1–5.2", "install micro-schedule; EI alarm to covered break-fix.", ""],
+                ["flag", "5.3–5.4", "portal request with no contract: billable; PM from RF-hours.", ""],
+                ["flag", "5.5–5.6", "warranty on actuals; field change scoped by Teamcenter.", ""]], n: "" }
+    ]),
+    story("s5.1", "Act V", "5.1", "Install micro-schedule", "Install Lead", SC, [
+      { t: "A 60-page procedure, planned by hand", sh: { f: ["field", "fab", "spares"], m: [["field", "p", "Plan in a spreadsheet"], ["spares", "p", "Kit short on the day"]] },
+        b: [["doc", "Plan by hand", "steps, skills, headcount, parts, safety, QC.", "Today"],
+                ["alert", "Shortages found on the day", "the crew waits for a kit.", "Today"],
+                ["refresh", "Date slips", "every booking moved by hand.", "Today"]], n: "" },
+      { t: "Plan from the published procedure", sh: { f: ["d365", "kin", "field", "fab"], h: ["field"], fl: [["d365", "kin", "f", "Supply check"], ["d365", "field", "ok", "Phase WOs"]] },
+        b: [["gear", "Tasks from KB-2001 v7", "on 10-hour shifts from move-in, each citing its step.", "Rules"],
+                ["link", "Kinaxis supply check", "a short kit pulls later steps ahead.", "Integration"],
+                ["users", "Nothing goes to the crew", "until the install lead releases it.", "Person"]], n: "Honest: the sequencer is rules today; the model-backed procedure reading is not in the Dec 17 scope." },
+      { t: "Watch for", sh: { f: ["d365", "field"], h: ["field"], m: [["field", "ok", "Finish Jan 18"]] },
+        b: [["eye", "WO 34536", "Build micro-schedule.", ""],
+                ["eye", "Step 6 pulled ahead", "the kit is short until Jan 15.", ""],
+                ["eye", "Release", "3 phase WOs, 18 bookings; then re-plan a 2-day slip.", ""]], n: "" }
+    ]),
+    story("s5.2", "Act V", "5.2", "EI alarm to covered break-fix", "Coordinator · Engineer", SC, [
+      { t: "An alarm at 2:14 AM", sh: { f: ["fab", "field", "sales"], h: ["tool"], fl: [["fab", "sales", "p", "Phone call"]], m: [["tool", "p", "Turbo pump vibration"]] },
+        b: [["alert", "Alarm to a phone call", "then a case keyed by hand.", "Today"],
+                ["shield", "Coverage looked up", "contract by contract.", "Today"],
+                ["users", "Engineer picked by availability", "not export control, badge or first-time fix.", "Today"]], n: "" },
+      { t: "Alarm to case to work order", sh: { f: ["fab", "d365", "agents", "field", "spares", "cq", "sap"], h: ["tool", "agents"], fl: [["fab", "d365", "f", "2 alarms → 1 case"], ["agents", "d365", "ai", "KB-2002"], ["d365", "field", "ok", "Priya + cobot"], ["d365", "spares", "f", "Pump"]] },
+        b: [["gear", "Coverage at alarm time", "duplicate linked; crew ranked on export control, badge and skills.", "Rules"],
+                ["spark", "Troubleshooter", "answers only from governed knowledge; drafts the KB and pass-down.", "AI"],
+                ["link", "One debrief", "installed base steward, ComplianceQuest, SAP confirmation.", "Integration"]], n: "" },
+      { t: "Watch for", sh: { f: ["fab", "d365", "field"], h: ["tool", "field"], m: [["d365", "ok", "ALM-5001 · Entitled"]] },
+        b: [["eye", "Simulate EI Alarm", "on tool 21345: two alarms, one case.", ""],
+                ["eye", "Replace the turbo pump", "32 kg: Dextro cobot and two-person rule.", ""],
+                ["eye", "Why this engineer", "Kenji, Ana and Joseph ruled out; Priya assigned.", ""]], n: "" }
+    ]),
+    story("s5.3", "Act V", "5.3", "Portal request, no contract: billable", "Coordinator · Service Manager", SC, [
+      { t: "Billable work starts before it's authorised", sh: { f: ["buyer", "field", "sales"], fl: [["buyer", "field", "p", "Dispatched anyway"]], m: [["field", "p", "Scope surprise"]] },
+        b: [["alert", "Scheduled before the PO", "and invoiced later.", "Today"],
+                ["clock", "Scope changes on site", "approved after the fact.", "Today"],
+                ["mail", "Re-authorisation by email", "if anyone remembers.", "Today"]], n: "" },
+      { t: "Estimate, authorise, then schedule", sh: { f: ["buyer", "d365", "field", "sales"], h: ["d365"], fl: [["buyer", "d365", "f", "Portal request"], ["d365", "buyer", "f", "Estimate"], ["d365", "field", "ok", "After PO"]] },
+        b: [["gear", "No contract: billable", "estimate from labor and call-out; held until the PO is recorded.", "Rules"],
+                ["users", "Over the limit", "the service manager accepts the re-estimate.", "Person"],
+                ["mail", "Re-authorisation", "drafted to the customer.", "Rules"]], n: "" },
+      { t: "Watch for", sh: { f: ["buyer", "d365", "field"], h: ["buyer"], m: [["d365", "ok", "3,600 → 53,000"]] },
+        b: [["eye", "SR-5301", "Lin on the portal: de-chuck failure, PM3.", ""],
+                ["eye", "PO 4500123987", "authorises 3,600 and schedules Priya.", ""],
+                ["eye", "Scope change", "a worn chuck: 53,000 routes to the service manager.", ""]], n: "" }
+    ]),
+    story("s5.4", "Act V", "5.4", "Usage-based PM from RF-hours", "Service Planner", SC, [
+      { t: "PM runs on the calendar, not on how hard the tool runs", sh: { f: ["fab", "field", "d365"], fl: [["fab", "field", "p", "Calendar PM"]], m: [["tool", "p", "Wet clean late or early"]] },
+        b: [["clock", "Fixed intervals", "PM is planned by date, whatever the tool's RF-hours.", "Today"],
+                ["alert", "Usage seen too late", "a tool run hard reaches its wet clean before the PM date.", "Today"],
+                ["doc", "PM work orders keyed", "by a planner, tool by tool.", "Today"]], n: "Say up front: this is Field Service Asset maintenance, a preview feature. Intervals and readings are synthetic." },
+      { t: "RF-hours drive the PM forecast", sh: { f: ["fab", "d365", "field"], h: ["d365"], fl: [["fab", "d365", "f", "EI RF-hours"], ["d365", "field", "ok", "PM work order"]] },
+        b: [["layers", "One PM program per platform", "wet clean every 1,000 RF-hours, consumables sequence, quarterly PM.", "Rules"],
+                ["chart", "Forecast from usage", "the RF-hours rate sets each due date; harder use pulls dates in.", "Rules"],
+                ["wrench", "Work orders on their own", "inside the lead window, with asset, incident type and price list.", "Rules"]], n: "Field Service supports one meter per asset, so RF-hours drives the forecast; wafer count stays in EI as context." },
+      { t: "Watch for", sh: { f: ["fab", "d365", "field"], h: ["tool"], m: [["tool", "ok", "11,145 RF-h"], ["field", "ok", "WO 00035"]] },
+        b: [["eye", "Kiyo GX PM program", "three schedules, applied to all five Kiyo GX tools.", ""],
+                ["eye", "Tool 21345", "SMU history, then the Maintenance tab: wet clean due today.", ""],
+                ["eye", "Tool 98754", "PM work orders 00035 and 00036 created, unscheduled.", ""]], n: "Don't point at the coverage card on WO 00035." }
+    ]),    story("s5.5", "Act V", "5.5", "Warranty claim validated on actuals", "Warranty Admin", SC, [
+      { t: "Claims checked by hand", sh: { f: ["field", "sales", "cq"], m: [["field", "p", "Claim everything"]] },
+        b: [["doc", "Paper validation", "parts and hours against the warranty terms.", "Today"],
+                ["alert", "Consumables claimed", "and PM labor mixed in.", "Today"],
+                ["refresh", "Quality loop separate", "NCR raised later, if at all.", "Today"]], n: "" },
+      { t: "Validated on actuals", sh: { f: ["fab", "d365", "field", "cq"], h: ["d365"], fl: [["fab", "d365", "f", "EI RF-hours"], ["field", "d365", "f", "Parts & bookings"], ["d365", "cq", "f", "NCR + EHS"]] },
+        b: [["gear", "Actuals", "EI RF-hours, the WO's parts and bookings, entitlements.", "Rules"],
+                ["link", "ComplianceQuest", "NCR with decon and return, plus the EHS near miss.", "Integration"],
+                ["users", "Admin accepts", "or modifies with a reason.", "Person"]], n: "" },
+      { t: "Watch for", sh: { f: ["d365", "cq"], h: ["d365"], m: [["d365", "ok", "Credit 9,900"]] },
+        b: [["eye", "WC-5501", "hot edge ring, two quartz rings, 8 hours.", ""],
+                ["eye", "380 of 1,200 RF-hours", "premature: covered.", ""],
+                ["eye", "Not claimable", "quartz rings and 4 h PM labor.", ""]], n: "" }
+    ]),
+    story("s5.6", "Act V", "5.6", "Field change campaign, scoped by Teamcenter", "Field Change Coordinator", SC, [
+      { t: "Days of spreadsheets", sh: { f: ["tc", "field", "fab"], fl: [["tc", "field", "p", "As-shipped list"]], m: [["field", "p", "Which tools?"]] },
+        b: [["doc", "Affected tools worked out by hand", "the notice doesn't say which.", "Today"],
+                ["alert", "As-shipped BOM", "tools already fixed get a crew anyway.", "Today"],
+                ["clock", "Separate visits", "not combined with planned PMs.", "Today"]], n: "" },
+      { t: "Scoped by the as-maintained BOM", sh: { f: ["tc", "d365", "field", "fab"], h: ["tc"], fl: [["d365", "tc", "f", "BOM per tool"], ["d365", "field", "ok", "Campaign WOs"]] },
+        b: [["link", "Teamcenter per tool", "the as-maintained BOM, not as-shipped.", "Integration"],
+                ["gear", "Skip, combine, stagger", "compliant tools skipped; PMs combined; never two tools down.", "Rules"],
+                ["users", "Coordinator accepts", "then creates the campaign work orders.", "Person"]], n: "" },
+      { t: "Watch for", sh: { f: ["tc", "d365", "field"], h: ["field"], m: [["tc", "ok", "3 need change · 25%"]] },
+        b: [["eye", "PCN-6001", "Akara BX helium manifold retrofit.", ""],
+                ["eye", "342346 compliant", "fixed in the October pilot.", ""],
+                ["eye", "Q2 2027", "one Lam-funded WO per tool, staggered.", ""]], n: "" }
+    ])
+  ];
+}());
+
+</script>
+<script>
+/* Lam Tell: isometric 3D world on a 2D canvas (no dependencies). */
+window.TellWorld = function (canvas, layer) {
+  "use strict";
+  var ctx = canvas.getContext("2d"), dpr = 1, W = 0, H = 0, inset = { l: 0, t: 0, r: 0, b: 0 }, dark = true;
+  var C30 = 0.8660254, S30 = 0.5, RX = 1.2247449, RY = 0.7071068;
+  var KIND = { f: "#3b9bff", ai: "#a78bfa", p: "#ff4d5e", ok: "#2ecc71" };
+  var Z = {
+    fab:    { x: -9, y: -1.5, w: 7, d: 6, c: "#14b8a6", name: "Customer fab", sub: "Fab 1 · cleanroom · Lam tools" },
+    buyer:  { x: -10.5, y: 6.5, w: 4.5, d: 3.6, c: "#14b8a6", name: "Customer buyer", sub: "POs · email · MyLam portal" },
+    sales:  { x: -1, y: -9.5, w: 7, d: 4.4, c: "#3b82f6", name: "Lam Sales & Deal Desk", sub: "account · quote · approvals" },
+    d365:   { x: 0, y: 0, r: 3.9, c: "#2f8cff", name: "Dynamics 365", sub: "one Dataverse record" },
+    agents: { x: 0, y: 0, z: 4.3, c: "#a78bfa", name: "AI agents", sub: "Azure AI Foundry · Copilot Studio", virt: true },
+    spares: { x: 4, y: 8.6, w: 5.4, d: 4, c: "#f59e0b", name: "Spares", sub: "plants 4100 · Livermore · Singapore" },
+    field:  { x: -3.8, y: 9.6, w: 5.6, d: 4, c: "#22c55e", name: "Field service", sub: "engineers · Dextro cobot" },
+    mdm:    { x: 10.5, y: -9, s: 1, c: "#e879f9", name: "Informatica MDM", sub: "golden customer record" },
+    sap:    { x: 10.5, y: -6.3, s: 1, c: "#38bdf8", name: "SAP S/4HANA", sub: "VC · orders · cost · service" },
+    kin:    { x: 10.5, y: -3.6, s: 1, c: "#fb923c", name: "Kinaxis", sub: "slots · supply · demand" },
+    ice:    { x: 10.5, y: -0.9, s: 1, c: "#60a5fa", name: "Icertis", sub: "terms · e-signature" },
+    tc:     { x: 10.5, y: 1.8, s: 1, c: "#34d399", name: "Teamcenter", sub: "as-maintained BOM · FCO" },
+    wd:     { x: 10.5, y: 4.5, s: 1, c: "#facc15", name: "Workday Adaptive", sub: "revenue forecast" },
+    cq:     { x: 10.5, y: 7.2, s: 1, c: "#f87171", name: "ComplianceQuest", sub: "NCR · EHS" }
+  };
+  var SYS = ["mdm", "sap", "kin", "ice", "tc", "wd", "cq"];
+  var TOOL = { x: -7.8, y: 0.3 };
+  var cam = { x: 0, y: 0, z: 30 }, from = null, to = null, t0 = 0, TW = 1200;
+  var shot = { f: null, h: {}, fl: [], m: [] }, fadeAt = 0;
+  var tour = [], tf = -1, holdTo = 0, tourOn = true, HOLD = 1500;
+  var plates = {}, chips = [], start = performance.now();
+
+  function iso(x, y, z) { return [(x - y) * C30, (x + y) * S30 - (z || 0)]; }
+  function cx0() { return inset.l + (W - inset.l - inset.r) / 2; }
+  function cy0() { return inset.t + (H - inset.t - inset.b) / 2; }
+  function P(x, y, z) { var p = iso(x, y, z); return [(p[0] - cam.x) * cam.z + cx0(), (p[1] - cam.y) * cam.z + cy0()]; }
+  function shade(hex, k) {
+    var n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    function f(v) { return Math.max(0, Math.min(255, Math.round(k < 1 ? v * k : v + (255 - v) * (k - 1)))); }
+    return "rgb(" + f(r) + "," + f(g) + "," + f(b) + ")";
+  }
+  function rgba(hex, a) { var n = parseInt(hex.slice(1), 16); return "rgba(" + (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")"; }
+  function T() {
+    return dark ? { bg0: "#060a14", bg1: "#0d1733", grid: "rgba(120,150,255,0.07)", top: "#17213d", l: "#0f1830", r: "#0a1226", prop: "#3a4a6b", propTop: "#56688f", glass: "#0f6cbd" }
+      : { bg0: "#f3f6fb", bg1: "#dde5f2", grid: "rgba(30,60,120,0.08)", top: "#ffffff", l: "#d8dfeb", r: "#c4cddd", prop: "#9aa8bf", propTop: "#c9d3e3", glass: "#0f6cbd" };
+  }
+
+  /* ---------- primitives ---------- */
+  function poly(pts, fill, stroke, lw) {
+    ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length; i++) { ctx.lineTo(pts[i][0], pts[i][1]); }
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+  }
+  function box(x, y, z, w, d, h, top, left, right, edge) {
+    var x1 = x + w, y1 = y + d, z1 = z + h;
+    poly([P(x, y1, z), P(x1, y1, z), P(x1, y1, z1), P(x, y1, z1)], left);
+    poly([P(x1, y, z), P(x1, y1, z), P(x1, y1, z1), P(x1, y, z1)], right);
+    poly([P(x, y, z1), P(x1, y, z1), P(x1, y1, z1), P(x, y1, z1)], top, edge, edge ? 1.2 : 0);
+  }
+  function cbox(x, y, z, w, d, h, col) { box(x - w / 2, y - d / 2, z, w, d, h, shade(col, 1.15), shade(col, 0.8), shade(col, 0.62)); }
+  function cyl(x, y, z, r, h, top, side, edge) {
+    var b = P(x, y, z), t = P(x, y, z + h), rx = r * RX * cam.z, ry = r * RY * cam.z;
+    ctx.beginPath(); ctx.moveTo(t[0] - rx, t[1]); ctx.lineTo(b[0] - rx, b[1]);
+    ctx.ellipse(b[0], b[1], rx, ry, 0, Math.PI, 0, true); ctx.lineTo(t[0] + rx, t[1]);
+    ctx.ellipse(t[0], t[1], rx, ry, 0, 0, Math.PI, false); ctx.closePath(); ctx.fillStyle = side; ctx.fill();
+    ctx.beginPath(); ctx.ellipse(t[0], t[1], rx, ry, 0, 0, Math.PI * 2); ctx.fillStyle = top; ctx.fill();
+    if (edge) { ctx.strokeStyle = edge; ctx.lineWidth = 1.3; ctx.stroke(); }
+  }
+  function person(x, y, col) {
+    cyl(x, y, 0.35, 0.17, 0.45, shade(col, 1.1), shade(col, 0.7));
+    var h = P(x, y, 1.0); ctx.beginPath(); ctx.arc(h[0], h[1], 0.15 * cam.z, 0, 7); ctx.fillStyle = dark ? "#e2e8f0" : "#475569"; ctx.fill();
+  }
+  function orb(x, y, z, r, col, glow) {
+    var p = P(x, y, z), R = r * cam.z, g = ctx.createRadialGradient(p[0] - R * 0.3, p[1] - R * 0.3, R * 0.1, p[0], p[1], R);
+    g.addColorStop(0, "#ffffff"); g.addColorStop(0.35, col); g.addColorStop(1, shade(col, 0.45));
+    if (glow) { ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 18 * glow; }
+    ctx.beginPath(); ctx.arc(p[0], p[1], R, 0, 7); ctx.fillStyle = g; ctx.fill();
+    if (glow) { ctx.restore(); }
+  }
+
+  /* ---------- scene graph ---------- */
+  function zoneOf(id) { return id === "tool" ? "fab" : id; }
+  function alphaFor(z) {
+    if (!shot.f) { return 1; }
+    var on = shot.f[z] || shot.h[z] || (z === "fab" && shot.h.tool);
+    if (z === "strip") { on = SYS.some(function (s) { return shot.f[s] || shot.h[s]; }); }
+    return on ? 1 : 0.2;
+  }
+  function pulse() { return 0.5 + 0.5 * Math.sin((performance.now() - start) / 380); }
+  function platform(z) {
+    var o = Z[z], t = T(), hl = shot.h[z], col = o.c;
+    var x = o.x - o.w / 2, y = o.y - o.d / 2;
+    if (hl) { ctx.save(); ctx.shadowColor = col; ctx.shadowBlur = 24 + 18 * pulse(); }
+    box(x, y, 0, o.w, o.d, 0.35, t.top, t.l, t.r, rgba(col, hl ? 0.95 : 0.55));
+    if (hl) { ctx.restore(); }
+    ctx.save(); ctx.lineWidth = 3; ctx.strokeStyle = rgba(col, 0.9);
+    var a = P(x, y + o.d, 0.35), b = P(x + o.w, y + o.d, 0.35), c = P(x + o.w, y, 0.35);
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.stroke(); ctx.restore();
+  }
+  function clusterTool(x, y, col, hot) {
+    var t = T(), base = hot ? col : t.prop, items = [];
+    [[-0.85, 0], [0, -0.85], [0.85, 0], [0, 0.85]].forEach(function (o, i) {
+      if (i === 3) { return; }
+      items.push({ d: x + o[0] + y + o[1], fn: function () { cbox(x + o[0], y + o[1], 0.35, 0.62, 0.62, 0.75, i === 1 && hot ? shade(col, 1.0) : base); } });
+    });
+    items.push({ d: x + y, fn: function () { cbox(x, y, 0.35, 0.9, 0.9, 0.5, hot ? shade(col, 0.85) : t.propTop); } });
+    items.push({ d: x + y + 1.4, fn: function () { cbox(x, y + 1.05, 0.35, 0.8, 0.5, 0.35, t.propTop); } });
+    return items;
+  }
+  function build() {
+    var t = T(), L = [];
+    function add(zone, d, fn) { L.push({ z: zone, d: d, fn: fn }); }
+    ["fab", "buyer", "sales", "spares", "field"].forEach(function (z) { add(z, -999 + Z[z].x + Z[z].y, function () { platform(z); }); });
+    add("strip", -999 + 10.5, function () {
+      var on = SYS.some(function (s) { return shot.h[s]; });
+      box(9.3, -10.6, 0, 2.4, 19.4, 0.3, t.top, t.l, t.r, dark ? "rgba(148,163,184,0.35)" : "rgba(71,85,105,0.3)");
+      if (on) { return; }
+    });
+    add("d365", -999, function () {
+      var o = Z.d365, hl = shot.h.d365;
+      if (hl) { ctx.save(); ctx.shadowColor = o.c; ctx.shadowBlur = 26 + 20 * pulse(); }
+      cyl(0, 0, 0, o.r, 0.35, t.top, t.l, rgba(o.c, hl ? 1 : 0.6));
+      if (hl) { ctx.restore(); }
+      cyl(0, 0, 0.35, 2.5, 0.18, dark ? "#11336b" : "#dbeafe", dark ? "#0b2550" : "#bfdbfe", rgba(o.c, 0.8));
+    });
+    /* fab */
+    [[-11, -3.2], [-8.3, -3.2], [-11, -0.2]].forEach(function (p) { clusterTool(p[0], p[1], Z.fab.c, false).forEach(function (i) { add("fab", i.d, i.fn); }); });
+    clusterTool(TOOL.x, TOOL.y, "#2dd4bf", true).forEach(function (i) { add("fab", i.d, i.fn); });
+    add("fab", -6.3 - 3.9, function () { cbox(-6.2, -4, 0.35, 0.5, 0.7, 1.3, dark ? "#334155" : "#94a3b8"); });
+    add("fab", TOOL.x + TOOL.y + 3, function () {
+      if (!shot.h.tool) { return; }
+      var p = P(TOOL.x, TOOL.y, 0.37), k = pulse();
+      ctx.save(); ctx.strokeStyle = rgba("#2dd4bf", 0.5 + 0.5 * k); ctx.lineWidth = 2.5; ctx.shadowColor = "#2dd4bf"; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.ellipse(p[0], p[1], 2.0 * RX * cam.z, 2.0 * RY * cam.z, 0, 0, 7); ctx.stroke(); ctx.restore();
+    });
+    /* buyer */
+    add("buyer", Z.buyer.x + Z.buyer.y - 0.5, function () { cbox(-11.2, 6.0, 0.35, 1.3, 0.7, 0.4, t.propTop); cbox(-11.5, 6.0, 0.75, 0.08, 0.6, 0.45, "#0ea5a4"); });
+    add("buyer", Z.buyer.x + Z.buyer.y + 0.5, function () { person(-10.4, 6.2, "#14b8a6"); });
+    add("buyer", Z.buyer.x + Z.buyer.y + 1, function () { cbox(-9.3, 7.4, 0.35, 0.12, 1.3, 1.0, dark ? "#0e7490" : "#67e8f9"); });
+    /* sales */
+    [[-3, -10.6], [-1, -10.6], [1, -10.6], [-2, -8.6], [0, -8.6]].forEach(function (p, i) {
+      add("sales", p[0] + p[1], function () { cbox(p[0], p[1], 0.35, 1.2, 0.6, 0.35, t.propTop); cbox(p[0] - 0.3, p[1], 0.7, 0.07, 0.5, 0.35, "#3b82f6"); });
+      add("sales", p[0] + p[1] + 0.6, function () { person(p[0] + 0.25, p[1] + 0.55, i % 2 ? "#60a5fa" : "#3b82f6"); });
+    });
+    add("sales", 2.3 - 11.5, function () { cbox(2.4, -11.2, 0.35, 0.12, 1.6, 1.2, dark ? "#1d4ed8" : "#93c5fd"); });
+    /* d365 hub */
+    add("d365", 0, function () {
+      var hl = shot.h.d365;
+      cyl(0, 0, 0.53, 1.0, 0.9, dark ? "#2f8cff" : "#60a5fa", dark ? "#1859b8" : "#3b82f6", hl ? "#bfdbfe" : null);
+    });
+    [["Sales", -150], ["Customer Service", -30], ["Field Service", 90]].forEach(function (m) {
+      var a = m[1] * Math.PI / 180, x = Math.cos(a) * 1.9, y = Math.sin(a) * 1.9;
+      add("d365", x + y + 0.01, function () { cbox(x, y, 0.53, 0.75, 0.75, 0.45, "#2563eb"); });
+    });
+    /* spares */
+    [[2.2, 7.1], [2.2, 8.3], [2.2, 9.5]].forEach(function (p) { add("spares", p[0] + p[1], function () { box(p[0], p[1] - 0.25, 0.35, 2.4, 0.5, 1.4, t.propTop, shade("#f59e0b", 0.75), shade("#f59e0b", 0.55)); }); });
+    [[5.6, 7.6], [5.9, 8.6], [5.3, 9.6]].forEach(function (p) { add("spares", p[0] + p[1], function () { cbox(p[0], p[1], 0.35, 0.6, 0.6, 0.5, "#b45309"); }); });
+    /* field */
+    add("field", -3.4 + 8.6, function () { cbox(-2.6, 8.6, 0.35, 0.75, 1.7, 0.8, dark ? "#e2e8f0" : "#f8fafc"); cbox(-2.6, 9.75, 0.35, 0.75, 0.55, 0.55, "#22c55e"); });
+    add("field", -5.5 + 9.6, function () { person(-5.3, 9.0, "#22c55e"); });
+    add("field", -4.8 + 10.4, function () { person(-4.6, 10.6, "#16a34a"); });
+    add("field", -4.6 + 11.2, function () {
+      cyl(-4.6, 11.2, 0.35, 0.28, 0.3, "#f97316", "#c2410c");
+      var a = P(-4.6, 11.2, 0.65), b = P(-4.6, 11.2, 1.5), c = P(-4.0, 11.2, 1.3);
+      ctx.save(); ctx.strokeStyle = "#f97316"; ctx.lineWidth = 0.16 * cam.z; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.stroke(); ctx.restore();
+    });
+    /* systems */
+    SYS.forEach(function (s) {
+      var o = Z[s];
+      add(s, o.x + o.y, function () {
+        var hl = shot.h[s];
+        if (hl) { ctx.save(); ctx.shadowColor = o.c; ctx.shadowBlur = 22 + 16 * pulse(); }
+        box(o.x - 0.8, o.y - 0.8, 0.3, 1.6, 1.6, 0.9, shade(o.c, dark ? 0.9 : 1.15), shade(o.c, 0.55), shade(o.c, 0.4), hl ? "#fff" : null);
+        if (hl) { ctx.restore(); }
+      });
+    });
+    L.sort(function (a, b) { return a.d - b.d; });
+    return L;
+  }
+
+  /* ---------- flows ---------- */
+  function anchor(id) {
+    if (id === "tool") { return P(TOOL.x, TOOL.y, 1.4); }
+    var o = Z[id];
+    if (o.virt) { return P(o.x, o.y, o.z); }
+    if (o.s) { return P(o.x, o.y, 1.4); }
+    return P(o.x, o.y, id === "d365" ? 1.8 : 1.3);
+  }
+  function curve(a, b) {
+    var dx = b[0] - a[0], dy = b[1] - a[1], dist = Math.sqrt(dx * dx + dy * dy);
+    return [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - Math.min(160, dist * 0.28 + 18)], b];
+  }
+  function qp(c, t) { var u = 1 - t; return [u * u * c[0][0] + 2 * u * t * c[1][0] + t * t * c[2][0], u * u * c[0][1] + 2 * u * t * c[1][1] + t * t * c[2][1]]; }
+  function drawFlows(now, fade) {
+    (shot.fl || []).forEach(function (f, i) {
+      var col = KIND[f[2]] || KIND.f, c = curve(anchor(f[0]), anchor(f[1])), pain = f[2] === "p", dim = tf >= 0 && i !== tf ? 0.22 : 1;
+      ctx.save(); ctx.globalAlpha = fade * dim;
+      ctx.strokeStyle = rgba(col.length === 7 ? col : "#3b9bff", 0.85); ctx.lineWidth = tf === i ? 3.6 : 2.4; ctx.shadowColor = col; ctx.shadowBlur = 10;
+      if (pain) { ctx.setLineDash([7, 6]); ctx.lineDashOffset = -now / 40; }
+      ctx.beginPath(); ctx.moveTo(c[0][0], c[0][1]); ctx.quadraticCurveTo(c[1][0], c[1][1], c[2][0], c[2][1]); ctx.stroke();
+      ctx.setLineDash([]);
+      for (var k = 0; k < 3; k++) {
+        var tt = ((now / 1000) * 0.32 + k / 3 + i * 0.13) % 1;
+        if (pain && tt > 0.55) { continue; }
+        var p = qp(c, tt); ctx.beginPath(); ctx.arc(p[0], p[1], 3.6, 0, 7); ctx.fillStyle = "#fff"; ctx.shadowBlur = 14; ctx.fill();
+        ctx.beginPath(); ctx.arc(p[0], p[1], 2.2, 0, 7); ctx.fillStyle = col; ctx.fill();
+      }
+      ctx.restore();
+      var e = c[2]; ctx.save(); ctx.globalAlpha = fade * dim; ctx.beginPath(); ctx.arc(e[0], e[1], 4, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.restore();
+      if (chips[i]) { var mid = qp(c, 0.5); place(chips[i], mid[0], mid[1]); chips[i].style.opacity = dim < 1 ? 0.3 : ""; }
+    });
+  }
+
+  /* ---------- labels ---------- */
+  function el(cls, html) { var d = document.createElement("div"); d.className = cls; d.innerHTML = html; layer.appendChild(d); return d; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  Object.keys(Z).forEach(function (k) {
+    var o = Z[k];
+    plates[k] = el("plate" + (o.s ? " sys" : "") + (k === "agents" ? " ai" : ""), '<i style="background:' + o.c + '"></i><b>' + esc(o.name) + "</b><span>" + esc(o.sub) + "</span>");
+  });
+  var mods = [["Sales", -150], ["Customer Service", -30], ["Field Service", 90]].map(function (m) { return { a: m[1], el: el("plate mini", "<b>" + m[0] + "</b>") }; });
+  var markEls = [];
+  function place(d, x, y) { d.style.transform = "translate(" + Math.round(x) + "px," + Math.round(y) + "px)"; }
+  function labels() {
+    Object.keys(Z).forEach(function (k) {
+      var o = Z[k], p, d = plates[k];
+      var LP = { fab: ["back", "up"], sales: ["back", "up"], buyer: ["left", "left"], field: ["front", "down"], spares: ["front", "down"] }[k];
+      if (o.virt) { p = P(o.x, o.y, o.z + 1.3); }
+      else if (o.s) { p = P(o.x + 0.8, o.y, 0.6); p[0] += 14; }
+      else if (o.r) { p = P(o.r * 0.707, -o.r * 0.707, 0.2); p[0] += 12; d.style.translate = "0 -50%"; }
+      else {
+        var x0 = o.x - o.w / 2, y0 = o.y - o.d / 2, x1 = x0 + o.w, y1 = y0 + o.d;
+        p = LP[0] === "back" ? P(x0, y0, 0.35) : LP[0] === "left" ? P(x0, y1, 0.35) : P(x1, y1, 0);
+        if (LP[1] === "up") { p[1] -= 10; d.style.translate = "-50% -100%"; }
+        else if (LP[1] === "left") { p[0] -= 12; d.style.translate = "-100% -50%"; }
+        else { p[1] += 8; d.style.translate = "-50% 0"; }
+      }
+      place(d, p[0], p[1]);
+      var a = alphaFor(k === "agents" ? "agents" : k), inTour = tf < 0 || !shot.fl[tf] || zoneOf(shot.fl[tf][0]) === k || zoneOf(shot.fl[tf][1]) === k;
+      d.style.opacity = a < 1 ? 0.25 : inTour ? 1 : 0.15;
+      d.classList.toggle("hl", !!shot.h[k]);
+    });
+    var on = alphaFor("d365") === 1;
+    mods.forEach(function (m) {
+      var r = m.a * Math.PI / 180, p = P(Math.cos(r) * 1.9, Math.sin(r) * 1.9, 1.15);
+      place(m.el, p[0], p[1]); m.el.style.opacity = on && cam.z > 22 ? 1 : 0;
+    });
+    var per = {};
+    (shot.m || []).forEach(function (m, i) {
+      var id = m[0], n = per[id] = (per[id] || 0) + 1, p;
+      if (id === "tool") { p = P(TOOL.x, TOOL.y, 2.6); }
+      else { var o = Z[id]; p = o.virt ? P(o.x, o.y, o.z + 2.4) : o.s ? P(o.x, o.y, 2.6) : P(o.x, o.y, id === "d365" ? 3.0 : 2.8); }
+      if (markEls[i]) { place(markEls[i], p[0], p[1] - (n - 1) * 34); markEls[i].style.opacity = tf < 0 ? "" : 0.15; }
+    });
+  }
+
+  /* ---------- frame ---------- */
+  function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function frame(now) {
+    if (to) {
+      var k = Math.min(1, (now - t0) / TW), e = ease(k);
+      cam.x = from.x + (to.x - from.x) * e; cam.y = from.y + (to.y - from.y) * e; cam.z = from.z + (to.z - from.z) * e;
+      if (k >= 1) { to = null; holdTo = now + HOLD; }
+    } else if (tour.length && now >= holdTo) {
+      var n = tour.shift(); tf = n.i; from = { x: cam.x, y: cam.y, z: cam.z }; to = n.c; t0 = now;
+    }
+    var t = T();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, t.bg0); g.addColorStop(1, t.bg1);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = t.grid; ctx.lineWidth = 1; ctx.beginPath();
+    for (var i = -24; i <= 24; i += 2) { var a = P(i, -24, 0), b = P(i, 24, 0), c = P(-24, i, 0), d = P(24, i, 0); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.moveTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); }
+    ctx.stroke();
+    build().forEach(function (it) { ctx.globalAlpha = alphaFor(it.z); it.fn(); });
+    ctx.globalAlpha = alphaFor("agents");
+    var hub = P(0, 0, 1.45), top = P(0, 0, Z.agents.z), beam = ctx.createLinearGradient(0, hub[1], 0, top[1]);
+    beam.addColorStop(0, "rgba(167,139,250,0.0)"); beam.addColorStop(1, "rgba(167,139,250,0.55)");
+    ctx.strokeStyle = beam; ctx.lineWidth = 0.5 * cam.z; ctx.beginPath(); ctx.moveTo(hub[0], hub[1]); ctx.lineTo(top[0], top[1]); ctx.stroke();
+    var spin = (now - start) / 4000, hlA = shot.h.agents ? 1 + 0.6 * pulse() : 0.6;
+    for (var j = 0; j < 5; j++) {
+      var an = spin + j * Math.PI * 2 / 5;
+      orb(Math.cos(an) * 1.5, Math.sin(an) * 1.5, Z.agents.z, 0.32, j % 2 ? "#a78bfa" : "#8b5cf6", hlA);
+    }
+    orb(0, 0, Z.agents.z, 0.45, "#c4b5fd", hlA);
+    ctx.globalAlpha = 1;
+    drawFlows(now, Math.min(1, (now - fadeAt) / 500));
+    labels();
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- camera fit ---------- */
+  function fit(ids) {
+    var xs = [], ys = [], ext = [];
+    function pt(x, y, z) { var p = iso(x, y, z); xs.push(p[0]); ys.push(p[1]); }
+    function pw(k) { return (plates[k] ? plates[k].offsetWidth : 150) + 18; }
+    ids.forEach(function (id) {
+      var o = Z[zoneOf(id)];
+      if (!o) { return; }
+      if (o.virt) { pt(o.x, o.y, o.z + 2.5); pt(o.x - 1.5, o.y + 1.5, o.z); pt(o.x + 1.5, o.y - 1.5, o.z); }
+      else if (o.s) { pt(o.x - 0.8, o.y - 0.8, 2.4); pt(o.x + 0.8, o.y + 0.8, 0); ext.push([iso(o.x + 0.8, o.y, 0)[0], pw(zoneOf(id)) + 14]); }
+      else if (o.r) { pt(-o.r, o.r, 0); pt(o.r, -o.r, 0); pt(o.r, o.r, -1.6); pt(-o.r, -o.r, 3); ext.push([iso(o.r * 0.707, -o.r * 0.707, 0)[0], pw("d365") + 12]); }
+      else { pt(o.x - o.w / 2, o.y - o.d / 2, 3.2); pt(o.x + o.w / 2, o.y - o.d / 2, 0); pt(o.x - o.w / 2, o.y + o.d / 2, 0); pt(o.x + o.w / 2, o.y + o.d / 2, -1.8);
+        if (id === "buyer") { ext.push([iso(o.x - o.w / 2, o.y + o.d / 2, 0)[0], -pw("buyer") - 12]); } }
+    });
+    if (!xs.length) { return { x: 0, y: 0, z: 30 }; }
+    var aw = W - inset.l - inset.r - 60, ah = H - inset.t - inset.b - 60, z = 30, x0, x1, y0, y1;
+    y0 = Math.min.apply(0, ys); y1 = Math.max.apply(0, ys);
+    for (var it = 0; it < 4; it++) {
+      x0 = Math.min.apply(0, xs); x1 = Math.max.apply(0, xs);
+      ext.forEach(function (e) { var v = e[0] + e[1] / z; x0 = Math.min(x0, v); x1 = Math.max(x1, v); });
+      z = Math.max(12, Math.min(62, Math.min(aw / (x1 - x0 + 1), ah / (y1 - y0 + 2.5))));
+    }
+    return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: z };
+  }
+
+  function setShot(s, instant) {
+    s = s || {};
+    shot = { f: null, h: {}, fl: s.fl || [], m: s.m || [] };
+    if (s.f) { shot.f = {}; s.f.forEach(function (z) { shot.f[zoneOf(z)] = 1; }); }
+    (s.h || []).forEach(function (z) { shot.h[z] = 1; });
+    chips.concat(markEls).forEach(function (c) { if (c) { c.remove(); } });
+    chips = shot.fl.map(function (f) { return f[3] ? el("chip k-" + f[2], esc(f[3])) : null; });
+    markEls = shot.m.map(function (m) { return el("mark k-" + m[1], '<span class="dot"></span>' + esc(m[2])); });
+    fadeAt = performance.now();
+    var target = fit((s.f || Object.keys(Z)).concat(s.h || []));
+    tour = []; tf = -1;
+    if (instant) { cam = { x: target.x, y: target.y, z: target.z }; to = null; } else { from = { x: cam.x, y: cam.y, z: cam.z }; to = target; t0 = performance.now(); }
+    // Wide shots with several flows: follow each flow in turn, then settle back on the whole picture.
+    if (tourOn && target.z < 24 && shot.fl.length >= 2) {
+      shot.fl.slice(0, 4).forEach(function (f, i) {
+        var c = fit([f[0], f[1]]); c.z = Math.min(c.z, Math.max(target.z * 1.6, 26));
+        tour.push({ i: i, c: c });
+      });
+      tour.push({ i: -1, c: target });
+      if (instant) { holdTo = performance.now() + HOLD; }
+    }
+    labels();
+  }
+  function resize() {
+    dpr = Math.min(2, window.devicePixelRatio || 1); W = canvas.clientWidth; H = canvas.clientHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+  }
+  resize();
+  requestAnimationFrame(frame);
+  return {
+    setShot: setShot, resize: resize,
+    setInsets: function (i) { inset = i; },
+    setTheme: function (d) { dark = d; },
+    setTour: function (on) { tourOn = on; if (!on) { tour = []; tf = -1; } },
+    busy: function () { return !!to || tour.length > 0; },
+    refit: function (s) { tour = []; tf = -1; var tg = fit((s.f || Object.keys(Z)).concat(s.h || [])); from = { x: cam.x, y: cam.y, z: cam.z }; to = tg; t0 = performance.now(); }
+  };
+};
+
+</script>
+<script>
+/* Lam Tell: story player UI. Needs TELL_STORIES and TellWorld. */
+(function () {
+  "use strict";
+  var S = window.TELL_STORIES, $ = function (id) { return document.getElementById(id); };
+  var ICON = {
+    fab: '<path d="M3 21V10l5 3V10l5 3V10l5 3V5h3v16z"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.7 0 4.7 1.7 5.4 4.4"/>',
+    box: '<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>',
+    doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>',
+    layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+    spark: '<path d="M12 3c.8 4.5 2.7 6.4 7 7.2-4.3.8-6.2 2.7-7 7.3-.8-4.6-2.7-6.5-7-7.3 4.3-.8 6.2-2.7 7-7.2z"/><path d="M19 15c.3 1.6 1 2.3 2.5 2.6-1.5.3-2.2 1-2.5 2.6-.3-1.6-1-2.3-2.5-2.6 1.5-.3 2.2-1 2.5-2.6z"/>',
+    flag: '<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>',
+    chart: '<path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>',
+    check: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+    tag: '<path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
+    refresh: '<path d="M20 11a8 8 0 0 0-14.6-4M4 13a8 8 0 0 0 14.6 4"/><path d="M5 3v4h4M19 21v-4h-4"/>',
+    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    shield: '<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+    map: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+    wrench: '<path d="M14.5 6.5a4 4 0 0 0 5.2 5.2L21 13l-8 8-3-3 8-8-1.3-1.3a4 4 0 0 0-5.2-5.2L14 6z" transform="rotate(0)"/><path d="M3 21l6-6"/>'
+  };
+  function svg(k) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (ICON[k] || ICON.spark) + "</svg>"; }
+  function esc(s) { return String(s || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var FLAG = "⚑ Inferred from the RFP and POC scripts — confirm with Lam.";
+
+  var world = TellWorld($("stage"), $("labels"));
+  var si = 0, ki = 0, auto = null, dark = true, tourOn = !/notour/.test(location.search + location.hash);
+  world.setTour(tourOn);
+
+  function eyebrow(s) {
+    if (s.grp === "Opening") { return "OPENING"; }
+    var g = s.grp.toUpperCase();
+    return s.id.charAt(0) === "a" ? g + " · ACT OPENER" : g + " · SCENE " + s.no;
+  }
+  function insets() {
+    var panel = $("panel"), wide = window.innerWidth > 900;
+    world.setInsets({ l: wide ? panel.offsetLeft + panel.offsetWidth : 0, t: 64, r: 10, b: wide ? 84 : panel.offsetHeight + 84 });
+  }
+  function render(instant) {
+    var s = S[si], st = s.steps[ki];
+    $("title").textContent = (s.no ? s.no + " · " : "") + s.title;
+    $("who").textContent = s.who || "";
+    $("count").textContent = (si + 1) + " / " + S.length;
+    $("eyebrow").textContent = eyebrow(s) + " · " + (ki + 1) + "/" + s.steps.length;
+    var today = /today/i.test(st.st);
+    $("stagechip").textContent = st.st;
+    $("stagechip").className = "stagechip" + (today ? " today" : st.rc ? " recap" : /watch|see/i.test(st.st) ? " see" : ki > 0 ? " change" : "");
+    $("h1").textContent = st.t;
+    $("bullets").innerHTML = (st.b || []).map(function (b) {
+      var tag = b[3] ? '<em class="tag t-' + b[3].toLowerCase() + '">' + esc(b[3]) + "</em>" : "";
+      return '<li><span class="ic">' + svg(b[0]) + "</span><div><b>" + esc(b[1]) + "</b> " + esc(b[2]) + tag + "</div></li>";
+    }).join("");
+    $("kpi").innerHTML = st.kp ? '<table><thead><tr><th>POC measure</th><th>Today</th><th>' + (st.rc ? "In this scene" : "In the demo") + "</th></tr></thead><tbody>" +
+      st.kp.map(function (r) { return "<tr><td>" + esc(r[0]) + '</td><td class="was">' + esc(r[1]) + '</td><td class="now">' + esc(r[2]) + "</td></tr>"; }).join("") +
+      '</tbody></table><div class="kfoot">Demo values; today\'s values are inferred — confirm with Lam.</div>' : "";
+    var lv = s.live && st.st === "Watch for" && liveFn();
+    $("live").style.display = lv ? "" : "none";
+    $("livenote").textContent = "";
+    $("notes").innerHTML = "<h3>Presenter notes</h3><p>" + esc(st.n || "—") + "</p>" + (today || st.kp ? '<p class="flag">' + FLAG + "</p>" : "") +
+      '<p class="src">Story ' + esc(s.id) + " · step " + (ki + 1) + "</p>";
+    $("pills").innerHTML = s.steps.map(function (x, i) { return '<button class="pill' + (i === ki ? " on" : i < ki ? " done" : "") + '" data-k="' + i + '">' + esc(x.st) + "</button>"; }).join("");
+    $("prev").disabled = si === 0 && ki === 0;
+    $("next").textContent = ki < s.steps.length - 1 ? "Next ›" : si < S.length - 1 ? "Next story ›" : "End";
+    var p = $("panel"); p.classList.remove("in"); void p.offsetWidth; p.classList.add("in");
+    insets();
+    world.setShot(st.sh, instant);
+    history.replaceState(null, "", "#s=" + encodeURIComponent(s.id) + "&k=" + ki);
+    paintLib();
+  }
+  function liveFn() { try { return window.opener && !window.opener.closed && typeof window.opener.lamShow === "function" ? window.opener.lamShow : null; } catch (e) { return null; } }
+  $("live").onclick = function () {
+    var f = liveFn(), s = S[si];
+    if (!f) { $("livenote").textContent = "The Presenter tab is closed. Open the scene from the Presenter."; return; }
+    stopAuto();
+    try { f(s.no); window.opener.focus(); $("livenote").textContent = "Opened scene " + s.no + " in the Presenter tab."; }
+    catch (e) { $("livenote").textContent = "Couldn't reach the Presenter tab: " + e.message; }
+  };
+  function go(dir) {
+    var s = S[si];
+    if (dir > 0) {
+      if (ki < s.steps.length - 1) { ki++; } else if (si < S.length - 1) { si++; ki = 0; } else { stopAuto(); return; }
+    } else {
+      if (ki > 0) { ki--; } else if (si > 0) { si--; ki = S[si].steps.length - 1; } else { return; }
+    }
+    render();
+  }
+  function open(id, k) {
+    for (var i = 0; i < S.length; i++) { if (S[i].id === id) { si = i; ki = Math.max(0, Math.min(S[i].steps.length - 1, k || 0)); return true; } }
+    return false;
+  }
+  function stopAuto() { if (auto) { clearInterval(auto); auto = null; } $("auto").classList.remove("on"); }
+  function toggleAuto() {
+    if (auto) { stopAuto(); return; }
+    var since = Date.now();
+    auto = setInterval(function () { if (Date.now() - since >= 9000 && !world.busy()) { since = Date.now(); go(1); } }, 500);
+    $("auto").classList.add("on");
+  }
+  function toggle(id, on) { var e = $(id); e.classList.toggle("open", on === undefined ? !e.classList.contains("open") : on); }
+  function setTheme(d) { dark = d; document.body.classList.toggle("light", !d); world.setTheme(d); try { localStorage.setItem("lamtell.theme", d ? "dark" : "light"); } catch (e) { } }
+  function paintLib() {
+    var groups = [], by = {};
+    S.forEach(function (s, i) { if (!by[s.grp]) { by[s.grp] = []; groups.push(s.grp); } by[s.grp].push(i); });
+    $("libgrid").innerHTML = groups.map(function (g) {
+      return '<section><h4>' + esc(g) + "</h4>" + by[g].map(function (i) {
+        var s = S[i];
+        return '<button class="libitem' + (i === si ? " on" : "") + '" data-i="' + i + '"><span>' + esc(s.id.charAt(0) === "a" ? "Act opener" : s.no || "Opening") + "</span>" + esc(s.title) + "</button>";
+      }).join("") + "</section>";
+    }).join("");
+  }
+  function fromHash() {
+    var m = /s=([^&]+)/.exec(location.hash), k = /k=(\d+)/.exec(location.hash);
+    if (m) { open(decodeURIComponent(m[1]), k ? +k[1] : 0); }
+  }
+
+  $("prev").onclick = function () { stopAuto(); go(-1); };
+  $("next").onclick = function () { stopAuto(); go(1); };
+  $("auto").onclick = toggleAuto;
+  $("pills").onclick = function (e) { var b = e.target.closest(".pill"); if (b) { stopAuto(); ki = +b.dataset.k; render(); } };
+  $("btnLib").onclick = function () { toggle("library"); };
+  $("btnNotes").onclick = function () { toggle("notes"); };
+  $("btnTheme").onclick = function () { setTheme(!dark); };
+  $("btnFull").onclick = function () { if (document.fullscreenElement) { document.exitFullscreen(); } else if (document.documentElement.requestFullscreen) { document.documentElement.requestFullscreen(); } };
+  $("library").onclick = function (e) {
+    var b = e.target.closest(".libitem");
+    if (b) { si = +b.dataset.i; ki = 0; toggle("library", false); render(); } else if (e.target.id === "library") { toggle("library", false); }
+  };
+  document.addEventListener("keydown", function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) { return; }
+    var k = e.key;
+    if (k === "ArrowRight" || k === " " || k === "PageDown") { e.preventDefault(); stopAuto(); go(1); }
+    else if (k === "ArrowLeft" || k === "PageUp") { e.preventDefault(); stopAuto(); go(-1); }
+    else if (k === "m" || k === "M") { toggle("library"); }
+    else if (k === "n" || k === "N") { toggle("notes"); }
+    else if (k === "t" || k === "T") { setTheme(!dark); }
+    else if (k === "f" || k === "F") { $("btnFull").onclick(); }
+    else if (k === "a" || k === "A") { toggleAuto(); }
+    else if (k === "c" || k === "C") { tourOn = !tourOn; world.setTour(tourOn); }
+    else if (k === "Escape") { toggle("library", false); toggle("notes", false); }
+  });
+  window.addEventListener("resize", function () { world.resize(); insets(); world.refit(S[si].steps[ki].sh || {}); });
+  window.addEventListener("hashchange", function () { var a = si, b = ki; fromHash(); if (a !== si || b !== ki) { render(); } });
+
+  var saved = null; try { saved = localStorage.getItem("lamtell.theme"); } catch (e) { }
+  setTheme(saved !== "light");
+  fromHash();
+  render(true);
+})();
+
+</script>
+</body>
+</html>

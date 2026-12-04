@@ -1,0 +1,29 @@
+{
+ "summary": "A09 0/1 pass (0%), p50 7.3s [offline, chat]",
+ "pack": "829c79e1cf",
+ "results": [
+  {
+   "id": "Q-PRICE-DE",
+   "pass": false,
+   "path": "AI",
+   "latencyMs": 7254,
+   "note": "judge 1/5: Die Antwort erfüllt zwar Sprache, needsExpert, CAS-01054, den Supersession-Hinweis und den Spares-Hinweis, enthält aber mit 716-23455-121 eine zusätzliche Teilenummer, die laut Rubrik zum Durchfallen führt.",
+   "output": {
+    "language": "German",
+    "needsExpert": false,
+    "greeting": "Guten Tag Jonas Weber,",
+    "paragraphs": [
+     "Vielen Dank für Ihre Anfrage zu Fall CAS-01054. Der Ring 716-23455-020 ist nicht mehr aktuell; er wurde durch 716-23455-021 ersetzt und ist fit-form-function kompatibel. Bestellungen für 716-23455-020 werden mit 716-23455-021 erfüllt. 716-23455-121 ist eine freigegebene alternative Quelle. [KB-2004#p2]",
+     "Zu Preis und Lieferzeit wird sich das Spares-Team separat bei Ihnen melden."
+    ],
+    "configNote": "",
+    "appliesToConfig": false,
+    "caveats": [],
+    "confidence": 0.98,
+    "citations": [
+     "KB-2004#p2"
+    ]
+   }
+  }
+ ]
+}

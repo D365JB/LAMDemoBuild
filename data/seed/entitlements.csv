@@ -1,0 +1,5 @@
+name,contract,account,asset,type,coverage,sl,included,start,end
+ENT-345345-PMC,345345,100246,45643,Service,Process Module Consumables,Parts: 98% within 4 hours; Wetclean recovery: 48 hrs,"PM consumables, preventative maintenance labor, Dextro Cobot",2026-01-01,2026-12-31
+ENT-86576-NCP,86576,100246,545345,Service,Non-consumable parts,Parts: 98% within 4 hours,Non-consumable parts (billable labor per WO example),2026-01-01,2028-01-01
+ENT-54645-WAR,,100245,54645,Warranty,New tool warranty,Standard,Labor and parts,2027-01-05,2028-01-05
+ENT-456743-SPARES,456743,100245,21345,Service,Spares forecast pricing,Delivery Service Level: 98% within 3 days,Parts per contract price list,2027-01-01,2028-01-01

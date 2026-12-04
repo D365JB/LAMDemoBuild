@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Case story</title>
+<!-- Lam Research demo - Case "Story" tab (Scenes 5.2 alarm-to-fix and 5.3 billable request, solution LamSales).
+     One scroll from the tool's signal to the lesson learned: every chapter lights up as the agents work, and the next step is ONE
+     button in the chapter that needs it. Work-order steps (accept, PO, scope change, debrief) run on the case's work order in place
+     through Lam.Integration.recordContext - no navigating away. Lam.Integration.onLoadHero passes the form context in. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  .hero { padding: 18px 20px; }
+  .ttl { font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+  .meta { color: var(--ink2); margin-top: 3px; }
+  .acts { display: flex; gap: 8px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+  /* chapter rail */
+  .rail { display: flex; margin-top: 18px; }
+  .rail .c { flex: 1; min-width: 0; text-align: center; position: relative; cursor: pointer; }
+  .rail .c::before { content: ""; position: absolute; top: 15px; left: -50%; right: 50%; height: 2px; background: var(--line); z-index: 0; }
+  .rail .c:first-child::before { display: none; }
+  .rail .c.done::before, .rail .c.cur::before, .rail .c.warn::before { background: var(--ok); }
+  .rail .n { position: relative; z-index: 1; width: 32px; height: 32px; margin: 0 auto; border-radius: 50%; background: #f0f1f3; color: var(--ink3);
+    display: flex; align-items: center; justify-content: center; transition: transform .2s; }
+  .rail .c:hover .n { transform: scale(1.08); }
+  .rail .done .n { background: var(--ok); color: #fff; }
+  .rail .cur .n { background: #fff; color: var(--brand); box-shadow: 0 0 0 2px var(--brand), 0 0 0 6px rgba(15,108,189,.14); animation: pulse 2s ease-in-out infinite; }
+  .rail .warn .n { background: var(--warn); color: #fff; }
+  .rail .l { font-size: 11px; color: var(--ink3); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+  .rail .done .l { color: var(--ink2); } .rail .cur .l { color: var(--brand); font-weight: 700; } .rail .warn .l { color: var(--warn); font-weight: 700; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 2px var(--brand), 0 0 0 9px rgba(15,108,189,.06); } }
+  /* story */
+  .story { margin-top: 14px; }
+  .ch { display: grid; grid-template-columns: 36px 1fr; gap: 12px; position: relative; }
+  .story.first .ch { animation: lk-in .4s ease both; }
+  .ch::before { content: ""; position: absolute; left: 17px; top: 36px; bottom: -6px; width: 2px; background: var(--line); }
+  .ch:last-child::before { display: none; }
+  .ch .dot { width: 36px; height: 36px; border-radius: 50%; background: #f0f1f3; color: var(--ink3); display: flex; align-items: center; justify-content: center; }
+  .ch.done .dot { background: var(--ok-tint); color: var(--ok); } .ch.cur .dot { background: var(--brand-tint); color: var(--brand); }
+  .ch.warn .dot { background: var(--warn-tint); color: var(--warn); }
+  .ch .lk-card { margin-bottom: 12px; }
+  .ch.todo .lk-card { box-shadow: none; background: transparent; border-style: dashed; }
+  .ch.todo .ct { color: var(--ink3); }
+  .ch.cur .lk-card { border-color: transparent; background: linear-gradient(var(--card), var(--card)) padding-box, var(--ai-grad) border-box; border: 1.5px solid transparent; }
+  .ct { font-weight: 600; font-size: 14px; }
+  .cs { color: var(--ink2); margin-top: 3px; }
+  .cd { color: var(--ink2); font-size: 12.5px; margin-top: 8px; white-space: pre-wrap; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .cta { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .conf { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink3); margin-top: 8px; }
+  .conf .lk-meter { width: 100px; }
+  .mono { font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; }
+  .x { color: var(--bad); } .o { color: var(--ok); }
+</style>
+</head>
+<body class="lk-embed">
+<div class="lk-card hero" id="hero"><div class="lk-shimmer"></div></div>
+<div class="lk-grid c4" id="stats" style="margin-top:12px"></div>
+<div class="story" id="story"></div>
+<script src="lamkit.js"></script>
+<script>
+var fc = null, Lam = null, hooked = false, drawn = false, poll = null, waited = false;
+var cid = LK.recordId();
+var CASE = "title,lam_caseid,lam_casetype,lam_alarmid,lam_alarmcode,lam_alarmtime,_lam_asset_value,_customerid_value,_primarycontactid_value,statecode,statuscode," +
+  "lam_urgency,description,createdon";
+var WOC = "msdyn_workorderid,msdyn_name,lam_schedulestatus,lam_billingbasis,lam_entitlementstatus,lam_costlimit,lam_customerauth,msdyn_systemstatus,lam_procedureref," +
+  "msdyn_workordersummary,_msdyn_workordertype_value";
+var AG = { TROUBLE: 520000007, WOGEN: 520000006, KB: 520000008 };
+var BILLABLE = 520000002, DONE = [690970003, 690970004], CASE_ALARM = 520000005;
+
+function setContext(formContext, lam) {
+  fc = formContext; Lam = lam;
+  /* the alarm-to-fix story belongs to alarm and service-request cases; every other case type gets the generic flow in story.html */
+  var t = fc.getAttribute("lam_casetype"), tv = t && t.getValue();
+  if (tv != null && tv !== CASE_ALARM && tv !== 520000003) { toStory(); return; }
+  if (!hooked) { hooked = true; fc.data.addOnLoad(function h() { if (LK.X()) { render(); } else { try { fc.data.removeOnLoad(h); } catch (e) { } } }); }
+  render();
+}
+function toStory() { location.replace(location.pathname.replace(/alarmfix\.html$/i, "story.html") + (location.search || ("?typename=incident&id=" + cid))); }
+function I() { return Lam && Lam.Integration; }
+function lk(r, c) { return LK.fv(r, c); }
+function q(e, s) { return LK.get(e, s).catch(function () { return []; }); }
+function pill(t, tone, ic) { return '<span class="lk-pill ' + (tone || "") + '">' + (ic ? LK.icon(ic, { size: 12 }) : "") + LK.esc(t) + '</span>'; }
+function stat(l, v, s, tone) { return '<div class="lk-card lk-stat ' + (tone || "") + '"><div class="l">' + LK.esc(l) + '</div><div class="v">' + LK.esc(v) + '</div><div class="s">' + LK.esc(s || "") + '</div></div>'; }
+function hm(ms) { var m = Math.round(ms / 6e4); return m < 60 ? m + " min" : Math.floor(m / 60) + "h " + ("0" + m % 60).slice(-2) + "m"; }
+function utcTime(s) { return s ? new Date(s).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" }) + " UTC" : ""; }
+
+function render() {
+  if (!cid) { LK.$("#hero").innerHTML = '<div class="lk-empty">Save the case to see its story.</div>'; return; }
+  var X = LK.X();
+  X.WebApi.retrieveRecord("incident", cid, "?$select=" + CASE).then(function (c) {
+    if (c.lam_casetype != null && c.lam_casetype !== CASE_ALARM && c.lam_casetype !== 520000003) { toStory(); return; }
+    return q("msdyn_workorder", "?$select=" + WOC + "&$filter=_msdyn_servicerequest_value eq " + cid + "&$top=1").then(function (ws) {
+      var w = ws[0] || null, wid = w && w.msdyn_workorderid;
+      var both = "_lam_incident_value eq " + cid + (wid ? " or _lam_workorder_value eq " + wid : "");
+      return Promise.all([
+        q("lam_agentaction", "?$select=" + LK.REVIEW_COLS + ",lam_output,lam_confidence,createdon&$filter=" + both + "&$orderby=createdon desc"),
+        q("lam_integrationlog", "?$select=lam_name,lam_system,lam_operation,lam_logstatus,lam_businessstate,createdon&$filter=" + both + "&$orderby=createdon desc&$top=30"),
+        q("annotation", "?$select=subject,notetext,createdon&$filter=_objectid_value eq " + cid),
+        wid ? q("incident", "?$select=incidentid,lam_caseid,title,statuscode&$filter=contains(description,'field parts for WO " + w.msdyn_name + "')&$top=1") : [],
+        wid ? q("knowledgearticle", "?$select=knowledgearticleid,title,lam_validator,statecode&$filter=_lam_workorder_value eq " + wid + "&$top=1") : [],
+        wid ? q("bookableresourcebooking", "?$select=name,starttime,endtime,_resource_value&$filter=_msdyn_workorder_value eq " + wid + "&$orderby=starttime asc") : [],
+        wid ? q("msdyn_workorderproduct", "?$select=msdyn_name&$filter=_msdyn_workorder_value eq " + wid) : [],
+        q("lam_integrationlog", "?$select=lam_logstatus,lam_businessstate,lam_request,lam_response,createdon,modifiedon&$filter=_lam_incident_value eq " + cid +
+          " and lam_operation eq 'EscalatePSE'&$orderby=createdon desc&$top=1")
+      ]).then(function (r) {
+        var d = { c: c, w: w, acts: r[0], logs: r[1], notes: r[2], fp: r[3][0] || null, kb: r[4][0] || null, bks: r[5], prods: r[6], esc: r[7][0] || null, fpLog: null };
+        if (!d.fp) { return d; }
+        return q("lam_integrationlog", "?$select=lam_operation,lam_logstatus,lam_businessstate,createdon&$filter=_lam_incident_value eq " + d.fp.incidentid +
+          " and lam_operation eq 'CreateSparesOrder'&$top=1").then(function (x) { d.fpLog = x[0] || null; return d; });
+      });
+    });
+  }).then(function (d) { if (d) { draw(d); } }, function (e) { LK.$("#hero").innerHTML = '<div class="lk-empty">' + LK.esc(e.message) + '</div>'; });
+}
+
+/* the coordinator reviews the new case (tool, site, coverage, urgency, duplicates) and accepts it before any work order is proposed */
+function acceptCase() {
+  LK.toast("Reviewing the case...");
+  var body = { lam_name: "Field Service Agent AcceptCase", lam_system: 520000018, lam_operation: "AcceptCase", lam_direction: 520000000, lam_logstatus: 520000000,
+    lam_retrycount: 0, lam_businessstate: "Accept case", lam_request: "{}" };
+  body["lam_incident@odata.bind"] = "/incidents(" + cid + ")";
+  return LK.X().WebApi.createRecord("lam_integrationlog", body).then(function (r) {
+    var t0 = Date.now();
+    (function wait() {
+      LK.X().WebApi.retrieveRecord("lam_integrationlog", r.id, "?$select=lam_logstatus,lam_businessstate").then(function (g) {
+        if (g.lam_logstatus === 520000004 || g.lam_logstatus === 520000002 || Date.now() - t0 > 120000) {
+          LK.toast(g.lam_businessstate || "Done"); render();
+        } else { setTimeout(wait, 2000); }
+      });
+    })();
+  }, function (e) { LK.toast(e.message); });
+}
+
+/* Work-order commands run in place on the case's WO */
+function woCtx(d) {
+  var w = d.w;
+  return I().recordContext(w.msdyn_workorderid, {
+    msdyn_name: w.msdyn_name, lam_schedulestatus: w.lam_schedulestatus, lam_billingbasis: w.lam_billingbasis, lam_customerauth: w.lam_customerauth,
+    lam_costlimit: w.lam_costlimit, msdyn_systemstatus: w.msdyn_systemstatus,
+    msdyn_workordertype: [{ id: w._msdyn_workordertype_value, name: lk(w, "_msdyn_workordertype_value") }],
+    msdyn_servicerequest: [{ id: cid, name: d.c.title }]
+  }, render, fc);
+}
+function act(d, label, cls, ic, fn) { return { label: label, cls: cls, icon: ic, fn: fn }; }
+
+function chapters(d) {
+  var c = d.c, w = d.w, alarm = c.lam_casetype === CASE_ALARM || !!c.lam_alarmid, billable = w && w.lam_billingbasis === BILLABLE;
+  var done = w && DONE.indexOf(w.msdyn_systemstatus) >= 0, st = w && w.lam_schedulestatus, ix = I();
+  var trouble = d.acts.filter(function (a) { return a.lam_agent === AG.TROUBLE; })[0];
+  var wogen = d.acts.filter(function (a) { return a.lam_agent === AG.WOGEN && /^WO Generation/.test(a.lam_name || ""); })[0];
+  var sched = d.acts.filter(function (a) { return /^Scheduling:/.test(a.lam_name || ""); })[0];
+  var scope = d.acts.filter(function (a) { return /^Scope change:/.test(a.lam_name || ""); })[0];
+  var drafter = d.acts.filter(function (a) { return a.lam_agent === 520000008; })[0];
+  var debrief = d.logs.filter(function (l) { return l.lam_operation === "Debrief"; })[0];
+  var dups = d.notes.filter(function (n) { return /^Duplicate alarm suppressed/.test(n.subject || ""); });
+  var desc = c.description || "", cov = /Coverage at alarm time: ([^-\n]+?) - ([^\n]+)/.exec(desc);
+  var acc = d.notes.filter(function (n) { return /^Case accepted by/.test(n.subject || ""); })[0], accepted = !!acc || !!w;
+  var chan = /^Channel: ([^.]+)\./.exec(desc);
+  var ch = [];
+
+  /* 1 signal */
+  if (alarm) {
+    var det = /Code ([^,]+), severity ([^,]+), at ([^.]+Z)\. ?([^\n]*)/.exec(desc);
+    ch.push({ ic: "bell-ring", t: "Signal", s: "Equipment Intelligence raised " + (c.lam_alarmcode || "an alarm") + " on " + lk(c, "_lam_asset_value"),
+      d: det ? det[4] : "", chips: [pill(c.lam_alarmid || "", "info", "activity"), pill(utcTime(c.lam_alarmtime), "", "clock"),
+        det ? pill(det[2], "bad", "alert") : "", dups.length ? pill(dups.length + " duplicate suppressed", "ok", "layers") : ""], st: "done",
+      m: "EI-01 \u2192 Event Hub \u2192 case " + c.lam_caseid + " in seconds; a coordinator reviews and accepts it before work starts" });
+  } else {
+    ch.push({ ic: "inbox", t: "Request", s: c.title, chips: [pill(c.lam_caseid || "", "info"), chan ? pill(chan[1], "info", chan[1] === "Email" ? "mail" : chan[1] === "Phone" ? "message" : "sparkles") : "",
+      pill(LK.day(c.createdon), "", "clock")], st: "done",
+      m: lk(c, "_primarycontactid_value") ? "From " + lk(c, "_primarycontactid_value") : "" });
+  }
+  if (acc) {
+    ch[0].chips.push(pill(acc.subject.replace(/ \(.*$/, ""), "ok", "check"));
+    ch[0].d = (ch[0].d ? ch[0].d + "\n" : "") + (acc.notetext || "");
+  } else if (!w && c.statecode === 0) { ch[0].st = "todo"; ch[0].chips.push(pill("Waiting for a coordinator to accept", "warn", "clock")); }
+  /* 2 coverage */
+  var covTxt = cov ? cov[1].trim() : w ? lk(w, "lam_entitlementstatus") : "";
+  ch.push({ ic: covTxt && !/not/i.test(covTxt) ? "shield-check" : "shield", t: "Coverage", s: covTxt ? covTxt + (cov ? " \u00b7 " + cov[2] : "") : "Checked when the work order is proposed",
+    chips: w ? [pill(lk(w, "lam_billingbasis"), billable ? "warn" : "ok", billable ? "receipt" : "shield-check")] : [], st: covTxt ? "done" : "todo",
+    m: covTxt ? "Contract coverage on the " + (alarm ? "alarm" : "request") + " date, not today's" : "" });
+  /* 3 diagnosis */
+  var cite = trouble && /Cited: (.+)$/m.exec(trouble.lam_output || "");
+  var diag = { ic: "stethoscope", t: "Diagnosis", st: trouble ? "done" : "todo", chips: [], conf: trouble && trouble.lam_confidence, rv: trouble,
+    s: trouble ? (cite ? "Prior resolution matched: " + cite[1] : "No governed prior resolution: diagnose on site") : "Troubleshooter matches the symptom to governed knowledge",
+    d: trouble ? (trouble.lam_output || "").replace(/\nCited: .+$/m, "") : "" };
+  if (cite) { diag.chips.push(pill(cite[1], "ai", "book-open")); }
+  ch.push(diag);
+  /* 4 work order */
+  var woCh = { ic: "clipboard", t: "Work order", st: w ? "done" : "todo", chips: [], s: w ? "WO " + w.msdyn_name + " \u00b7 " + (w.msdyn_workordersummary || "").split(". ")[1] : "Proposed by the WO Generation agent",
+    d: wogen ? (wogen.lam_output || "").replace(/^WO \d+ /, "") : "", conf: wogen && wogen.lam_confidence, rv: wogen, open: w ? ["msdyn_workorder", w.msdyn_workorderid] : null };
+  if (w) { woCh.chips.push(pill(lk(w, "lam_schedulestatus") || "", LK.tone(lk(w, "lam_schedulestatus")))); }
+  var prop = d.notes.filter(function (n) { return /^Work order \d+ proposed by/.test(n.subject || ""); })[0];
+  if (prop) { woCh.chips.push(pill(prop.subject.replace(/^Work order \d+ /, "").replace(/^p/, "P"), "ok", "check")); woCh.m = prop.notetext || ""; }
+  ch.push(woCh);
+  /* 5 customer authorisation (billable only) */
+  if (billable) {
+    var po = /^PO /.test(w.lam_customerauth || ""), held = /^Held/.test(w.lam_customerauth || ""),
+      reauth = st === 520000001 && po === false && /Re-auth|Held for approval/i.test(w.lam_customerauth || "");
+    ch.push({ ic: "file-text", t: "Customer authorisation", st: reauth || held ? "warn" : po ? "done" : "todo", s: w.lam_customerauth || "Estimate sent; waiting for the customer's PO",
+      d: scope ? scope.lam_output : "", rv: scope, chips: [pill("Limit " + LK.money(w.lam_costlimit, true), reauth ? "bad" : ""), held && !reauth ? pill("Held: no booking until authorised", "warn", "clock") : ""],
+      m: reauth ? "Work above the limit is paused; an approval task went to the Service Manager" : held ? "Approver for extra scope: Service Manager" : "" });
+  }
+  /* 6 crew */
+  var bk = d.bks.filter(function (b) { return !/COBOT/.test(b.name || ""); })[0], cobot = d.bks.some(function (b) { return /COBOT/.test(b.name || ""); });
+  var excl = sched ? (sched.lam_output || "").split("\n").filter(function (l) { return /excluded|busy/.test(l); }) : [];
+  ch.push({ ic: "users", t: "Crew", st: sched ? "done" : "todo", s: bk ? lk(bk, "_resource_value") + (cobot ? " + Dextro Cobot" : "") + " \u00b7 " + utcTime(bk.starttime) : "Scheduling agent picks the engineer",
+    d: excl.map(function (l) { return l.replace(/ \(([^,]+), first-time-fix \d+%\)/, "").replace(": excluded - ", ": ").replace(": busy - ", ": busy, "); }).join("\n"),
+    chips: sched ? [pill("Ranked by first-time fix", "", "target"), excl.length ? pill(excl.length + " ruled out", "", "x") : ""] : [], open: w && sched ? ["msdyn_workorder", w.msdyn_workorderid] : null });
+  /* 7 parts */
+  if (!w || d.prods.length) {
+    var ps = d.fpLog && d.fpLog.lam_businessstate;
+    ch.push({ ic: "package", t: "Parts", st: d.fp ? "done" : "todo", s: d.fp ? "Field parts " + d.fp.lam_caseid + (ps ? " \u00b7 " + (/SAP spares order (\d+)/.exec(ps) || ["", ""])[0] : "") : "Requested when the work is scheduled",
+      d: ps ? ps.split(". ")[1] || "" : "", chips: d.prods.map(function (p) { return pill(p.msdyn_name, "", "package"); }), open: d.fp ? ["incident", d.fp.incidentid] : null });
+  }
+  /* 7b product support escalation in Teams (only once the engineer has asked) */
+  var esc = d.esc, escWait = esc && esc.lam_logstatus === 520000001, escFail = esc && esc.lam_logstatus === 520000002;
+  if (esc) {
+    var rq = {}, rs = {};
+    try { rq = JSON.parse(esc.lam_request || "{}"); } catch (e) { rq = {}; }
+    try { rs = JSON.parse(esc.lam_response || "{}"); } catch (e) { rs = {}; }
+    var ans = /^Answered by (.+?) in Teams: ([^.]+)\. ?([\s\S]*)$/.exec(esc.lam_businessstate || "");
+    var who = ans ? ((rs.responder || {}).displayName || ans[1]) : "", guid = ans ? ((rs.data || {}).guidance || ans[3]) : "";
+    ch.push({ ic: "message", t: "Product support", st: ans ? "done" : escFail ? "warn" : "cur",
+      s: ans ? "Answered by " + who + " in Teams \u00b7 " + ans[2] : escFail ? esc.lam_businessstate : "Posted to Lam Product Support \u203a Etch Escalations \u00b7 waiting for an engineer",
+      d: ans ? guid : rq.question ? "\u201c" + rq.question + "\u201d" : "",
+      chips: [pill("Microsoft Teams", "info", "message"), ans ? pill("On the case and WO timeline", "ok", "check") : escWait ? pill("Waiting " + hm(Date.now() - new Date(esc.createdon)), "warn", "clock") : "",
+        pill("Context packaged by the agent", "ai", "sparkles")],
+      m: ans ? (rq.question ? "Asked: " + rq.question : "") : "The card carries the alarm, tool, coverage, work order and the Troubleshooter's diagnosis" });
+  }
+  /* 8 fix & debrief */
+  ch.push({ ic: "wrench", t: "Fix & debrief", st: done ? "done" : "todo", s: done ? "Completed; tool returned to production" : "Engineer completes the work and debriefs",
+    d: debrief ? (debrief.lam_businessstate || "").replace(/^Debrief WO \d+: /, "").split("; ").join("\n") : "",
+    chips: done ? [pill("Installed base \u2192 steward", "warn", "layers"), pill("ComplianceQuest", "", "shield"), pill("SAP confirmation", "", "receipt")] : [] });
+  /* 9 learn */
+  ch.push({ ic: "book-open", t: "Learn", st: d.kb ? "done" : "todo", s: d.kb ? d.kb.title : "Knowledge Drafter turns the debrief into a candidate article", rv: d.kb ? drafter : null,
+    chips: d.kb ? [pill("Draft \u00b7 validator required", "ai", "sparkles")] : [], m: d.kb ? d.kb.lam_validator : "", open: d.kb ? ["knowledgearticle", d.kb.knowledgearticleid] : null });
+
+  /* the ONE next step lives in the first chapter that is not done */
+  var next = null;
+  if (fc && ix) {
+    if (!w && c.statecode === 0 && !accepted) {
+      next = act(d, "Review & accept case", "primary", "check", function () { acceptCase(); });
+      if (!/^12545\b/.test(lk(c, "_lam_asset_value") || "")) { next.alts = [act(d, "Troubleshoot & propose work order", "", "sparkles", function () { ix.proposeWo(fc); })]; }
+    }
+    else if (!w && c.statecode === 0) { next = act(d, "Troubleshoot & propose work order", "ai", "sparkles", function () { ix.proposeWo(fc); }); }
+    else if (w && !done) {
+      var x = woCtx(d);
+      if (ix.canRecordCustomerPo(x)) { next = act(d, "Record customer PO", "primary", "file-text", function () { ix.recordCustomerPo(x); }); }
+      else if (ix.canAcceptWo(x) && !(billable && !/^PO /.test(w.lam_customerauth || ""))) { next = act(d, "Accept & schedule", "primary", "calendar", function () { ix.acceptWo(x); }); }
+      else if (ix.canDebrief(x) && !escWait) {
+        next = act(d, "Debrief", "primary", "clipboard", function () { ix.debrief(x); });
+        next.alts = [];
+        if (billable) { next.alts.push(act(d, "Scope change", "", "wrench", function () { ix.scopeChange(x); })); }
+        if ((!esc || escFail) && ix.canEscalatePse && ix.canEscalatePse(fc)) { next.alts.push(act(d, "Ask product support", "", "send", function () { ix.escalatePse(fc); })); }
+      }
+    }
+  }
+  var target = { "Review & accept case": alarm ? "Signal" : "Request", "Troubleshoot & propose work order": "Diagnosis", "Record customer PO": "Customer authorisation", "Accept & schedule": "Crew", "Debrief": "Fix & debrief" };
+  var curSet = false;
+  ch.forEach(function (k) {
+    if (next && k.t === target[next.label]) { k.next = next; if (k.st !== "warn") { k.st = "cur"; } curSet = true; }
+  });
+  if (!curSet && !done && !escWait) {
+    for (var i = 0; i < ch.length; i++) { if (ch[i].st === "todo") { ch[i].st = "cur"; break; } }
+  }
+  return { ch: ch, next: next, w: w, done: done, bk: bk, wait: escWait };
+}
+
+function draw(d) {
+  var c = d.c, m = chapters(d), w = m.w;
+  var pills = [pill(lk(c, "lam_casetype") || "Case", "info", c.lam_alarmid ? "bell-ring" : "inbox"), lk(c, "lam_urgency") ? pill(lk(c, "lam_urgency"), /down/i.test(lk(c, "lam_urgency")) ? "bad" : "warn") : "",
+    pill(lk(c, "statuscode"), LK.tone(lk(c, "statuscode")))];
+  LK.$("#hero").innerHTML = '<div class="lk-row" style="align-items:flex-start"><div class="lk-grow"><div class="lk-row wrap" style="gap:6px;margin-bottom:6px">' + pills.join("") +
+    '<span class="lk-faint lk-small">' + LK.esc(c.lam_caseid || "") + '</span></div><div class="ttl">' + LK.esc(c.title) + '</div><div class="meta">' +
+    LK.esc([lk(c, "_customerid_value"), lk(c, "_lam_asset_value")].filter(Boolean).join(" \u00b7 ")) + '</div></div><div class="acts" id="acts"></div></div>' +
+    '<div class="rail">' + m.ch.map(function (k, i) {
+      return '<div class="c ' + k.st + '" data-i="' + i + '"><div class="n">' + (k.st === "done" ? LK.icon("check", { size: 15 }) : LK.icon(k.ic, { size: 15 })) + '</div><div class="l">' + LK.esc(k.t) + '</div></div>';
+    }).join("") + '</div>';
+  var top = [];
+  if (m.next) { top.push(m.next); }
+  if (w) { top.push({ label: "Work order " + w.msdyn_name, cls: "ghost", icon: "external", fn: function () { LK.open("msdyn_workorder", w.msdyn_workorderid); } }); }
+  LK.buttons(LK.$("#acts"), top);
+  /* while product support has the card in Teams, pick the answer up without a page refresh */
+  clearTimeout(poll);
+  if (m.wait) { poll = setTimeout(render, 8000); }
+  else if (waited) { LK.toast("Product support answered in Teams"); if (fc) { fc.data.refresh(false); } }
+  waited = m.wait;
+  var t0 = c.lam_alarmtime || c.createdon, onsite = m.bk && m.bk.starttime, n = m.ch.filter(function (k) { return k.st === "done"; }).length;
+  LK.$("#stats").innerHTML = [
+    stat(c.lam_alarmid ? "Alarm" : "Opened", utcTime(t0), c.lam_alarmcode || ""),
+    stat("Engineer on site", onsite ? utcTime(onsite) : "Not booked", onsite ? hm(new Date(onsite) - new Date(t0)) + " after the " + (c.lam_alarmid ? "alarm" : "request") : ""),
+    stat("Coverage", w ? lk(w, "lam_billingbasis") : "-", w ? lk(w, "lam_entitlementstatus") : "", w ? (w.lam_billingbasis === BILLABLE ? "warn" : "ok") : ""),
+    stat("Story", n + " of " + m.ch.length, m.done ? "Closed loop: fixed and learned" : "chapters complete", m.done ? "ok" : "")
+  ].join("");
+  LK.$("#story").className = "story" + (drawn ? "" : " first"); drawn = true;
+  LK.$("#story").innerHTML = m.ch.map(function (k, i) {
+    var c2 = k.conf ? Math.round(k.conf * 100) : null;
+    return '<div class="ch ' + k.st + '" id="ch' + i + '" style="animation-delay:' + (i * 0.04) + 's"><div class="dot">' + LK.icon(k.ic, { size: 17 }) + '</div><div class="lk-card">' +
+      '<div class="lk-row"><span class="ct lk-grow">' + LK.esc(k.t) + '</span>' + (k.open ? '<a class="lk-link lk-small" data-e="' + k.open[0] + '" data-id="' + k.open[1] + '">Open ' +
+      LK.icon("chevron-right", { size: 12 }) + '</a>' : "") + '</div><div class="cs">' + LK.esc(k.s || "") + '</div>' +
+      (k.d ? '<div class="cd">' + LK.esc(k.d) + '</div>' : "") + (k.chips && k.chips.join("") ? '<div class="chips">' + k.chips.join("") + '</div>' : "") +
+      (c2 ? '<div class="conf">' + LK.icon("sparkles", { size: 12 }) + ' Agent confidence<div class="lk-meter"><i style="width:' + c2 + '%"></i></div>' + c2 + '%</div>' : "") +
+      (k.m ? '<div class="lk-small lk-faint" style="margin-top:6px">' + LK.esc(k.m) + '</div>' : "") +
+      (k.rv ? '<div class="rv" id="rv' + i + '"></div>' : "") +
+      (k.next ? '<div class="cta" id="cta' + i + '"></div>' : "") + '</div></div>';
+  }).join("");
+  m.ch.forEach(function (k, i) { if (k.rv) { LK.review(LK.$("#rv" + i), k.rv, { here: w && w.msdyn_workorderid }); } });
+  m.ch.forEach(function (k, i) { if (k.next) { LK.buttons(LK.$("#cta" + i), [k.next].concat(k.next.alts || [])); } });
+  Array.prototype.forEach.call(document.querySelectorAll("a[data-e]"), function (a) { a.onclick = function () { LK.open(a.getAttribute("data-e"), a.getAttribute("data-id")); }; });
+  Array.prototype.forEach.call(document.querySelectorAll(".rail .c"), function (r) {
+    r.onclick = function () { var el = LK.$("#ch" + r.getAttribute("data-i")); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); } };
+  });
+}
+render();
+</script>
+</body>
+</html>

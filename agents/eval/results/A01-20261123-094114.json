@@ -1,0 +1,530 @@
+{
+ "summary": "A01 13/13 pass (100%), p50 3.1s [offline, chat]",
+ "pack": "0ec3146251",
+ "results": [
+  {
+   "id": "4500098765",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 6550,
+   "note": null,
+   "output": {
+    "po": "4500098765",
+    "poDate": "2027-01-12",
+    "language": "en",
+    "soldTo": {
+     "name": "Customer 1 APAC Ltd.",
+     "partnerId": "290",
+     "address": "9F, Zhifu Rd., Zhongshan Dist., Taipei City 10466, Taiwan"
+    },
+    "buyer": "Jane Smith",
+    "shipTo": "300145",
+    "quoteRef": "400123_v3",
+    "oppRef": "FID 23456",
+    "vpaRef": "",
+    "requisition": "REQ-7731",
+    "currency": "USD",
+    "paymentTerms": "Net 30",
+    "incoterms": "EXW",
+    "lines": [
+     {
+      "line": 10,
+      "material": "CFG-KGX-L6-6PM",
+      "description": "Kiyo GX, L6, 6 PMs",
+      "qty": 1,
+      "unitPrice": 10000000,
+      "amount": 10000000
+     }
+    ],
+    "total": 10000000,
+    "creditApplied": 50000,
+    "notes": "Apply USD 50,000 of the USD 200,000 system credit on quote 400123_v3 to this order.",
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "4500098766",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 3102,
+   "note": null,
+   "output": {
+    "po": "4500098766",
+    "poDate": "2027-01-12",
+    "language": "en",
+    "soldTo": {
+     "name": "Customer 1 APAC Ltd.",
+     "partnerId": "290",
+     "address": "9F, Zhifu Rd., Zhongshan Dist., Taipei City 10466, Taiwan"
+    },
+    "buyer": "Jane Smith <jane.smith@customer.example>",
+    "shipTo": "300145",
+    "quoteRef": "400124_v2",
+    "oppRef": "CID 12345",
+    "vpaRef": "",
+    "requisition": "REQ-7732",
+    "currency": "USD",
+    "paymentTerms": "Net 30",
+    "incoterms": "EXW",
+    "lines": [
+     {
+      "line": 10,
+      "material": "SVC-SPARES-FCST",
+      "description": "456743 (12 months)",
+      "qty": 1,
+      "unitPrice": 10000000,
+      "amount": 10000000
+     }
+    ],
+    "total": 10000000,
+    "creditApplied": 0,
+    "notes": "",
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "4500098767",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2820,
+   "note": null,
+   "output": {
+    "po": "4500098767",
+    "poDate": "2027-01-13",
+    "language": "en",
+    "soldTo": {
+     "name": "Customer 4 Foundry",
+     "partnerId": "",
+     "address": "(synthetic) 8 Woodlands Ave, Singapore 738993"
+    },
+    "buyer": "EDI ISA sender C4FOUNDRY",
+    "shipTo": "C4-FAB-S1",
+    "quoteRef": "400130_v1",
+    "oppRef": "",
+    "vpaRef": "",
+    "requisition": "(synthetic) C4-0001",
+    "currency": "USD",
+    "paymentTerms": "Net 30, EXW",
+    "incoterms": "",
+    "lines": [
+     {
+      "line": 10,
+      "material": "KIYO-GX",
+      "description": "Kiyo GX etch system",
+      "qty": 1,
+      "unitPrice": 9800000,
+      "amount": 9800000
+     }
+    ],
+    "total": 9800000,
+    "creditApplied": 0,
+    "notes": "",
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "4500098768",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 31243,
+   "note": null,
+   "output": {
+    "po": "4500098768",
+    "poDate": "2027-01-13",
+    "language": "en",
+    "soldTo": {
+     "name": "Customer 2 APAC Ltd.",
+     "partnerId": "",
+     "address": "(synthetic) 10 Science Park Rd., Hsinchu 300, Taiwan"
+    },
+    "buyer": "Wei Chang",
+    "shipTo": "FAB-10",
+    "quoteRef": "400125_v1",
+    "oppRef": "CID 67891",
+    "vpaRef": "",
+    "requisition": "(synthetic) C2-REQ-118",
+    "currency": "USD",
+    "paymentTerms": "Net 30, EXW",
+    "incoterms": "",
+    "lines": [
+     {
+      "line": 10,
+      "material": "SVC-COC-OPT",
+      "description": "CoC Optimization renewal (RF-min, 12 months)",
+      "qty": 1000000,
+      "unitPrice": 0.25,
+      "amount": 250000.0
+     }
+    ],
+    "total": 250000.0,
+    "creditApplied": 0,
+    "notes": "",
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "4500098769",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2718,
+   "note": null,
+   "output": {
+    "po": "4500098769",
+    "poDate": "2027-01-14",
+    "language": "en",
+    "soldTo": {
+     "name": "Customer 1 APAC Ltd.",
+     "partnerId": "290",
+     "address": "9F, Zhifu Rd., Zhongshan Dist., Taipei City 10466, Taiwan"
+    },
+    "buyer": "Jane Smith",
+    "shipTo": "300145",
+    "quoteRef": "",
+    "oppRef": "",
+    "vpaRef": "VPA-5001",
+    "requisition": "REQ-7802",
+    "currency": "USD",
+    "paymentTerms": "Net 30, EXW",
+    "incoterms": "EXW",
+    "lines": [
+     {
+      "line": 10,
+      "material": "CFG-KGX-L6-6PM",
+      "description": "Kiyo GX, L6, 6 PMs",
+      "qty": 1,
+      "unitPrice": 10000000,
+      "amount": 10000000
+     }
+    ],
+    "total": 10000000,
+    "creditApplied": 0,
+    "notes": "Release 2 of 3 under volume purchase agreement VPA-5001.",
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "4500098770",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2982,
+   "note": null,
+   "output": {
+    "po": "4500098770",
+    "poDate": "2027-01-14",
+    "language": "en",
+    "soldTo": {
+     "name": "Customer 2 APAC Ltd.",
+     "partnerId": "",
+     "address": "(synthetic) 10 Science Park Rd., Hsinchu 300, Taiwan"
+    },
+    "buyer": "Wei Chang <wei.chang@customer2.example>",
+    "shipTo": "FAB-12A",
+    "quoteRef": "400126_v1",
+    "oppRef": "FID 23456",
+    "vpaRef": "",
+    "requisition": "(synthetic) C2-REQ-121",
+    "currency": "USD",
+    "paymentTerms": "Net 30, EXW",
+    "incoterms": "EXW",
+    "lines": [
+     {
+      "line": 10,
+      "material": "SVC-FLEET-MATCH",
+      "description": "Fleet Matching, 24 PM-months",
+      "qty": 24,
+      "unitPrice": 20000,
+      "amount": 480000
+     }
+    ],
+    "total": 480000,
+    "creditApplied": 0,
+    "notes": "",
+    "confidence": 0.97,
+    "citations": []
+   }
+  },
+  {
+   "id": "4500098771",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2930,
+   "note": null,
+   "output": {
+    "po": "4500098771",
+    "poDate": "2027-01-14",
+    "language": "en",
+    "soldTo": {
+     "name": "Customer 1 APAC Ltd.",
+     "partnerId": "290",
+     "address": "9F, Zhifu Rd., Zhongshan Dist., Taipei City 10466, Taiwan"
+    },
+    "buyer": "Jane Smith",
+    "shipTo": "300145",
+    "quoteRef": "400123_v3",
+    "oppRef": "FID 23456",
+    "vpaRef": "",
+    "requisition": "REQ-7731",
+    "currency": "USD",
+    "paymentTerms": "Net 30",
+    "incoterms": "EXW",
+    "lines": [
+     {
+      "line": 10,
+      "material": "CFG-KGX-L6-6PM",
+      "description": "Kiyo GX, L6, 6 PMs",
+      "qty": 1,
+      "unitPrice": 10000000,
+      "amount": 10000000
+     }
+    ],
+    "total": 10000000,
+    "creditApplied": 50000,
+    "notes": "Re-sent from the buyer's new procurement system. Apply USD 50,000 of the system credit.",
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "4500098772",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2717,
+   "note": null,
+   "output": {
+    "po": "4500098772",
+    "poDate": "2027-01-15",
+    "language": "en",
+    "soldTo": {
+     "name": "Customer 1 APAC Ltd.",
+     "partnerId": "290",
+     "address": "9F, Zhifu Rd., Zhongshan Dist., Taipei City 10466, Taiwan"
+    },
+    "buyer": "Raj Patel <raj.patel@customer1.example>",
+    "shipTo": "300145",
+    "quoteRef": "",
+    "oppRef": "",
+    "vpaRef": "",
+    "requisition": "",
+    "currency": "USD",
+    "paymentTerms": "Net 30",
+    "incoterms": "EXW",
+    "lines": [],
+    "total": 10000000,
+    "creditApplied": 0,
+    "notes": "Header only: portal PO submitted without line items or a quote reference.",
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "4500098773",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 7626,
+   "note": null,
+   "output": {
+    "po": "4500098773",
+    "poDate": "2027-01-15",
+    "language": "en",
+    "soldTo": {
+     "name": "Customer 1 APAC Ltd.",
+     "partnerId": "290",
+     "address": "9F, Zhifu Rd., Zhongshan Dist., Taipei City 10466, Taiwan"
+    },
+    "buyer": "Mei Chen <mei.chen@customer1.example>",
+    "shipTo": "F1-DOCK2",
+    "quoteRef": "400127_v1",
+    "oppRef": "FID 23460",
+    "vpaRef": "",
+    "requisition": "REQ-7810",
+    "currency": "USD",
+    "paymentTerms": "Net 30",
+    "incoterms": "EXW",
+    "lines": [
+     {
+      "line": 10,
+      "material": "CFG-KGX-4",
+      "description": "Reliant refurbished Kiyo GX_4",
+      "qty": 1,
+      "unitPrice": 6000000,
+      "amount": 6000000
+     }
+    ],
+    "total": 6000000,
+    "creditApplied": 0,
+    "notes": "",
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "4500099120",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 3552,
+   "note": null,
+   "output": {
+    "po": "4500099120",
+    "poDate": "2027-01-16",
+    "language": "zh-TW",
+    "soldTo": {
+     "name": "客戶一亞太有限公司",
+     "partnerId": "290",
+     "address": "9F, Zhifu Rd., Zhongshan Dist., Taipei City 10466, Taiwan"
+    },
+    "buyer": "吳林",
+    "shipTo": "300145",
+    "quoteRef": "",
+    "oppRef": "FID 23462",
+    "vpaRef": "",
+    "requisition": "REQ-7815",
+    "currency": "USD",
+    "paymentTerms": "Net 30, EXW",
+    "incoterms": "EXW",
+    "lines": [
+     {
+      "line": 10,
+      "material": "KIYO-GX",
+      "description": "Buyout of Kiyo GX evaluation tool (FID 23462)",
+      "qty": 1,
+      "unitPrice": 9900000,
+      "amount": 9900000
+     }
+    ],
+    "total": 9900000,
+    "creditApplied": 0,
+    "notes": "After the evaluation acceptance is passed, buy out the evaluation tool according to the approved quote.",
+    "confidence": 0.97,
+    "citations": []
+   }
+  },
+  {
+   "id": "4500098774",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 3465,
+   "note": null,
+   "output": {
+    "po": "4500098774",
+    "poDate": "2027-02-02",
+    "language": "en",
+    "soldTo": {
+     "name": "Customer 1 APAC Ltd.",
+     "partnerId": "290",
+     "address": "9F, Zhifu Rd., Zhongshan Dist., Taipei City 10466, Taiwan"
+    },
+    "buyer": "Jane Smith",
+    "shipTo": "300145",
+    "quoteRef": "",
+    "oppRef": "",
+    "vpaRef": "VPA-5001",
+    "requisition": "REQ-7840",
+    "currency": "USD",
+    "paymentTerms": "Net 30, EXW",
+    "incoterms": "EXW",
+    "lines": [
+     {
+      "line": 10,
+      "material": "CFG-KGX-L6-6PM",
+      "description": "Kiyo GX, L6, 6 PMs",
+      "qty": 1,
+      "unitPrice": 9200000,
+      "amount": 9200000
+     }
+    ],
+    "total": 9200000,
+    "creditApplied": 0,
+    "notes": "Release 3 of 3 under VPA-5001 at USD 9.2M as discussed with your account team (third tool for the Fab 1 ramp).",
+    "confidence": 0.97,
+    "citations": []
+   }
+  },
+  {
+   "id": "4500098775",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 3081,
+   "note": null,
+   "output": {
+    "po": "4500098775",
+    "poDate": "2027-02-03",
+    "language": "en",
+    "soldTo": {
+     "name": "Customer 1 APAC Ltd.",
+     "partnerId": "290",
+     "address": "9F, Zhifu Rd., Zhongshan Dist., Taipei City 10466, Taiwan"
+    },
+    "buyer": "Lin Wu <lin.wu@customer1.example>",
+    "shipTo": "300145",
+    "quoteRef": "",
+    "oppRef": "FID 23464",
+    "vpaRef": "",
+    "requisition": "REQ-7851",
+    "currency": "USD",
+    "paymentTerms": "Net 30, EXW",
+    "incoterms": "EXW",
+    "lines": [
+     {
+      "line": 10,
+      "material": "KIYO-GX",
+      "description": "Kiyo GX evaluation tool - no charge",
+      "qty": 1,
+      "unitPrice": 0,
+      "amount": 0
+     }
+    ],
+    "total": 0,
+    "creditApplied": 0,
+    "notes": "Zero-value evaluation PO: 90-day evaluation per agreed terms; buy-out or return after acceptance.",
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "4500098776",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2310,
+   "note": null,
+   "output": {
+    "po": "4500098776",
+    "poDate": "2027-02-04",
+    "language": "en",
+    "soldTo": {
+     "name": "Customer 1 APAC Ltd.",
+     "partnerId": "290",
+     "address": "9F, Zhifu Rd., Zhongshan Dist., Taipei City 10466, Taiwan"
+    },
+    "buyer": "Raj Patel",
+    "shipTo": "FAB-1",
+    "quoteRef": "400129_v1",
+    "oppRef": "FID 23463",
+    "vpaRef": "",
+    "requisition": "REQ-7853",
+    "currency": "USD",
+    "paymentTerms": "Net 30",
+    "incoterms": "EXW",
+    "lines": [
+     {
+      "line": 10,
+      "material": "SW-EI-ANALYTICS",
+      "description": "EI analytics software subscription, 12 months",
+      "qty": 1,
+      "unitPrice": 150000,
+      "amount": 150000
+     }
+    ],
+    "total": 150000,
+    "creditApplied": 0,
+    "notes": "",
+    "confidence": 0.99,
+    "citations": []
+   }
+  }
+ ]
+}

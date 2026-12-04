@@ -1,0 +1,62 @@
+[
+  {"id": "EM-01", "contact": "C-5001", "expected": "Touchless order (PO table in the body)",
+   "subject": "PO 4500101001 - ESC assembly for Fab 1 dock 4",
+   "lines": ["Hello Lam Spares team,", "", "Please process the purchase order below.", ""],
+   "table": [["PO Number", "Ship-to", "Part Number", "Description", "Qty", "Need date"],
+             ["4500101001", "489", "831-87374-086", "Electrostatic chuck assembly", "1", "{d+5}"]],
+   "after": ["", "Ship-to 489 (Fab 1 dock 4). Standard delivery is fine.", "", "Best regards,", "Jane Smith", "Buyer, Customer 1"]},
+
+  {"id": "EM-02", "contact": "C-5003", "expected": "Superseded part -> successor (Excel attachment)",
+   "subject": "Spares order - PO 4500101002 (Excel attached)",
+   "lines": ["Hi,", "", "Our quarterly edge ring replenishment is in the attached file.", "", "Thanks,", "Raj Patel", "",
+             "--- Attachment: PO_4500101002.xlsx (text extracted) ---",
+             "PO Number | 4500101002",
+             "Ship-to partner | 300145",
+             "Part | Qty | Need date",
+             "716-23455-020 | 50 | {d+10}",
+             "--- end of attachment ---"]},
+
+  {"id": "EM-03", "contact": "C-5002", "expected": "Missing price -> pricing workflow -> automatic resume",
+   "subject": "Quartz windows for Fab 1 - PO 4500101003",
+   "lines": ["Hello,", "", "Please supply the following for Fab 1:", "",
+             "716-23460-001 quartz window x 10, needed by {d+7}", "", "PO 4500101003.", "", "Regards,", "Mei Chen", "Buyer, Customer 1"]},
+
+  {"id": "EM-04", "contact": "C-5004", "expected": "Part resolved from the description and the tool configuration",
+   "subject": "Edge rings for PM 2 - PO 4500101004",
+   "lines": ["Hi team,", "", "We need 4 of the edge ring for PM 2 on equipment 21345 for the next wet clean.",
+             "I do not have the part number to hand - please use the right one for our configuration.", "",
+             "PO 4500101004.", "", "Thanks,", "Lin Wu", "Equipment Manager, Fab 1"]},
+
+  {"id": "EM-05", "contact": "C-5003", "expected": "Technical question answered from governed knowledge (KB-2005)",
+   "subject": "Chamber liner after the RF upgrade?",
+   "lines": ["Hello,", "", "We are planning the RF upgrade on equipment 21345 next quarter.",
+             "Which chamber liner kit is compatible with equipment 21345 after the RF upgrade? We want to order it ahead of the upgrade.", "",
+             "Thanks,", "Raj Patel"]},
+
+  {"id": "EM-06", "contact": "C-5003", "expected": "Duplicate of EM-01 -> linked, no second order",
+   "subject": "FW: PO 4500101001 - ESC assembly for Fab 1 dock 4",
+   "lines": ["Forwarding in case this did not reach you - please make sure it is processed.", "", "Raj", "",
+             "-----Original Message-----", "From: Jane Smith", "Subject: PO 4500101001 - ESC assembly for Fab 1 dock 4", ""],
+   "table": [["PO Number", "Ship-to", "Part Number", "Description", "Qty", "Need date"],
+             ["4500101001", "489", "831-87374-086", "Electrostatic chuck assembly", "1", "{d+5}"]]},
+
+  {"id": "EM-07", "contact": "C-5002", "expected": "Machine down -> priority, split shipment across plants",
+   "subject": "MACHINE DOWN - tool 21345 turbo pump - PO 4500101007",
+   "lines": ["URGENT - MACHINE DOWN", "", "Tool 21345 is down with a turbo pump failure. Please ship:", "",
+             "853-55120-001 turbo pump x 2", "", "PO 4500101007. Please ship the first unit as fast as possible.", "",
+             "Mei Chen", "Buyer, Customer 1"]},
+
+  {"id": "EM-08", "contact": "C-5201", "expected": "Sender scope: ship-to belongs to another customer -> held",
+   "subject": "Order - edge rings PO C3-88812",
+   "lines": ["Hello,", "", "Please ship 716-23455-021 x 1 to ship-to 300145.", "", "PO C3-88812.", "", "Jonas Weber", "Buyer, Customer 3"]},
+
+  {"id": "EM-09", "contact": "C-5002", "expected": "Unknown part and no ship-to -> Clarification agent asks",
+   "subject": "Spares needed",
+   "lines": ["Hi,", "", "Please send 999-99999-999 x 3 as soon as you can.", "", "Thanks,", "Mei"]},
+
+  {"id": "EM-10", "contact": "C-5002", "expected": "Order change -> Kinaxis supply check -> revised commit",
+   "subject": "RE: Turbo pump order 8013896 - quantity change",
+   "lines": ["Hello,", "", "About order 8013896 line 10 (turbo pump 853-55120-001): we now need 3 units instead of 2.",
+             "The tool is still down on a second chamber, so we need the additional unit by {d+4}.", "",
+             "Thanks,", "Mei Chen"]}
+]

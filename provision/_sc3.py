@@ -1,0 +1,8 @@
+﻿exec(open("_caselib.py", encoding="utf-8-sig").read())
+page.set_viewport_size({"width": 1600, "height": 2300})
+go("pagetype=entitylist&etn=incident", 8)
+fr = opencase("1234")
+t = fr.locator("body").inner_text()
+print(t[t.find("Shipments"):][:600])
+print([b.get_attribute("data-s") for b in fr.locator("button[data-s]").all()])
+fr = opencase("SP-4018"); time.sleep(3); shot("s49_sp4018_shipped")

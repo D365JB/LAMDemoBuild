@@ -1,0 +1,15 @@
+equipmentid,serial,account,fab,model,cfg_shipped,cfg_maint,bom,upgrades,install,warranty_end,contract,status,fid,note,application
+21345,KGX-21-0457,100245,F1-DOCK2,KIYO-GX,"L6, 6 PMs","L6, 6 PMs",BOM revision C (synthetic),None,2025-03-15,2026-03-14,456743,Up,19876,S1 example; S5 corrective maintenance (turbo pump vibration); RF upgrade target,
+23435,(synthetic) KGX-21-0458,100245,F1-DOCK2,KIYO-GX,"L6, 6 PMs","L6, 6 PMs",,,2025-12-09,2026-12-31,456743,Up,19876,Coming off warranty 2026-12-31 (S3),
+64567,(synthetic) KGX-21-0459,100245,F1-DOCK2,KIYO-GX,"L6, 6 PMs","L6, 6 PMs",,,2025-12-09,2026-12-31,86501,Up,19876,Overlapping coverage: 86501 + new 456743 (S3 edge case),
+567658,(synthetic) FHX-21-0101,100245,F1-DOCK2,FLEX-HX,,,,,2025-05-23,2026-05-23,456743,Up,,,
+12545,(synthetic) FHX-21-0102,100245,F1-DOCK2,FLEX-HX,,,,,2023-10-01,2024-09-30,80999,Down,,"No active coverage - expired 80999 (S3, S5 5.3 billable)",
+98754,(synthetic) KGX-21-0300,100245,F1-DOCK2,KIYO-GX,,,,,2024-07-27,2025-07-27,456743,Up,,S1 service order 23456 (spares forecast),
+54645,(synthetic) KGX-23-0001,100245,F1-DOCK2,CFG-KGX-L6-6PM,"L6, 6 PMs",,As-shipped BOM: tool order 1020045678 (synthetic),,,,,Down,23456,"Tool sold in S1 (FID 23456), installed in S5 5.1",
+45643,(synthetic) VDX-10-0011,100246,FAB-10,VANTEX-DX,"L10, 8 PMs","L10, 8 PMs",,,2024-04-18,2025-04-18,345345,Up,,S5 CoC WO 34534,Stair Etch
+88743,(synthetic) VDX-10-0012,100246,FAB-10,VANTEX-DX,"L10, 8 PMs","L10, 8 PMs",,,2024-04-18,2025-04-18,345345,Up,,Service order 34985,Stair Etch
+435234,(synthetic) ABX-12A-001,100246,FAB-12A,AKARA-BX,"L6, 6 PMs","L6, 6 PMs",,,2024-01-09,2025-01-08,86576,Up,,,Gate Etch
+324345,(synthetic) ABX-12A-002,100246,FAB-12A,AKARA-BX,"L6, 6 PMs","L6, 6 PMs",,,2024-01-09,2025-01-08,86576,Up,,,Gate Etch
+545345,(synthetic) ABX-12A-003,100246,FAB-12A,AKARA-BX,"L6, 6 PMs","L6, 6 PMs",,,2024-01-09,2025-01-08,86576,Up,,,Gate Etch
+342346,(synthetic) ABX-12A-004,100246,FAB-12A,AKARA-BX,"L6, 6 PMs","L6, 6 PMs",,,2024-01-09,2025-01-08,86576,Up,,,Gate Etch
+77001,(synthetic) KGX-03-0001,100247,FAB-3,KIYO-GX,,,,,2024-11-04,2027-04-23,,Up,,Customer 3 - access test only,

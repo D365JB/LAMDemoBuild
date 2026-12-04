@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Story</title>
+<!-- Lam Research demo - first "Story" / "Summary" tab for every record type that has no bespoke page (solution LamSales).
+     Process records (lead MDM request, PO booking, Kinaxis slot, shipment, IB change review, spec answer, spares forecast line,
+     parts case) read as a chapter flow with the current step highlighted and ONE next-step button in that chapter.
+     Master records (account, tool, contract) read as a 360: alerts first, key numbers, then everything related in one scroll.
+     Lam.Integration.onLoadHero passes the form context in; parts cases arrive here from alarmfix.html. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  .hero { padding: 18px 20px; }
+  .ttl { font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+  .meta { color: var(--ink2); margin-top: 3px; }
+  .acts { display: flex; gap: 8px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+  .rail { display: flex; margin-top: 18px; }
+  .rail .c { flex: 1; min-width: 0; text-align: center; position: relative; cursor: pointer; }
+  .rail .c::before { content: ""; position: absolute; top: 15px; left: -50%; right: 50%; height: 2px; background: var(--line); z-index: 0; }
+  .rail .c:first-child::before { display: none; }
+  .rail .c.done::before, .rail .c.cur::before, .rail .c.warn::before { background: var(--ok); }
+  .rail .n { position: relative; z-index: 1; width: 32px; height: 32px; margin: 0 auto; border-radius: 50%; background: #f0f1f3; color: var(--ink3);
+    display: flex; align-items: center; justify-content: center; transition: transform .2s; }
+  .rail .c:hover .n { transform: scale(1.08); }
+  .rail .done .n { background: var(--ok); color: #fff; }
+  .rail .cur .n { background: #fff; color: var(--brand); box-shadow: 0 0 0 2px var(--brand), 0 0 0 6px rgba(15,108,189,.14); animation: pulse 2s ease-in-out infinite; }
+  .rail .warn .n { background: var(--warn); color: #fff; }
+  .rail .l { font-size: 11px; color: var(--ink3); margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+  .rail .done .l { color: var(--ink2); } .rail .cur .l { color: var(--brand); font-weight: 700; } .rail .warn .l { color: var(--warn); font-weight: 700; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 2px var(--brand), 0 0 0 9px rgba(15,108,189,.06); } }
+  .alerts { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+  .alert { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-radius: var(--r-sm); font-weight: 600; font-size: 12.5px; }
+  .alert.bad { background: var(--bad-tint); color: var(--bad); } .alert.warn { background: var(--warn-tint); color: var(--warn); }
+  .alert.ok { background: var(--ok-tint); color: var(--ok); } .alert.info { background: var(--brand-tint); color: var(--brand); }
+  .alert .lk-small { font-weight: 400; color: var(--ink2); }
+  .story { margin-top: 14px; }
+  .ch { display: grid; grid-template-columns: 36px 1fr; gap: 12px; position: relative; }
+  .story.first .ch, .panels.first .pn { animation: lk-in .4s ease both; }
+  .ch::before { content: ""; position: absolute; left: 17px; top: 36px; bottom: -6px; width: 2px; background: var(--line); }
+  .ch:last-child::before { display: none; }
+  .ch .dot { width: 36px; height: 36px; border-radius: 50%; background: #f0f1f3; color: var(--ink3); display: flex; align-items: center; justify-content: center; }
+  .ch.done .dot { background: var(--ok-tint); color: var(--ok); } .ch.cur .dot { background: var(--brand-tint); color: var(--brand); }
+  .ch.warn .dot { background: var(--warn-tint); color: var(--warn); }
+  .ch > .lk-card { margin-bottom: 12px; min-width: 0; }
+  .ch.todo > .lk-card { box-shadow: none; background: transparent; border-style: dashed; }
+  .ch.todo .ct { color: var(--ink3); }
+  .ch.cur > .lk-card { background: linear-gradient(var(--card), var(--card)) padding-box, var(--ai-grad) border-box; border: 1.5px solid transparent; }
+  .ct { font-weight: 600; font-size: 14px; }
+  .cs { color: var(--ink2); margin-top: 3px; }
+  .cd { color: var(--ink2); font-size: 12.5px; margin-top: 8px; white-space: pre-wrap; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .cta { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .conf { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink3); margin-top: 8px; }
+  .conf .lk-meter { width: 100px; }
+  .checks { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+  .chk { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: var(--ink2); }
+  .chk .lk-i { flex: none; margin-top: 2px; }
+  .chk.ok .lk-i { color: var(--ok); } .chk.warn .lk-i { color: var(--warn); } .chk.bad .lk-i { color: var(--bad); } .chk.info .lk-i { color: var(--brand); }
+  .panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  .pn.wide { grid-column: 1 / -1; }
+  @media (max-width: 760px) { .panels { grid-template-columns: 1fr; } }
+  .ph { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .ph .lk-i { color: var(--brand); }
+  .ph .n { font-weight: 600; font-size: 14px; flex: 1; }
+  .it { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-top: 1px solid var(--line); border-radius: 6px; }
+  .it:first-of-type { border-top: 0; }
+  .it[data-e] { cursor: pointer; } .it[data-e]:hover { background: #f5f6f8; }
+  .it .t { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .it .s { color: var(--ink3); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .it .r { flex: none; text-align: right; }
+  .kv2 { display: grid; grid-template-columns: minmax(110px, auto) 1fr; gap: 6px 14px; font-size: 12.5px; }
+  .kv2 dt { color: var(--ink3); } .kv2 dd { margin: 0; overflow-wrap: anywhere; }
+  .diff { color: var(--warn); font-weight: 600; }
+  .mono { font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; }
+</style>
+</head>
+<body class="lk-embed">
+<div class="lk-card hero" id="hero"><div class="lk-shimmer"></div></div>
+<div class="alerts" id="alerts"></div>
+<div class="lk-grid c4" id="stats" style="margin-top:12px"></div>
+<div id="body"></div>
+<script src="lamkit.js"></script>
+<script>
+var fc = null, Lam = null, hooked = false, drawn = false, poll = null;
+var rid = LK.recordId(), ENT = LK.param("typename");
+var M = {};
+
+function setContext(formContext, lam) {
+  fc = formContext; Lam = lam;
+  if (!ENT) { ENT = fc.data.entity.getEntityName(); }
+  if (!rid) { rid = (fc.data.entity.getId() || "").replace(/[{}]/g, "").toLowerCase() || null; }
+  if (!hooked) { hooked = true; fc.data.addOnLoad(function h() { if (LK.X()) { render(); } else { try { fc.data.removeOnLoad(h); } catch (e) { } } }); }
+  render();
+}
+function I() { return Lam && Lam.Integration; }
+function can(fn) { var ix = I(); try { return !!(fc && ix && ix[fn] && ix[fn](fc)); } catch (e) { return false; } }
+function run(fn) { return function () { I()[fn](fc); }; }
+function lk(r, c) { return r ? LK.fv(r, c) : ""; }
+function q(e, s) { return LK.get(e, s).catch(function () { return []; }); }
+function one(e, id, cols) { return LK.X().WebApi.retrieveRecord(e, id, "?$select=" + cols); }
+function pill(t, tone, ic) { return t ? '<span class="lk-pill ' + (tone || "") + '">' + (ic ? LK.icon(ic, { size: 12 }) : "") + LK.esc(t) + '</span>' : ""; }
+function tpill(t, ic) { return pill(t, LK.tone(t), ic); }
+function stat(l, v, s, tone) { return '<div class="lk-card lk-stat ' + (tone || "") + '"><div class="l">' + LK.esc(l) + '</div><div class="v">' + LK.esc(v == null || v === "" ? "-" : v) + '</div><div class="s">' + LK.esc(s || "") + '</div></div>'; }
+function days(a, b) { return Math.round((new Date(b || Date.now()) - new Date(a)) / 864e5); }
+function sum(rows, c) { return rows.reduce(function (t, r) { return t + (+r[c] || 0); }, 0); }
+function lines(t) { return (t || "").split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean); }
+function act(label, cls, ic, fn, target) { return { label: label, cls: cls, icon: ic, fn: fn, target: target }; }
+function nav(e, id) { return id ? [e, id] : null; }
+/* "[OK] text" agent findings -> check rows */
+var LVL = { OK: "ok", HANDLED: "ok", INFO: "info", WARN: "warn", GATE: "warn", ACTION: "warn", FILTERED: "warn",
+  HOLD: "bad", EXCEPTION: "bad", REJECT: "bad", DUPLICATE: "bad" };
+var LVLIC = { ok: "check-circle", info: "info", warn: "alert-triangle", bad: "x-circle" };
+function findings(text) {
+  return lines(text).map(function (l) {
+    var m = /^\[(\w+)\]\s*(.*)$/.exec(l);
+    return m && LVL[m[1]] ? { tone: LVL[m[1]], text: m[2] } : null;
+  }).filter(Boolean);
+}
+function checks(list, max) {
+  if (!list.length) { return ""; }
+  var shown = max ? list.slice(0, max) : list;
+  return '<div class="checks">' + shown.map(function (f) {
+    return '<div class="chk ' + f.tone + '">' + LK.icon(LVLIC[f.tone], { size: 14 }) + '<span>' + LK.esc(f.text) + '</span></div>';
+  }).join("") + (max && list.length > max ? '<div class="lk-small lk-faint">+ ' + (list.length - max) + ' more</div>' : "") + '</div>';
+}
+function conf(text, rowConf) {
+  if (rowConf != null) { return rowConf; }
+  var m = /Confidence ([\d.]+)/.exec(text || "");
+  return m ? +m[1] : null;
+}
+/* list rows for 360 panels: {t, s, r (html), open: [entity, id]} */
+function item(o) {
+  return '<div class="it"' + (o.open ? ' data-e="' + o.open[0] + '" data-id="' + o.open[1] + '"' : "") + '><div class="lk-grow"><div class="t">' + LK.esc(o.t) +
+    '</div>' + (o.s ? '<div class="s">' + LK.esc(o.s) + '</div>' : "") + '</div>' + (o.r ? '<div class="r">' + o.r + '</div>' : "") +
+    (o.open ? LK.icon("chevron-right", { size: 14, cls: "lk-faint" }) : "") + '</div>';
+}
+function kv(pairs) {
+  var p = pairs.filter(function (x) { return x && x[1] !== "" && x[1] != null; });
+  return p.length ? '<dl class="kv2">' + p.map(function (x) { return '<dt>' + LK.esc(x[0]) + '</dt><dd>' + (x[2] ? x[1] : LK.esc(x[1])) + '</dd>'; }).join("") + '</dl>' : "";
+}
+/* the rail state: first chapter that is not done becomes current unless a next step already claimed one */
+function settle(ch, next) {
+  var set = false;
+  ch.forEach(function (k) { if (next && k.t === next.target) { k.next = next; if (k.st !== "warn") { k.st = "cur"; } set = true; } });
+  if (!set && !ch.some(function (k) { return k.st === "cur"; })) { for (var i = 0; i < ch.length; i++) { if (ch[i].st === "todo") { ch[i].st = "cur"; break; } if (ch[i].st === "warn") { break; } } }
+  return ch;
+}
+
+function render() {
+  if (!rid) { LK.$("#hero").innerHTML = '<div class="lk-empty">Save the record to see its story.</div>'; return; }
+  if (!ENT) { return; }
+  var mod = M[ENT];
+  if (!mod) { LK.$("#hero").innerHTML = '<div class="lk-empty">No story for ' + LK.esc(ENT) + ' records.</div>'; return; }
+  mod(rid).then(draw, function (e) { LK.$("#hero").innerHTML = '<div class="lk-empty">' + LK.esc(e.message) + '</div>'; });
+}
+
+function draw(v) {
+  var top = [];
+  if (v.next && fc) { top.push(v.next); }
+  (v.links || []).forEach(function (l) { if (l) { top.push({ label: l[0], cls: "ghost", icon: l[3] || "external", fn: l[1] === "page" ? l[2] : function () { LK.open(l[1], l[2]); } }); } });
+  LK.$("#hero").innerHTML = '<div class="lk-row" style="align-items:flex-start"><div class="lk-grow"><div class="lk-row wrap" style="gap:6px;margin-bottom:6px">' +
+    (v.pills || []).join("") + '<span class="lk-faint lk-small">' + LK.esc(v.eyebrow || "") + '</span></div><div class="ttl">' + LK.esc(v.title || "") +
+    '</div><div class="meta">' + LK.esc(v.meta || "") + '</div></div><div class="acts" id="acts"></div></div>' +
+    (v.ch ? '<div class="rail">' + v.ch.map(function (k, i) {
+      return '<div class="c ' + k.st + '" data-i="' + i + '"><div class="n">' + LK.icon(k.st === "done" ? "check" : k.ic, { size: 15 }) + '</div><div class="l">' + LK.esc(k.t) + '</div></div>';
+    }).join("") + '</div>' : "");
+  LK.buttons(LK.$("#acts"), top);
+  LK.$("#alerts").innerHTML = (v.alerts || []).map(function (a) {
+    return '<div class="alert ' + a[0] + '">' + LK.icon(a[2] || (a[0] === "ok" ? "check-circle" : a[0] === "info" ? "info" : "alert-triangle"), { size: 15 }) +
+      '<span>' + LK.esc(a[1]) + (a[3] ? ' <span class="lk-small">' + LK.esc(a[3]) + '</span>' : "") + '</span></div>';
+  }).join("");
+  LK.$("#stats").innerHTML = (v.stats || []).map(function (s) { return stat(s[0], s[1], s[2], s[3]); }).join("");
+  var body = "";
+  if (v.ch && !v.railOnly) {
+    body += '<div class="story' + (drawn ? "" : " first") + '">' + v.ch.map(function (k, i) {
+      var c2 = k.conf ? Math.round(k.conf * 100) : null;
+      return '<div class="ch ' + k.st + '" id="ch' + i + '" style="animation-delay:' + (i * 0.04) + 's"><div class="dot">' + LK.icon(k.ic, { size: 17 }) + '</div><div class="lk-card">' +
+        '<div class="lk-row"><span class="ct lk-grow">' + LK.esc(k.t) + '</span>' + (k.open ? '<a class="lk-link lk-small" data-e="' + k.open[0] + '" data-id="' + k.open[1] + '">Open ' +
+        LK.icon("chevron-right", { size: 12 }) + '</a>' : "") + '</div><div class="cs">' + LK.esc(k.s || "") + '</div>' +
+        (k.d ? '<div class="cd">' + LK.esc(k.d) + '</div>' : "") + (k.html || "") +
+        (k.chips && k.chips.join("") ? '<div class="chips">' + k.chips.join("") + '</div>' : "") +
+        (c2 ? '<div class="conf">' + LK.icon("sparkles", { size: 12 }) + ' Agent confidence<div class="lk-meter"><i style="width:' + c2 + '%"></i></div>' + c2 + '%</div>' : "") +
+        (k.m ? '<div class="lk-small lk-faint" style="margin-top:6px">' + LK.esc(k.m) + '</div>' : "") +
+        (k.rv ? '<div class="rv" id="rv' + i + '"></div>' : "") + (k.next && fc ? '<div class="cta" id="cta' + i + '"></div>' : "") + '</div></div>';
+    }).join("") + '</div>';
+  }
+  if (v.panels && v.panels.length) {
+    body += '<div class="panels' + (drawn ? "" : " first") + '">' + v.panels.filter(Boolean).map(function (p, i) {
+      var inner = p.html || (p.items && p.items.length ? p.items.map(item).join("") : '<div class="lk-small lk-faint" style="padding:6px">' + LK.esc(p.empty || "Nothing yet") + '</div>');
+      return '<div class="lk-card pn' + (p.wide ? " wide" : "") + '" style="animation-delay:' + (i * 0.04) + 's"><div class="ph">' + LK.icon(p.ic || "layers", { size: 16 }) +
+        '<span class="n">' + LK.esc(p.t) + '</span>' + (p.count != null ? '<span class="lk-pill">' + LK.esc(p.count) + '</span>' : "") + '</div>' + inner + '</div>';
+    }).join("") + '</div>';
+  }
+  LK.$("#body").innerHTML = body;
+  drawn = true;
+  if (v.ch && !v.railOnly) {
+    v.ch.forEach(function (k, i) { if (k.rv) { LK.review(LK.$("#rv" + i), k.rv, { here: rid }); } });
+    v.ch.forEach(function (k, i) { if (k.next && fc) { LK.buttons(LK.$("#cta" + i), [k.next].concat(k.next.alts || [])); } });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("[data-e]"), function (a) { a.onclick = function () { LK.open(a.getAttribute("data-e"), a.getAttribute("data-id")); }; });
+  Array.prototype.forEach.call(document.querySelectorAll(".rail .c"), function (r) {
+    r.onclick = function () { var el = LK.$("#ch" + r.getAttribute("data-i")); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); } };
+  });
+  clearTimeout(poll);
+  if (v.wait) { poll = setTimeout(function () { if (fc) { fc.data.refresh(false); } else { render(); } }, 8000); }
+}
+
+/* ===== Account: customer 360 ===== */
+var WO_OPEN = "msdyn_systemstatus lt 690970003";
+function oppVal(o) { return +(o.estimatedvalue || o.lam_approveddealvalue || o.totalamount) || 0; }
+M.account = function (id) {
+  return one("account", id, "name,accountnumber,lam_customerstatus,lam_tier,lam_customertier,lam_creditstatus,lam_sapsoldto,lam_mdmid,lam_incoterms," +
+    "lam_warrantyterms,lam_docsrequired,lam_bookingruleseffective,address1_city,address1_country,telephone1,websiteurl,_primarycontactid_value").then(function (a) {
+    return Promise.all([
+      q("msdyn_customerasset", "?$select=msdyn_customerassetid,msdyn_name,lam_equipmentid,lam_toolstatus,lam_coveragestatus,lam_warrantyend,lam_coverageend,_msdyn_product_value&$filter=_msdyn_account_value eq " + id + "&$orderby=msdyn_name"),
+      q("msdyn_agreement", "?$select=msdyn_agreementid,msdyn_name,lam_contracttype,msdyn_systemstatus,msdyn_enddate,lam_renewalwindowstart,lam_commercialmodel&$filter=_msdyn_serviceaccount_value eq " + id + "&$orderby=msdyn_enddate desc"),
+      q("opportunity", "?$select=opportunityid,name,estimatedvalue,totalamount,lam_approveddealvalue,estimatedclosedate,lam_opptype,lam_stage&$filter=_parentaccountid_value eq " + id + " and statecode eq 0&$orderby=estimatedvalue desc"),
+      q("lam_booking", "?$select=lam_bookingid,lam_name,lam_ponumber,lam_bookingstatus,lam_poamount,lam_bookedvalue,createdon&$filter=_lam_account_value eq " + id + "&$orderby=createdon desc"),
+      q("salesorder", "?$select=salesorderid,name,totalamount,lam_sapsoid,lam_orderstatus,createdon&$filter=_customerid_value eq " + id + "&$orderby=createdon desc&$top=8"),
+      q("incident", "?$select=incidentid,title,lam_caseid,lam_casetype,lam_urgency,statuscode,createdon&$filter=_customerid_value eq " + id + " and statecode eq 0&$orderby=createdon desc"),
+      q("msdyn_workorder", "?$select=msdyn_workorderid,msdyn_name,msdyn_systemstatus,_msdyn_workordertype_value,_msdyn_customerasset_value&$filter=_msdyn_serviceaccount_value eq " + id + " and " + WO_OPEN + "&$orderby=createdon desc"),
+      q("contact", "?$select=contactid,fullname,jobtitle,emailaddress1&$filter=_parentcustomerid_value eq " + id + " and statecode eq 0&$orderby=fullname&$top=8"),
+      q("lam_integrationlog", "?$select=lam_name,lam_system,lam_operation,lam_businessstate,createdon&$filter=_lam_account_value eq " + id + "&$orderby=createdon desc&$top=6")
+    ]).then(function (r) {
+      var tools = r[0], ags = r[1], opps = r[2], bks = r[3], sos = r[4], cases = r[5], wos = r[6], cons = r[7], logs = r[8];
+      var down = tools.filter(function (t) { return t.lam_toolstatus === 520000001; });
+      var ending = tools.filter(function (t) { return t.lam_coveragestatus === 520000002; });
+      var uncovered = tools.filter(function (t) { return t.lam_coveragestatus === 520000003; });
+      var active = ags.filter(function (g) { return g.msdyn_systemstatus === 690970001 && g.lam_contracttype !== 520000005; });
+      var renew = active.filter(function (g) { return g.lam_renewalwindowstart && new Date(g.lam_renewalwindowstart) <= new Date(); });
+      var held = bks.filter(function (b) { return b.lam_bookingstatus === 520000002; });
+      var booked = bks.filter(function (b) { return b.lam_bookingstatus === 520000003 || b.lam_bookingstatus === 520000004; });
+      var urgent = cases.filter(function (c) { return /down/i.test(lk(c, "lam_urgency")); });
+      var al = [];
+      if (a.lam_creditstatus === 520000001) { al.push(["bad", "Credit on hold", "lock", "New orders hold for Finance until credit clears"]); }
+      if (a.lam_customerstatus === 520000002) { al.push(["bad", "Customer blocked in MDM", "lock"]); }
+      if (a.lam_customerstatus === 520000000) { al.push(["warn", "Prospect: not yet active in MDM / SAP", "clock", "Orders hold until the customer is activated"]); }
+      if (down.length) { al.push(["bad", down.length + " tool" + (down.length > 1 ? "s" : "") + " down", "alert-triangle", down.map(function (t) { return t.msdyn_name; }).join(", ")]); }
+      if (urgent.length) { al.push(["bad", urgent.length + " machine-down case" + (urgent.length > 1 ? "s" : "") + " open", "bell-ring"]); }
+      if (held.length) { al.push(["warn", held.length + " PO" + (held.length > 1 ? "s" : "") + " held", "pause", held.map(function (b) { return b.lam_ponumber || b.lam_name; }).join(", ")]); }
+      if (renew.length) { al.push(["info", "Renewal window open: " + renew.map(function (g) { return g.msdyn_name; }).join(", "), "refresh", "Generate the renewal from the contract"]); }
+      if (ending.length) { al.push(["warn", ending.length + " tool warranty ending", "shield", "Upsell service coverage before it lapses"]); }
+      var pipe = opps.reduce(function (t, o) { return t + oppVal(o); }, 0), bookedV = sum(booked, "lam_bookedvalue") || sum(booked, "lam_poamount");
+      var pills = [tpill(lk(a, "lam_customerstatus"), "building"), pill(lk(a, "lam_tier") || lk(a, "lam_customertier"), "info", "star"),
+        a.lam_creditstatus != null ? pill("Credit " + lk(a, "lam_creditstatus"), a.lam_creditstatus === 520000001 ? "bad" : "ok", "receipt") : ""];
+      return {
+        pills: pills, eyebrow: [a.accountnumber, a.lam_mdmid].filter(Boolean).join(" \u00b7 "), title: a.name,
+        meta: [lk(a, "_primarycontactid_value"), [a.address1_city, a.address1_country].filter(Boolean).join(", "), a.telephone1].filter(Boolean).join(" \u00b7 "),
+        alerts: al.length ? al : [["ok", "No blockers: customer active, credit clear, tools up", "check-circle"]],
+        stats: [pipe ? ["Open pipeline", LK.money(pipe), opps.length + " open opportunit" + (opps.length === 1 ? "y" : "ies")]
+            : ["Open opportunities", String(opps.length), opps.length ? "value not yet estimated" : "no open pipeline"],
+          ["Booked", LK.money(bookedV), booked.length + " PO" + (booked.length === 1 ? "" : "s") + " booked to SAP", bookedV ? "ok" : ""],
+          ["Installed base", String(tools.length), down.length ? down.length + " down" : "all tools up", down.length ? "bad" : "ok"],
+          ["Open service", String(cases.length + wos.length), cases.length + " cases \u00b7 " + wos.length + " work orders", urgent.length ? "bad" : ""]],
+        panels: [
+          { t: "Customer master (MDM / SAP)", ic: "shield-check", html: kv([["MDM id", a.lam_mdmid], ["SAP sold-to", a.lam_sapsoldto], ["Status", lk(a, "lam_customerstatus")],
+            ["Tier", lk(a, "lam_tier") || lk(a, "lam_customertier")], ["Credit", lk(a, "lam_creditstatus")], ["Incoterms", lk(a, "lam_incoterms")],
+            ["Warranty terms", a.lam_warrantyterms], ["Docs required", a.lam_docsrequired], ["Booking rules from", LK.day(a.lam_bookingruleseffective)]]) || '<div class="lk-small lk-faint">Not yet mastered in MDM</div>' },
+          { t: "Installed base", ic: "factory", count: tools.length, empty: "No tools installed", items: tools.slice(0, 8).map(function (t) {
+            return { t: t.msdyn_name, s: [lk(t, "_msdyn_product_value"), t.lam_warrantyend ? "warranty " + LK.day(t.lam_warrantyend) : ""].filter(Boolean).join(" \u00b7 "),
+              r: (t.lam_toolstatus != null ? pill(lk(t, "lam_toolstatus"), t.lam_toolstatus === 520000001 ? "bad" : "ok") : "") + " " + tpill(lk(t, "lam_coveragestatus")),
+              open: ["msdyn_customerasset", t.msdyn_customerassetid] };
+          }) },
+          { t: "Contracts", ic: "file-text", count: ags.length, empty: "No contracts", items: ags.slice(0, 8).map(function (g) {
+            return { t: [g.msdyn_name, lk(g, "lam_contracttype")].filter(Boolean).join(" \u00b7 "), s: [lk(g, "lam_commercialmodel"), g.msdyn_enddate ? "ends " + LK.day(g.msdyn_enddate) : ""].filter(Boolean).join(" \u00b7 "),
+              r: tpill(lk(g, "msdyn_systemstatus")), open: ["msdyn_agreement", g.msdyn_agreementid] };
+          }) },
+          { t: "Open opportunities", ic: "target", count: opps.length, empty: "No open pipeline", items: opps.slice(0, 8).map(function (o) {
+            return { t: o.name, s: [lk(o, "lam_opptype"), lk(o, "lam_stage"), o.estimatedclosedate ? "close " + LK.day(o.estimatedclosedate) : ""].filter(Boolean).join(" \u00b7 "),
+              r: '<b>' + LK.money(oppVal(o) || null) + '</b>', open: ["opportunity", o.opportunityid] };
+          }) },
+          { t: "Purchase orders & bookings", ic: "inbox", count: bks.length, empty: "No POs received", items: bks.slice(0, 8).map(function (b) {
+            return { t: "PO " + (b.lam_ponumber || b.lam_name), s: LK.money(b.lam_bookedvalue || b.lam_poamount) + " \u00b7 " + LK.day(b.createdon), r: tpill(lk(b, "lam_bookingstatus")), open: ["lam_booking", b.lam_bookingid] };
+          }) },
+          { t: "Sales orders (SAP)", ic: "receipt", count: sos.length, empty: "No orders", items: sos.map(function (s) {
+            return { t: s.name, s: [s.lam_sapsoid ? "SAP " + s.lam_sapsoid : "", LK.money(s.totalamount), LK.day(s.createdon)].filter(Boolean).join(" \u00b7 "), r: tpill(lk(s, "lam_orderstatus")), open: ["salesorder", s.salesorderid] };
+          }) },
+          { t: "Open cases", ic: "lifebuoy", count: cases.length, empty: "No open cases", items: cases.slice(0, 8).map(function (c) {
+            return { t: c.title, s: [c.lam_caseid, lk(c, "lam_casetype"), LK.ago(c.createdon)].filter(Boolean).join(" \u00b7 "),
+              r: lk(c, "lam_urgency") ? pill(lk(c, "lam_urgency"), /down/i.test(lk(c, "lam_urgency")) ? "bad" : "warn") : tpill(lk(c, "statuscode")), open: ["incident", c.incidentid] };
+          }) },
+          { t: "Open work orders", ic: "wrench", count: wos.length, empty: "No open work orders", items: wos.slice(0, 8).map(function (w) {
+            return { t: "WO " + w.msdyn_name, s: [lk(w, "_msdyn_workordertype_value"), lk(w, "_msdyn_customerasset_value")].filter(Boolean).join(" \u00b7 "), r: tpill(lk(w, "msdyn_systemstatus")), open: ["msdyn_workorder", w.msdyn_workorderid] };
+          }) },
+          { t: "Contacts", ic: "users", count: cons.length, empty: "No contacts", items: cons.map(function (c) {
+            return { t: c.fullname, s: [c.jobtitle, c.emailaddress1].filter(Boolean).join(" \u00b7 "), open: ["contact", c.contactid] };
+          }) },
+          { t: "System activity", ic: "plug", empty: "No integration traffic", items: logs.map(function (l) {
+            return { t: lk(l, "lam_system") + " \u00b7 " + l.lam_operation, s: l.lam_businessstate, r: '<span class="lk-small lk-faint">' + LK.ago(l.createdon) + '</span>' };
+          }) }
+        ]
+      };
+    });
+  });
+};
+
+/* ===== Tool (customer asset): 360 ===== */
+M.msdyn_customerasset = function (id) {
+  return one("msdyn_customerasset", id, "msdyn_name,lam_equipmentid,lam_serial,lam_toolstatus,lam_coveragestatus,lam_coveragenote,lam_coverageend,lam_warrantyend,lam_installdate," +
+    "lam_softwareversion,lam_application,lam_exportcontrolclass,lam_originalfid,lam_configasshipped,lam_configasmaintained,lam_asshippedbom,lam_asmaintainedbom,lam_installedupgrades," +
+    "_msdyn_account_value,_msdyn_product_value,_lam_agreement_value").then(function (t) {
+    return Promise.all([
+      q("msdyn_workorder", "?$select=msdyn_workorderid,msdyn_name,msdyn_systemstatus,_msdyn_workordertype_value,createdon,msdyn_timeclosed&$filter=_msdyn_customerasset_value eq " + id + "&$orderby=createdon desc&$top=10"),
+      q("incident", "?$select=incidentid,title,lam_caseid,lam_casetype,lam_urgency,statecode,statuscode,createdon&$filter=_lam_asset_value eq " + id + "&$orderby=createdon desc&$top=10"),
+      q("lam_warrantyclaim", "?$select=lam_warrantyclaimid,lam_name,lam_claimstatus,lam_decision,lam_cqncrid,createdon&$filter=_lam_asset_value eq " + id + "&$orderby=createdon desc"),
+      q("lam_ibchangereview", "?$select=lam_ibchangereviewid,lam_name,lam_proposedchange,lam_reviewstatus,createdon&$filter=_lam_asset_value eq " + id + "&$orderby=createdon desc"),
+      q("lam_sparesforecastline", "?$select=lam_sparesforecastlineid,lam_name,lam_forecastqty,lam_contractprice,_lam_product_value&$filter=_lam_asset_value eq " + id),
+      t._lam_agreement_value ? one("msdyn_agreement", t._lam_agreement_value, "msdyn_name,lam_contracttype,msdyn_systemstatus,msdyn_enddate,lam_servicelevel").catch(function () { return null; }) : Promise.resolve(null)
+    ]).then(function (r) {
+      var wos = r[0], cases = r[1], wcs = r[2], ibs = r[3], fls = r[4], ag = r[5];
+      var down = t.lam_toolstatus === 520000001, cov = lk(t, "lam_coveragestatus");
+      var openWo = wos.filter(function (w) { return w.msdyn_systemstatus < 690970003; });
+      var openCase = cases.filter(function (c) { return c.statecode === 0; });
+      var pendIb = ibs.filter(function (b) { return b.lam_reviewstatus === 520000000; });
+      var now = new Date(), wEnd = t.lam_warrantyend && new Date(t.lam_warrantyend);
+      var al = [];
+      if (down) { al.push(["bad", "Tool down", "alert-triangle", openCase.length ? openCase[0].title : ""]); }
+      if (t.lam_coveragestatus === 520000003) { al.push(["bad", "Uncovered: no warranty or service contract", "shield", "Service is billable; quote a service agreement"]); }
+      if (t.lam_coveragestatus === 520000002) { al.push(["warn", "Warranty ending " + LK.day(t.lam_warrantyend), "shield", "Renewal opportunity"]); }
+      if (pendIb.length) { al.push(["warn", pendIb.length + " installed-base change" + (pendIb.length > 1 ? "s" : "") + " waiting for steward review", "clipboard"]); }
+      if (t.lam_exportcontrolclass) { al.push(["info", "Export controlled: " + t.lam_exportcontrolclass, "globe"]); }
+      var ch = [
+        { t: "Shipped", ic: "truck", st: t.lam_serial || t.lam_configasshipped ? "done" : "todo" },
+        { t: "Installed", ic: "factory", st: t.lam_installdate ? "done" : "todo" },
+        { t: "Warranty", ic: "shield", st: wEnd ? (wEnd > now ? (t.lam_coveragestatus === 520000002 ? "warn" : "done") : "done") : "todo" },
+        { t: "Contract", ic: "file-text", st: ag && ag.msdyn_systemstatus === 690970001 ? "done" : (t.lam_coveragestatus === 520000003 ? "warn" : "todo") },
+        { t: down ? "Down" : "In service", ic: down ? "alert-triangle" : "activity", st: down ? "warn" : (t.lam_installdate ? "done" : "todo") }
+      ];
+      var cfgDiff = t.lam_configasshipped && t.lam_configasmaintained && t.lam_configasshipped !== t.lam_configasmaintained;
+      return {
+        railOnly: true, ch: settle(ch),
+        pills: [t.lam_toolstatus != null ? pill(lk(t, "lam_toolstatus"), down ? "bad" : "ok", "activity") : "", tpill(cov, "shield-check"), pill(t.lam_application, "info")],
+        eyebrow: ["Tool", t.lam_equipmentid, t.lam_serial ? "S/N " + t.lam_serial : ""].filter(Boolean).join(" \u00b7 "), title: t.msdyn_name,
+        meta: [lk(t, "_msdyn_account_value"), lk(t, "_msdyn_product_value"), t.lam_installdate ? "installed " + LK.day(t.lam_installdate) : ""].filter(Boolean).join(" \u00b7 "),
+        links: [t._msdyn_account_value ? ["Customer", "account", t._msdyn_account_value, "building"] : null],
+        alerts: al.length ? al : [["ok", "Tool up and covered", "check-circle"]],
+        stats: [["Coverage", cov || "-", t.lam_coverageend ? "until " + LK.day(t.lam_coverageend) : (t.lam_coveragenote || ""), LK.tone(cov)],
+          ["Warranty end", t.lam_warrantyend ? LK.day(t.lam_warrantyend) : "-", wEnd ? (wEnd > now ? days(now, wEnd) + " days left" : "expired") : "", wEnd && wEnd < now ? "warn" : ""],
+          ["Open service", String(openCase.length + openWo.length), openCase.length + " cases \u00b7 " + openWo.length + " work orders", down ? "bad" : ""],
+          ["Service history", String(wos.length), "work orders on this tool"]],
+        panels: [
+          { t: "Coverage", ic: "shield-check", html: kv([["Status", cov], ["Note", t.lam_coveragenote], ["Coverage end", LK.day(t.lam_coverageend)], ["Warranty end", LK.day(t.lam_warrantyend)],
+            ["Contract", ag ? ag.msdyn_name + " \u00b7 " + lk(ag, "lam_contracttype") + " \u00b7 " + lk(ag, "msdyn_systemstatus") : "none"], ["Service level", ag && ag.lam_servicelevel]]) +
+            (ag ? '<div class="cta"><a class="lk-link lk-small" data-e="msdyn_agreement" data-id="' + t._lam_agreement_value + '">Open contract ' + LK.icon("chevron-right", { size: 12 }) + '</a></div>' : "") },
+          { t: "Configuration", ic: "sliders", html: kv([["Software", t.lam_softwareversion], ["Application", t.lam_application], ["Original FID", t.lam_originalfid],
+            ["As shipped", t.lam_configasshipped], ["As maintained", cfgDiff ? '<span class="diff">' + LK.esc(t.lam_configasmaintained) + '</span>' : t.lam_configasmaintained, cfgDiff],
+            ["Upgrades", t.lam_installedupgrades], ["BOM shipped", t.lam_asshippedbom], ["BOM maintained", t.lam_asmaintainedbom]]) || '<div class="lk-small lk-faint">No configuration recorded</div>' },
+          { t: "Work orders", ic: "wrench", count: wos.length, empty: "No service yet", items: wos.map(function (w) {
+            return { t: "WO " + w.msdyn_name, s: [lk(w, "_msdyn_workordertype_value"), LK.day(w.createdon)].filter(Boolean).join(" \u00b7 "), r: tpill(lk(w, "msdyn_systemstatus")), open: ["msdyn_workorder", w.msdyn_workorderid] };
+          }) },
+          { t: "Cases", ic: "lifebuoy", count: cases.length, empty: "No cases", items: cases.map(function (c) {
+            return { t: c.title, s: [c.lam_caseid, lk(c, "lam_casetype"), LK.day(c.createdon)].filter(Boolean).join(" \u00b7 "), r: tpill(lk(c, "statuscode")), open: ["incident", c.incidentid] };
+          }) },
+          { t: "Warranty claims", ic: "receipt", count: wcs.length, empty: "No claims", items: wcs.map(function (w) {
+            return { t: w.lam_name, s: [lk(w, "lam_decision"), w.lam_cqncrid ? "CQ " + w.lam_cqncrid : ""].filter(Boolean).join(" \u00b7 "), r: tpill(lk(w, "lam_claimstatus")), open: ["lam_warrantyclaim", w.lam_warrantyclaimid] };
+          }) },
+          { t: "Installed-base changes", ic: "clipboard", count: ibs.length, empty: "No changes proposed", items: ibs.map(function (b) {
+            return { t: b.lam_name, s: b.lam_proposedchange, r: tpill(lk(b, "lam_reviewstatus")), open: ["lam_ibchangereview", b.lam_ibchangereviewid] };
+          }) },
+          fls.length ? { t: "Spares forecast", ic: "package", count: fls.length, wide: true, items: fls.map(function (f) {
+            return { t: lk(f, "_lam_product_value") || f.lam_name, s: "Forecast " + (f.lam_forecastqty || 0) + " \u00b7 contract " + LK.money(f.lam_contractprice, 2), open: ["lam_sparesforecastline", f.lam_sparesforecastlineid] };
+          }) } : null
+        ]
+      };
+    });
+  });
+};
+
+/* ===== Contract (agreement): lifecycle + 360 ===== */
+M.msdyn_agreement = function (id) {
+  return one("msdyn_agreement", id, "msdyn_name,lam_contractnumber,lam_contracttype,msdyn_systemstatus,msdyn_startdate,msdyn_enddate,lam_agreedstart,lam_renewalwindowstart,lam_commercialmodel," +
+    "lam_coveredtools,lam_icertisid,lam_legalreview,lam_nonstandardclauses,lam_paymentterms,lam_s4contract,lam_servicelevel,lam_signoffrequired,_lam_quote_value,_msdyn_serviceaccount_value,_lam_serviceproduct_value").then(function (g) {
+    return Promise.all([
+      q("msdyn_customerasset", "?$select=msdyn_customerassetid,msdyn_name,lam_toolstatus,lam_coveragestatus&$filter=_lam_agreement_value eq " + id),
+      q("msdyn_workorder", "?$select=msdyn_workorderid,msdyn_name,msdyn_systemstatus,_msdyn_workordertype_value,_msdyn_customerasset_value&$filter=_msdyn_agreement_value eq " + id + "&$orderby=createdon desc&$top=10"),
+      q("salesorderdetail", "?$select=salesorderdetailid,productdescription,quantity,extendedamount,lam_linestatus,lam_entitlementresult,_productid_value,_salesorderid_value&$filter=_lam_agreement_value eq " + id + "&$top=10"),
+      q("lam_integrationlog", "?$select=lam_system,lam_operation,lam_businessstate,createdon&$filter=_lam_agreement_value eq " + id + "&$orderby=createdon desc&$top=6")
+    ]).then(function (r) {
+      var tools = r[0], wos = r[1], ol = r[2], logs = r[3];
+      var st = g.msdyn_systemstatus, active = st === 690970001, ended = st === 690970002 || st === 690970003;
+      var legal = g.lam_legalreview, legalOk = legal === 520000000 || legal === 520000002;
+      var winOpen = active && g.lam_renewalwindowstart && new Date(g.lam_renewalwindowstart) <= new Date();
+      var next = null;
+      if (can("canActivateContract")) { next = act("Activate contract", "primary", "zap", run("activateContract"), "Active"); }
+      else if (can("canGenerateRenewal")) { next = act("Generate renewal", "primary", "refresh", run("generateRenewal"), "Renewal"); }
+      var tokens = (g.lam_coveredtools || "").split(/[,;\n]+/).map(function (s) { return s.trim(); }).filter(Boolean);
+      var ch = [
+        { t: "Quote", ic: "file-text", st: g._lam_quote_value ? "done" : "todo", s: g._lam_quote_value ? "Commercials come from quote " + lk(g, "_lam_quote_value") : "Created without a quote",
+          open: nav("quote", g._lam_quote_value) },
+        { t: "Legal review", ic: "scale", st: legalOk ? "done" : legal === 520000001 ? "warn" : "todo", s: lk(g, "lam_legalreview") || "Not started",
+          d: g.lam_nonstandardclauses || "", chips: [g.lam_nonstandardclauses ? pill("Non-standard clauses", "warn") : pill("Standard terms", "ok")] },
+        { t: "Signed (Icertis)", ic: "pencil", st: g.lam_icertisid ? "done" : "todo", s: g.lam_icertisid ? "Contract " + g.lam_icertisid + " executed in Icertis" : "Waiting for signature" },
+        { t: "SAP contract", ic: "receipt", st: g.lam_s4contract ? "done" : "todo", s: g.lam_s4contract ? "S/4HANA service contract " + g.lam_s4contract : "Created in S/4HANA on activation" },
+        { t: "Active", ic: "zap", st: active || ended ? "done" : "todo", s: active ? "Entitles " + (tools.length || tokens.length) + " tool(s) from " + LK.day(g.msdyn_startdate) + " to " + LK.day(g.msdyn_enddate) : lk(g, "msdyn_systemstatus"),
+          m: active ? "Field Service checks this entitlement on every work order and parts line" : "" },
+        { t: "Renewal", ic: "refresh", st: ended ? "done" : winOpen ? "todo" : "todo",
+          s: g.lam_renewalwindowstart ? (winOpen ? "Renewal window open since " : "Renewal window opens ") + LK.day(g.lam_renewalwindowstart) : "No renewal window set" }
+      ];
+      if (!active && !ended && !next) { /* waiting on legal / signature */ }
+      if (active && !winOpen) { ch[5].st = "todo"; }
+      settle(ch, next);
+      if (active && !winOpen) { ch.forEach(function (k) { if (k.st === "cur" && k.t === "Renewal") { k.st = "todo"; } }); }
+      var al = [];
+      if (winOpen) { al.push(["info", "Renewal window is open", "refresh", "Generate the renewal opportunity before " + LK.day(g.msdyn_enddate)]); }
+      if (legal === 520000001) { al.push(["warn", "Legal review pending", "scale"]); }
+      if (g.lam_signoffrequired) { al.push(["info", "Customer sign-off required on work orders", "pencil"]); }
+      var down = tools.filter(function (t) { return t.lam_toolstatus === 520000001; });
+      if (down.length) { al.push(["bad", down.length + " covered tool" + (down.length > 1 ? "s" : "") + " down", "alert-triangle", down.map(function (t) { return t.msdyn_name; }).join(", ")]); }
+      return {
+        ch: ch, next: next, pills: [tpill(lk(g, "msdyn_systemstatus"), "file-text"), pill(lk(g, "lam_contracttype"), "info"), pill(lk(g, "lam_commercialmodel"))],
+        eyebrow: ["Contract", g.lam_contractnumber, g.lam_s4contract ? "SAP " + g.lam_s4contract : ""].filter(Boolean).join(" \u00b7 "), title: g.msdyn_name,
+        meta: [lk(g, "_msdyn_serviceaccount_value"), lk(g, "_lam_serviceproduct_value"), g.msdyn_startdate ? LK.day(g.msdyn_startdate) + " \u2013 " + LK.day(g.msdyn_enddate) : ""].filter(Boolean).join(" \u00b7 "),
+        links: [g._msdyn_serviceaccount_value ? ["Customer", "account", g._msdyn_serviceaccount_value, "building"] : null],
+        alerts: al,
+        stats: [["Covered tools", String(tools.length || tokens.length), down.length ? down.length + " down" : "", down.length ? "bad" : ""],
+          ["Term end", g.msdyn_enddate ? LK.day(g.msdyn_enddate) : "-", g.msdyn_enddate && active ? days(new Date(), g.msdyn_enddate) + " days left" : ""],
+          ["Work orders", String(wos.length), wos.filter(function (w) { return w.msdyn_systemstatus < 690970003; }).length + " open"],
+          ["Order lines", String(ol.length), "entitled against this contract"]],
+        panels: [
+          { t: "Terms", ic: "book-open", html: kv([["Service level", g.lam_servicelevel], ["Payment terms", g.lam_paymentterms], ["Commercial model", lk(g, "lam_commercialmodel")],
+            ["Agreed start", LK.day(g.lam_agreedstart)], ["Icertis", g.lam_icertisid], ["Sign-off required", g.lam_signoffrequired ? "Yes" : ""]]) || '<div class="lk-small lk-faint">No terms recorded</div>' },
+          { t: "Covered tools", ic: "factory", count: tools.length || tokens.length, empty: "No tools linked", items: tools.length ? tools.map(function (t) {
+            return { t: t.msdyn_name, r: (t.lam_toolstatus != null ? pill(lk(t, "lam_toolstatus"), t.lam_toolstatus === 520000001 ? "bad" : "ok") : "") + " " + tpill(lk(t, "lam_coveragestatus")),
+              open: ["msdyn_customerasset", t.msdyn_customerassetid] };
+          }) : tokens.map(function (s) { return { t: s }; }) },
+          { t: "Work orders", ic: "wrench", count: wos.length, empty: "No work orders yet", items: wos.map(function (w) {
+            return { t: "WO " + w.msdyn_name, s: [lk(w, "_msdyn_workordertype_value"), lk(w, "_msdyn_customerasset_value")].filter(Boolean).join(" \u00b7 "), r: tpill(lk(w, "msdyn_systemstatus")), open: ["msdyn_workorder", w.msdyn_workorderid] };
+          }) },
+          { t: "Order lines", ic: "receipt", count: ol.length, empty: "No order lines", items: ol.map(function (l) {
+            return { t: lk(l, "_productid_value") || l.productdescription || "Line", s: [lk(l, "_salesorderid_value"), "qty " + (l.quantity || 0), LK.money(l.extendedamount)].join(" \u00b7 "),
+              r: tpill(lk(l, "lam_entitlementresult") || lk(l, "lam_linestatus")), open: ["salesorder", l._salesorderid_value] };
+          }) },
+          { t: "System activity", ic: "plug", wide: true, empty: "No integration traffic", items: logs.map(function (l) {
+            return { t: lk(l, "lam_system") + " \u00b7 " + l.lam_operation, s: l.lam_businessstate, r: '<span class="lk-small lk-faint">' + LK.ago(l.createdon) + '</span>' };
+          }) }
+        ]
+      };
+    });
+  });
+};
+
+/* ===== Lead: new-customer MDM request (or simple qualify flow) ===== */
+var REQ = { SUB: 520000000, DUP: 520000001, SAN: 520000002, PROS: 520000003, ACT: 520000004, REJ: 520000005 };
+M.lead = function (id) {
+  return one("lead", id, "fullname,subject,companyname,statecode,statuscode,leadsourcecode,createdon,lam_mdmrequestid,lam_requeststatus,lam_requestedby,lam_requesteddate," +
+    "lam_currentapprover,lam_duplicatecheckresult,lam_sanctionsresult,lam_aliases,_lam_duplicateof_value,_parentaccountid_value,_qualifyingopportunityid_value,address1_city,address1_country").then(function (l) {
+    var acct = l._parentaccountid_value;
+    return Promise.all([
+      q("lam_integrationlog", "?$select=lam_system,lam_operation,lam_businessstate,lam_logstatus,createdon&$filter=_lam_lead_value eq " + id + "&$orderby=createdon desc&$top=8"),
+      acct ? one("account", acct, "name,accountnumber,lam_customerstatus,lam_sapsoldto,lam_mdmid").catch(function () { return null; }) : Promise.resolve(null),
+      acct ? q("lam_booking", "?$select=lam_bookingid,lam_ponumber,lam_bookingstatus,lam_poamount,lam_holdreason&$filter=_lam_account_value eq " + acct + "&$orderby=createdon desc") : Promise.resolve([])
+    ]).then(function (r) {
+      var logs = r[0], a = r[1], bks = r[2];
+      var s = l.lam_requeststatus, mdm = s != null || !!l.lam_mdmrequestid;
+      var blocked = logs.filter(function (x) { return /blocked by mdm/i.test(x.lam_businessstate || ""); })[0];
+      var held = bks.filter(function (b) { return b.lam_bookingstatus === 520000002; });
+      var base = { eyebrow: ["Lead", l.lam_mdmrequestid].filter(Boolean).join(" \u00b7 "), title: l.companyname || l.fullname || l.subject,
+        meta: [l.fullname !== l.companyname ? l.fullname : "", [l.address1_city, l.address1_country].filter(Boolean).join(", "), "created " + LK.day(l.createdon)].filter(Boolean).join(" \u00b7 ") };
+      if (!mdm) {
+        var qual = l.statecode === 1, disq = l.statecode === 2;
+        var ch2 = [
+          { t: "Captured", ic: "inbox", st: "done", s: (lk(l, "leadsourcecode") || "Lead") + " \u00b7 " + LK.day(l.createdon), d: l.subject || "" },
+          { t: "Qualified", ic: "check-circle", st: qual ? "done" : disq ? "warn" : "todo", s: qual ? "Qualified" : disq ? "Disqualified: " + lk(l, "statuscode") : "Qualify from the command bar when there is a real need, budget and timing" },
+          { t: "Opportunity", ic: "target", st: l._qualifyingopportunityid_value ? "done" : "todo", s: l._qualifyingopportunityid_value ? lk(l, "_qualifyingopportunityid_value") : "Created on qualify",
+            open: nav("opportunity", l._qualifyingopportunityid_value) }
+        ];
+        return Object.assign(base, { ch: settle(ch2), pills: [tpill(lk(l, "statuscode"))], stats: [] });
+      }
+      var rej = s === REQ.REJ;
+      var next = null;
+      if (can("canSubmitMdm")) { next = act("Submit to MDM", "primary", "send", run("submitMdm"), "Request"); }
+      else if (can("canActivateMdm")) { next = act("Activate customer", "primary", "zap", run("activateMdm"), "Active customer"); }
+      var ch = [
+        { t: "Request", ic: "send", st: s != null && s !== REQ.SUB ? "done" : s === REQ.SUB ? "cur" : "todo",
+          s: (l.lam_requestedby ? "Requested by " + l.lam_requestedby : "New customer request") + (l.lam_requesteddate ? " \u00b7 " + LK.day(l.lam_requesteddate) : ""),
+          d: l.lam_aliases ? "Also known as: " + l.lam_aliases : "", m: s === REQ.SUB ? "Informatica MDM is checking the request\u2026" : "" },
+        { t: "Duplicate check", ic: "shuffle", st: blocked || l._lam_duplicateof_value && s === REQ.DUP ? "warn" : s > REQ.DUP && !rej ? "done" : rej ? "warn" : "todo",
+          s: blocked ? "Potential duplicate: " + (lk(l, "_lam_duplicateof_value") || "match found") : (l.lam_duplicatecheckresult || (s > REQ.DUP ? "No duplicate found" : "Informatica MDM fuzzy match on name, aliases and address")),
+          d: blocked ? blocked.lam_businessstate : "", open: nav("account", l._lam_duplicateof_value),
+          chips: blocked ? [pill("No prospect created", "bad"), pill("Data steward to merge or reject", "warn")] : [] },
+        { t: "Sanctions", ic: "globe", st: s > REQ.SAN && !rej ? "done" : "todo", s: l.lam_sanctionsresult != null ? "Screening " + lk(l, "lam_sanctionsresult") : "Denied-party screening" },
+        { t: "Prospect created", ic: "building", st: s >= REQ.PROS && !rej ? "done" : "todo", s: a ? a.name + (a.lam_mdmid ? " \u00b7 MDM " + a.lam_mdmid : "") : "Account created as Prospect", open: nav("account", acct),
+          m: held.length && s === REQ.PROS ? held.length + " PO(s) held until the customer is active" : "" },
+        { t: "Active customer", ic: "zap", st: s === REQ.ACT ? "done" : "todo",
+          s: s === REQ.ACT ? (a && a.lam_sapsoldto ? "SAP sold-to " + a.lam_sapsoldto + " \u00b7 orders can book" : "Active") : "Finance completes credit and SAP sold-to; activation releases held POs",
+          chips: held.map(function (b) { return pill("PO " + b.lam_ponumber + " held", "warn", "pause"); }) }
+      ];
+      if (rej) { ch[1].s = "Rejected by data steward"; }
+      settle(ch, next);
+      var al = [];
+      if (blocked) { al.push(["bad", "Blocked by MDM: potential duplicate", "shuffle", "Merge into the existing customer or reject"]); }
+      if (rej) { al.push(["bad", "Request rejected", "x-circle"]); }
+      if (l.lam_currentapprover && !rej && s !== REQ.ACT) { al.push(["info", "Waiting on " + l.lam_currentapprover, "user"]); }
+      return Object.assign(base, {
+        ch: ch, next: next, wait: s === REQ.SUB && !blocked,
+        pills: [tpill(lk(l, "lam_requeststatus") || "Draft", "shield-check"), pill("New customer", "info", "building")],
+        links: [acct ? ["Customer", "account", acct, "building"] : null], alerts: al, stats: [],
+        panels: [{ t: "MDM / SAP activity", ic: "plug", wide: true, empty: "Not submitted yet", items: logs.map(function (x) {
+          return { t: lk(x, "lam_system") + " \u00b7 " + x.lam_operation, s: x.lam_businessstate, r: '<span class="lk-small lk-faint">' + LK.ago(x.createdon) + '</span>' };
+        }) }]
+      });
+    });
+  });
+};
+
+/* ===== PO booking: touchless intake ===== */
+var BK = { REC: 520000000, VAL: 520000001, HELD: 520000002, BOOKED: 520000003, REL: 520000004, REJ: 520000005 };
+M.lam_booking = function (id) {
+  return one("lam_booking", id, "lam_name,lam_ponumber,lam_poamount,lam_bookingstatus,lam_intakechannel,lam_language,lam_customerrequest,lam_agentfindings,lam_holdreason,lam_touchless," +
+    "lam_creditusage,lam_bookeddate,lam_bookedvalue,lam_sapsoid,lam_approver,lam_poquoteref,lam_pooppref,lam_poshipto,lam_bookingunit,createdon," +
+    "_lam_account_value,_lam_quote_value,_lam_opportunity_value,_lam_salesorder_value,_lam_shipto_value,_lam_duplicateof_value").then(function (b) {
+    return Promise.all([
+      q("task", "?$select=activityid,subject,lam_exceptiontype,statecode,description,createdon&$filter=_regardingobjectid_value eq " + id + "&$orderby=createdon asc"),
+      q("lam_agentaction", "?$select=" + LK.REVIEW_COLS + ",lam_output,lam_confidence,createdon&$filter=_lam_booking_value eq " + id + "&$orderby=createdon desc&$top=1"),
+      q("lam_integrationlog", "?$select=lam_system,lam_operation,lam_businessstate,createdon&$filter=_lam_booking_value eq " + id + "&$orderby=createdon desc&$top=6")
+    ]).then(function (r) {
+      var tasks = r[0], aa = r[1][0], logs = r[2];
+      var s = b.lam_bookingstatus, f = findings(b.lam_agentfindings), c = conf(b.lam_agentfindings, aa && aa.lam_confidence);
+      var read = s !== BK.REC || f.length > 0, ok = s === BK.BOOKED || s === BK.REL, held = s === BK.HELD, rej = s === BK.REJ;
+      var openT = tasks.filter(function (t) { return t.statecode === 0; });
+      var bad = f.filter(function (x) { return x.tone === "bad" || x.tone === "warn"; });
+      var next = null;
+      if (can("canRunPoIntake")) { next = act(held ? "Re-run PO intake" : "Run PO intake agent", "primary", "bot", run("runPoIntake"), "Agent read the PO"); }
+      if (next) { next.alts = [act("Open PO board", "ghost", "kanban", function () { LK.page("pointake", { id: id }); })]; }
+      var ch = [
+        { t: "PO received", ic: "inbox", st: "done", s: [lk(b, "lam_intakechannel") || "Email", LK.money(b.lam_poamount, 2), LK.day(b.createdon)].filter(Boolean).join(" \u00b7 "),
+          d: b.lam_customerrequest || "", chips: [b.lam_language ? pill(lk(b, "lam_language"), "info", "globe") : ""] },
+        { t: "Agent read the PO", ic: "bot", st: read ? "done" : "todo", conf: read ? c : null, rv: read && aa ? aa : null,
+          s: read ? "PO Intake agent extracted the header and lines and matched them to the quote" : "The PO Intake agent reads the PDF, finds the quote and checks every line",
+          html: read ? kv([["Quote ref", b.lam_poquoteref], ["Opportunity ref", b.lam_pooppref], ["Ship-to", b.lam_poshipto], ["Matched quote", lk(b, "_lam_quote_value")]]) : "" },
+        { t: "Validation", ic: "shield-check", st: !read ? "todo" : rej ? "warn" : held && bad.length ? "warn" : "done",
+          s: read ? (f.length - bad.length) + " checks passed" + (bad.length ? " \u00b7 " + bad.length + " need attention" : "") : "Price, quantity, terms, ship-to, credit and duplicates",
+          html: checks(f, 8) },
+        { t: "Exceptions", ic: "alert-triangle", st: !read ? "todo" : openT.length || held ? "warn" : "done",
+          s: openT.length ? openT.length + " open exception" + (openT.length > 1 ? "s" : "") + (b.lam_approver ? " \u00b7 with " + b.lam_approver : "") : tasks.length ? "All exceptions resolved" : read ? "None: touchless" : "Routed to the owner only when a check fails",
+          d: held ? b.lam_holdreason || "" : "",
+          html: tasks.length ? tasks.map(function (t) { return item({ t: t.subject, s: lk(t, "lam_exceptiontype"), r: tpill(t.statecode === 0 ? "Open" : "Done"), open: ["task", t.activityid] }); }).join("") : "" },
+        { t: "Booked", ic: "check-circle", st: ok ? "done" : "todo",
+          s: ok ? LK.money(b.lam_bookedvalue || b.lam_poamount) + " booked " + LK.day(b.lam_bookeddate) + (b.lam_bookingunit ? " \u00b7 " + b.lam_bookingunit : "") : "Booking unit created once every check passes",
+          chips: ok ? [b.lam_touchless ? pill("Touchless", "ai", "sparkles") : pill("Human-assisted", "warn"), b.lam_creditusage ? pill("Credit " + b.lam_creditusage, "info") : ""] : [] },
+        { t: "SAP sales order", ic: "receipt", st: b.lam_sapsoid ? "done" : "todo", s: b.lam_sapsoid ? "Sales order " + b.lam_sapsoid + " released in S/4HANA" : "Created in S/4HANA on release",
+          open: nav("salesorder", b._lam_salesorder_value) }
+      ];
+      settle(ch, next);
+      var al = [];
+      if (held) { al.push(["warn", "Held: " + (b.lam_holdreason || "exception open"), "pause"]); }
+      if (rej) { al.push(["bad", "Rejected" + (b.lam_holdreason ? ": " + b.lam_holdreason : ""), "x-circle"]); }
+      if (b._lam_duplicateof_value) { al.push(["bad", "Possible duplicate of " + lk(b, "_lam_duplicateof_value"), "copy"]); }
+      if (ok && b.lam_touchless) { al.push(["ok", "Booked touchless: no human touched this PO", "sparkles"]); }
+      return {
+        ch: ch, next: next, wait: s === BK.VAL,
+        pills: [tpill(lk(b, "lam_bookingstatus"), "inbox"), b.lam_touchless ? pill("Touchless", "ai", "sparkles") : ""],
+        eyebrow: ["PO", b.lam_ponumber, b.lam_sapsoid ? "SAP " + b.lam_sapsoid : ""].filter(Boolean).join(" \u00b7 "), title: lk(b, "_lam_account_value") || b.lam_name,
+        meta: [LK.money(b.lam_poamount, 2), lk(b, "_lam_quote_value"), lk(b, "_lam_opportunity_value")].filter(Boolean).join(" \u00b7 "),
+        links: [b._lam_quote_value ? ["Quote", "quote", b._lam_quote_value, "file-text"] : null, b._lam_account_value ? ["Customer", "account", b._lam_account_value, "building"] : null],
+        alerts: al, stats: [],
+        panels: logs.length ? [{ t: "System activity", ic: "plug", wide: true, items: logs.map(function (x) {
+          return { t: lk(x, "lam_system") + " \u00b7 " + x.lam_operation, s: x.lam_businessstate, r: '<span class="lk-small lk-faint">' + LK.ago(x.createdon) + '</span>' };
+        }) }] : []
+      };
+    });
+  });
+};
+
+/* ===== Kinaxis slot request ===== */
+M.lam_slotrequest = function (id) {
+  return one("lam_slotrequest", id, "lam_name,lam_slotstatus,lam_requesteddate,lam_committedshipdate,lam_approveddate,lam_kinaxisref,lam_buildlocation,createdon,_lam_opportunity_value,_lam_quote_value").then(function (sr) {
+    return q("lam_integrationlog", "?$select=lam_system,lam_operation,lam_businessstate,createdon&$filter=_lam_slotrequest_value eq " + id + "&$orderby=createdon desc&$top=6").then(function (logs) {
+      var s = sr.lam_slotstatus - 520000000, gap = sr.lam_requesteddate && sr.lam_committedshipdate ? days(sr.lam_requesteddate, sr.lam_committedshipdate) : null;
+      var next = can("canSubmitSlot") ? act(s === 3 || s === 4 ? "Resubmit to Kinaxis" : "Submit to Kinaxis", "primary", "send", run("submitSlot"), "Submitted to Kinaxis") : null;
+      var ch = [
+        { t: "Requested", ic: "calendar", st: "done", s: "Customer needs the tool by " + (LK.day(sr.lam_requesteddate) || "-"), open: nav("opportunity", sr._lam_opportunity_value),
+          d: [lk(sr, "_lam_opportunity_value"), lk(sr, "_lam_quote_value")].filter(Boolean).join(" \u00b7 ") },
+        { t: "Submitted to Kinaxis", ic: "send", st: s >= 1 && s !== 3 && s !== 4 ? "done" : s === 3 || s === 4 ? "warn" : "todo",
+          s: sr.lam_kinaxisref ? "Kinaxis ref " + sr.lam_kinaxisref : "Kinaxis RapidResponse checks capacity and material", m: s === 1 ? "Waiting for the Kinaxis commit\u2026" : "" },
+        { t: "Committed", ic: "factory", st: s === 2 || s === 5 ? "done" : s === 3 || s === 4 ? "warn" : "todo",
+          s: sr.lam_committedshipdate ? "Ship " + LK.day(sr.lam_committedshipdate) + (sr.lam_buildlocation ? " from " + sr.lam_buildlocation : "") : (s === 4 ? "Kinaxis rejected the slot" : "Commit date comes back from Kinaxis"),
+          chips: gap != null ? [pill(gap <= 0 ? Math.abs(gap) + " days ahead of need" : gap + " days after need", gap <= 0 ? "ok" : "bad", "timer")] : [] },
+        { t: "Approved", ic: "check-circle", st: s === 5 ? "done" : "todo", s: s === 5 ? "Slot locked " + LK.day(sr.lam_approveddate) + "; quote can release" : "Slotting approval locks the build slot for the quote" }
+      ];
+      settle(ch, next);
+      var al = [];
+      if (s === 3) { al.push(["warn", "Kinaxis changed the commit date", "refresh", "Review with the customer, then resubmit"]); }
+      if (s === 4) { al.push(["bad", "Slot rejected by Kinaxis", "x-circle"]); }
+      if (gap != null && gap > 0) { al.push(["bad", "Commit is " + gap + " days later than the customer need date", "timer"]); }
+      return {
+        ch: ch, next: next, wait: s === 1, pills: [tpill(lk(sr, "lam_slotstatus"), "calendar")],
+        eyebrow: ["Slot request", sr.lam_kinaxisref].filter(Boolean).join(" \u00b7 "), title: sr.lam_name, meta: [lk(sr, "_lam_opportunity_value"), lk(sr, "_lam_quote_value")].filter(Boolean).join(" \u00b7 "),
+        links: [sr._lam_quote_value ? ["Quote", "quote", sr._lam_quote_value, "file-text"] : null], alerts: al,
+        stats: [["Need date", LK.day(sr.lam_requesteddate) || "-", "customer requested"], ["Commit date", LK.day(sr.lam_committedshipdate) || "-", "from Kinaxis", gap == null ? "" : gap <= 0 ? "ok" : "bad"],
+          ["Variance", gap == null ? "-" : (gap > 0 ? "+" : "") + gap + "d", gap == null ? "" : gap <= 0 ? "on time" : "late", gap == null ? "" : gap <= 0 ? "ok" : "bad"], ["Build site", sr.lam_buildlocation || "-", ""]],
+        panels: logs.length ? [{ t: "Kinaxis activity", ic: "plug", wide: true, items: logs.map(function (x) {
+          return { t: lk(x, "lam_system") + " \u00b7 " + x.lam_operation, s: x.lam_businessstate, r: '<span class="lk-small lk-faint">' + LK.ago(x.createdon) + '</span>' };
+        }) }] : []
+      };
+    });
+  });
+};
+
+/* ===== Shipment ===== */
+M.lam_shipment = function (id) {
+  return one("lam_shipment", id, "lam_name,lam_shipmentstatus,lam_carrier,lam_tracking,lam_shipdate,lam_deliverydate,lam_fromlocation,createdon,_lam_shipto_value,_lam_case_value,_lam_salesorder_value").then(function (sh) {
+    var so = sh._lam_salesorder_value;
+    return q("lam_shipment", "?$select=lam_shipmentid,lam_name,lam_shipmentstatus,lam_carrier,lam_deliverydate&$filter=_lam_salesorder_value eq " + (so || "00000000-0000-0000-0000-000000000000") + " and lam_shipmentid ne " + id).then(function (sib) {
+      var s = sh.lam_shipmentstatus - 520000000, delayed = s === 2;
+      var rank = { 0: 0, 1: 1, 4: 2, 2: 2, 3: 3 }[s];
+      var ch = [
+        { t: "Planned", ic: "calendar", st: "done", s: "From " + (sh.lam_fromlocation || "warehouse") + " to " + (lk(sh, "_lam_shipto_value") || "customer"), open: nav("salesorder", so) },
+        { t: "Shipped", ic: "package", st: rank >= 1 ? "done" : "todo", s: sh.lam_shipdate ? "Left " + LK.day(sh.lam_shipdate) + (sh.lam_carrier ? " with " + sh.lam_carrier : "") : "Pick, pack and goods issue in SAP" },
+        { t: "In transit", ic: "truck", st: delayed ? "warn" : rank >= 2 ? "done" : "todo", s: sh.lam_tracking ? "Tracking " + sh.lam_tracking : "Carrier tracking appears here", m: delayed ? "Carrier reported a delay" : "" },
+        { t: "Delivered", ic: "check-circle", st: rank >= 3 ? "done" : "todo", s: sh.lam_deliverydate ? (rank >= 3 ? "Delivered " : "ETA ") + LK.day(sh.lam_deliverydate) : "Proof of delivery closes the shipment" }
+      ];
+      settle(ch);
+      return {
+        ch: ch, pills: [tpill(lk(sh, "lam_shipmentstatus"), "truck")], eyebrow: ["Shipment", sh.lam_tracking].filter(Boolean).join(" \u00b7 "), title: sh.lam_name,
+        meta: [lk(sh, "_lam_salesorder_value"), lk(sh, "_lam_case_value"), sh.lam_carrier].filter(Boolean).join(" \u00b7 "),
+        links: [sh._lam_case_value ? ["Case", "incident", sh._lam_case_value, "lifebuoy"] : null, so ? ["Order", "salesorder", so, "receipt"] : null],
+        alerts: delayed ? [["warn", "Shipment delayed", "timer", "Customer is notified from the case"]] : [], stats: [],
+        panels: sib.length ? [{ t: "Other shipments on this order", ic: "truck", wide: true, count: sib.length, items: sib.map(function (x) {
+          return { t: x.lam_name, s: [x.lam_carrier, x.lam_deliverydate ? "ETA " + LK.day(x.lam_deliverydate) : ""].filter(Boolean).join(" \u00b7 "), r: tpill(lk(x, "lam_shipmentstatus")), open: ["lam_shipment", x.lam_shipmentid] };
+        }) }] : []
+      };
+    });
+  });
+};
+
+/* ===== Spares forecast line ===== */
+M.lam_sparesforecastline = function (id) {
+  return one("lam_sparesforecastline", id, "lam_name,lam_historyqty,lam_forecastqty,lam_currentprice,lam_contractprice,lam_unitcost,lam_onsiteconsignment,_lam_product_value,_lam_asset_value,_lam_quote_value,_lam_shipto_value").then(function (f) {
+    var qt = f._lam_quote_value;
+    return q("lam_sparesforecastline", "?$select=lam_sparesforecastlineid,lam_name,lam_forecastqty,lam_contractprice,_lam_product_value&$filter=_lam_quote_value eq " + (qt || "00000000-0000-0000-0000-000000000000") + " and lam_sparesforecastlineid ne " + id).then(function (sib) {
+      var hq = +f.lam_historyqty || 0, fq = +f.lam_forecastqty || 0, cp = +f.lam_contractprice || 0, lp = +f.lam_currentprice || 0, uc = +f.lam_unitcost || 0;
+      var growth = hq ? Math.round((fq - hq) / hq * 100) : null, disc = lp ? Math.round((lp - cp) / lp * 100) : null, mg = cp ? Math.round((cp - uc) / cp * 100) : null;
+      var ch = [
+        { t: "Usage history", ic: "activity", st: hq ? "done" : "todo", s: hq ? hq + " units consumed over the last 12 months" : "No consumption history for this tool" },
+        { t: "Forecast", ic: "target", st: fq ? "done" : "todo", s: fq + " units forecast" + (growth != null ? " (" + (growth >= 0 ? "+" : "") + growth + "% vs history)" : ""),
+          chips: growth != null && Math.abs(growth) > 30 ? [pill("Large change vs history", "warn")] : [] },
+        { t: "Contract price", ic: "calculator", st: cp ? "done" : "todo", s: LK.money(cp, 2) + " per unit" + (disc != null ? " \u00b7 " + disc + "% off list " + LK.money(lp, 2) : "") },
+        { t: "Margin", ic: "scale", st: !cp ? "todo" : mg < 20 ? "warn" : "done", s: cp ? mg + "% margin on cost " + LK.money(uc, 2) : "Set a contract price",
+          chips: cp ? [pill(mg < 20 ? "Below 20% guardrail" : "Within guardrail", mg < 20 ? "bad" : "ok")] : [] },
+        { t: "Consignment", ic: "package", st: "done", s: f.lam_onsiteconsignment ? "Stocked on-site at " + (lk(f, "_lam_shipto_value") || "the fab") : "Shipped on demand from the hub" }
+      ];
+      return {
+        ch: settle(ch), pills: [pill(f.lam_onsiteconsignment ? "On-site consignment" : "Ship on demand", "info", "package")],
+        eyebrow: ["Spares forecast", lk(f, "_lam_quote_value")].filter(Boolean).join(" \u00b7 "), title: lk(f, "_lam_product_value") || f.lam_name,
+        meta: [lk(f, "_lam_asset_value"), lk(f, "_lam_shipto_value")].filter(Boolean).join(" \u00b7 "),
+        links: [qt ? ["Quote", "quote", qt, "file-text"] : null, f._lam_asset_value ? ["Tool", "msdyn_customerasset", f._lam_asset_value, "factory"] : null],
+        stats: [["Forecast", String(fq), growth != null ? (growth >= 0 ? "+" : "") + growth + "% vs history" : ""], ["Contract price", LK.money(cp, 2), disc != null ? disc + "% off list" : ""],
+          ["Margin", mg != null ? mg + "%" : "-", "", mg == null ? "" : mg < 20 ? "bad" : "ok"], ["Annual value", LK.money(fq * cp), "forecast x price"]],
+        panels: sib.length ? [{ t: "Other lines on this quote", ic: "layers", wide: true, count: sib.length, items: sib.map(function (x) {
+          return { t: lk(x, "_lam_product_value") || x.lam_name, s: "Forecast " + (x.lam_forecastqty || 0) + " \u00b7 " + LK.money(x.lam_contractprice, 2), open: ["lam_sparesforecastline", x.lam_sparesforecastlineid] };
+        }) }] : []
+      };
+    });
+  });
+};
+
+/* ===== Spec response (governed answer) ===== */
+M.lam_specresponse = function (id) {
+  return one("lam_specresponse", id, "lam_name,lam_question,lam_answer,lam_sourcereference,lam_customerscoped,createdon,modifiedon,_lam_product_value,_modifiedby_value").then(function (sp) {
+    var ch = [
+      { t: "Question", ic: "message", st: "done", s: "Customer spec question" + (lk(sp, "_lam_product_value") ? " on " + lk(sp, "_lam_product_value") : ""), d: sp.lam_question || "" },
+      { t: "Governed answer", ic: "book-open", st: sp.lam_answer ? "done" : "todo", s: sp.lam_answer ? "Approved answer from the spec library" : "Answer drafted from the approved spec library", d: sp.lam_answer || "",
+        chips: sp.lam_sourcereference ? [pill("Source: " + sp.lam_sourcereference, "info", "file-text")] : [] },
+      { t: "Scope", ic: "lock", st: sp.lam_answer ? "done" : "todo", s: sp.lam_customerscoped ? "Customer-specific: only reused for this customer" : "Reusable across customers",
+        m: "Last updated " + LK.day(sp.modifiedon) + (lk(sp, "_modifiedby_value") ? " by " + lk(sp, "_modifiedby_value") : "") }
+    ];
+    return { ch: settle(ch), pills: [pill(sp.lam_customerscoped ? "Customer scoped" : "Reusable", sp.lam_customerscoped ? "warn" : "ok", "lock")],
+      eyebrow: "Spec response", title: sp.lam_name, meta: lk(sp, "_lam_product_value"), stats: [] };
+  });
+};
+
+/* ===== Installed-base change review ===== */
+var IB = { PEND: 520000000, ACC: 520000001, COR: 520000002, REJ: 520000003 };
+function ibSet(v) {
+  return function () {
+    var a = fc && fc.getAttribute("lam_reviewstatus");
+    if (a) { a.setValue(v); fc.data.save().then(function () { LK.toast(v === IB.REJ ? "Change rejected" : "Change accepted"); }); }
+    else { LK.X().WebApi.updateRecord("lam_ibchangereview", rid, { lam_reviewstatus: v }).then(render); }
+  };
+}
+M.lam_ibchangereview = function (id) {
+  return one("lam_ibchangereview", id, "lam_name,lam_proposedchange,lam_conflict,lam_reviewstatus,createdon,modifiedon,_modifiedby_value,_lam_asset_value,_lam_workorder_value").then(function (ib) {
+    var s = ib.lam_reviewstatus, pend = s === IB.PEND || s == null, done = !pend;
+    var next = pend && fc ? act("Accept change", "primary", "check", ibSet(IB.ACC), "Steward review") : null;
+    if (next) { next.alts = [act("Reject", "ghost", "x-circle", ibSet(IB.REJ))]; }
+    var ch = [
+      { t: "Proposed", ic: "wrench", st: "done", s: "From the technician's debrief on WO " + (lk(ib, "_lam_workorder_value") || "-"), d: ib.lam_proposedchange || "", open: nav("msdyn_workorder", ib._lam_workorder_value) },
+      { t: "Conflict check", ic: "shuffle", st: ib.lam_conflict ? "warn" : "done", s: ib.lam_conflict ? "Differs from the installed-base record" : "No conflict with the installed-base record", d: ib.lam_conflict || "" },
+      { t: "Steward review", ic: "user", st: done ? (s === IB.REJ ? "warn" : "done") : "todo", s: done ? lk(ib, "lam_reviewstatus") + " " + LK.day(ib.modifiedon) + (lk(ib, "_modifiedby_value") ? " by " + lk(ib, "_modifiedby_value") : "") : "Installed-base steward confirms the as-maintained change" },
+      { t: "Closed", ic: "check-circle", st: done ? "done" : "todo", s: s === IB.REJ ? "Change rejected; installed base unchanged" : done ? "Decision recorded against the tool" : "Closes once the steward decides", open: nav("msdyn_customerasset", ib._lam_asset_value) }
+    ];
+    settle(ch, next);
+    return { ch: ch, next: next, pills: [tpill(lk(ib, "lam_reviewstatus") || "Pending", "clipboard")], eyebrow: "Installed-base change", title: ib.lam_name,
+      meta: [lk(ib, "_lam_asset_value"), "WO " + (lk(ib, "_lam_workorder_value") || "-")].join(" \u00b7 "),
+      links: [ib._lam_asset_value ? ["Tool", "msdyn_customerasset", ib._lam_asset_value, "factory"] : null],
+      alerts: ib.lam_conflict && pend ? [["warn", "Conflicts with the installed-base record", "shuffle", "Review before accepting"]] : [], stats: [] };
+  });
+};
+
+/* ===== Case (non-alarm types): spares order / order change / field parts, plus a generic flow ===== */
+var CT = { SPARES: 520000000, CHANGE: 520000001, FIELD: 520000002 };
+M.incident = function (id) {
+  return one("incident", id, "title,lam_caseid,ticketnumber,lam_casetype,lam_intent,lam_urgency,lam_sapsoid,lam_commitdate,lam_approvalstatus,lam_approvedprice,statecode,statuscode," +
+    "description,createdon,modifiedon,_customerid_value,_primarycontactid_value,_lam_asset_value").then(function (c) {
+    var parts = c.lam_casetype === CT.SPARES || c.lam_casetype === CT.CHANGE || c.lam_casetype === CT.FIELD;
+    return Promise.all([
+      q("email", "?$select=activityid,subject,directioncode,statecode,sender,createdon,lam_expectedclassification,lam_sitesmentioned&$filter=_regardingobjectid_value eq " + id + "&$orderby=createdon asc"),
+      q("task", "?$select=activityid,subject,lam_exceptiontype,lam_approvedprice,statecode,createdon&$filter=_regardingobjectid_value eq " + id + "&$orderby=createdon asc"),
+      q("lam_agentaction", "?$select=" + LK.REVIEW_COLS + ",lam_output,lam_confidence,createdon&$filter=_lam_incident_value eq " + id + "&$orderby=createdon desc&$top=1"),
+      parts ? q("salesorder", "?$select=salesorderid,name,lam_sapsoid,lam_orderstatus,totalamount&$filter=_lam_case_value eq " + id) : Promise.resolve([]),
+      parts ? q("lam_shipment", "?$select=lam_shipmentid,lam_name,lam_shipmentstatus,lam_carrier,lam_tracking,lam_deliverydate&$filter=_lam_case_value eq " + id) : Promise.resolve([]),
+      q("lam_integrationlog", "?$select=lam_system,lam_operation,lam_businessstate,createdon&$filter=_lam_incident_value eq " + id + "&$orderby=createdon desc&$top=8")
+    ]).then(function (r) {
+      var mails = r[0], tasks = r[1], aa = r[2][0], sos = r[3], shp = r[4], logs = r[5];
+      var inb = mails.filter(function (m) { return !m.directioncode; }), out = mails.filter(function (m) { return m.directioncode; });
+      var draft = out.filter(function (m) { return m.statecode === 0; }), sent = out.filter(function (m) { return m.statecode !== 0; });
+      var openT = tasks.filter(function (t) { return t.statecode === 0; }), price = tasks.filter(function (t) { return /^Missing price/i.test(t.subject || ""); });
+      var openPrice = price.filter(function (t) { return t.statecode === 0; });
+      var closed = c.statecode !== 0, f = findings(c.description), cf = aa ? aa.lam_confidence : null;
+      var agentMade = (c.description || "").indexOf("Spares Intake Agent") >= 0 || !!aa;
+      var supply = logs.filter(function (l) { return l.lam_operation === "SupplyCheck"; })[0];
+      var mk = function (m) { return item({ t: m.subject, s: [m.sender, LK.ago(m.createdon)].filter(Boolean).join(" \u00b7 "), r: m.statecode === 0 ? pill("Draft", "warn") : "", open: ["email", m.activityid] }); };
+      var next = null;
+      if (!closed && openPrice.length) { next = act("Open pricing task", "primary", "calculator", function () { LK.open("task", openPrice[0].activityid); }, "Entitlement & price"); }
+      else if (!closed && openT.length) { next = act("Open exception", "primary", "alert-triangle", function () { LK.open("task", openT[0].activityid); }, parts ? "Entitlement & price" : "Triage"); }
+      else if (!closed && draft.length) { next = act("Review reply", "primary", "mail", function () { LK.open("email", draft[0].activityid); }, "Customer updated"); }
+      var ch;
+      if (parts) {
+        var change = c.lam_casetype === CT.CHANGE;
+        ch = [
+          { t: "Request received", ic: "mail", st: "done", s: inb.length ? "Email from " + (inb[0].sender || "customer") + " \u00b7 " + LK.day(inb[0].createdon) : (c.lam_casetype === CT.FIELD ? "Raised from the work order by the technician" : "Logged " + LK.day(c.createdon)),
+            html: inb.map(mk).join(""), chips: inb[0] && inb[0].lam_sitesmentioned ? [pill(inb[0].lam_sitesmentioned, "info", "factory")] : [] },
+          { t: "Agent read it", ic: "bot", st: agentMade ? "done" : "todo", conf: cf, rv: aa || null, s: agentMade ? "Spares Intake agent matched customer, ship-to, tool and parts" : "Agent classifies the request and matches parts",
+            html: checks(f, 8) },
+          change ? { t: "Supply check", ic: "factory", st: supply ? "done" : "todo", s: supply ? supply.lam_businessstate : "Kinaxis re-plans the line with the new quantity", open: null }
+            : { t: "Entitlement & price", ic: "calculator", st: openPrice.length ? "warn" : price.length || c.lam_sapsoid ? "done" : "todo",
+              s: openPrice.length ? openPrice.length + " part(s) without a price: Pricing approves, then the agent resumes" : price.length ? "Missing price approved; case resumed" : "Contract entitlement and price found for every line",
+              html: price.map(function (t) { return item({ t: t.subject, s: t.lam_approvedprice ? "Approved " + LK.money(t.lam_approvedprice, 2) : "Waiting for Pricing", r: tpill(t.statecode === 0 ? "Open" : "Approved"), open: ["task", t.activityid] }); }).join("") },
+          { t: "SAP order", ic: "receipt", st: c.lam_sapsoid ? "done" : "todo", s: c.lam_sapsoid ? "Spares order " + c.lam_sapsoid + (c.lam_commitdate ? " \u00b7 commit " + LK.day(c.lam_commitdate) : "") : "Created in S/4HANA once every line is priced",
+            html: sos.map(function (s) { return item({ t: s.name, s: LK.money(s.totalamount), r: tpill(lk(s, "lam_orderstatus")), open: ["salesorder", s.salesorderid] }); }).join("") },
+          { t: "Shipping", ic: "truck", st: !shp.length ? "todo" : shp.some(function (s) { return s.lam_shipmentstatus === 520000002; }) ? "warn" : shp.every(function (s) { return s.lam_shipmentstatus === 520000003; }) ? "done" : "done",
+            s: shp.length ? shp.length + " shipment(s)" : "Shipments appear when SAP confirms the order",
+            html: shp.map(function (s) { return item({ t: s.lam_name, s: [s.lam_carrier, s.lam_tracking, s.lam_deliverydate ? "ETA " + LK.day(s.lam_deliverydate) : ""].filter(Boolean).join(" \u00b7 "), r: tpill(lk(s, "lam_shipmentstatus")), open: ["lam_shipment", s.lam_shipmentid] }); }).join("") },
+          { t: "Customer updated", ic: "send", st: sent.length && !draft.length ? "done" : draft.length ? "todo" : "todo",
+            s: draft.length ? "Agent drafted the reply; review and send" : sent.length ? sent.length + " update(s) sent" : "Agent drafts the confirmation with order and commit date", html: out.map(mk).join("") },
+          { t: "Resolved", ic: "check-circle", st: closed ? "done" : "todo", s: closed ? lk(c, "statuscode") + " " + LK.day(c.modifiedon) : "Closes when the parts ship and the customer has the commit" }
+        ];
+      } else {
+        ch = [
+          { t: "Received", ic: "inbox", st: "done", s: "Logged " + LK.day(c.createdon) + (lk(c, "_primarycontactid_value") ? " by " + lk(c, "_primarycontactid_value") : ""), d: (c.description || "").slice(0, 600), html: inb.map(mk).join("") },
+          { t: "Triage", ic: "clipboard", st: openT.length ? "warn" : "done", s: openT.length ? openT.length + " open task(s)" : (lk(c, "lam_intent") || lk(c, "lam_casetype") || "Classified"),
+            html: tasks.map(function (t) { return item({ t: t.subject, s: lk(t, "lam_exceptiontype"), r: tpill(t.statecode === 0 ? "Open" : "Done"), open: ["task", t.activityid] }); }).join("") },
+          { t: "Customer updated", ic: "send", st: sent.length && !draft.length ? "done" : "todo", s: draft.length ? "Reply drafted; review and send" : sent.length ? sent.length + " update(s) sent" : "Reply to the customer", html: out.map(mk).join("") },
+          { t: "Resolved", ic: "check-circle", st: closed ? "done" : "todo", s: closed ? lk(c, "statuscode") + " " + LK.day(c.modifiedon) : "Resolve when the customer confirms" }
+        ];
+      }
+      settle(ch, next);
+      var al = [];
+      if (/down/i.test(lk(c, "lam_urgency"))) { al.push(["bad", "Machine down", "alert-triangle", lk(c, "_lam_asset_value")]); }
+      if (openPrice.length) { al.push(["warn", "Waiting on Pricing for " + openPrice.length + " part(s)", "calculator"]); }
+      shp.filter(function (s) { return s.lam_shipmentstatus === 520000002; }).forEach(function (s) { al.push(["warn", "Shipment " + s.lam_name + " delayed", "timer"]); });
+      return {
+        ch: ch, next: next,
+        pills: [tpill(lk(c, "statuscode"), "lifebuoy"), pill(lk(c, "lam_casetype"), "info"), lk(c, "lam_urgency") ? pill(lk(c, "lam_urgency"), /down/i.test(lk(c, "lam_urgency")) ? "bad" : "warn", "timer") : "",
+          agentMade && parts ? pill("Agent-created", "ai", "sparkles") : ""],
+        eyebrow: ["Case", c.lam_caseid || c.ticketnumber, c.lam_sapsoid ? "SAP " + c.lam_sapsoid : ""].filter(Boolean).join(" \u00b7 "), title: c.title,
+        meta: [lk(c, "_customerid_value"), lk(c, "_lam_asset_value"), c.lam_commitdate ? "commit " + LK.day(c.lam_commitdate) : ""].filter(Boolean).join(" \u00b7 "),
+        links: [c._lam_asset_value ? ["Tool", "msdyn_customerasset", c._lam_asset_value, "factory"] : null],
+        alerts: al, stats: [],
+        panels: logs.length ? [{ t: "System activity", ic: "plug", wide: true, items: logs.map(function (x) {
+          return { t: lk(x, "lam_system") + " \u00b7 " + x.lam_operation, s: x.lam_businessstate, r: '<span class="lk-small lk-faint">' + LK.ago(x.createdon) + '</span>' };
+        }) }] : []
+      };
+    });
+  });
+};
+
+render();
+</script>
+</body>
+</html>

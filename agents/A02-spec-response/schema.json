@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["answer", "needsExpert", "confidence", "citations"],
+  "properties": {
+    "answer": {"type": ["string", "null"], "description": "suggested answer to the customer; null when needsExpert"},
+    "needsExpert": {"type": "boolean", "description": "true when the sources do not answer the question asked"},
+    "confidence": {"type": "number"},
+    "citations": {"type": "array", "items": {"type": "string"}, "description": "source ids used, e.g. SR-1001, KB-2005"}
+  }
+}

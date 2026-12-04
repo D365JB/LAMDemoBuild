@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Configure Service</title>
+<!-- Lam Research demo - services configurator dialog (Scene 3.1, solution LamSales). Opened from the Quote ribbon with
+     Xrm.Navigation.navigateTo (data = quote id). Collects the service product, optional features, agreed start, co-terminus,
+     payment terms, non-standard clauses and any requested discount, then queues Service Contract Engine "Configure" on the
+     quote. The engine prices each tool (proration, volume discount, margin floor), and chains the Icertis terms check and
+     the Deal Desk agent. -->
+<style>
+  body { font-family: "Segoe UI", sans-serif; font-size: 13px; color: #242424; margin: 0; padding: 14px 18px; }
+  h3 { margin: 0 0 10px; font-size: 16px; }
+  label { display: block; font-weight: 600; margin: 10px 0 3px; }
+  select, input[type=date], input[type=number], textarea { font-family: inherit; font-size: 13px; padding: 4px; width: 100%; box-sizing: border-box; }
+  textarea { height: 64px; }
+  .opt { font-weight: normal; display: block; margin: 2px 0; }
+  .row { display: flex; gap: 14px; } .row > div { flex: 1; }
+  .muted { color: #605e5c; font-size: 12px; font-weight: normal; }
+  .bar { margin-top: 16px; text-align: right; }
+  button { font-family: inherit; font-size: 13px; padding: 5px 14px; margin-left: 8px; border: 1px solid #8a8886; background: #fff; border-radius: 2px; cursor: pointer; }
+  button.primary { background: #0f6cbd; color: #fff; border-color: #0f6cbd; }
+  #err { color: #a4262c; margin-top: 8px; }
+  .rules { margin-top: 12px; border: 1px solid #d1d1d1; border-radius: 4px; padding: 6px 10px; background: #fafafa; }
+  .rules b { font-size: 12px; } .rule { font-size: 12px; margin: 4px 0; } .rule .id { font-family: Consolas, monospace; color: #605e5c; }
+  .ok { color: #107c10; font-weight: 600; } .bad { color: #a4262c; font-weight: 600; } .lock { color: #605e5c; font-size: 12px; }
+  button.fix { padding: 1px 8px; font-size: 12px; margin-left: 6px; }
+</style>
+</head>
+<body>
+<h3 id="title">Configure service</h3>
+<div class="muted" id="ctx">Loading quote...</div>
+<div id="fleet">
+<label>Service product</label>
+<select id="product"></select>
+<div class="muted" id="std"></div>
+<label>Optional features <span class="muted">(priced per PM per month)</span></label>
+<div id="options" class="muted">Loading...</div>
+<label>EI analytics</label>
+<select id="ei">
+  <option value="standard">EI - standard in Fleet Matching (included)</option>
+  <option value="eipt">EI with Parts Tracking Application (+$500 per PM per month)</option>
+  <option value="none">No EI analytics</option>
+</select>
+<div class="row">
+  <div><label>Agreed start</label><input type="date" id="start" /></div>
+  <div><label>Term (months, if not co-terminus)</label><input type="number" id="months" value="12" min="1" max="60" /></div>
+</div>
+<label class="opt"><input type="checkbox" id="coterm" checked /> Co-terminus with the account's existing contracts</label>
+</div>
+<div id="results" style="display:none">
+<div class="muted" id="rstd"></div>
+<div class="row">
+  <div><label>Volume (RF-minutes / year)</label><input type="number" id="volume" value="1000000" min="1000" step="50000" /></div>
+  <div><label>Price per RF-minute ($)</label><input type="number" id="rate" value="0.25" min="0.01" step="0.01" /></div>
+</div>
+<label>Optional features <span class="muted">(cost per event; quantities scale with the tools' PMs)</span></label>
+<div id="roptions" class="muted">Loading...</div>
+<div class="row">
+  <div><label>Low case volume %</label><input type="number" id="lowv" value="90" min="50" max="100" /></div>
+  <div><label>High case volume %</label><input type="number" id="highv" value="110" min="100" max="150" /></div>
+</div>
+<div class="muted">Low case = low volume with high feature costs; high case = high volume with low costs.</div>
+</div>
+<div id="spares" style="display:none">
+<div class="muted" id="sstd"></div>
+<div class="row">
+  <div><label>History window (months)</label><input type="number" id="hist" value="12" min="3" max="36" /></div>
+  <div><label>Forecast uplift over history %</label><input type="number" id="uplift" value="20" min="0" max="100" /></div>
+  <div><label>Contract price vs current %</label><input type="number" id="cdisc" value="5" min="0" max="30" step="0.5" /></div>
+</div>
+<label>On-site consignment <span class="muted">(stock parts at the fab when the forecast is at least this many units / year)</span></label>
+<input type="number" id="consign" value="100" min="1" />
+<div class="muted">Consumption history, transactional price and unit cost (SAP S/4HANA standard price, material valuation) come from SAP for every tool on the CID. Superseded parts roll into their successor; parts not sold as spares or without a price are flagged and left out.</div>
+<label>Customer parts list <span class="muted">(optional; paste from Excel or upload a CSV: part number, quantity per line. Only these parts are forecast.)</span></label>
+<textarea id="plist" placeholder="716-23455-021	800&#10;831-87374-086	8"></textarea>
+<input type="file" id="pfile" accept=".csv,.txt" style="margin-top:4px" />
+<div class="muted" id="pcount"></div>
+</div>
+<div class="rules" id="rules" style="display:none"><b>Bundle rules</b> <span class="muted">(services portfolio; checked live, and again by the Service Contract Engine)</span><div id="rulelist"></div></div>
+<div class="row">
+  <div><label>Payment terms</label>
+    <select id="terms"><option>Net 30</option><option>Net 45</option><option>Net 60</option><option>Net 90</option></select></div>
+  <div id="extrawrap"><label>Requested extra discount %</label><input type="number" id="extra" value="0" min="0" max="30" step="0.5" /></div>
+</div>
+<label>Non-standard clauses <span class="muted">(one per line; checked against the Icertis services template)</span></label>
+<textarea id="clauses" placeholder="e.g. Uptime credit of 5% of the monthly fee for each point below 90%"></textarea>
+<div id="err"></div>
+<div class="bar"><button id="cancel">Cancel</button><button class="primary" id="go">Configure &amp; price</button></div>
+<script>
+(function () {
+  "use strict";
+  function X() { return window.Xrm || (window.parent && window.parent.Xrm); }
+  function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"); }
+  var qs = new RegExp("[?&]data=([^&]*)").exec(location.search);
+  var qid = qs ? decodeURIComponent(qs[1]).replace(/[{}]/g, "").toLowerCase() : null;
+  var prev = {};
+  if (!qid) { document.getElementById("ctx").innerHTML = "No quote."; return; }
+
+  function closeDialog() {
+    try {
+      var b = window.parent.document.querySelector("button[data-id='dialogCloseIconButton'], button[aria-label='Close']");
+      if (b) { b.click(); return; }
+    } catch (e) { /* cross-frame access blocked */ }
+    window.close();
+  }
+  document.getElementById("cancel").onclick = closeDialog;
+
+  function money(v) { return "$" + Math.round(v).toLocaleString("en-US"); }
+
+  var mode = "fleet", FLEET_OPTS = ["SVC-F-ETCHRATE", "SVC-F-UNIF", "SVC-F-UPTIME"], plans = [];
+  var EI_NAMES = { standard: "EI (standard in Fleet Matching)", eipt: "EI with Parts Tracking Application", none: "none" };
+
+  /* Bundle rules from the services portfolio (same rules as the CPQ: Q3 uptime needs EI analytics, Q4 consignment needs a service plan). */
+  function showRules(rows) {
+    document.getElementById("rules").style.display = "";
+    document.getElementById("rulelist").innerHTML = rows.map(function (r) {
+      return '<div class="rule"><span class="id">' + r.id + "</span> " + esc(r.rule) + ' - <span class="' + (r.ok ? "ok" : "bad") + '">' + esc(r.status) +
+        "</span>" + (r.fix ? '<button class="fix" id="fix_' + r.id + '">Fix</button>' : "") + (r.detail ? '<div class="muted">' + esc(r.detail) + "</div>" : "") + "</div>";
+    }).join("");
+    rows.forEach(function (r) { if (r.fix) { document.getElementById("fix_" + r.id).onclick = r.fix; } });
+  }
+
+  function evalFleet() {
+    var ei = document.getElementById("ei").value, up = document.querySelector("#options input[value='SVC-F-UPTIME']");
+    if (!up) { return; }
+    var lock = document.getElementById("uplock");
+    up.disabled = ei === "none" && !up.checked;
+    lock.textContent = up.disabled ? " Locked: needs EI analytics (BR-Q3)" : "";
+    var bad = up.checked && ei === "none", r = { id: "BR-Q3", rule: "Tool uptime guarantee (>90%) requires EI analytics" };
+    if (bad) {
+      r.ok = false; r.status = "Inconsistent";
+      r.detail = "Uptime is measured and credited from EI tool data. Add EI analytics or remove the uptime guarantee.";
+      r.fix = function () { document.getElementById("ei").value = "standard"; evalFleet(); };
+    } else if (!up.checked) {
+      r.ok = true; r.status = ei === "none" ? "Uptime guarantee locked" : "Not triggered (no uptime guarantee)";
+    } else {
+      r.ok = true; r.status = "Satisfied"; r.detail = "Backed by " + EI_NAMES[ei] + ".";
+    }
+    showRules([r]);
+    document.getElementById("go").disabled = bad;
+  }
+
+  function evalSpares() {
+    var ok = plans.length > 0, c = document.getElementById("consign");
+    c.disabled = !ok;
+    showRules([{ id: "BR-Q4", rule: "On-site consignment requires an active service plan on the account", ok: ok,
+      status: ok ? "Satisfied" : "Consignment off",
+      detail: ok ? "Active plan: " + plans.map(function (p) { return (p.lam_contractnumber || p.msdyn_name) + " to " + String(p.msdyn_enddate || "").slice(0, 10); }).join(", ") + "."
+        : "No active service contract for this account, so every forecast line is priced without on-site consignment. Sell a service plan first to stock parts at the fab." }]);
+  }
+
+  function loadResults(sp) {
+    mode = "results";
+    document.getElementById("title").textContent = "Results-based model";
+    document.getElementById("fleet").style.display = "none";
+    document.getElementById("extrawrap").style.display = "none";
+    document.getElementById("results").style.display = "";
+    document.getElementById("go").textContent = "Run cost model";
+    document.getElementById("rstd").innerHTML = esc(sp.name) + " - standard: " + esc(sp.lam_standardfeatures || "");
+    if (prev.volume) { document.getElementById("volume").value = prev.volume; }
+    if (prev.rate) { document.getElementById("rate").value = prev.rate; }
+    if (prev.lowVolumePct) { document.getElementById("lowv").value = prev.lowVolumePct; }
+    if (prev.highVolumePct) { document.getElementById("highv").value = prev.highVolumePct; }
+    return X().WebApi.retrieveMultipleRecords("product", "?$select=productnumber,name,lam_unitcost,lam_unitcostlow,lam_unitcosthigh" +
+      "&$filter=productnumber eq 'SVC-F-CM' or productnumber eq 'SVC-F-NCP'&$orderby=productnumber asc").then(function (r) {
+      var chosen = prev.options || ["SVC-F-CM", "SVC-F-NCP"];
+      document.getElementById("roptions").className = "";
+      document.getElementById("roptions").innerHTML = r.entities.map(function (p) {
+        return '<label class="opt"><input type="checkbox" value="' + esc(p.productnumber) + '"' + (chosen.indexOf(p.productnumber) >= 0 ? " checked" : "") +
+          "> " + esc(p.name) + ' <span class="muted">cost ' + money(p.lam_unitcost || 0) + " (" + money(p.lam_unitcostlow || 0) + " - " +
+          money(p.lam_unitcosthigh || 0) + ") per event</span></label>";
+      }).join("");
+    });
+  }
+
+  function loadSpares(sp, aid) {
+    mode = "spares";
+    document.getElementById("title").textContent = "Spares forecast contract";
+    document.getElementById("fleet").style.display = "none";
+    document.getElementById("extrawrap").style.display = "none";
+    document.getElementById("spares").style.display = "";
+    document.getElementById("go").textContent = "Build forecast";
+    document.getElementById("sstd").innerHTML = esc(sp.name) + " - standard: " + esc(sp.lam_standardfeatures || "");
+    ["hist:historyMonths", "uplift:upliftPct", "cdisc:contractDiscountPct", "consign:consignmentMinQty"].forEach(function (p) {
+      var k = p.split(":");
+      if (prev[k[1]] != null) { document.getElementById(k[0]).value = prev[k[1]]; }
+    });
+    if (prev.partsList) { document.getElementById("plist").value = prev.partsList.map(function (p) { return p.part + "\t" + (p.qty == null ? "" : p.qty); }).join("\n"); }
+    document.getElementById("plist").oninput = countParts;
+    document.getElementById("pfile").onchange = function (e) {
+      var f = e.target.files[0]; if (!f) { return; }
+      var rd = new FileReader();
+      rd.onload = function () { document.getElementById("plist").value = String(rd.result); countParts(); };
+      rd.readAsText(f);
+    };
+    countParts();
+    if (!aid) { evalSpares(); return; }
+    X().WebApi.retrieveMultipleRecords("msdyn_agreement", "?$select=msdyn_name,lam_contractnumber,msdyn_enddate&$filter=_msdyn_serviceaccount_value eq " + aid +
+      " and msdyn_systemstatus eq 690970001 and lam_contracttype ne 520000005&$orderby=msdyn_enddate desc").then(function (r) {
+      plans = r.entities; evalSpares();
+    }, function () { plans = []; evalSpares(); });
+  }
+
+  function partsList() {
+    return document.getElementById("plist").value.split(/\r?\n/).map(function (s) {
+      var c = s.split(/[\t,;]+/).map(function (x) { return x.trim(); });
+      return c[0] && /\d/.test(c[0]) && !/^part/i.test(c[0]) ? { part: c[0], qty: c[1] ? parseFloat(c[1]) || null : null } : null;
+    }).filter(Boolean);
+  }
+  function countParts() { var n = partsList().length; document.getElementById("pcount").textContent = n ? n + " part(s) on the customer list" : ""; }
+
+  var fleetProducts = X().WebApi.retrieveMultipleRecords("product", "?$select=productnumber,name,price,lam_standardfeatures,lam_optionalfeatures" +
+    "&$filter=productnumber eq 'SVC-FLEET-MATCH' or startswith(productnumber,'SVC-F-')&$orderby=productnumber asc");
+  fleetProducts.catch(function () { /* surfaced below if fleet mode needs it */ });
+  /* Demo as-of date (lam_S3AsOfDate) so default terms do not drift with the real calendar. */
+  var asOfSetting = X().WebApi.retrieveMultipleRecords("environmentvariabledefinition", "?$select=defaultvalue&$filter=schemaname eq 'lam_S3AsOfDate'" +
+    "&$expand=environmentvariabledefinition_environmentvariablevalue($select=value)").then(function (r) {
+    var d = r.entities[0];
+    return d ? String(((d.environmentvariabledefinition_environmentvariablevalue || [])[0] || {}).value || d.defaultvalue || "").slice(0, 10) : "";
+  }, function () { return ""; });
+  Promise.all([X().WebApi.retrieveRecord("quote", qid, "?$select=name,lam_serviceconfig,_opportunityid_value,_customerid_value,effectivefrom" +
+    "&$expand=opportunityid($select=opportunityid;$expand=lam_serviceproduct($select=productnumber,name,lam_standardfeatures))"), asOfSetting]).then(function (res) {
+    var q = res[0], asof = /^\d{4}-\d{2}-\d{2}$/.test(res[1]) ? res[1] : new Date().toISOString().slice(0, 10);
+    try { prev = (JSON.parse(q.lam_serviceconfig || "{}").input) || {}; } catch (e) { prev = {}; }
+    document.getElementById("ctx").innerHTML = esc(q.name) + (q.lam_serviceconfig ? " - reconfiguring (previous choices loaded)" : "");
+    var dflt = q.effectivefrom ? String(q.effectivefrom).slice(0, 10) : (parseInt(asof.slice(0, 4), 10) + 1) + "-01-01";
+    document.getElementById("start").value = prev.agreedStart || dflt;
+    if (prev.months) { document.getElementById("months").value = prev.months; }
+    if (prev.coterm === false) { document.getElementById("coterm").checked = false; }
+    if (prev.paymentTerms) { document.getElementById("terms").value = prev.paymentTerms; }
+    if (prev.extraDiscount) { document.getElementById("extra").value = prev.extraDiscount; }
+    if (prev.clauses) { document.getElementById("clauses").value = prev.clauses.join("\n"); }
+    var p = q.opportunityid && q.opportunityid.lam_serviceproduct;
+    if (p && p.productnumber === "SVC-COC-OPT") { return loadResults(p).then(function () { return null; }); }
+    if (p && p.productnumber === "SVC-SPARES-FCST") { loadSpares(p, q._customerid_value); return null; }
+    return fleetProducts;
+  }).then(function (r) {
+    if (!r) { return; }
+    var svc = r.entities.filter(function (p) { return p.productnumber === "SVC-FLEET-MATCH"; });
+    var opts = r.entities.filter(function (p) { return FLEET_OPTS.indexOf(p.productnumber) >= 0 && p.price; });
+    document.getElementById("product").innerHTML = svc.map(function (p) {
+      return '<option value="' + esc(p.productnumber) + '">' + esc(p.name) + " - " + money(p.price) + " per PM per month</option>";
+    }).join("");
+    document.getElementById("std").innerHTML = svc.length ? "Standard: " + esc(svc[0].lam_standardfeatures || "") : "";
+    var chosen = prev.options || ["SVC-F-ETCHRATE", "SVC-F-UPTIME"];
+    document.getElementById("options").className = "";
+    document.getElementById("options").innerHTML = opts.map(function (p) {
+      return '<label class="opt"><input type="checkbox" value="' + esc(p.productnumber) + '"' + (chosen.indexOf(p.productnumber) >= 0 ? " checked" : "") +
+        "> " + esc(p.name) + ' <span class="muted">+' + money(p.price) + "</span>" + (p.productnumber === "SVC-F-UPTIME" ? '<span class="lock" id="uplock"></span>' : "") + "</label>";
+    }).join("");
+    if (prev.eiTier && EI_NAMES[prev.eiTier]) { document.getElementById("ei").value = prev.eiTier; }
+    document.getElementById("ei").onchange = evalFleet;
+    Array.prototype.forEach.call(document.querySelectorAll("#options input"), function (b) { b.onchange = evalFleet; });
+    evalFleet();
+  }).catch(function (e) { document.getElementById("err").textContent = e.message; });
+
+  document.getElementById("go").onclick = function () {
+    var clauses = document.getElementById("clauses").value.split("\n").map(function (s) { return s.trim(); }).filter(Boolean);
+    var req, op, state;
+    if (mode === "results") {
+      req = {
+        volume: parseFloat(document.getElementById("volume").value) || 1000000,
+        rate: parseFloat(document.getElementById("rate").value) || 0.25,
+        options: Array.prototype.map.call(document.querySelectorAll("#roptions input:checked"), function (b) { return b.value; }),
+        lowVolumePct: parseFloat(document.getElementById("lowv").value) || 90,
+        highVolumePct: parseFloat(document.getElementById("highv").value) || 110,
+        paymentTerms: document.getElementById("terms").value, clauses: clauses
+      };
+      op = "CostModel";
+      state = "Modelling " + req.volume.toLocaleString("en-US") + " RF-min at $" + req.rate + " with " + req.options.length + " optional feature(s).";
+    } else if (mode === "spares") {
+      req = {
+        historyMonths: parseInt(document.getElementById("hist").value, 10) || 12,
+        upliftPct: parseFloat(document.getElementById("uplift").value) || 0,
+        contractDiscountPct: parseFloat(document.getElementById("cdisc").value) || 0,
+        consignmentMinQty: parseInt(document.getElementById("consign").value, 10) || 100,
+        servicePlan: plans.length ? (plans[0].lam_contractnumber || plans[0].msdyn_name) : null,
+        paymentTerms: document.getElementById("terms").value, clauses: clauses
+      };
+      var pl = partsList();
+      if (pl.length) { req.partsList = pl; }
+      op = "SparesForecast";
+      state = (pl.length ? "Customer parts list: " + pl.length + " parts. " : "") + "Pulling " + req.historyMonths + " months of consumption from SAP; forecast +" + req.upliftPct + "%, contract price -" + req.contractDiscountPct + "%.";
+    } else {
+      req = {
+        product: document.getElementById("product").value,
+        options: Array.prototype.map.call(document.querySelectorAll("#options input:checked"), function (b) { return b.value; }),
+        agreedStart: document.getElementById("start").value,
+        coterm: document.getElementById("coterm").checked,
+        months: parseInt(document.getElementById("months").value, 10) || 12,
+        paymentTerms: document.getElementById("terms").value,
+        clauses: clauses,
+        extraDiscount: parseFloat(document.getElementById("extra").value) || 0,
+        eiTier: document.getElementById("ei").value
+      };
+      if (req.eiTier === "eipt") { req.options.push("SVC-F-EIPT"); }
+      op = "Configure";
+      state = "Configuring " + req.options.length + " optional feature(s), " + req.paymentTerms + ", " + req.clauses.length + " clause(s).";
+    }
+    this.disabled = true;
+    X().WebApi.createRecord("lam_integrationlog", {
+      lam_name: "Service Contract Engine " + op, lam_system: 520000015, lam_operation: op, lam_direction: 520000000,
+      lam_logstatus: 520000000, lam_retrycount: 0, lam_request: JSON.stringify(req), "lam_quote@odata.bind": "/quotes(" + qid + ")",
+      lam_businessstate: state
+    }).then(function () { document.getElementById("err").textContent = "Queued - pricing runs now; close this dialog to follow progress on the quote."; closeDialog(); }, function (e) { document.getElementById("err").textContent = e.message; document.getElementById("go").disabled = false; });
+  };
+}());
+</script>
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>POC measures S1-S5</title>
+<!-- Lam Research demo - POC cross-cutting C.4 (package cross). Every measure is computed live from forge records each time the
+     page loads: numerator / denominator shown, duplicates counted in intake but not in booking, mandatory human approvals counted
+     separately from avoidable corrections, one clock (record created -> completion event), simulated mock waits reported separately.
+     Also embedded in the "Lam POC Measures (S1-S5)" system dashboard next to the native charts. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  body { padding: 14px 18px; }
+  .sec { margin-top: 16px; }
+  .sec h2 { font-size: 15px; margin: 0 0 8px; display: flex; gap: 8px; align-items: center; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .t { padding: 10px 12px; }
+  .t .v { font-size: 22px; font-weight: 600; }
+  .t .l { font-size: 12px; font-weight: 600; margin-top: 2px; }
+  .t .s { font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.35; }
+  .t .r { font-size: 10px; color: var(--muted); margin-top: 4px; letter-spacing: .02em; }
+  table.ct { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.ct th, table.ct td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+  table.ct th { font-size: 10px; text-transform: uppercase; color: var(--muted); }
+  table.ct td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .rule { font-size: 11px; color: var(--muted); margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="lk-row" style="align-items:baseline;gap:10px"><div class="lk-h1" style="margin:0">POC measures, S1-S5</div><span class="lk-small lk-muted" id="stamp"></span>
+  <span class="lk-grow"></span><button class="lk-btn sm ghost" id="rf">Refresh</button></div>
+<div class="rule">Counting rules (POC 3.x): every percentage shows numerator/denominator; duplicates count in intake, once in booking; inquiries, rejections and duplicates are reported separately; mandatory human approvals are separate from avoidable corrections; one clock = record created &rarr; completion event, with simulated system waits shown separately.</div>
+<div id="out"><div class="lk-card lk-shimmer" style="height:160px;margin-top:12px"></div></div>
+<script src="lamkit.js"></script>
+<script>
+var esc = LK.esc;
+var AG = { po: 520000000, deal: 520000001, spares: 520000002, clar: 520000003, res: 520000004, micro: 520000005, wogen: 520000006, trouble: 520000007, kbdraft: 520000008, fc: 520000009, spec: 520000010, life: 520000011, ent: 520000012, exc: 520000013 };
+var HD = { none: 520000000, acc: 520000001, mod: 520000002, rej: 520000003 };
+var BK = { rec: 520000000, val: 520000001, held: 520000002, booked: 520000003, rel: 520000004, rej: 520000005 };
+var LOGS = { sent: 520000000, ack: 520000001, failed: 520000002, retry: 520000003, done: 520000004 };
+function all(entity, q) {
+  var out = [];
+  function page(url) { return LK.X().WebApi.retrieveMultipleRecords(entity, url, 5000).then(function (r) { out = out.concat(r.entities); return r.nextLink ? page("?" + r.nextLink.split("?")[1]) : out; }); }
+  return page(q);
+}
+function pct(n, d) { return d ? Math.round(100 * n / d) + "%" : "n/a"; }
+function mins(a, b) { return (new Date(b) - new Date(a)) / 60000; }
+function med(xs) { if (!xs.length) { return null; } var s = xs.slice().sort(function (a, b) { return a - b; }); return s[Math.floor((s.length - 1) / 2)]; }
+function p90(xs) { if (!xs.length) { return null; } var s = xs.slice().sort(function (a, b) { return a - b; }); return s[Math.min(s.length - 1, Math.ceil(0.9 * s.length) - 1)]; }
+function dur(m) { if (m == null) { return "n/a"; } if (m < 1) { return Math.round(m * 60) + " s"; } if (m < 120) { return m.toFixed(1) + " min"; } return (m / 60).toFixed(1) + " h"; }
+function tile(v, l, s, reqs) { return '<div class="lk-card t"><div class="v">' + v + '</div><div class="l">' + esc(l) + '</div><div class="s">' + s + "</div>" + (reqs ? '<div class="r">' + esc(reqs) + "</div>" : "") + "</div>"; }
+function frac(n, d) { return n + " / " + d; }
+function sec(icon, title, body) { return '<div class="sec"><h2>' + LK.icon(icon, { size: 16 }) + esc(title) + '</h2><div class="tiles">' + body + "</div></div>"; }
+
+function load() {
+  if (!LK.X()) { LK.$("#out").innerHTML = '<div class="lk-empty">Open inside D365.</div>'; return; }
+  Promise.all([
+    all("lam_booking", "?$select=lam_touchless,lam_bookingstatus,_lam_duplicateof_value,lam_intakechannel,createdon,modifiedon"),
+    all("lam_agentaction", "?$select=lam_agent,lam_humandecision,lam_citations,lam_path,createdon,_lam_incident_value,_lam_actingfor_value"),
+    all("lam_integrationlog", "?$select=lam_system,lam_operation,lam_logstatus,lam_retrycount,lam_durationms,createdon,modifiedon,_lam_incident_value&$orderby=createdon desc"),
+    all("incident", "?$select=lam_casetype,lam_sapsoid,createdon,modifiedon,statecode,statuscode,lam_urgency,lam_escalation,lam_alarmtime,_lam_duplicateof_value"),
+    all("msdyn_workorder", "?$select=_msdyn_agreement_value,_msdyn_servicerequest_value,createdon"),
+    all("salesorder", "?$select=lam_bookedtermsapplied,lam_ordertype,lam_sapsoid,createdon"),
+    all("lam_ibchangereview", "?$select=lam_name,lam_conflict,lam_reviewstatus,createdon,modifiedon,_createdby_value,_modifiedby_value")
+  ]).then(function (r) { return rekey().then(function (k) { r.push(k); return r; }, function (e) { r.push({ err: e.message }); return r; }); })
+    .then(render).catch(function (e) { LK.$("#out").innerHTML = '<div class="lk-empty">' + esc(e.message) + "</div>"; });
+}
+
+// ---- re-keying: carried (upstream) fields a human typed again on a downstream record the service/agents created, from the Dataverse audit log
+var CARRY = {
+  S12: { quote: ["customerid", "opportunityid", "pricelevelid", "lam_agreement"], salesorder: ["customerid", "opportunityid", "quoteid", "pricelevelid", "lam_case", "lam_shipto"],
+         lam_booking: ["lam_account", "lam_opportunity", "lam_quote", "lam_salesorder", "lam_shipto"] },
+  S5: { incident: ["customerid", "lam_asset", "msdyn_functionallocation", "primarycontactid"], msdyn_workorder: ["msdyn_servicerequest", "msdyn_customerasset", "msdyn_agreement",
+         "msdyn_serviceaccount", "msdyn_billingaccount", "msdyn_functionallocation", "lam_entitlement"], msdyn_customerasset: ["msdyn_account", "msdyn_product", "msdyn_functionallocation", "lam_agreement"] }
+};
+// upstream link that must exist (any one of): a record without it was keyed in isolation
+var LINK = { quote: ["opportunityid"], salesorder: ["quoteid", "lam_case", "opportunityid"], lam_booking: ["lam_opportunity", "lam_quote", "lam_salesorder"],
+  msdyn_workorder: ["msdyn_servicerequest", "msdyn_customerasset", "msdyn_agreement"], msdyn_customerasset: ["msdyn_account"] };
+function wapi(path) {
+  return fetch(LK.X().Utility.getGlobalContext().getClientUrl() + "/api/data/v9.2/" + path, { headers: { Accept: "application/json", "OData-Version": "4.0", Prefer: 'odata.include-annotations="*",odata.maxpagesize=5000' }, credentials: "same-origin" })
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) { throw new Error((j.error && j.error.message) || ("HTTP " + r.status)); } return j; }); });
+}
+function rekey() {
+  var tabs = Object.keys(CARRY.S12).concat(Object.keys(CARRY.S5));
+  var pk = { quote: "quoteid", salesorder: "salesorderid", lam_booking: "lam_bookingid", incident: "incidentid", msdyn_workorder: "msdyn_workorderid", msdyn_customerasset: "msdyn_customerassetid" };
+  return Promise.all([
+    wapi("systemusers?$select=systemuserid&$filter=applicationid ne null or fullname eq 'SYSTEM' or fullname eq 'INTEGRATION'"),
+    Promise.all(tabs.map(function (t) { return wapi("EntityDefinitions(LogicalName='" + t + "')/Attributes?$select=LogicalName,ColumnNumber"); })),
+    Promise.all(tabs.map(function (t) { return all(t, "?$select=" + pk[t] + ",_createdby_value,createdon" + (LINK[t] ? "," + LINK[t].map(function (c) { return "_" + c + "_value"; }).join(",") : "") + (t === "lam_booking" ? ",lam_bookingstatus" : "")); })),
+    wapi("audits?$select=_objectid_value,_userid_value,attributemask,objecttypecode,createdon&$filter=operation eq 2 and (" + tabs.map(function (t) { return "objecttypecode eq '" + t + "'"; }).join(" or ") + ")&$orderby=createdon desc"),
+    wapi("importfiles?$select=targetentityname,createdon,name")
+  ]).then(function (x) {
+    var svc = {}; x[0].value.forEach(function (u) { svc[u.systemuserid] = 1; });
+    var out = { tables: {}, imports: x[4].value.filter(function (f) { return (tabs.indexOf(f.targetentityname) >= 0 || ["salesorderdetail", "quotedetail"].indexOf(f.targetentityname) >= 0) && !/^Sample Data/i.test(f.name || ""); }).length };
+    tabs.forEach(function (t, i) {
+      var scen = CARRY.S12[t] ? "S12" : "S5", cols = {};
+      x[1][i].value.forEach(function (a) { if (CARRY[scen][t].indexOf(a.LogicalName) >= 0) { cols[a.ColumnNumber] = a.LogicalName; } });
+      var auto = {}; x[2][i].forEach(function (r) { if (svc[r._createdby_value]) { auto[r[pk[t]]] = 1; } });
+      var rekeyed = 0, recs = {};
+      x[3].value.forEach(function (a) {
+        if (a.objecttypecode !== t || !auto[a._objectid_value] || svc[a._userid_value]) { return; }
+        (a.attributemask || "").split(",").forEach(function (c) { if (cols[c]) { rekeyed++; recs[a._objectid_value] = 1; } });
+      });
+      var unl = LINK[t] ? x[2][i].filter(function (r) { return (t !== "lam_booking" || r.lam_bookingstatus === BK.booked || r.lam_bookingstatus === BK.rel) && !LINK[t].some(function (c) { return r["_" + c + "_value"]; }); }).length : 0;
+      out.tables[t] = { scen: scen, unlinked: unl, total: x[2][i].length, auto: Object.keys(auto).length, fields: rekeyed, recs: Object.keys(recs).length, cols: Object.keys(cols).length };
+    });
+    return out;
+  });
+}
+
+function render(r) {
+  var bk = r[0], aa = r[1], logs = r[2], cases = r[3], wos = r[4], sos = r[5], ibr = r[6];
+  function by(agent) { return aa.filter(function (a) { return a.lam_agent === agent; }); }
+  function unchanged(xs) { return xs.filter(function (a) { return a.lam_humandecision == null || a.lam_humandecision === HD.none || a.lam_humandecision === HD.acc; }).length; }
+  // ---- S1 / S2 PO intake and booking
+  var dup = bk.filter(function (b) { return b._lam_duplicateof_value; }), rej = bk.filter(function (b) { return b.lam_bookingstatus === BK.rej; });
+  var unique = bk.filter(function (b) { return !b._lam_duplicateof_value && b.lam_bookingstatus !== BK.rej; });
+  var booked = unique.filter(function (b) { return b.lam_bookingstatus === BK.booked || b.lam_bookingstatus === BK.rel; });
+  var touch = booked.filter(function (b) { return b.lam_touchless; });
+  var held = unique.filter(function (b) { return b.lam_bookingstatus === BK.held; });
+  var chan = {}; unique.forEach(function (b) { var c = LK.fv(b, "lam_intakechannel") || "Unspecified"; chan[c] = chan[c] || [0, 0]; chan[c][1]++; if (b.lam_touchless && (b.lam_bookingstatus === BK.booked || b.lam_bookingstatus === BK.rel)) { chan[c][0]++; } });
+  var bookT = booked.map(function (b) { return mins(b.createdon, b.modifiedon); });
+  var approvals = logs.filter(function (l) { return /approv|decide/i.test(l.lam_operation || "") && l.lam_logstatus === LOGS.done; }).length;
+  var avoid = aa.filter(function (a) { return a.lam_humandecision === HD.mod || a.lam_humandecision === HD.rej; }).length;
+  var bterms = sos.filter(function (s) { return s.lam_bookedtermsapplied; }).length;
+  var fc = logs.filter(function (l) { return /forecast/i.test(l.lam_operation || "") && l.lam_logstatus === LOGS.done; }).map(function (l) { return mins(l.createdon, l.modifiedon); });
+  var h = sec("file-text", "S1 / S2  Order to booking",
+    tile(pct(touch.length, unique.length), "POs booked without manual intervention", frac(touch.length, unique.length) + " unique POs (manifest denominator incl. held/failed). By channel: " +
+      Object.keys(chan).map(function (c) { return esc(c) + " " + frac(chan[c][0], chan[c][1]); }).join("; "), "S1-5.7-M3 S1-C-11 S2-M-13 S2-AI-09") +
+    tile(bk.length + " &rarr; " + booked.length, "Intake vs booked", bk.length + " intake (incl. " + dup.length + " duplicate, " + rej.length + " rejected); " + booked.length + " booked once; " + held.length + " held for exception", "S1-C-12 S1-5.4-03") +
+    tile(dur(med(bookT)), "PO received to booked (median)", "p90 " + dur(p90(bookT)) + " over " + bookT.length + " booked POs; clock = PO record created to booked", "S1-C-14 S2-M-14") +
+    tile(approvals + " | " + avoid, "Mandatory approvals | avoidable corrections", approvals + " approval decisions (required by policy) reported apart from " + avoid + " agent outputs a human had to modify/reject", "S1-C-13 S2-C-06") +
+    tile(frac(bterms, sos.length), "Orders with booked terms applied", "Sales orders where booked commercial terms were written back automatically (lam_bookedtermsapplied)", "S1-5.7-M4") +
+    tile(dur(med(fc)), "Forecast latency (median)", fc.length + " forecast publications: opportunity change to sales forecast updated", "S1-5.7-M2 S2-M-12 S3-M-05"));
+  // ---- S3 service contracts: cycle times by step
+  function opT(rx) { return logs.filter(function (l) { return rx.test((l.lam_operation || "")) && l.lam_logstatus === LOGS.done; }).map(function (l) { return mins(l.createdon, l.modifiedon); }); }
+  var tq = opT(/^(configure|proposal|createopportunity)$/i), ap = opT(/^(requestapproval|decide|submitdeal)$/i), act = opT(/^activate$/i), ren = opT(/^generaterenewal$/i);
+  h += sec("layers", "S3  Service agreements",
+    tile(dur(med(tq)), "Time to quote", tq.length + " configure/proposal steps, median (p90 " + dur(p90(tq)) + ")", "S3-M-01") +
+    tile(dur(med(ap)), "Approval cycle time", ap.length + " approval steps, median (p90 " + dur(p90(ap)) + ")", "S3-M-02") +
+    tile(dur(med(act)), "Contract activation", act.length + " activations, median", "S3-M-03") +
+    tile(ren.length ? frac(ren.length, ren.length) : "n/a", "Renewals captured", ren.length + " renewal opportunities generated by the agent before expiry", "S3-M-04"));
+  // ---- S4 spares
+  var sp = cases.filter(function (c) { return c.lam_casetype === 520000000; });
+  var spDup = sp.filter(function (c) { return c._lam_duplicateof_value; }), spU = sp.filter(function (c) { return !c._lam_duplicateof_value; });
+  var spSap = spU.filter(function (c) { return c.lam_sapsoid; });
+  var spT = spSap.map(function (c) { var l = logs.filter(function (x) { return x._lam_incident_value === c.incidentid && /createsparesorder/i.test(x.lam_operation || "") && x.lam_logstatus === LOGS.done; })[0]; return l ? mins(c.createdon, l.modifiedon) : null; }).filter(function (x) { return x != null; });
+  var spAA = by(AG.spares), touched = {}; aa.forEach(function (a) { if (a._lam_incident_value && (a.lam_humandecision === HD.mod || a.lam_humandecision === HD.rej)) { touched[a._lam_incident_value] = 1; } });
+  var spTouchless = spSap.filter(function (c) { return !touched[c.incidentid]; }).length;
+  var ent = by(AG.ent), entOk = unchanged(ent);
+  // exceptions: S4 cases (spares / order change / field parts) that left the happy path - urgent, escalated or with a failed/held call; SLA by urgency
+  var SLA = { 520000000: 240, 520000001: 1440, 520000002: 4320 }, failedInc = {};
+  logs.forEach(function (l) { if (l._lam_incident_value && (l.lam_logstatus === LOGS.failed || l.lam_retrycount > 0)) { failedInc[l._lam_incident_value] = 1; } });
+  var exc = cases.filter(function (c) { return [520000000, 520000001, 520000002].indexOf(c.lam_casetype) >= 0 && !c._lam_duplicateof_value && (c.lam_urgency === 520000000 || c.lam_urgency === 520000001 || c.lam_escalation || failedInc[c.incidentid]); });
+  var excDone = exc.map(function (c) {
+    var l = logs.filter(function (x) { return x._lam_incident_value === c.incidentid && x.lam_logstatus === LOGS.done && /^(create(spares|sales|service)order|supplyrequest|expeditequote|s1bchangesalesorder)$/i.test(x.lam_operation || ""); })
+      .sort(function (a, b) { return new Date(a.modifiedon) - new Date(b.modifiedon); })[0];
+    var end = l ? l.modifiedon : (c.statecode === 1 ? c.modifiedon : null);
+    return end ? { m: mins(c.createdon, end), sla: SLA[c.lam_urgency] || SLA[520000002] } : null;
+  });
+  var excRes = excDone.filter(function (x) { return x; }), excIn = excRes.filter(function (x) { return x.m <= x.sla; }).length;
+  h += sec("plug", "S4  Spares and knowledge",
+    tile(pct(spTouchless, spU.length), "Spares requests completed without manual intervention", frac(spTouchless, spU.length) + " unique requests (" + spDup.length + " duplicates counted in intake only)", "S4-M-01 S4-M-06") +
+    tile(dur(med(spT)), "Intake to SAP order reference", spT.length + " orders, median (p90 " + dur(p90(spT)) + ")", "S4-M-02") +
+    tile(pct(unchanged(spAA), spAA.length), "Classification accepted as-is", frac(unchanged(spAA), spAA.length) + " intake classifications not corrected by a human", "S4-M-04") +
+    tile(pct(entOk, ent.length), "Entitlement determined automatically", frac(entOk, ent.length) + " entitlement checks accepted without manual lookup", "S4-M-03 S5-M-02") +
+    tile(pct(excIn, exc.length), "Exceptions resolved within SLA", frac(excIn, exc.length) + " exception cases (machine down, expedite, escalated or failed/held call) resolved inside SLA; " + (excRes.length - excIn) + " late, " + (exc.length - excRes.length) +
+      " still open. SLA by urgency: machine down 4 h, expedite 24 h, standard 72 h; resolved = first completed SAP/Kinaxis fulfilment call or case resolved", "S4-M-05"));
+  // ---- S5 field service agent effectiveness
+  var mi = by(AG.micro), wg = by(AG.wogen), tr = by(AG.trouble), kd = by(AG.kbdraft);
+  var trC = tr.filter(function (a) { return a.lam_citations && a.lam_citations !== "[]"; }).length;
+  var woA = wos.filter(function (w) { return w._msdyn_agreement_value; }).length;
+  var alarms = cases.filter(function (c) { return c.lam_alarmtime || c.lam_casetype === 520000005; }).map(function (c) {
+    var al = logs.filter(function (x) { return x._lam_incident_value === c.incidentid && /^(alarm|armfailure)$/i.test(x.lam_operation || ""); }).sort(function (a, b) { return new Date(a.createdon) - new Date(b.createdon); })[0];
+    var t0 = al ? al.createdon : (c.lam_alarmtime && new Date(c.lam_alarmtime) <= new Date(c.createdon) ? c.lam_alarmtime : c.createdon);
+    var w = wos.filter(function (x) { return x._msdyn_servicerequest_value === c.incidentid; }).sort(function (a, b) { return new Date(a.createdon) - new Date(b.createdon); })[0];
+    return { c: Math.max(0, mins(t0, c.createdon)), w: w ? Math.max(0, mins(t0, w.createdon)) : null };
+  });
+  var alC = alarms.map(function (x) { return x.c; }), alW = alarms.filter(function (x) { return x.w != null; }).map(function (x) { return x.w; });
+  ibr = ibr || [];
+  var ibAuto = ibr.filter(function (x) { return x.lam_reviewstatus === 520000001 && mins(x.createdon, x.modifiedon) < 1 && x._modifiedby_value === x._createdby_value; });
+  var ibOpen = ibr.filter(function (x) { return x.lam_reviewstatus === 520000000; });
+  var ibT = ibr.filter(function (x) { return x.lam_reviewstatus !== 520000000; }).map(function (x) { return mins(x.createdon, x.modifiedon); });
+  h += sec("activity", "S5  Field service",
+    tile(pct(unchanged(mi), mi.length), "Micro-schedule tasks released without change", frac(unchanged(mi), mi.length), "S5-AI-14") +
+    tile(pct(unchanged(wg), wg.length), "Generated WOs accepted without change", frac(unchanged(wg), wg.length), "S5-AI-15") +
+    tile(pct(trC, tr.length), "Troubleshooting answers with a citation", frac(trC, tr.length), "S5-AI-16") +
+    tile(pct(unchanged(kd), kd.length), "Knowledge drafts accepted without rework", frac(unchanged(kd), kd.length), "S5-AI-17") +
+    tile(pct(woA, wos.length), "WOs with entitlement at creation", frac(woA, wos.length) + " work orders linked to an agreement", "S5-M-02") +
+    tile(dur(med(alW)), "Tool alarm to case and work order", alarms.length + " alarms: alarm time to accepted case " + dur(med(alC)) + ", to work order " + dur(med(alW)) + " (median; " + alW.length + " with a WO). Clock = alarm received by the integration service (alarm log) to case created / first WO created", "S5-M-03") +
+    tile(pct(ibAuto.length, ibr.length), "IB changes applied automatically", frac(ibAuto.length, ibr.length) + " debrief IB changes written to the as-maintained record by rule at creation; " + ibOpen.length + " waiting for the IB steward. Time to as-maintained update: median " + dur(med(ibT)) + " over " + ibT.length + " applied", "S5-M-04"));
+  // ---- re-keying, linkage and spreadsheets
+  var k = r[7] || {};
+  if (k.err) { h += sec("link", "All scenarios  Re-keying and linkage", tile("n/a", "Re-keying", esc(k.err), "")); }
+  else {
+    var NM = { quote: "quote", salesorder: "order", lam_booking: "booking", incident: "case", msdyn_workorder: "work order", msdyn_customerasset: "installed base" };
+    function agg(sc) { var o = { total: 0, auto: 0, fields: 0, recs: 0, unl: 0, parts: [] }; Object.keys(k.tables).forEach(function (t) { var v = k.tables[t]; if (v.scen !== sc) { return; }
+      o.total += v.total; o.auto += v.auto; o.fields += v.fields; o.recs += v.recs; o.unl += v.unlinked; o.parts.push(NM[t] + " " + v.fields + " fields on " + v.recs + "/" + v.auto); }); return o; }
+    var a12 = agg("S12"), a5 = agg("S5");
+    h += sec("link", "All scenarios  Re-keying and linkage (target zero)",
+      tile(String(a12.fields), "Fields re-keyed: opportunity > quote > deal > booking > order", "Human edits (Dataverse audit) to fields carried from the upstream record, on the " + a12.auto + " quotes/orders/bookings the agents created. " + a12.parts.join("; "), "S1-5.7-M1 S2-M-10") +
+      tile(String(a5.fields), "Fields re-keyed: case > WO > debrief > IB", "Human edits (Dataverse audit) to carried fields (account, asset, functional location, agreement, entitlement, case) on the " + a5.auto + " cases/WOs/assets the agents created. " + a5.parts.join("; "), "S5-M-01 S5-O-02") +
+      tile(pct(a12.auto + a5.auto, a12.total + a5.total), "Downstream records created by the agents", frac(a12.auto + a5.auto, a12.total + a5.total) + " quotes, orders, bookings, cases, WOs and assets created by the integration service/agents (the rest are the synthetic data pack)", "S1-5.7-02 S2-M-01") +
+      tile(a12.unl + " | " + k.imports, "Unlinked records | spreadsheet imports", a12.unl + " quotes, orders or booked POs with no upstream opportunity, quote or case link (POs still in intake are matched later); " + k.imports + " spreadsheet imports into quote/order/booking/case/WO/asset tables (Microsoft sample data excluded) (all variants run in one Dataverse, no side applications)", "S2-M-11"));
+  }
+  // ---- integration + agent audit
+  var st = {}; logs.forEach(function (l) { var k = LK.fv(l, "lam_logstatus"); st[k] = (st[k] || 0) + 1; });
+  var retried = logs.filter(function (l) { return l.lam_retrycount > 0; }).length, acting = aa.filter(function (a) { return a._lam_actingfor_value; }).length;
+  var ai = aa.filter(function (a) { return LK.fv(a, "lam_path") === "AI"; }).length;
+  var sim = logs.reduce(function (s, l) { return s + (l.lam_durationms || 0); }, 0) / 60000;
+  h += sec("gauge", "All scenarios  Integration and agents",
+    tile(logs.length, "Integration calls", Object.keys(st).map(function (k) { return esc(k) + " " + st[k]; }).join(" &middot; "), "S1-C-02 S5-C-01") +
+    tile(frac(retried, logs.length), "Calls that needed a retry", "Held records waiting for manual retry: " + (st.Failed || 0), "S2-C-01 S3-CM-01 S4-C-01") +
+    tile(dur(sim), "Simulated system wait (excluded)", "Sum of mock endpoint latency, reported separately from the business clock", "S1-C-14") +
+    tile(frac(ai, aa.length), "Agent decisions by AI model", (aa.length - ai) + " by rules fallback; " + acting + " stamped with the user the agent acted for", "S1-5.4-13 S1-5.7-NF3"));
+  // ---- cycle time by operation
+  var ops = {}; logs.filter(function (l) { return l.lam_logstatus === LOGS.done; }).forEach(function (l) { var k = LK.fv(l, "lam_system") + " " + l.lam_operation; ops[k] = ops[k] || []; ops[k].push(mins(l.createdon, l.modifiedon)); });
+  h += '<div class="sec"><h2>' + LK.icon("activity", { size: 16 }) + 'Cycle time by step (completed calls)</h2><div class="lk-card" style="padding:4px 6px"><table class="ct"><thead><tr><th>Step</th><th>Count</th><th>Median</th><th>p90</th></tr></thead><tbody>' +
+    Object.keys(ops).sort(function (a, b) { return ops[b].length - ops[a].length; }).slice(0, 18).map(function (k) { return "<tr><td>" + esc(k) + '</td><td class="n">' + ops[k].length + '</td><td class="n">' + dur(med(ops[k])) + '</td><td class="n">' + dur(p90(ops[k])) + "</td></tr>"; }).join("") + "</tbody></table></div></div>";
+  LK.$("#out").innerHTML = h;
+  LK.$("#stamp").textContent = "computed " + new Date().toLocaleTimeString() + " from " + (bk.length + aa.length + logs.length + cases.length + wos.length + sos.length) + " live records";
+}
+LK.$("#rf").onclick = load;
+load();
+</script>
+</body>
+</html>

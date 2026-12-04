@@ -1,0 +1,60 @@
+{
+ "summary": "A11 1/2 pass (50%), p50 3.0s [offline, chat]",
+ "pack": "0da5c5e944",
+ "results": [
+  {
+   "id": "WO-ALM5001",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 4160,
+   "note": null,
+   "output": {
+    "title": "Replace turbo pump and soak test",
+    "problem": "Alarm TMP-VIB-HIGH was raised on equipment 21345, and the case describes PM2 turbo pump vibration at 3x baseline with rising bearing temperature on a Kiyo GX.",
+    "probableCause": "Most likely turbo pump bearing wear on part 853-55120-001 after extended service.",
+    "suggestedParts": [
+     "853-55120-001"
+    ],
+    "suggestedSkills": [
+     "vacuum"
+    ],
+    "procedureRef": "KB-2002",
+    "repairHours": 6,
+    "engineers": 1,
+    "confidence": 0.93,
+    "citations": [
+     "KB-2002#p2",
+     "KB-2002#p3",
+     "KB-2002#p4"
+    ]
+   }
+  },
+  {
+   "id": "WO-HISTORY",
+   "pass": false,
+   "path": "AI",
+   "latencyMs": 1938,
+   "note": "judge 1/5: Although the part, procedure reference, repair hours, engineers, and core symptom align, the response invents unsupported history/details (e.g., Kiyo GX, PM2, 3x baseline, and a vague prior replacement instead of WO 33980 on 2024-05-14), which fails the rubric.",
+   "output": {
+    "title": "Replace turbo pump and soak test",
+    "problem": "TMP-VIB-HIGH was raised on equipment 21345 on Kiyo GX, and the case notes PM2 turbo pump vibration 3x baseline with rising bearing temperature.",
+    "probableCause": "Most likely bearing wear on turbo pump 853-55120-001; the recent work order history also shows this turbo pump was replaced on PM2 after a prior vibration alarm.",
+    "suggestedParts": [
+     "853-55120-001"
+    ],
+    "suggestedSkills": [
+     "vacuum"
+    ],
+    "procedureRef": "KB-2002",
+    "repairHours": 6,
+    "engineers": 1,
+    "confidence": 0.95,
+    "citations": [
+     "KB-2002#p2",
+     "KB-2002#p3",
+     "KB-2002#p4"
+    ]
+   }
+  }
+ ]
+}

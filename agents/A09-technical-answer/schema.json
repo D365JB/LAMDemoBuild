@@ -1,0 +1,16 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["language", "needsExpert", "greeting", "paragraphs", "configNote", "appliesToConfig", "caveats", "confidence", "citations"],
+  "properties": {
+    "language": {"type": "string", "description": "English name of the language the customer wrote in"},
+    "needsExpert": {"type": "boolean", "description": "true when the passages do not answer the question asked"},
+    "greeting": {"type": "string"},
+    "paragraphs": {"type": "array", "items": {"type": "string"}},
+    "configNote": {"type": "string"},
+    "appliesToConfig": {"type": "boolean"},
+    "caveats": {"type": "array", "items": {"type": "string"}},
+    "confidence": {"type": "number"},
+    "citations": {"type": "array", "items": {"type": "string"}, "description": "passage ids used, e.g. KB-2005#p2"}
+  }
+}

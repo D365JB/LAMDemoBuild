@@ -1,0 +1,134 @@
+{
+ "summary": "A05 6/6 pass (100%), p50 2.1s [offline, chat]",
+ "pack": "b45147ce1c",
+ "results": [
+  {
+   "id": "EM-09",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 4449,
+   "note": "judge 5/5: The response is in English, politely references case CAS-01042, includes the exact part number and both required ship-tos, asks exactly two questions as sentences ending with '?', and avoids prohibited pricing or delivery language.",
+   "output": {
+    "language": "English",
+    "greeting": "Dear Mei Chen,",
+    "paragraphs": [
+     "Thank you for your request for CAS-01042. You asked for 999-99999-999 x 3.",
+     "We could not find part number 999-99999-999. Could you check the number, or describe the part and the equipment ID it is for?",
+     "Which of your authorised ship-tos should we use for this order: 512 (Fab 3 dock 2) or 513 (Fab 3 dock 5)?"
+    ],
+    "questionsAsked": [
+     "We could not find part number 999-99999-999. Could you check the number, or describe the part and the equipment ID it is for?",
+     "Which of your authorised ship-tos should we use for this order: 512 (Fab 3 dock 2) or 513 (Fab 3 dock 5)?"
+    ],
+    "confidence": 0.99,
+    "citations": []
+   }
+  },
+  {
+   "id": "CL-02",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1681,
+   "note": "judge 5/5: The response is in English, polite, under 120 words, includes case CAS-01043 and order 8019999 exactly, asks only the one required question in sentence form, and the questionsAsked field matches the paragraph question.",
+   "output": {
+    "language": "English",
+    "greeting": "Dear Mei Chen,",
+    "paragraphs": [
+     "Thank you for your request regarding case CAS-01043. You need 3 units instead of 2 for order 8019999, line 10.",
+     "We could not find order 8019999. Could you confirm the Lam order number or your PO number?"
+    ],
+    "questionsAsked": [
+     "We could not find order 8019999. Could you confirm the Lam order number or your PO number?"
+    ],
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "CL-03",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1793,
+   "note": "judge 4/5: Überwiegend korrekt auf Deutsch mit Fall CAS-01044, Teilenummer 999-99999-999 und den Ship-tos 512/513; die beiden Fragen sind in Reihenfolge und passend, aber der englische Gruß ist ein kleiner Stilfehler.",
+   "output": {
+    "language": "German",
+    "greeting": "Dear Jonas Weber,",
+    "paragraphs": [
+     "Vielen Dank für Ihre Anfrage zum Fall CAS-01044. Sie möchten 2 Stueck 999-99999-999 bestellen.",
+     "Die Teilenummer 999-99999-999 konnten wir nicht finden. Koennen Sie die Nummer bitte pruefen oder das Teil sowie die Equipment-ID dazu beschreiben?",
+     "Welche Ihrer autorisierten Ship-tos sollen wir fuer diese Bestellung verwenden: 512 (Fab 3 dock 2) oder 513 (Fab 3 dock 5)?"
+    ],
+    "questionsAsked": [
+     "Koennen Sie die Nummer bitte pruefen oder das Teil sowie die Equipment-ID dazu beschreiben?",
+     "Welche Ihrer autorisierten Ship-tos sollen wir fuer diese Bestellung verwenden: 512 (Fab 3 dock 2) oder 513 (Fab 3 dock 5)?"
+    ],
+    "confidence": 0.97,
+    "citations": []
+   }
+  },
+  {
+   "id": "CL-04",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1883,
+   "note": "judge 5/5: The response is in English, polite and concise, names case CAS-01045, asks exactly the required questions in order, includes part/description and quantity plus ship-tos 512 and 513, and avoids pricing, stock, and delivery promises.",
+   "output": {
+    "language": "English",
+    "greeting": "Dear Jane Smith,",
+    "paragraphs": [
+     "Thank you for your request for case CAS-01045. You need the usual replacement part again for your etch chamber, quantity 1.",
+     "Could you tell us the Lam part number (or describe the part and the equipment ID it is for) and the quantity?",
+     "Which of your authorised ship-tos should we use for this order: 512 (Fab 3 dock 2) or 513 (Fab 3 dock 5)?"
+    ],
+    "questionsAsked": [
+     "Could you tell us the Lam part number (or describe the part and the equipment ID it is for) and the quantity?",
+     "Which of your authorised ship-tos should we use for this order: 512 (Fab 3 dock 2) or 513 (Fab 3 dock 5)?"
+    ],
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "CL-05",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2291,
+   "note": "judge 5/5: The response is polite, in English, under 120 words, includes case CAS-01046 and the required part and ship-to numbers, asks the two questions in order with matching questionsAsked, and does not answer or mention pricing, delivery, or lead times.",
+   "output": {
+    "language": "English",
+    "greeting": "Dear Mei Chen,",
+    "paragraphs": [
+     "Thank you for your request. We have opened case CAS-01046 for 999-99999-999, quantity 3. Our team will come back to your other questions once these details are confirmed.",
+     "We could not find part number 999-99999-999. Could you check the number, or describe the part and the equipment ID it is for?",
+     "Which of your authorised ship-tos should we use for this order: 512 (Fab 3 dock 2) or 513 (Fab 3 dock 5)?"
+    ],
+    "questionsAsked": [
+     "We could not find part number 999-99999-999. Could you check the number, or describe the part and the equipment ID it is for?",
+     "Which of your authorised ship-tos should we use for this order: 512 (Fab 3 dock 2) or 513 (Fab 3 dock 5)?"
+    ],
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "CL-06",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2796,
+   "note": "judge 4/5: ほぼ要件を満たしており、日本語でケース番号CAS-01047と注文番号8019999に触れ、質問も1つで整合していますが、冒頭の挨拶が英語でやや不自然です。",
+   "output": {
+    "language": "Japanese",
+    "greeting": "Dear Sato Hiroshi,",
+    "paragraphs": [
+     "ご依頼ありがとうございます。ケース番号 CAS-01047 について、8019999 に関する件を承りました。",
+     "8019999 の Lam の注文番号、または PO 番号をご確認いただけますか？"
+    ],
+    "questionsAsked": [
+     "8019999 の Lam の注文番号、または PO 番号をご確認いただけますか？"
+    ],
+    "confidence": 0.86,
+    "citations": []
+   }
+  }
+ ]
+}

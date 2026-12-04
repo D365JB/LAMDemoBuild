@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Spares fulfilment console</title>
+<!-- Lam Research demo - Scenario 4 spares order to cash (package s4).
+     Case mode (Spares Fulfilment tab on the case): entitlement applied, validation results, order lines with per-line ship-to,
+     shipments with carrier events, supply request, decision tasks with Approve / Reject, parts knowledge, fulfilment history and close-out.
+     Standalone mode (no record): S4 intake emails EM-11..EM-32 with Run, S4 cases, supply requests (slip), quality rule, spares rules table. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  .grid2 { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); gap: 12px; }
+  .box { padding: 14px 16px; margin-bottom: 12px; }
+  .box h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.t th { text-align: left; color: var(--ink3); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  table.t td { padding: 5px 6px; border-bottom: 1px solid #f0f1f3; vertical-align: top; }
+  .kv { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 10px; }
+  .kv .k { font-size: 11px; color: var(--ink3); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  .kv .v { font-weight: 600; font-size: 13.5px; margin-top: 2px; }
+  .val { font-size: 12.5px; padding: 4px 0; border-bottom: 1px dashed #eceef1; display: flex; gap: 8px; }
+  .tag { font-weight: 700; font-size: 10.5px; padding: 1px 7px; border-radius: 999px; white-space: nowrap; height: fit-content; }
+  .tag.OK { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, white); }
+  .tag.EXCEPTION, .tag.HOLD { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, white); }
+  .tag.WARN, .tag.ACTION { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, white); }
+  .run { padding: 12px 14px; margin-bottom: 12px; }
+  .mut { color: var(--ink3); font-size: 12px; }
+  .lnk { color: var(--brand); cursor: pointer; text-decoration: underline; }
+  .hist { white-space: pre-wrap; font-size: 12px; max-height: 260px; overflow: auto; background: #fafbfc; border-radius: 8px; padding: 8px 10px; }
+  .btn { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .btn.p { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .btn.r { color: var(--bad); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+</style>
+</head>
+<body class="lk-embed">
+<div id="run"></div>
+<div id="app"><div class="lk-card box"><div class="lk-shimmer"></div></div></div>
+<script src="lamkit.js"></script>
+<script>
+(function () {
+  "use strict";
+  var X = LK.X, esc = LK.esc, money = LK.money;
+  var SPARES = 520000017, LOG = { Completed: 520000004, Failed: 520000002 };
+  var id = LK.recordId(), app = LK.$("#app");
+  function d10(v) { return v ? String(v).slice(0, 10) : "-"; }
+  function n(v) { return v == null ? "-" : Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 }); }
+  function on(sel, fn) { LK.$$ ? LK.$$(sel).forEach(function (e) { e.onclick = fn; }) : Array.prototype.forEach.call(document.querySelectorAll(sel), function (e) { e.onclick = fn; }); }
+
+  /* Queue an S4 operation (integration log) and narrate it until it finishes. */
+  function run(op, title, request) {
+    var box = LK.$("#run");
+    box.innerHTML = '<div class="lk-card ai run"><div class="lk-row"><span class="lk-pill ai">' + LK.icon("sparkles", { size: 12 }) +
+      ' Spares Intake Agent</span><b class="lk-grow">' + esc(title) + '</b></div><div class="lk-shimmer" style="margin-top:8px"></div></div>';
+    var body = { lam_name: "Spares " + op, lam_system: SPARES, lam_operation: op, lam_direction: 520000000, lam_logstatus: 520000000,
+      lam_retrycount: 0, lam_businessstate: title, lam_request: JSON.stringify(request || {}) };
+    if (id) { body["lam_incident@odata.bind"] = "/incidents(" + id + ")"; }
+    return X().WebApi.createRecord("lam_integrationlog", body).then(function (c) {
+      var t0 = Date.now();
+      return new Promise(function (resolve) {
+        (function tick() {
+          X().WebApi.retrieveRecord("lam_integrationlog", c.id, "?$select=lam_logstatus,lam_businessstate").then(function (l) {
+            var done = l.lam_logstatus === LOG.Completed || l.lam_logstatus === LOG.Failed;
+            if (done || Date.now() - t0 > 240000) {
+              var ok = l.lam_logstatus === LOG.Completed;
+              box.innerHTML = '<div class="lk-card run"><div class="lk-row"><span class="lk-pill ' + (ok ? "ok" : done ? "bad" : "warn") + '"><span class="lk-dot"></span>' +
+                (ok ? "Done" : done ? "Failed" : "Still running") + '</span><b class="lk-grow">' + esc(title) + '</b></div><div class="lk-small" style="margin-top:6px">' +
+                esc(l.lam_businessstate || "") + "</div></div>";
+              resolve(l);
+              setTimeout(load, 300);
+            } else { setTimeout(tick, 1500); }
+          });
+        }());
+      });
+    });
+  }
+
+  function vals(text) {
+    return (text || "").split("\n").filter(function (s) { return s.trim(); }).map(function (s) {
+      var m = /^\[(\w+)\]\s*(.*)$/.exec(s), tag = m ? m[1] : "OK";
+      return '<div class="val"><span class="tag ' + esc(tag) + '">' + esc(tag) + "</span><span>" + esc(m ? m[2] : s) + "</span></div>";
+    }).join("");
+  }
+  function pending(desc) {
+    var m = /S4PENDING:(\{[\s\S]*\})/.exec(desc || "");
+    try { return m ? JSON.parse(m[1]) : null; } catch (e) { return null; }
+  }
+
+  /* ------------------------------------------------------------ case mode */
+  function loadCase() {
+    return X().WebApi.retrieveRecord("incident", id, "?$select=lam_caseid,title,statuscode,statecode,lam_sapsoid,lam_commitdate,lam_urgency,lam_entitlementapplied," +
+      "lam_validationresults,lam_fulfilmenthistory,lam_closurecriteria,_lam_supplyrequest_value,_parentcaseid_value,_customerid_value&$expand=lam_supplyrequest($select=lam_name,lam_qty," +
+      "lam_needdate,lam_supplycommitdate,lam_srstatus,lam_supplier,lam_expeditecost,lam_cases,lam_history),parentcaseid($select=lam_caseid,title)").then(function (c) {
+      return Promise.all([
+        LK.get("salesorder", "?$select=salesorderid,name,lam_sapsoid,lam_ordertype,lam_orderstatus,lam_customerpo,_lam_blanketorder_value,_pricelevelid_value,_transactioncurrencyid_value&$filter=_lam_case_value eq " + id),
+        LK.get("task", "?$select=activityid,subject,description,statecode,lam_exceptiontype,lam_resolution,createdon&$filter=_regardingobjectid_value eq " + id + "&$orderby=createdon asc"),
+        LK.get("incident", "?$select=incidentid,lam_caseid,title&$filter=_parentcaseid_value eq " + id)
+      ]).then(function (r) {
+        var orders = r[0], oids = orders.map(function (o) { return o.salesorderid; });
+        if (!oids.length) { return draw(c, orders, [], [], r[1], r[2], []); }
+        var f = oids.map(function (o) { return "_salesorderid_value eq " + o; }).join(" or ");
+        var fs = oids.map(function (o) { return "_lam_salesorder_value eq " + o; }).join(" or ");
+        return Promise.all([
+          LK.get("salesorderdetail", "?$select=lineitemnumber,quantity,priceperunit,lam_pricesource,lam_linestatus,lam_commitdate,lam_shiptoref,lam_entitlementresult,_salesorderid_value" +
+            "&$expand=productid($select=productnumber,name,lam_alternates,lam_traderestriction,lam_cancellable,lam_spareeligible,lam_stockbyplant,lam_plants,lam_lastorderdate,lam_leadtimedays,lam_qualityblock)" +
+            "&$filter=" + f + "&$orderby=lineitemnumber asc"),
+          LK.get("lam_shipment", "?$select=lam_name,lam_carrier,lam_tracking,lam_shipdate,lam_deliverydate,lam_shipmentstatus&$expand=lam_shipto($select=lam_partnerid,msdyn_name)&$filter=" + fs + "&$orderby=lam_name asc")
+        ]).then(function (x) { draw(c, orders, x[0], x[1], r[1], r[2]); });
+      });
+    });
+  }
+
+  function draw(c, orders, lines, ships, tasks, kids) {
+    var so = orders.map(function (o) { return o.lam_sapsoid || o.name; }).join(", ") || c.lam_sapsoid || "-";
+    var pls = orders.filter(function (o) { return o._pricelevelid_value; }).map(function (o) { return esc(LK.fv(o, "_pricelevelid_value")) + " &middot; " + esc(LK.fv(o, "_transactioncurrencyid_value") || ""); });
+    var blanket = orders.some(function (o) { return o._lam_blanketorder_value; });
+    var h = '<div class="lk-card box"><div class="kv">' +
+      kv("Case", c.lam_caseid + (c.parentcaseid ? ' <span class="mut">child of ' + esc(c.parentcaseid.lam_caseid) + "</span>" : "")) +
+      kv("Status", esc(LK.fv(c, "statuscode"))) + kv("SAP order", esc(so) + (blanket ? ' <span class="mut">(blanket release)</span>' : "") + (pls.length ? '<div class="mut">' + pls.join("; ") + "</div>" : "")) +
+      kv("Commit", d10(c.lam_commitdate)) + kv("Urgency", esc(LK.fv(c, "lam_urgency") || "-")) + "</div></div>";
+    h += '<div class="grid2"><div>';
+    h += '<div class="lk-card box"><h3>' + LK.icon("shield", { size: 14 }) + " Entitlement applied</h3><div>" + esc(c.lam_entitlementapplied || "Not evaluated yet") + "</div></div>";
+    var open = tasks.filter(function (t) { return t.statecode === 0; }), closed = tasks.filter(function (t) { return t.statecode !== 0; });
+    h += '<div class="lk-card box"><h3>' + LK.icon("alert", { size: 14 }) + " Decisions (" + open.length + " open)</h3>" +
+      (open.length ? open.map(function (t) {
+        var p = pending(t.description);
+        var d = (t.description || "").split("S4PENDING:")[0];
+        return '<div class="val"><span class="tag HOLD">' + esc(LK.fv(t, "lam_exceptiontype") || "Task") + '</span><span class="lk-grow"><b>' + esc(t.subject) +
+          '</b><div class="mut">' + esc(d.slice(0, 420)) + "</div>" + (p ? '<div class="row"><button class="btn p" data-t="' + t.activityid + '" data-a="1">Approve</button>' +
+          '<button class="btn r" data-t="' + t.activityid + '" data-a="0">Reject</button></div>' : "") + "</span></div>";
+      }).join("") : '<div class="mut">No open decisions.</div>') +
+      (closed.length ? '<div class="mut" style="margin-top:8px">Decided: ' + closed.map(function (t) { return esc(t.subject); }).join("; ") + "</div>" : "") +
+      (kids.length ? '<div class="row">Child cases: ' + kids.map(function (k) { return '<span class="lnk" data-case="' + k.incidentid + '">' + esc(k.lam_caseid + " " + k.title) + "</span>"; }).join(", ") + "</div>" : "") +
+      "</div>";
+    h += '<div class="lk-card box"><h3>' + LK.icon("check", { size: 14 }) + " Validation results</h3>" + (vals(c.lam_validationresults) || '<div class="mut">-</div>') + "</div>";
+    h += "</div><div>";
+    h += '<div class="lk-card box"><h3>' + LK.icon("layers", { size: 14 }) + " Order lines</h3><table class=\"t\"><tr><th>Line</th><th>Part</th><th>Qty</th><th>Price</th><th>Status</th><th>Commit</th><th>Ship-to</th></tr>" +
+      lines.map(function (l) {
+        var p = l.productid || {};
+        return "<tr><td>" + l.lineitemnumber + "</td><td><b>" + esc(p.productnumber) + "</b><div class=\"mut\">" + esc(p.name || "") + "</div></td><td>" + n(l.quantity) + "</td><td>" +
+          esc(LK.fv(l, "priceperunit") || money(l.priceperunit, 1)) + '<div class="mut">' + esc(LK.fv(l, "lam_pricesource") || "") + "</div></td><td>" + esc(LK.fv(l, "lam_linestatus")) + "</td><td>" + d10(l.lam_commitdate) +
+          "</td><td>" + esc(l.lam_shiptoref || "header") + "</td></tr>";
+      }).join("") + "</table></div>";
+    h += '<div class="lk-card box"><h3>' + LK.icon("truck", { size: 14 }) + " Shipments</h3><table class=\"t\"><tr><th>Shipment</th><th>Ship-to</th><th>Carrier</th><th>Ship / deliver</th><th>Status</th><th></th></tr>" +
+      ships.map(function (s) {
+        return "<tr><td>" + esc(s.lam_name) + "</td><td>" + esc((s.lam_shipto || {}).lam_partnerid || "") + "</td><td>" + esc((s.lam_carrier || "") + " " + (s.lam_tracking || "")) +
+          "</td><td>" + d10(s.lam_shipdate) + " &rarr; " + d10(s.lam_deliverydate) + "</td><td>" + esc(LK.fv(s, "lam_shipmentstatus")) + '</td><td style="white-space:nowrap">' +
+          '<button class="btn" data-s="' + esc(s.lam_name) + '" data-e="intransit">In transit</button> <button class="btn" data-s="' + esc(s.lam_name) + '" data-e="delay">Delay 2d</button> ' +
+          '<button class="btn" data-s="' + esc(s.lam_name) + '" data-e="delivered">Delivered</button></td></tr>';
+      }).join("") + "</table>" + (ships.length ? "" : '<div class="mut">No shipments yet.</div>') + "</div>";
+    if (c.lam_supplyrequest) {
+      var sr = c.lam_supplyrequest;
+      h += '<div class="lk-card box"><h3>' + LK.icon("refresh", { size: 14 }) + " Supply request " + esc(sr.lam_name) + "</h3><div class=\"kv\">" + kv("Status", esc(sr.lam_srstatus || "-")) +
+        kv("Qty", n(sr.lam_qty)) + kv("Need", d10(sr.lam_needdate)) + kv("Supply commit", d10(sr.lam_supplycommitdate)) + kv("Expedite cost", sr.lam_expeditecost != null ? money(sr.lam_expeditecost, 1) : "-") +
+        '</div><div class="mut" style="margin-top:6px">Source: ' + esc(sr.lam_supplier || "-") + " &middot; linked cases: " + esc(sr.lam_cases || "-") + '</div><div class="hist" style="margin-top:6px">' + esc(sr.lam_history || "") + "</div></div>";
+    }
+    var parts = {};
+    lines.forEach(function (l) { var p = l.productid || {}; if (p.productnumber) { parts[p.productnumber] = p; } });
+    h += '<div class="lk-card box"><h3>' + LK.icon("info", { size: 14 }) + " Parts knowledge</h3><table class=\"t\"><tr><th>Part</th><th>Alternate</th><th>Trade</th><th>Cancellable</th><th>Stock by plant</th><th>Last order</th></tr>" +
+      Object.keys(parts).map(function (k) {
+        var p = parts[k];
+        return "<tr><td>" + esc(k) + "</td><td>" + esc(p.lam_alternates || "-") + "</td><td>" + esc(p.lam_traderestriction || "none") + "</td><td>" + (p.lam_cancellable === false ? "<b>No</b>" : "Yes") +
+          "</td><td>" + esc(p.lam_stockbyplant || "-") + "</td><td>" + d10(p.lam_lastorderdate) + (p.lam_leadtimedays ? " / " + p.lam_leadtimedays + "d" : "") + "</td></tr>";
+      }).join("") + "</table></div>";
+    h += '<div class="lk-card box"><h3>' + LK.icon("clock", { size: 14 }) + " Fulfilment, commit and notification history</h3><div class=\"hist\">" + esc(c.lam_fulfilmenthistory || "-") + "</div>" +
+      (c.lam_closurecriteria ? '<div style="margin-top:8px"><b>Closure:</b> ' + esc(c.lam_closurecriteria) + "</div>" : "") +
+      '<div class="row"><button class="btn" id="ship">SAP shipment events</button><button class="btn p" id="close">Close case</button></div></div>';
+    h += "</div></div>";
+    app.innerHTML = h;
+    on("button[data-t]", function () {
+      var a = this.getAttribute("data-a") === "1";
+      run("S4Action", (a ? "Approve: " : "Reject: ") + this.parentNode.parentNode.querySelector("b").textContent,
+        { action: "decide", taskId: this.getAttribute("data-t"), approve: a, by: me() });
+    });
+    on("button[data-s]", function () {
+      var e = this.getAttribute("data-e"), s = this.getAttribute("data-s");
+      run("S4Action", "Carrier event " + e + ": shipment " + s, { action: "carrier", shipment: s, event: e, days: 2 });
+    });
+    on("[data-case]", function () { LK.open("incident", this.getAttribute("data-case")); });
+    on("#ship", function () { run("S4Action", "SAP shipment events for case " + c.lam_caseid, { action: "ship", "case": c.lam_caseid }); });
+    on("#close", function () { run("S4Action", "Close case " + c.lam_caseid, { action: "close", "case": c.lam_caseid }); });
+  }
+  function me() { try { return X().Utility.getGlobalContext().userSettings.userName; } catch (e) { return "CSR"; } }
+  function kv(k, v) { return '<div><div class="k">' + esc(k) + '</div><div class="v">' + v + "</div></div>"; }
+
+  /* ------------------------------------------------------------ standalone (desk) mode */
+  function loadDesk() {
+    return Promise.all([
+      LK.get("email", "?$select=activityid,subject,lam_expectedclassification,statecode,createdon&$filter=directioncode eq false and startswith(lam_expectedclassification,'EM-')&$orderby=lam_expectedclassification asc"),
+      LK.get("incident", "?$select=incidentid,lam_caseid,title,statuscode,lam_commitdate,modifiedon&$filter=startswith(lam_caseid,'SP-') or lam_caseid eq 'BL-678678'&$orderby=lam_caseid asc"),
+      LK.get("lam_supplyrequest", "?$select=lam_name,lam_qty,lam_supplycommitdate,lam_srstatus,lam_cases,lam_expeditecost&$expand=lam_product($select=productnumber)"),
+      LK.get("lam_sparesconfig", "?$select=lam_name,lam_area,lam_value&$orderby=lam_area asc")
+    ]).then(function (r) {
+      var ems = r[0].filter(function (e) { var k = parseInt((/^EM-(\d+)/.exec(e.lam_expectedclassification) || [0, 0])[1], 10); return k >= 11; });
+      var h = '<div class="grid2"><div><div class="lk-card box"><h3>' + LK.icon("mail", { size: 14 }) + " Spares inbox - S4 requests EM-11..EM-32</h3>" +
+        '<div class="row" style="margin:0 0 8px"><button class="btn p" id="runall">Run all new</button></div><table class="t"><tr><th>Email</th><th>Expected</th><th></th></tr>' +
+        ems.map(function (e) {
+          var ref = e.lam_expectedclassification.split(":")[0];
+          return "<tr><td><b>" + esc(ref) + "</b><div class=\"mut\">" + esc(e.subject) + "</div></td><td class=\"mut\">" + esc(e.lam_expectedclassification.split(":").slice(1).join(":")) +
+            "</td><td>" + (e.statecode === 0 ? '<button class="btn" data-em="' + esc(ref) + '">Run</button>' : '<span class="tag OK">done</span>') + "</td></tr>";
+        }).join("") + "</table></div></div><div>";
+      h += '<div class="lk-card box"><h3>' + LK.icon("clipboard", { size: 14 }) + " S4 cases</h3><table class=\"t\"><tr><th>Case</th><th>Title</th><th>Status</th><th>Commit</th></tr>" +
+        r[1].map(function (c) {
+          return '<tr><td><span class="lnk" data-case="' + c.incidentid + '">' + esc(c.lam_caseid) + "</span></td><td>" + esc(c.title) + "</td><td>" + esc(LK.fv(c, "statuscode")) + "</td><td>" + d10(c.lam_commitdate) + "</td></tr>";
+        }).join("") + "</table></div>";
+      h += '<div class="lk-card box"><h3>' + LK.icon("refresh", { size: 14 }) + " Supply requests (shared shortages)</h3><table class=\"t\"><tr><th>Request</th><th>Part</th><th>Supply commit</th><th>Status</th><th>Cases</th><th></th></tr>" +
+        r[2].map(function (s) {
+          var pn = (s.lam_product || {}).productnumber || "";
+          return "<tr><td>" + esc(s.lam_name) + "</td><td>" + esc(pn) + "</td><td>" + d10(s.lam_supplycommitdate) + "</td><td>" + esc(s.lam_srstatus || "") + "</td><td>" + esc(s.lam_cases || "") +
+            '</td><td style="white-space:nowrap"><button class="btn" data-slip="' + esc(pn) + '" data-d="1">Slips 1d</button> <button class="btn" data-slip="' + esc(pn) + '" data-d="4">Supplier slips 4d</button></td></tr>';
+        }).join("") + "</table>" + '<div class="row"><button class="btn" id="qn">ComplianceQuest: confirm quality issue on 716-98900-001</button><button class="btn" id="qn0">Negative test: quality issue on 716-99232-001 (no rule)</button></div></div>';
+      h += '<div class="lk-card box"><h3>' + LK.icon("sliders", { size: 14 }) + " Spares rules (configurable)</h3><table class=\"t\"><tr><th>Rule</th><th>Area</th><th>Setting</th></tr>" +
+        r[3].map(function (x) { return "<tr><td>" + esc(x.lam_name) + "</td><td>" + esc(x.lam_area || "") + "</td><td>" + esc(x.lam_value || "") + "</td></tr>"; }).join("") + "</table></div>";
+      h += "</div></div>";
+      app.innerHTML = h;
+      on("button[data-em]", function () { var em = this.getAttribute("data-em"); run("S4Run", "Spares intake: " + em, { refs: [em] }); });
+      on("#runall", function () { run("S4Run", "Spares intake: all new S4 emails", { refs: [] }); });
+      on("[data-case]", function () { LK.open("incident", this.getAttribute("data-case")); });
+      on("button[data-slip]", function () { var p = this.getAttribute("data-slip"), d = parseInt(this.getAttribute("data-d"), 10) || 4; run("S4Action", "Supplier slip +" + d + " day(s): " + p, { action: "slip", part: p, days: d }); });
+      on("#qn0", function () { run("S4Action", "Quality issue confirmed on 716-99232-001 (no governed rule)", { action: "quality", part: "716-99232-001" }); });
+      on("#qn", function () { run("S4Action", "Quality issue QN-7781 confirmed on 716-98900-001", { action: "quality", part: "716-98900-001" }); });
+    });
+  }
+
+  function load() {
+    (id ? loadCase() : loadDesk())["catch"](function (e) {
+      app.innerHTML = '<div class="lk-card box"><b>Could not load.</b> <span class="mut">' + esc(e && e.message || e) + "</span></div>";
+    });
+  }
+  load();
+}());
+</script>
+</body>
+</html>

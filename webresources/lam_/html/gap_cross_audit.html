@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Audit trail</title>
+<!-- Lam Research demo - POC cross-cutting C.2 (package cross). Dataverse auditing is on for the org and for the entitlement,
+     approval, quote, order, sign-off, installed-base, knowledge, integration and agent tables (provision/gap_cross.py --only audit).
+     Left: the native audit log (who changed what, and the calling user when a service acted on someone's behalf); click a row for
+     old/new values. Right: every agent decision with the user it acted for. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  body { padding: 14px 18px; }
+  .cols { display: grid; grid-template-columns: 3fr 2fr; gap: 14px; margin-top: 10px; }
+  table.at { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.at th, table.at td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.at th { font-size: 10px; text-transform: uppercase; color: var(--muted); position: sticky; top: 0; background: #fff; }
+  table.at tr.row { cursor: pointer; }
+  table.at tr.row:hover { background: #f5f8fc; }
+  .det td { background: #fafbfc; font-size: 11px; }
+  .det .o { color: #a4262c; text-decoration: line-through; }
+  .det .n { color: #107c10; }
+  .scroll { max-height: 640px; overflow: auto; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips button.on { background: var(--brand, #0f6cbd); color: #fff; }
+</style>
+</head>
+<body>
+<div class="lk-eyebrow">POC cross-cutting &middot; C.2 Audit trail of entitlement, approval, sign-off, installed-base and agent actions</div>
+<div class="lk-row" style="align-items:baseline;gap:10px"><div class="lk-h1" style="margin:0">Who did what, as whom</div><span class="lk-small lk-muted" id="org"></span></div>
+<div class="chips" id="chips" style="margin-top:8px"></div>
+<div class="cols">
+  <div class="lk-card" style="padding:4px 6px"><div class="scroll"><table class="at"><thead><tr><th>When</th><th>Table</th><th>Record</th><th>Change</th><th>User</th><th>Calling user</th></tr></thead><tbody id="au"></tbody></table></div></div>
+  <div class="lk-card" style="padding:4px 6px"><div class="scroll"><table class="at"><thead><tr><th>When</th><th>Agent decision</th><th>Acting for</th><th>Human</th></tr></thead><tbody id="ag"></tbody></table></div></div>
+</div>
+<script src="lamkit.js"></script>
+<script>
+var esc = LK.esc;
+var TABLES = [["all", "All"], ["incident", "Case"], ["quote", "Quote"], ["opportunity", "Deal"], ["salesorder", "Order"], ["salesorderdetail", "Order line (commit date)"], ["entitlement", "Entitlement"], ["msdyn_agreement", "Agreement"],
+  ["msdyn_workorder", "Work order / sign-off"], ["msdyn_customerasset", "Installed base"], ["knowledgearticle", "Knowledge"], ["lam_integrationlog", "Integration"], ["lam_agentaction", "Agent action"], ["product", "Product"]];
+var cur = "all";
+function base() { return LK.X().Utility.getGlobalContext().getClientUrl() + "/api/data/v9.2/"; }
+function api(path) {
+  return fetch(base() + path, { headers: { Accept: "application/json", "OData-Version": "4.0", Prefer: 'odata.include-annotations="*",odata.maxpagesize=150' }, credentials: "same-origin" })
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) { throw new Error((j.error && j.error.message) || r.status); } return j; }); });
+}
+function t(v) { var d = new Date(v); return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) + " " + d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit" }); }
+function chips() {
+  LK.$("#chips").innerHTML = TABLES.map(function (x) { return '<button class="lk-btn sm ghost' + (x[0] === cur ? " on" : "") + '" data-t="' + x[0] + '">' + esc(x[1]) + "</button>"; }).join("");
+  Array.prototype.forEach.call(document.querySelectorAll("#chips button"), function (b) { b.onclick = function () { cur = b.getAttribute("data-t"); chips(); audits(); }; });
+}
+function audits() {
+  var f = cur === "all" ? "(" + TABLES.slice(1).map(function (x) { return "objecttypecode eq '" + x[0] + "'"; }).join(" or ") + ")" : "objecttypecode eq '" + cur + "'";
+  LK.$("#au").innerHTML = '<tr><td colspan="6" class="lk-shimmer">&nbsp;</td></tr>';
+  api("audits?$select=auditid,createdon,operation,action,objecttypecode,_objectid_value,_userid_value,_callinguserid_value&$filter=" + encodeURIComponent(f) + "&$orderby=createdon desc&$top=150").then(function (r) {
+    LK.$("#au").innerHTML = r.value.map(function (a) {
+      var tbl = (TABLES.filter(function (x) { return x[0] === a.objecttypecode; })[0] || [0, a.objecttypecode])[1];
+      return '<tr class="row" data-id="' + a.auditid + '"><td>' + t(a.createdon) + "</td><td>" + esc(tbl) + "</td><td>" + esc(LK.fv(a, "_objectid_value") || a._objectid_value || "") + "</td><td>" + esc(LK.fv(a, "action")) +
+        "</td><td><b>" + esc(LK.fv(a, "_userid_value")) + "</b></td><td>" + (a._callinguserid_value ? esc(LK.fv(a, "_callinguserid_value")) : '<span class="lk-muted">-</span>') + "</td></tr>";
+    }).join("") || '<tr><td colspan="6" class="lk-muted">No audit rows yet for this table.</td></tr>';
+    Array.prototype.forEach.call(document.querySelectorAll("#au tr.row"), function (tr) { tr.onclick = function () { detail(tr); }; });
+  }).catch(function (e) { LK.$("#au").innerHTML = '<tr><td colspan="6">' + esc(e.message) + "</td></tr>"; });
+}
+function detail(tr) {
+  var nx = tr.nextElementSibling;
+  if (nx && nx.classList.contains("det")) { nx.parentNode.removeChild(nx); return; }
+  var row = document.createElement("tr"); row.className = "det"; row.innerHTML = '<td colspan="6">Loading old/new values...</td>'; tr.parentNode.insertBefore(row, tr.nextSibling);
+  api("audits(" + tr.getAttribute("data-id") + ")/Microsoft.Dynamics.CRM.RetrieveAuditDetails()").then(function (r) {
+    var d = r.AuditDetail || {}, o = d.OldValue || {}, n = d.NewValue || {}, keys = {};
+    Object.keys(o).concat(Object.keys(n)).forEach(function (k) { if (k.charAt(0) !== "@" && k.indexOf("@") < 0 && !/^_.*_value$|id$|^versionnumber$|^modifiedon$/.test(k)) { keys[k] = 1; } });
+    var ks = Object.keys(keys).slice(0, 14);
+    row.firstChild.innerHTML = ks.length ? ks.map(function (k) { var ov = o[k + "@OData.Community.Display.V1.FormattedValue"] || o[k], nv = n[k + "@OData.Community.Display.V1.FormattedValue"] || n[k];
+      return "<div><b>" + esc(k) + '</b>: <span class="o">' + esc(ov == null ? "" : String(ov).slice(0, 120)) + '</span> &rarr; <span class="n">' + esc(nv == null ? "" : String(nv).slice(0, 160)) + "</span></div>"; }).join("") : '<span class="lk-muted">No column changes recorded (create/delete/access).</span>';
+  }).catch(function (e) { row.firstChild.textContent = e.message; });
+}
+function agents() {
+  api("lam_agentactions?$select=lam_name,createdon,lam_agent,lam_humandecision,_lam_actingfor_value,lam_path&$orderby=createdon desc&$top=80").then(function (r) {
+    LK.$("#ag").innerHTML = r.value.map(function (a) {
+      return "<tr><td>" + t(a.createdon) + "</td><td><b>" + esc(LK.fv(a, "lam_agent")) + "</b><br>" + esc(a.lam_name) + ' <span class="lk-pill ' + (LK.fv(a, "lam_path") === "AI" ? "ai" : "") + '">' + esc(LK.fv(a, "lam_path") || "") + "</span></td><td>" +
+        (a._lam_actingfor_value ? "<b>" + esc(LK.fv(a, "_lam_actingfor_value")) + "</b>" : '<span class="lk-muted">service (system trigger)</span>') + "</td><td>" + esc(LK.fv(a, "lam_humandecision") || "") + "</td></tr>";
+    }).join("");
+  }).catch(function (e) { LK.$("#ag").innerHTML = '<tr><td colspan="4">' + esc(e.message) + "</td></tr>"; });
+}
+function load() {
+  if (!LK.X()) { return; }
+  api("organizations?$select=isauditenabled,isuseraccessauditenabled,auditretentionperiodv2").then(function (r) { var o = r.value[0];
+    LK.$("#org").innerHTML = (o.isauditenabled ? '<span class="lk-pill ok">Org auditing on</span>' : '<span class="lk-pill bad">Org auditing off</span>') + " " + (o.isuseraccessauditenabled ? '<span class="lk-pill ok">User access audit on</span>' : "") +
+      ' <span class="lk-small lk-muted">Retention ' + (o.auditretentionperiodv2 > 0 ? o.auditretentionperiodv2 + " days" : "forever") + "</span>"; });
+  chips(); audits(); agents();
+}
+load();
+</script>
+</body>
+</html>

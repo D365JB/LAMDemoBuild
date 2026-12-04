@@ -1,0 +1,8 @@
+wo,type,account,fab,asset,contract,entitlement,sl,start,status,billing,expenses,signoff,summary,note,shipdate,movein,target,procedure,shortages,case,serviceorder
+34534,Preventative Maintenance,100246,FAB-10,45643,345345,ENT-345345-PMC,Parts: 98% within 4 hours Wetclean recovery: 48 hrs,2026-12-05,Open,Entitled,2000,Not Required,Premature failure of Silicon HER resulted in etch rate deviation. Installed new Si HER and Quartz Cover Ring. Si HER sent for decon and it will be returned to factory for Quality investigation. Confined space for installing the parts resulted in pinched fingers.,,,,,,,,
+34535,Predictive Maintenance,100246,FAB-12A,545345,86576,ENT-86576-NCP,Parts: 98% within 4 hours,2026-10-15,Closed,Billable,0,Not Required,Replaced RF generator due to reflective power out of range.,(synthetic WO ID),,,,,,,
+34536,Tool Install,100245,FAB-1,54645,,ENT-54645-WAR,,2027-01-05,Open,Entitled,0,Open,Original part shipped with the tool was damaged in transit. Box and part sent back for quality analysis.,(synthetic WO ID); Lam lists equipment 97325 on WO and 54645 on install,2026-12-15,2027-01-10,2027-03-10,KB-2001,See SO 1020045678 backorders (attachment),,
+34537,Corrective Maintenance,100245,FAB-1,21345,456743,,,2027-01-10,Open,Entitled,0,Not Required,Turbo pump excessive vibration. Pass-down: LOTO complete. Pump and purge cycles to evacuate the process module is complete.,(synthetic WO ID),,,,,,ALM-5001,
+SO-23456,Service Order,100245,FAB-1,98754,456743,,,,Open,Entitled,,,,,,,,,,,23456
+SO-34985,Service Order,100246,FAB-10,88743,345345,,,,Open,Entitled,,,,,,,,,,,34985
+SO-54345,Service Order,100246,FAB-12A,324345,86576,,,,Closed,Entitled,,,,,,,,,,,54345

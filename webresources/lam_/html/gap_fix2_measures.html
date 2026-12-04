@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Scenario 2 variants: flow, configuration and measures</title>
+<!-- Lam Research demo - POC fix round S2 (zzz_fix2). One page, read live from Dataverse, for the Scenario 2 (section 6) outcomes:
+     every variant through the governed flow (quote, approval, slot or no slot by rule, booking, SAP order with quote version,
+     forecast publication, booked value); transaction-type required information checked on each opportunity; approval
+     thresholds, guardrails and material-change rules as configuration; booking packet vs the booking threshold; every
+     intervention with its recorded reason; revision re-approval time and approvers engaged again; re-keying, unlinked records
+     and spreadsheets; and the disclosure of configuration vs integrated products vs custom development.
+     Nothing here is typed in: every number is computed from the demo data when the page opens. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  body { padding: 14px 18px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+  .full { margin-top: 12px; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.t th, table.t td { text-align: left; padding: 5px 7px; border-bottom: 1px solid #eceef1; vertical-align: top; }
+  table.t th { font-size: 10px; text-transform: uppercase; color: #616161; background: #fafbfc; }
+  .h { font-size: 14px; font-weight: 600; margin: 2px 0 6px; }
+  .sub { font-size: 11px; color: #616161; margin-bottom: 6px; }
+  .p { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 11px; background: #eef1f5; margin: 1px 0; }
+  .p.ok { background: #dff6dd; color: #0e700e; } .p.warn { background: #fff4ce; color: #8a5a00; } .p.bad { background: #fde7e9; color: #a4262c; }
+  .p.q { background: #efe4fb; color: #5c2e91; }
+  .kpis { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .kpi { border: 1px solid #e1e4e8; border-radius: 8px; padding: 8px 12px; min-width: 180px; background: #fff; }
+  .kpi b { font-size: 22px; display: block; } .kpi span { font-size: 11px; color: #616161; }
+  .sm { font-size: 11px; color: #616161; }
+  a { color: #0f6cbd; cursor: pointer; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="lk-eyebrow">Sales &middot; Scenario 2 commercial variants &middot; computed from demo data</div>
+<div class="lk-h1" style="margin:2px 0 0">Scenario 2 variants: flow, configuration and measures</div>
+<div class="sub" id="asof"></div>
+<div class="kpis" id="kpis"><div class="lk-shimmer" style="width:100%;height:60px"></div></div>
+<div class="lk-card full"><div class="h">Every variant through the governed flow</div><div class="sub">One row per transactional opportunity under strategic opportunity 90001. Stages: quote in the CPQ &rarr; approval &rarr; slot (or no slot, by release rule) &rarr; PO booked by the agent &rarr; SAP order referencing the accepted quote version &rarr; forecast published to Kinaxis and Workday Adaptive &rarr; booked value on the opportunity.</div><div id="flow"></div></div>
+<div class="lk-card full"><div class="h">Transaction type sets the information required</div><div class="sub">Each transaction type rule (TT-*) lists the fields it requires. They are checked here on every opportunity of that type; a missing value blocks the stage gate.</div><div id="tt"></div></div>
+<div class="grid2">
+  <div class="lk-card"><div class="h">Quote and deal approval thresholds (configuration)</div><div class="sub">Approval rules for tools, refurbished/used and software: who approves, on which dimension, above or below which threshold.</div><div id="thr"></div></div>
+  <div class="lk-card"><div class="h">Guardrails and material-change rules (configuration)</div><div class="sub">A revision inside every guardrail keeps its approvals. A material change (configuration, total, terms) re-opens only the roles whose inputs got worse.</div><div id="mc"></div></div>
+</div>
+<div class="grid2">
+  <div class="lk-card"><div class="h">Booking packet vs the booking threshold</div><div class="sub">Below the Lam-defined threshold (rule BOOK-THRESHOLD) the agents build and validate the booking packet: PO read, customer, quote version, ship-to, terms, customer booking rules, required documents, SAP order.</div><div id="pkt"></div></div>
+  <div class="lk-card"><div class="h">Every intervention and its recorded reason</div><div class="sub">Each human step on a Scenario 2 PO, opportunity or quote, with the reason recorded on the record. Mandatory approvals are separated from avoidable corrections.</div><div id="int"></div></div>
+</div>
+<div class="lk-card full"><div class="h">Revisions: time to re-approval and approvers engaged again</div><div class="sub">From the integration log of each deal: submit of the revision &rarr; last approval decision. Inside the guardrails it is re-approved automatically; outside, only the affected roles are asked again.</div><div id="rev"></div></div>
+<div class="grid2">
+  <div class="lk-card"><div class="h">Re-keying, unlinked records and spreadsheets (target zero)</div><div class="sub">Scenario 2 quotes, SAP orders and bookings: carried fields a person typed again (Dataverse audit), records with no upstream link, and spreadsheet imports.</div><div id="rk"></div></div>
+  <div class="lk-card"><div class="h">Disclosure: configuration, integrated products, custom development</div><div class="sub">What this scenario uses, reported separately. Live counts where they can be read from the environment.</div><div id="disc"></div></div>
+</div>
+<script src="lamkit.js"></script>
+<script>
+var E = LK.esc, fv = LK.fv;
+var S2 = ["23460", "23461", "23462", "23463", "23464", "23465", "23466"];
+var BK = { booked: 520000003, rel: 520000004, held: 520000002 };
+var K = {}, O = {}, ALL = {};
+function base() { return LK.X().Utility.getGlobalContext().getClientUrl() + "/api/data/v9.2/"; }
+function api(path) {
+  return fetch(base() + path, { headers: { Accept: "application/json", "OData-Version": "4.0", Prefer: 'odata.include-annotations="*",odata.maxpagesize=5000' }, credentials: "same-origin" })
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok) { throw new Error((j.error && j.error.message) || r.status); } return j; }); });
+}
+function q(entity, query) { return LK.get(entity, query); }
+function tbl(head, rows, empty) {
+  return '<table class="t"><tr>' + head.map(function (h) { return "<th>" + E(h) + "</th>"; }).join("") + "</tr>" +
+    (rows.length ? rows.map(function (r) { return "<tr>" + r.map(function (c) { return "<td>" + c + "</td>"; }).join("") + "</tr>"; }).join("")
+      : '<tr><td colspan="' + head.length + '" class="lk-muted">' + E(empty || "None") + "</td></tr>") + "</table>";
+}
+function pill(t, k) { return '<span class="p ' + (k || "") + '">' + E(t) + "</span>"; }
+function lnk(etn, id, t) { return id ? '<a onclick="LK.open(\'' + etn + "','" + id + "')\">" + E(t) + "</a>" : E(t); }
+function dur(a, b) { var m = Math.max(0, Math.round((new Date(b) - new Date(a)) / 60000)); return m < 1 ? "< 1 min" : m < 60 ? m + " min" : (m / 60).toFixed(1) + " h"; }
+function kpi(v, t) { return '<div class="kpi"><b>' + E(v) + "</b><span>" + E(t) + "</span></div>"; }
+function ors(col, ids) { return ids.map(function (i) { return col + " eq " + i; }).join(" or "); }
+function drawK() {
+  LK.$("#kpis").innerHTML = kpi(K.flow || "-", "variants with every applicable stage done") + kpi(K.pub || "-", "variants with forecast published") +
+    kpi(K.touch || "-", "Scenario 2 POs booked touchless") + kpi(K.inside || "-", "median re-approval, revision inside guardrails") +
+    kpi(K.outside || "-", "approvers engaged again, revision outside") + kpi(K.rk == null ? "-" : K.rk, "fields re-keyed by a person") +
+    kpi(K.unl == null ? "-" : K.unl, "unlinked records | spreadsheet imports");
+}
+function stage(ok, text, warn) { return ok ? pill(text, "ok") : warn ? pill(text, "warn") : pill(text, "bad"); }
+
+function load() {
+  return q("opportunity", "?$filter=" + S2.concat(["70003", "24567", "90001"]).map(function (o) { return "lam_oppid eq '" + o + "'"; }).join(" or ")).then(function (r) {
+    r.forEach(function (o) { O[o.lam_oppid] = o; });
+    var ids = S2.map(function (k) { return O[k] && O[k].opportunityid; }).filter(Boolean);
+    ALL.ids = ids;
+    return Promise.all([
+      q("quote", "?$select=quoteid,lam_quoteversionid,totalamount,lam_isprimary,statecode,lam_orderreference,lam_licensekeys,lam_contractmonths,lam_quoteapproval,lam_approvedby,_createdby_value,createdon,_opportunityid_value&$filter=" + ors("_opportunityid_value", ids)),
+      q("lam_slotrequest", "?$select=lam_slotrequestid,lam_name,lam_slotstatus,_lam_opportunity_value&$filter=" + ors("_lam_opportunity_value", ids)),
+      q("lam_booking", "?$select=lam_bookingid,lam_name,lam_ponumber,lam_bookingstatus,lam_poamount,lam_bookedvalue,lam_touchless,lam_approver,lam_holdreason,lam_requireddocs,lam_agentfindings,lam_sapsoid,_lam_opportunity_value,_lam_quote_value,_lam_salesorder_value,_createdby_value,createdon,modifiedon&$filter=" + ors("_lam_opportunity_value", ids)),
+      q("salesorder", "?$select=salesorderid,name,lam_sapsoid,lam_ordertype,lam_releaserule,lam_quoteversion,lam_customerpo,totalamount,_opportunityid_value,_quoteid_value,_lam_case_value,_createdby_value,createdon&$filter=" + ors("_opportunityid_value", ids)),
+      q("lam_variantrule", "?$select=lam_variantruleid,lam_name,lam_ruletype,lam_ordertype,lam_trigger,lam_requirement,lam_setting,lam_active,lam_approverrole,lam_threshold,lam_watchedinput,lam_comparator&$orderby=lam_sequence asc"),
+      q("lam_integrationlog", "?$select=lam_operation,lam_system,lam_logstatus,createdon,_lam_opportunity_value&$orderby=createdon desc&$filter=" + ors("_lam_opportunity_value", ids))
+    ]).then(function (x) { ALL.quotes = x[0]; ALL.slots = x[1]; ALL.bk = x[2]; ALL.so = x[3]; ALL.rules = x[4]; ALL.logs = x[5]; });
+  });
+}
+function rulesOf(t) { return ALL.rules.filter(function (r) { return fv(r, "lam_ruletype") === t; }); }
+function relRule(o) {
+  var t = fv(o, "lam_transactiontype");
+  if (t === "Software") { return "REL-SOFTWARE"; }
+  if (t === "Evaluation") { return "REL-EVAL"; }
+  if (t === "Upgrade") { return o.lam_withconfiguration === false ? "REL-UPGRADE-KIT" : "REL-UPGRADE-CFG"; }
+  return "REL-SYSTEM";
+}
+
+function flow() {
+  var done = 0, pub = 0;
+  var rows = S2.filter(function (k) { return O[k]; }).map(function (k) {
+    var o = O[k], id = o.opportunityid, t = fv(o, "lam_transactiontype");
+    var qs = ALL.quotes.filter(function (x) { return x._opportunityid_value === id; });
+    var pq = qs.filter(function (x) { return x.lam_isprimary; })[0] || qs[0];
+    var sl = ALL.slots.filter(function (x) { return x._lam_opportunity_value === id; });
+    var bk = ALL.bk.filter(function (x) { return x._lam_opportunity_value === id && (x.lam_bookingstatus === BK.booked || x.lam_bookingstatus === BK.rel); });
+    var so = ALL.so.filter(function (x) { return x._opportunityid_value === id; });
+    var rel = relRule(o), slotted = rel === "REL-SYSTEM" || rel === "REL-UPGRADE-CFG" || rel === "REL-EVAL";
+    var deal = o._lam_deal_value ? (fv(o, "_lam_deal_value") || "deal") : "";
+    var lg = ALL.logs.filter(function (g) { return g._lam_opportunity_value === id && (g.lam_operation === "ForecastPublish" || g.lam_operation === "ForecastUpdate"); });
+    var hist = (o.lam_forecastpublished || "").split("\n").filter(Boolean);
+    var dl = o._lam_deal_value && Object.keys(O).map(function (z) { return O[z]; }).filter(function (z) { return z.opportunityid === o._lam_deal_value; })[0];
+    var bkd = ALL.bk.filter(function (x) { return x._lam_opportunity_value === id && (x.lam_bookingstatus === BK.booked || x.lam_bookingstatus === BK.rel); });
+    var apTxt = dl && dl.lam_dealstatus != null ? "Deal " + fv(dl, "lam_dealstatus")
+      : t === "Evaluation" ? "Shipping approval " + (fv(o, "lam_shippingapproval") || "Pending")
+      : pq ? (fv(pq, "lam_quoteapproval") || (pq.lam_approvedby ? "Approved by " + pq.lam_approvedby : "") || (bkd.length ? "Approved (PO booked against it)" : fv(pq, "statecode"))) : "";
+    var evalSlot = rel === "REL-EVAL" ? fv(o, "lam_slottingapproval") : "";
+    var cQuote = !!pq, cAppr = /Approved|Won|Accepted|Auto/i.test(apTxt), cSlot = !slotted || (evalSlot ? /Approved/.test(evalSlot) : sl.some(function (s) { return /Approved/.test(fv(s, "lam_slotstatus")); }));
+    var cBook = bk.length > 0, cOrd = so.some(function (s) { return s.lam_quoteversion || s._quoteid_value; }) || bk.some(function (b) { return b.lam_sapsoid; }), cPub = hist.length > 0 || lg.length > 0, cVal = (o.lam_bookedvalue || 0) > 0 || (cBook && !(o.estimatedvalue > 0 && t !== "Evaluation"));
+    if (cPub) { pub++; }
+    if (cQuote && cAppr && cSlot && cBook && cOrd && cPub && cVal) { done++; }
+    var soTxt = so.map(function (s) {
+      return lnk("salesorder", s.salesorderid, s.lam_sapsoid || s.name) + ' <span class="sm">' + E(fv(s, "lam_ordertype")) + " &middot; quote " + E(s.lam_quoteversion || fv(s, "_quoteid_value")) +
+        (s.lam_customerpo ? " &middot; PO " + E(s.lam_customerpo) : "") + " &middot; " + E(s.lam_releaserule || "") + "</span>";
+    }).join("<br>");
+    var keys = t === "Software" ? '<div class="sm">Term ' + E(o.lam_subscriptionmonths || (pq && pq.lam_contractmonths) || "-") + " months &middot; uplift " + E(o.lam_renewaluplift == null ? "-" : o.lam_renewaluplift + "%") +
+      " &middot; keys " + E((pq && pq.lam_licensekeys) || o.lam_licensekeys || "-") + "</div>" : "";
+    return [lnk("opportunity", id, k) + '<div class="sm">' + E(t) + (deal ? " &middot; " + E(deal) : "") + "</div>",
+      (pq ? lnk("quote", pq.quoteid, pq.lam_quoteversionid) : pill("No quote", t === "Evaluation" ? "warn" : "bad")) + " " + stage(cAppr, apTxt || "Not approved", true) + keys,
+      evalSlot ? "Slotting approval " + stage(/Approved/.test(evalSlot), evalSlot, true) + (sl.length ? "<br>" + sl.map(function (s) { return lnk("lam_slotrequest", s.lam_slotrequestid, s.lam_name); }).join(" ") : "")
+      : slotted ? (sl.length ? sl.map(function (s) { return lnk("lam_slotrequest", s.lam_slotrequestid, s.lam_name) + " " + stage(/Approved/.test(fv(s, "lam_slotstatus")), fv(s, "lam_slotstatus"), true); }).join("<br>") : pill("Not requested yet", "warn"))
+        : pill("Not slotted (" + rel + ")", "q"),
+      bk.length ? bk.map(function (b) { return lnk("lam_booking", b.lam_bookingid, b.lam_name || b.lam_ponumber) + " " + pill(fv(b, "lam_bookingstatus"), "ok") + (b.lam_touchless ? " " + pill("Touchless", "q") : ""); }).join("<br>")
+        : (ALL.bk.some(function (b) { return b._lam_opportunity_value === id; }) ? pill("PO not booked yet", "warn") : pill("No PO yet", "warn")),
+      soTxt || pill("No order yet", "warn"),
+      E(fv(o, "msdyn_forecastcategory")) + '<div class="sm">' + (hist.length ? E(hist.length + " publication(s); last: " + hist[0].slice(0, 120)) : "Not published yet") + "</div>",
+      '<span class="num">' + LK.money(o.lam_bookedvalue || 0, 0) + "</span>"];
+  });
+  K.flow = done + " of " + rows.length; K.pub = pub + " of " + rows.length; drawK();
+  var p = O["90001"];
+  LK.$("#flow").innerHTML = tbl(["Opportunity", "Quote (CPQ) / approval", "Slot", "Booking (PO Intake Agent)", "SAP order: type, quote version, PO, release rule", "Forecast category / published", "Booked value"], rows) +
+    (p ? '<div class="sm" style="margin-top:6px">Strategic opportunity ' + lnk("opportunity", p.opportunityid, "90001") + " booked value (sum of its transactions): <b>" + LK.money(p.lam_bookedvalue || 0, 0) + "</b>" +
+      (O["70003"] ? " &middot; deal " + lnk("opportunity", O["70003"].opportunityid, "70003") + " (refurbished and upgrades only) booked: <b>" + LK.money(O["70003"].lam_bookedvalue || 0, 0) + "</b>" : "") + "</div>" : "");
+}
+
+function tt() {
+  var rows = [];
+  rulesOf("Transaction Type").forEach(function (r) {
+    var fields = (r.lam_setting || "").split(";").filter(Boolean), labels = (r.lam_requirement || "").replace(/^Required:\s*/, "");
+    var word = (r.lam_trigger || "").split(" ")[0];
+    S2.filter(function (k) { return O[k] && fv(O[k], "lam_transactiontype") === word; }).forEach(function (k) {
+      var o = O[k], miss = fields.filter(function (f) { var v = o[f]; if (v === undefined) { v = o["_" + f + "_value"]; } return v === null || v === undefined || v === ""; });
+      rows.push([lnk("lam_variantrule", r.lam_variantruleid, r.lam_name), lnk("opportunity", o.opportunityid, k), '<span class="sm">' + E(labels) + "</span>",
+        fields.map(function (f) { var v = o[f]; if (v === undefined) { v = o["_" + f + "_value"]; } var ok = !(v === null || v === undefined || v === ""); var shown = fv(o, f) || fv(o, "_" + f + "_value") || v;
+          return pill(f.replace(/^lam_/, "") + (ok ? ": " + String(shown).slice(0, 28) : ": missing"), ok ? "ok" : "bad"); }).join(" "),
+        miss.length ? pill(miss.length + " missing: gate blocks", "bad") : pill("Complete", "ok")]);
+    });
+  });
+  LK.$("#tt").innerHTML = tbl(["Rule", "Opportunity", "Requires", "Value on the opportunity", "Gate"], rows);
+}
+
+function thresholds() {
+  return q("lam_approvalrule", "?$select=lam_approvalruleid,lam_name,lam_approverrole,lam_threshold,lam_dimension,lam_appliesto,lam_region,lam_sequence&$orderby=lam_sequence asc").then(function (r) {
+    var keep = ["Tool", "Refurb/Used", "Software", "Upgrade", "Evaluation"];
+    var rows = r.filter(function (x) { return keep.indexOf(fv(x, "lam_appliesto")) >= 0; }).sort(function (a, b) { return keep.indexOf(fv(a, "lam_appliesto")) - keep.indexOf(fv(b, "lam_appliesto")); }).map(function (x) {
+      return [E(fv(x, "lam_appliesto")), lnk("lam_approvalrule", x.lam_approvalruleid, x.lam_name), E(fv(x, "lam_dimension")), E(x.lam_threshold == null ? "" : x.lam_threshold.toLocaleString("en-US")), E(x.lam_approverrole)];
+    });
+    rulesOf("Software Tier").concat(rulesOf("Booking Threshold")).forEach(function (x) {
+      rows.push([E(x.lam_ordertype || "All"), lnk("lam_variantrule", x.lam_variantruleid, x.lam_name), E(x.lam_watchedinput || x.lam_trigger), E(x.lam_threshold == null ? "" : (x.lam_comparator || "") + " " + x.lam_threshold.toLocaleString("en-US")), E(x.lam_approverrole || x.lam_setting)]);
+    });
+    LK.$("#thr").innerHTML = tbl(["Applies to", "Rule", "Dimension", "Threshold", "Approver"], rows);
+  });
+}
+function mc() {
+  LK.$("#mc").innerHTML = tbl(["Rule", "Type", "Watched input", "Tolerance / threshold", "Owner role", "Effect"], rulesOf("Guardrail").concat(rulesOf("Material Change")).map(function (x) {
+    return [lnk("lam_variantrule", x.lam_variantruleid, x.lam_name) + (x.lam_active ? "" : " " + pill("off", "bad")), pill(fv(x, "lam_ruletype"), fv(x, "lam_ruletype") === "Guardrail" ? "ok" : "q"),
+      E(x.lam_watchedinput || x.lam_trigger), "<b>" + E(x.lam_setting) + "</b>", E(x.lam_approverrole || "Affected roles"), '<span class="sm">' + E(x.lam_requirement) + "</span>"];
+  }));
+}
+
+function packet() {
+  var thr = rulesOf("Booking Threshold")[0], lim = thr ? thr.lam_threshold : null, touch = 0, booked = 0;
+  var rows = ALL.bk.slice().sort(function (a, b) { return (a.lam_ponumber || "").localeCompare(b.lam_ponumber || ""); }).map(function (b) {
+    var f = (b.lam_agentfindings || "").split("\n"), ok = f.filter(function (l) { return /^\[OK\]/.test(l); }).length, info = f.filter(function (l) { return /^\[(INFO|AI)\]/.test(l); }).length,
+      warn = f.filter(function (l) { return /^\[(WARN|HOLD|FAIL|ERR)/.test(l); }).length;
+    var isB = b.lam_bookingstatus === BK.booked || b.lam_bookingstatus === BK.rel;
+    if (isB) { booked++; if (b.lam_touchless) { touch++; } }
+    var below = lim == null || (b.lam_poamount || 0) < lim;
+    return [lnk("lam_booking", b.lam_bookingid, b.lam_ponumber), '<span class="num">' + LK.money(b.lam_poamount || 0, 0) + "</span>", below ? pill("Below", "ok") : pill("Above: Order Manager", "warn"),
+      f.length > 1 ? pill(ok + " checks OK", "ok") + (info ? " " + pill(info + " notes") : "") + (warn ? " " + pill(warn + " flagged", "bad") : "") : pill("Not read yet", "warn"),
+      E(b.lam_requireddocs || "-"), pill(fv(b, "lam_bookingstatus"), isB ? "ok" : b.lam_bookingstatus === BK.held ? "warn" : "") + (b.lam_sapsoid ? ' <span class="sm">SAP ' + E(b.lam_sapsoid) + "</span>" : ""),
+      b.lam_touchless ? pill("Agent", "q") : E(b.lam_approver || "-")];
+  });
+  K.touch = touch + " of " + booked; drawK();
+  LK.$("#pkt").innerHTML = '<div class="sm" style="margin-bottom:6px">Threshold: ' + (thr ? lnk("lam_variantrule", thr.lam_variantruleid, thr.lam_name) + " <b>" + E(thr.lam_setting) + "</b>" : "not configured") + "</div>" +
+    tbl(["PO", "Amount", "vs threshold", "Packet built by the agent", "Required documents", "Status", "Who booked"], rows);
+}
+
+function interventions() {
+  var ids = ALL.ids;
+  return Promise.all([
+    q("task", "?$select=activityid,subject,statecode,lam_resolution,createdon,_regardingobjectid_value&$orderby=createdon asc&$filter=" + ors("_regardingobjectid_value", ids.concat(ALL.bk.map(function (b) { return b.lam_bookingid; })))),
+    q("lam_legalreview", "?$select=lam_legalreviewid,lam_name,lam_reviewer,lam_decision,lam_approvedversion,lam_terms,lam_decidedon")
+  ]).then(function (x) {
+    var rows = [];
+    ALL.bk.filter(function (b) { return !b.lam_touchless && (b.lam_holdreason || b.lam_approver || b.lam_bookingstatus === BK.held); }).forEach(function (b) {
+      rows.push([lnk("lam_booking", b.lam_bookingid, "PO " + b.lam_ponumber), "Booking hold / manual decision", E(b.lam_holdreason || ("Booked by " + (b.lam_approver || "-"))), pill(/legal|approv/i.test(b.lam_holdreason || "") ? "Mandatory approval" : "Correction", /legal|approv/i.test(b.lam_holdreason || "") ? "q" : "warn")]);
+    });
+    x[1].forEach(function (l) {
+      rows.push([lnk("lam_legalreview", l.lam_legalreviewid, l.lam_name), "Legal review: " + E(fv(l, "lam_decision") || "Pending") + (l.lam_reviewer ? " by " + E(l.lam_reviewer) : ""), E((l.lam_terms || "").slice(0, 140)), pill("Mandatory approval", "q")]);
+    });
+    x[0].forEach(function (t) {
+      var mand = /approv|legal|slotting|shipping|steward|decision/i.test(t.subject || "");
+      rows.push([lnk("task", t.activityid, (t.subject || "").slice(0, 60)), E(fv(t, "_regardingobjectid_value")) + '<div class="sm">' + E(fv(t, "statecode")) + "</div>", E((t.lam_resolution || "Reason in the task: " + (t.subject || "")).slice(0, 160)), pill(mand ? "Mandatory step" : "Correction", mand ? "q" : "warn")]);
+    });
+    LK.$("#int").innerHTML = tbl(["Record", "Human step", "Reason recorded", "Kind"], rows, "No interventions: every Scenario 2 PO was booked by the agent");
+  });
+}
+
+function revisions() {
+  var deals = ["70003", "70001"].filter(function (d) { return O[d]; });
+  if (!deals.length) { LK.$("#rev").innerHTML = '<div class="lk-muted">No deals</div>'; return Promise.resolve(); }
+  return q("lam_integrationlog", "?$select=lam_integrationlogid,lam_operation,lam_businessstate,lam_request,createdon,_lam_opportunity_value&$orderby=createdon asc&$filter=(" +
+    deals.map(function (d) { return "_lam_opportunity_value eq " + O[d].opportunityid; }).join(" or ") + ") and (lam_operation eq 'SubmitDeal' or lam_operation eq 'RequestApproval' or lam_operation eq 'Decide')").then(function (r) {
+    var eps = [], cur = null;
+    r.forEach(function (g) {
+      if (g.lam_operation === "SubmitDeal") {
+        var req = {}; try { req = JSON.parse(g.lam_request || "{}"); } catch (e) { req = {}; }
+        cur = { deal: fv(g, "_lam_opportunity_value"), dealId: g._lam_opportunity_value, log: g, reason: req.reason || "", state: g.lam_businessstate || "", start: g.createdon, roles: [], end: null, auto: /auto/i.test(g.lam_businessstate || "") && !/Routed/i.test(g.lam_businessstate || "") };
+        if (cur.auto) { cur.end = g.createdon; }
+        eps.push(cur);
+      } else if (cur && cur.dealId === g._lam_opportunity_value) {
+        if (g.lam_operation === "RequestApproval") { var rr = {}; try { rr = JSON.parse(g.lam_request || "{}"); } catch (e) { rr = {}; } if (rr.role && cur.roles.indexOf(rr.role) < 0) { cur.roles.push(rr.role); } }
+        if (g.lam_operation === "Decide") { cur.end = g.createdon; }
+      }
+    });
+    eps = eps.filter(function (e) { return /revision|cost|configuration/i.test(e.reason) || /revision|guardrail/i.test(e.state); });
+    var ins = eps.filter(function (e) { return e.auto; }).map(function (e) { return (new Date(e.end) - new Date(e.start)) / 60000; }).sort(function (a, b) { return a - b; });
+    var outs = eps.filter(function (e) { return !e.auto; });
+    K.inside = ins.length ? (ins[Math.floor(ins.length / 2)] < 1 ? "< 1 min" : Math.round(ins[Math.floor(ins.length / 2)]) + " min") + " (" + ins.length + ")" : "-";
+    K.outside = outs.length ? outs.map(function (e) { return e.roles.length; }).join(" / ") + " (" + outs.length + " revision" + (outs.length > 1 ? "s" : "") + ")" : "-";
+    drawK();
+    LK.$("#rev").innerHTML = tbl(["Deal", "Revision", "Inside / outside guardrails", "Approvers engaged again", "Submitted", "Re-approved", "Time to re-approval"], eps.slice().reverse().map(function (e) {
+      return [lnk("opportunity", e.dealId, e.deal), lnk("lam_integrationlog", e.log.lam_integrationlogid, e.reason.slice(0, 110) || "SubmitDeal"), e.auto ? pill("Inside: auto re-approved", "ok") : pill("Outside: " + e.state.slice(0, 60), "warn"),
+        e.auto ? "0" : "<b>" + e.roles.length + "</b> " + '<span class="sm">' + E(e.roles.join(", ")) + "</span>", LK.day(e.start) + ' <span class="sm">' + new Date(e.start).toLocaleTimeString() + "</span>",
+        e.end ? LK.day(e.end) + ' <span class="sm">' + new Date(e.end).toLocaleTimeString() + "</span>" : pill("Waiting", "warn"), e.end ? "<b>" + dur(e.start, e.end) + "</b>" : "-"];
+    }), "No quote revisions yet: run Scene 2.10 (or 2.5)");
+  });
+}
+
+function rekey() {
+  var CARRY = { quote: ["customerid", "opportunityid", "pricelevelid"], salesorder: ["customerid", "opportunityid", "quoteid", "pricelevelid", "lam_shipto"], lam_booking: ["lam_account", "lam_opportunity", "lam_quote", "lam_salesorder", "lam_shipto"] };
+  var recs = { quote: ALL.quotes.map(function (x) { return x.quoteid; }), salesorder: ALL.so.map(function (x) { return x.salesorderid; }), lam_booking: ALL.bk.map(function (x) { return x.lam_bookingid; }) };
+  var tabs = Object.keys(CARRY);
+  return Promise.all([
+    api("systemusers?$select=systemuserid&$filter=applicationid ne null or fullname eq 'SYSTEM' or fullname eq 'INTEGRATION'"),
+    Promise.all(tabs.map(function (t) { return api("EntityDefinitions(LogicalName='" + t + "')/Attributes?$select=LogicalName,ColumnNumber"); })),
+    Promise.all(tabs.map(function (t) { return recs[t].length ? api("audits?$select=_objectid_value,_userid_value,attributemask,createdon&$filter=operation eq 2 and (" + ors("_objectid_value", recs[t]) + ")") : Promise.resolve({ value: [] }); })),
+    api("importfiles?$select=targetentityname,name")
+  ]).then(function (x) {
+    var svc = {}; x[0].value.forEach(function (u) { svc[u.systemuserid] = 1; });
+    var made = {}; [["quote", ALL.quotes, "quoteid"], ["salesorder", ALL.so, "salesorderid"], ["lam_booking", ALL.bk, "lam_bookingid"]].forEach(function (z) {
+      made[z[0]] = {}; z[1].forEach(function (r) { if (svc[r._createdby_value]) { made[z[0]][r[z[2]]] = r.createdon; } });
+    });
+    var rows = [], total = 0;
+    tabs.forEach(function (t, i) {
+      var cols = {}; x[1][i].value.forEach(function (a) { if (CARRY[t].indexOf(a.LogicalName) >= 0) { cols[a.ColumnNumber] = a.LogicalName; } });
+      var n = 0, setup = 0; x[2][i].value.forEach(function (a) {
+        if (svc[a._userid_value] || !made[t][a._objectid_value]) { return; }
+        var early = (new Date(a.createdon) - new Date(made[t][a._objectid_value])) < 900000;
+        (a.attributemask || "").split(",").forEach(function (c) { if (cols[c]) { if (early) { setup++; } else { n++; } } });
+      });
+      total += n; rows.push([E({ quote: "Quotes", salesorder: "SAP orders", lam_booking: "Bookings" }[t]), recs[t].length + ' <span class="sm">(' + Object.keys(made[t]).length + " created by the service/agents)</span>",
+        "<b>" + n + "</b>" + (setup ? ' <span class="sm">(' + setup + " set by the demo reset loader within 15 min of the record being created: shown, not counted)</span>" : ""), '<span class="sm">' + E(CARRY[t].join(", ")) + "</span>"]);
+    });
+    var unl = ALL.so.filter(function (s) { return !(s._quoteid_value || s._lam_case_value || s._opportunityid_value); }).length + ALL.bk.filter(function (b) { return (b.lam_bookingstatus === BK.booked || b.lam_bookingstatus === BK.rel) && !(b._lam_quote_value || b._lam_opportunity_value || b._lam_salesorder_value); }).length +
+      ALL.quotes.filter(function (q2) { return !q2._opportunityid_value; }).length;
+    var imp = x[3].value.filter(function (f) { return ["quote", "quotedetail", "salesorder", "salesorderdetail", "lam_booking"].indexOf(f.targetentityname) >= 0 && !/^Sample Data/i.test(f.name || ""); }).length;
+    K.rk = total; K.unl = unl + " | " + imp; drawK();
+    LK.$("#rk").innerHTML = tbl(["Record", "Scenario 2 records", "Carried fields re-keyed by a person", "Carried fields checked"], rows) +
+      '<div class="kpis">' + kpi(String(unl), "unlinked: orders, booked POs or quotes with no upstream link") + kpi(String(imp), "spreadsheet imports into quotes, orders or bookings") + "</div>";
+  });
+}
+
+function disclosure() {
+  return Promise.all([
+    api("EntityDefinitions?$select=LogicalName,IsCustomEntity"),
+    api("webresourceset?$select=name&$filter=startswith(name,'lam_/')"),
+    q("lam_approvalrule", "?$select=lam_approvalruleid"), q("lam_bookingrule", "?$select=lam_bookingruleid"), q("lam_integrationlog", "?$select=lam_system,_lam_opportunity_value")
+  ]).then(function (x) {
+    var tables = x[0].value.filter(function (e) { return e.IsCustomEntity && /^lam_/.test(e.LogicalName); }).length;
+    var wr = x[1].value.map(function (w) { return w.name; }), html = wr.filter(function (n) { return /\.html$/.test(n); }).length;
+    var sys = {}, mine = {}; ALL.ids.forEach(function (i) { mine[i] = 1; }); x[4].forEach(function (g) { var s = fv(g, "lam_system"); if (s) { sys[s] = sys[s] || [0, 0]; sys[s][0]++; if (mine[g._lam_opportunity_value]) { sys[s][1]++; } } });
+    var cfg = [["Transaction types, release rules, booking pass, guardrails, material-change rules, software tiers, booking threshold", ALL.rules.length + " variant rule records"],
+      ["Quote / deal approval thresholds and approver roles", x[2].length + " approval rule records"], ["Customer booking rules (governed versions)", x[3].length + " booking rule records"],
+      ["Business process flows, forms, views, forecast categories, products, price lists", "standard D365 Sales customisation"]];
+    var PROD = /^(SAP|Kinaxis|Workday|Icertis|Informatica|ComplianceQuest|Equipment Intelligence)/;
+    var agents = Object.keys(sys).filter(function (s) { return /Agent$/.test(s); }).map(function (s) { return s + " (" + sys[s][0] + ")"; }).join(", ");
+    var integ = Object.keys(sys).filter(function (s) { return PROD.test(s); }).sort().map(function (s) { return [E(s), sys[s][0] + " logged calls in this environment (" + sys[s][1] + " on Scenario 2 opportunities)"]; });
+    var custom = [["Integration service (Azure Container Apps): SAP / Kinaxis / Workday / license server adapters and the Scenario 2 actions", "custom code; external systems are simulated with synthetic data"],
+      ["PO Intake Agent: PO reading (Azure OpenAI), validation, booking, SAP release", "custom code + model prompt"],
+      ["Agents with logged runs in this environment", agents || "-"],
+      ["Web pages: Scenario 2 console, PO Intake Board, Quote Studio, as-maintained 3D tab, this page", html + " HTML web resources (lam_)"],
+      ["Custom tables (bookings, slot requests, rules, logs, legal reviews ...)", tables + " lam_ tables"]];
+    function sec(t, k, rows) { return "<tr><th colspan=2>" + pill(t, k) + "</th></tr>" + rows.map(function (r) { return "<tr><td>" + E(r[0]) + '</td><td class="sm">' + E(r[1]) + "</td></tr>"; }).join(""); }
+    LK.$("#disc").innerHTML = '<table class="t">' + sec("Configuration (no code)", "ok", cfg) + sec("Integrated products (via the integration service)", "q", integ.map(function (r) { return [r[0].replace(/&amp;/g, "&"), r[1]]; })) +
+      sec("Custom development", "warn", custom) + "</table>";
+  });
+}
+
+function run() {
+  LK.$("#asof").textContent = "As of " + new Date().toLocaleString() + " · demo data (synthetic IDs) · computed live, nothing typed in";
+  load().then(function () {
+    flow(); tt(); mc(); packet();
+    return Promise.all([thresholds(), interventions(), revisions(), rekey(), disclosure()].map(function (p) { return p.catch(function (e) { console.error(e); }); }));
+  }).catch(function (e) { LK.$("#kpis").innerHTML = '<div class="lk-empty">' + E(e.message) + "</div>"; });
+}
+run();
+</script>
+</body>
+</html>

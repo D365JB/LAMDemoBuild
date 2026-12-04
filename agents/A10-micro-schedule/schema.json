@@ -1,0 +1,31 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tasks", "notes", "confidence", "citations"],
+  "properties": {
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["n", "name", "skill", "headcount", "hours", "part", "qty", "safetyHold", "qualityCheck", "procedureRef", "dependsOn"],
+        "properties": {
+          "n": {"type": "integer"},
+          "name": {"type": "string"},
+          "skill": {"type": "string"},
+          "headcount": {"type": "integer"},
+          "hours": {"type": "number"},
+          "part": {"type": ["string", "null"]},
+          "qty": {"type": "integer"},
+          "safetyHold": {"type": "string"},
+          "qualityCheck": {"type": "string"},
+          "procedureRef": {"type": "string"},
+          "dependsOn": {"type": "array", "items": {"type": "integer"}}
+        }
+      }
+    },
+    "notes": {"type": "string"},
+    "confidence": {"type": "number"},
+    "citations": {"type": "array", "items": {"type": "string"}}
+  }
+}

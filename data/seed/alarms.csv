@@ -1,0 +1,3 @@
+id,asset,code,severity,ts,note
+ALM-5001,21345,(synthetic) TMP-VIB-HIGH,Critical,2027-01-10T02:14:00Z,"S5 5.2 corrective maintenance, covered"
+ALM-5001-DUP,21345,(synthetic) TMP-VIB-HIGH,Critical,2027-01-10T02:14:05Z,Duplicate alarm

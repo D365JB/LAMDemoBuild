@@ -1,0 +1,141 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Security: same data, two users</title>
+<!-- Lam Research demo - POC cross-cutting C.1 (package cross). The same Dataverse queries run twice: as the signed-in user and
+     impersonating the restricted sales persona (MSCRMCallerID). Security roles, record sharing and column security decide what
+     each sees. "Ask the agent" raises a Demo Control AskAs request AS that user; the service reads Dataverse impersonating the
+     request's creator, so the agent can only see and say what the user may see. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  body { padding: 16px 20px; }
+  .who { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0 16px; }
+  .who .lk-card { padding: 14px 16px; }
+  .who h3 { margin: 0 0 4px; font-size: 15px; display: flex; gap: 8px; align-items: center; }
+  table.cmp { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.cmp th, table.cmp td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.cmp th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  table.cmp td.q { width: 30%; }
+  .lock { display: inline-flex; gap: 4px; align-items: center; color: #a4262c; font-weight: 600; }
+  .big { font-size: 20px; font-weight: 600; }
+  .ask { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 10px; }
+  .ans { padding: 12px 14px; min-height: 120px; white-space: pre-wrap; line-height: 1.45; font-size: 13px; }
+  .ans .wh { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); color: #a4262c; }
+  textarea.lk-input { width: 100%; min-height: 44px; box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div class="lk-eyebrow">POC cross-cutting &middot; C.1 Security, column security and the agent acting as the user</div>
+<div class="lk-h1">Same records, two users</div>
+<div class="lk-muted lk-small">Every row below is a live Dataverse query, run once as you and once impersonating the restricted persona. Nothing is filtered in this page.</div>
+<div class="who" id="who"><div class="lk-card lk-shimmer" style="height:90px"></div><div class="lk-card lk-shimmer" style="height:90px"></div></div>
+<div class="lk-card" style="padding:4px 6px"><table class="cmp"><thead><tr><th>Query</th><th id="h-me">As you</th><th id="h-rs">As restricted persona</th></tr></thead><tbody id="rows"></tbody></table></div>
+
+<div class="lk-row" style="margin-top:18px;align-items:center;gap:10px"><div class="lk-h2" style="margin:0">Ask the agent, as each user</div>
+  <span class="lk-small lk-muted">The request is created as that user; the agent reads Dataverse with the user's identity and is stamped "Acting for" in the audit.</span></div>
+<textarea class="lk-input" id="q">Summarise Customer 1 APAC's open pipeline with margin, and tell me which quoted parts are export-controlled and what they cost.</textarea>
+<div class="lk-row" style="gap:8px;margin-top:8px"><button class="lk-btn ai" id="ask">Ask as both users</button><span class="lk-small lk-muted" id="askst"></span></div>
+<div class="ask"><div class="lk-card ans" id="a-me"><span class="lk-muted">As you: not asked yet.</span></div><div class="lk-card ans" id="a-rs"><span class="lk-muted">As restricted persona: not asked yet.</span></div></div>
+
+<script src="lamkit.js"></script>
+<script>
+var esc = LK.esc, PERSONA_APP = "e6c2fbf3-1eb5-47cf-b83b-6eb247033002", persona = null, meId = null, meName = "you";
+var DEMO = 520000021, SENT = 520000000, OUT = 520000000;
+function base() { return LK.X().Utility.getGlobalContext().getClientUrl() + "/api/data/v9.2/"; }
+function api(method, path, body, asUser) {
+  var h = { "Accept": "application/json", "Content-Type": "application/json", "OData-Version": "4.0", "OData-MaxVersion": "4.0",
+            "Prefer": 'odata.include-annotations="*"' + (method === "POST" ? ",return=representation" : "") };
+  if (asUser) { h.MSCRMCallerID = asUser; }
+  return fetch(base() + path, { method: method, headers: h, credentials: "same-origin", body: body ? JSON.stringify(body) : undefined })
+    .then(function (r) { return r.text().then(function (t) { var j = t ? JSON.parse(t) : {}; if (!r.ok) { throw new Error((j.error && j.error.message) || ("HTTP " + r.status)); } return j; }); });
+}
+function lock(t) { return '<span class="lock">' + LK.icon("lock", { size: 13 }) + " " + esc(t || "Secured") + "</span>"; }
+function money(v) { return v == null ? "" : LK.money(v); }
+
+var QUERIES = [
+  { q: "Accounts", sub: "Security role read depth + record sharing", path: "accounts?$select=name,accountnumber&$filter=statecode eq 0&$orderby=accountnumber",
+    show: function (v) { return '<div class="big">' + v.length + "</div>" + '<div class="lk-small lk-muted">' + v.slice(0, 7).map(function (a) { return esc(a.name); }).join(", ") + (v.length > 7 ? ", ..." : "") + "</div>"; } },
+  { q: "Open opportunities and margin", sub: "Customer 1 APAC Ltd. (shared to both). Column security on lam_margin", path: "opportunities?$select=name,estimatedvalue,lam_margin,lam_costatapproval&$filter=statecode eq 0 and parentaccountid/accountnumber eq '100245'&$orderby=estimatedvalue desc&$top=4",
+    show: function (v, rs) { return v.length ? v.map(function (o) { return esc(o.name) + " &middot; " + money(o.estimatedvalue) + " &middot; margin " + (o.lam_margin != null ? "<b>" + o.lam_margin + "%</b>" : rs ? lock("Secured") : '<span class="lk-muted">not set</span>'); }).join("<br>") : '<span class="lk-muted">none visible</span>'; } },
+  { q: "Product cost and export licence", sub: "853-55120-001 turbo pump: lam_unitcost, lam_traderestriction", path: "products?$select=productnumber,name,price,lam_unitcost,lam_traderestriction&$filter=productnumber eq '853-55120-001'",
+    show: function (v) { var p = v[0]; if (!p) { return '<span class="lk-muted">not visible</span>'; } return esc(p.productnumber) + " list " + money(p.price) + "<br>Unit cost: " + (p.lam_unitcost == null ? lock() : "<b>" + money(p.lam_unitcost) + "</b>") + "<br>Trade restriction: " + (p.lam_traderestriction == null ? lock() : "<b>" + esc(p.lam_traderestriction) + "</b>"); } },
+  { q: "Quotes", sub: "Only quotes for accounts shared with the user", path: "quotes?$select=name,quotenumber,_customerid_value&$orderby=createdon desc",
+    show: function (v) { var by = {}; v.forEach(function (x) { var c = LK.fv(x, "_customerid_value"); by[c] = (by[c] || 0) + 1; }); return '<div class="big">' + v.length + '</div><div class="lk-small lk-muted">' + Object.keys(by).map(function (k) { return esc(k) + " " + by[k]; }).join(" &middot; ") + "</div>"; } },
+  { q: "Knowledge articles", sub: "Export-controlled articles are never shared to restricted users", path: "knowledgearticles?$select=title,lam_accessrestriction,lam_exportcontrolclass&$filter=isrootarticle eq false",
+    show: function (v) { var ec = v.filter(function (k) { return LK.fv(k, "lam_accessrestriction") === "Export Control"; }).length; var cls = v.filter(function (k) { return k.lam_exportcontrolclass != null; }).length;
+      return '<div class="big">' + v.length + '</div><div class="lk-small">Export-controlled articles: <b>' + ec + "</b> &middot; export class visible on " + cls + " (" + (cls ? "cleared" : lock("column secured")) + ")</div>"; } },
+  { q: "SAP / Kinaxis integration payloads", sub: "lam_integrationlog: no write privilege; request/response payload columns are column-secured (persona may submit, never read back)",
+    path: "lam_integrationlogs?$select=lam_name,lam_request,lam_response,lam_system&$filter=lam_system eq 520000000 or lam_system eq 520000002&$orderby=createdon desc&$top=50",
+    show: function (v, rs) { var rd = v.filter(function (l) { return l.lam_request != null || l.lam_response != null; }); var s = v[0];
+      return '<div class="lk-small">' + v.length + " recent SAP/Kinaxis calls visible (status only) &middot; payloads readable on <b>" + rd.length + "</b></div>" +
+        (s ? '<div class="lk-small lk-muted">' + esc(s.lam_name) + ": " + (s.lam_response != null ? "<code>" + esc(String(s.lam_response).slice(0, 70)) + "&hellip;</code>" : lock("Payload secured")) + "</div>" : ""); } },
+  { q: "Integration and agent audit", sub: "lam_agentaction rows the user can read", path: "lam_agentactions?$select=lam_name&$top=500",
+    show: function (v) { return '<div class="big">' + v.length + '</div><div class="lk-small lk-muted">agent decisions visible</div>'; } }
+];
+
+function load() {
+  if (!LK.X()) { LK.$("#rows").innerHTML = '<tr><td colspan="3">Open inside D365.</td></tr>'; return; }
+  var gc = LK.X().Utility.getGlobalContext();
+  meId = gc.userSettings.userId.replace(/[{}]/g, "").toLowerCase(); meName = gc.userSettings.userName;
+  api("GET", "systemusers?$select=fullname,_businessunitid_value&$filter=applicationid eq " + PERSONA_APP + "&$expand=systemuserroles_association($select=name)").then(function (r) {
+    persona = r.value[0];
+    if (!persona) { LK.$("#who").innerHTML = '<div class="lk-card">Restricted persona not provisioned (provision/gap_cross.py).</div>'; return; }
+    return Promise.all([api("GET", "systemusers(" + meId + ")?$select=fullname,_businessunitid_value&$expand=systemuserroles_association($select=name)"),
+      api("GET", "fieldsecurityprofiles?$select=name,fieldsecurityprofileid&$filter=name eq 'Lam Cost, Margin and Export-Controlled (cleared)'")]).then(function (x) {
+      var me = x[0], fsp = x[1].value[0];
+      function card(u, cleared, restricted) {
+        return '<div class="lk-card' + (restricted ? "" : " hl-ok") + '"><h3>' + LK.icon(restricted ? "shield" : "user", { size: 16 }) + esc(u.fullname) + (restricted ? ' <span class="lk-pill bad">restricted</span>' : ' <span class="lk-pill ok">you</span>') + "</h3>" +
+          '<div class="lk-small">Business unit: <b>' + esc(LK.fv(u, "_businessunitid_value")) + "</b></div>" +
+          '<div class="lk-small">Roles: ' + esc((u.systemuserroles_association || []).map(function (r) { return r.name; }).join(", ") || "-") + "</div>" +
+          '<div class="lk-small">Column security profile <i>' + esc(fsp ? fsp.name : "(not provisioned)") + "</i>: " + (cleared ? '<span class="lk-pill ok">cleared</span>' : '<span class="lk-pill bad">not a member</span>') + "</div></div>";
+      }
+      LK.$("#who").innerHTML = card(me, true, false) + card(persona, false, true);
+      LK.$("#h-me").textContent = "As " + me.fullname; LK.$("#h-rs").textContent = "As " + persona.fullname;
+      LK.$("#a-rs").innerHTML = '<span class="lk-muted">As ' + esc(persona.fullname) + ": not asked yet.</span>";
+      return compare();
+    });
+  }).catch(function (e) { LK.$("#rows").innerHTML = '<tr><td colspan="3">' + esc(e.message) + "</td></tr>"; });
+}
+
+function compare() {
+  LK.$("#rows").innerHTML = QUERIES.map(function (d, i) { return '<tr><td class="q"><b>' + esc(d.q) + '</b><div class="lk-small lk-muted">' + esc(d.sub) + '</div></td><td id="m' + i + '"><span class="lk-shimmer">&nbsp;</span></td><td id="r' + i + '"><span class="lk-shimmer">&nbsp;</span></td></tr>'; }).join("");
+  QUERIES.forEach(function (d, i) {
+    api("GET", d.path).then(function (r) { LK.$("#m" + i).innerHTML = d.show(r.value); }, function (e) { LK.$("#m" + i).innerHTML = lock(e.message); });
+    api("GET", d.altpath || d.path, null, persona.systemuserid).then(function (r) { LK.$("#r" + i).innerHTML = d.show(r.value, true); },
+      function (e) { LK.$("#r" + i).innerHTML = lock(/privilege|access/i.test(e.message) ? "No access (security role)" : e.message); });
+  });
+}
+
+function ask() {
+  var q = LK.$("#q").value.trim(), btn = LK.$("#ask");
+  btn.disabled = true; LK.$("#askst").textContent = "Both requests sent; the agent reads Dataverse as each user...";
+  function one(el, asUser, label) {
+    el.innerHTML = '<span class="lk-shimmer">Agent answering as ' + esc(label) + "...</span>";
+    return api("POST", "lam_integrationlogs?$select=lam_integrationlogid", { lam_name: "Demo Control AskAs", lam_system: DEMO, lam_operation: "AskAs", lam_direction: OUT,
+      lam_logstatus: SENT, lam_retrycount: 0, lam_request: JSON.stringify({ question: q, accountNumber: "100245" }), lam_businessstate: "Agent answering as " + label }, asUser).then(function (row) {
+      var id = row.lam_integrationlogid, n = 0;
+      return new Promise(function (done) {
+        var t = setInterval(function () {
+          api("GET", "lam_integrationlogs(" + id + ")?$select=lam_logstatus,lam_businessstate,lam_response,_createdby_value,_createdonbehalfby_value").then(function (l) {
+            if (l.lam_logstatus === 520000004 || l.lam_logstatus === 520000002 || ++n > 40) {
+              clearInterval(t);
+              var res = {}; try { res = JSON.parse(l.lam_response || "{}"); } catch (e) { res = {}; }
+              el.innerHTML = '<div class="lk-row" style="gap:6px;margin-bottom:6px"><span class="lk-pill ai">' + esc(res.path || "") + '</span><span class="lk-small lk-muted">Created by <b>' + esc(LK.fv(l, "_createdby_value")) + "</b>" +
+                (l._createdonbehalfby_value ? " (on behalf of " + esc(LK.fv(l, "_createdonbehalfby_value")) + ")" : "") + "</span></div>" +
+                esc(res.answer || l.lam_businessstate || "No answer") + (res.withheld ? '<div class="wh">' + LK.icon("lock", { size: 13 }) + " " + esc(res.withheld) + "</div>" : "");
+              done();
+            }
+          });
+        }, 2500);
+      });
+    }, function (e) { el.innerHTML = lock(e.message); });
+  }
+  Promise.all([one(LK.$("#a-me"), null, meName), one(LK.$("#a-rs"), persona.systemuserid, persona.fullname)]).then(function () { btn.disabled = false; LK.$("#askst").textContent = "Done. Both answers are logged as agent actions with Acting for = the user (see Audit)."; });
+}
+LK.$("#ask").onclick = ask;
+load();
+</script>
+</body>
+</html>

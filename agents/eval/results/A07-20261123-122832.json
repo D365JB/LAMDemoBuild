@@ -1,0 +1,150 @@
+{
+ "summary": "A07 3/3 pass (100%), p50 3.7s [offline, chat]",
+ "pack": "dbd939d2df",
+ "results": [
+  {
+   "id": "PTN-001",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 7004,
+   "note": null,
+   "output": {
+    "noticeId": "PTN-2026-031",
+    "issuer": "Lam Research Global Products Group (synthetic)",
+    "issueDate": "2026-11-16",
+    "parts": [
+     {
+      "partNumber": "716-23455-121",
+      "description": "Edge ring, alternate source",
+      "newStatus": "Obsolete",
+      "effectiveDate": "2027-03-31",
+      "lastTimeBuy": "2027-02-28",
+      "replacement": "716-23455-021",
+      "disposition": "Use-up",
+      "dispositionText": "Use up existing stock, then supply the replacement.",
+      "sourceText": "716-23455-121 Edge ring, alternate source Obsolete 2027-03-31 2027-02-28 716-23455-021 Use up existing stock, then supply the replacement.",
+      "page": 1
+     },
+     {
+      "partNumber": "853-40010-001",
+      "description": "Chamber body weldment",
+      "newStatus": "Obsolete",
+      "effectiveDate": "2027-01-31",
+      "lastTimeBuy": null,
+      "replacement": "853-40010-901",
+      "disposition": "Replace on failure",
+      "dispositionText": "Replace on failure with the chamber liner FRU.",
+      "sourceText": "853-40010-001 Chamber body weldment Obsolete 2027-01-31 n/a 853-40010-901 Replace on failure with the chamber liner FRU.",
+      "page": 1
+     },
+     {
+      "partNumber": "716-99232-001",
+      "description": "Quartz cover ring",
+      "newStatus": "Superseded",
+      "effectiveDate": "2027-02-15",
+      "lastTimeBuy": "2027-01-31",
+      "replacement": "716-99232-002",
+      "disposition": "Rework",
+      "dispositionText": "Rework existing stock to revision B at the Fremont depot.",
+      "sourceText": "716-99232-001 Quartz cover ring Superseded 2027-02-15 2027-01-31 716-99232-002 Rework existing stock to revision B at the Fremont depot.",
+      "page": 1
+     },
+     {
+      "partNumber": "716-77001-001",
+      "description": "focus ring",
+      "newStatus": "Obsolete",
+      "effectiveDate": "2027-04-30",
+      "lastTimeBuy": null,
+      "replacement": null,
+      "disposition": "Scrap",
+      "dispositionText": "Remaining stock at Lam depots will be scrapped.",
+      "sourceText": "Also affected by this notice: the focus ring 716-77001-001 is discontinued and becomes obsolete on 2027-04-30. No replacement is offered and no last-time buy is available. Remaining stock at Lam depots will be scrapped.",
+      "page": 2
+     }
+    ],
+    "confidence": 0.91,
+    "citations": []
+   }
+  },
+  {
+   "id": "PTN-002",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 3266,
+   "note": null,
+   "output": {
+    "noticeId": "PTN-2026-032",
+    "issuer": "Lam Research Global Products Group (synthetic)",
+    "issueDate": "2026-10-02",
+    "parts": [
+     {
+      "partNumber": "839-11220-001",
+      "description": "upper electrode",
+      "newStatus": "Superseded",
+      "effectiveDate": "2027-03-01",
+      "lastTimeBuy": "2027-01-31",
+      "replacement": "839-11220-002",
+      "disposition": "Use-up",
+      "dispositionText": "Inventory you already hold may be used up as normal.",
+      "sourceText": "First, the upper electrode 839-11220-001 will be superseded by the new revision 839-11220-002 from 1 March 2027. We will accept final orders for the current revision until 31 January 2027. Inventory you already hold may be used up as normal.",
+      "page": 1
+     },
+     {
+      "partNumber": "853-55120-001",
+      "description": "turbo pump",
+      "newStatus": "Dormant",
+      "effectiveDate": "2027-06-15",
+      "lastTimeBuy": null,
+      "replacement": null,
+      "disposition": "Replace on failure",
+      "dispositionText": "Fitted pumps should be replaced on failure.",
+      "sourceText": "Second, from 15 June 2027 the turbo pump 853-55120-001 moves to dormant status and is supplied on request only. There is no direct replacement and no last-time buy. Fitted pumps should be replaced on failure.",
+      "page": 1
+     }
+    ],
+    "confidence": 0.99,
+    "citations": []
+   }
+  },
+  {
+   "id": "PTN-003",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 3674,
+   "note": null,
+   "output": {
+    "noticeId": "PTN-2026-033",
+    "issuer": "Lam Research Global Products Group (synthetic)",
+    "issueDate": "2026-11-05",
+    "parts": [
+     {
+      "partNumber": "716-23460-001",
+      "description": "Quartz window",
+      "newStatus": "Obsolete",
+      "effectiveDate": "2027-06-30",
+      "lastTimeBuy": "2027-03-31",
+      "replacement": null,
+      "disposition": "Scrap",
+      "dispositionText": "SCRAP after LTB.",
+      "sourceText": "716-23460-0 01         Quartz window         OBSOLE TE         30-Jun-20 27         31-Mar-20 27      none            SCRAP after LTB.",
+      "page": 1
+     },
+     {
+      "partNumber": "716-98900-001",
+      "description": "Install kit component",
+      "newStatus": "Superseded",
+      "effectiveDate": "2027-05-01",
+      "lastTimeBuy": null,
+      "replacement": "716-98900-002",
+      "disposition": "Other",
+      "dispositionText": "Per engineering review EC-118.",
+      "sourceText": "716-98900-0 01                  Install kit           SUPERS EDED             01-May-20 27        -              716-98900-0 02              Per engineering review EC-118.",
+      "page": 1
+     }
+    ],
+    "confidence": 0.84,
+    "citations": []
+   }
+  }
+ ]
+}

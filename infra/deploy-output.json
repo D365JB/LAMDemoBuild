@@ -1,0 +1,11 @@
+{
+    "resourceGroup":  "rg-lamdemo-integration",
+    "appName":  "lamdemo-lamint-pd6msb",
+    "baseUrl":  "https://lamdemo-lamint-pd6msb.kindsmoke-2037d27d.canadacentral.azurecontainerapps.io",
+    "webhookUrl":  "https://lamdemo-lamint-pd6msb.kindsmoke-2037d27d.canadacentral.azurecontainerapps.io/api/dataverse/webhook",
+    "principalId":  "78b474e3-747e-4fdd-84c2-fbcdd787a0e4",
+    "appId":  "ee7c13c5-3b63-43ed-9e37-a28eb7c06032",
+    "aiName":  "lamdemo-ai-pd6msb",
+    "aiEndpoint":  "https://lamdemo-ai-pd6msb.openai.azure.com",
+    "aiMode":  "ai"
+}

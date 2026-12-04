@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Automation Results</title>
+<!-- Lam Research demo - Booking form "Automation Results" tab (Scene 1.1g). Read-only: what the PO Intake agent did for this booking,
+     the entitlements / warranties and sales orders created from it, and the latest integration call. No writes. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  body { padding: 12px 14px; }
+  .hdr { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 12px; }
+  .hdr .id { font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+  .hdr .meta { color: var(--ink2); font-size: 12.5px; }
+  .hdr .sp { flex: 1; }
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .kpi { text-align: left; cursor: pointer; font-family: inherit; color: inherit; padding: 12px 14px; }
+  .kpi:hover { border-color: var(--brand); } .kpi:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .kpi .k { font-size: 11px; color: var(--ink3); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+  .kpi .v { font-size: 26px; font-weight: 700; margin: 2px 0; }
+  .kpi .s { font-size: 11.5px; color: var(--ink2); }
+  .sec { margin-bottom: 12px; }
+  .sec h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .sec h3 .c { font-size: 12px; color: var(--ink3); font-weight: 600; }
+  table.t { width: 100%; border-collapse: collapse; font-size: 12.5px; table-layout: auto; }
+  table.t th { text-align: left; color: var(--ink3); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  table.t td { padding: 6px; border-bottom: 1px solid #f0f1f3; vertical-align: top; overflow-wrap: anywhere; }
+  table.t td.n, table.t th.n { text-align: right; white-space: nowrap; }
+  .foot { font-size: 11.5px; color: var(--ink2); margin-top: 8px; }
+  .xp { background: none; border: 0; padding: 0; font: inherit; color: var(--brand); font-weight: 600; cursor: pointer; text-align: left; }
+  .xp::before { content: "\25B8"; display: inline-block; margin-right: 6px; transition: transform .15s; }
+  .xp[aria-expanded="true"]::before { transform: rotate(90deg); }
+  td .xp + .lk-link { margin-left: 8px; padding: 1px 8px; border: 1px solid var(--line, #d9dee7); border-radius: 10px; font-size: 11px; }
+  .xp:focus-visible, .lk-link:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  tr.det td { background: #fafbfc; }
+  .chk { list-style: none; margin: 0; padding: 0; }
+  .chk li { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; font-size: 12.5px; }
+  .chk .lk-pill { flex: none; min-width: 44px; justify-content: center; }
+  .grid2 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 14px; }
+  .sk { height: 12px; border-radius: 6px; background: linear-gradient(90deg, #eceef1 25%, #f6f7f9 50%, #eceef1 75%); background-size: 200% 100%; animation: lk-sh 1.2s linear infinite; margin: 8px 0; }
+  .err { color: var(--bad); font-size: 12.5px; }
+  .rk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+  .lk-pill.ok, .lk-pill.warn, .lk-pill.bad { font-weight: 700; }
+  @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .opt { display: none; } .grid2 { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+</style>
+</head>
+<body class="lk-embed">
+<div id="hdr" class="hdr" aria-live="polite"><div class="sk" style="width:260px"></div></div>
+<div class="kpis" id="kpis"></div>
+<div id="s-aa" class="lk-card sec"></div>
+<div id="s-ent" class="lk-card sec"></div>
+<div id="s-war" class="lk-card sec"></div>
+<div id="s-ord" class="lk-card sec"></div>
+<div id="rk" class="lk-card sec" hidden></div>
+<script src="lamkit.js"></script>
+<script>
+(function () {
+  "use strict";
+  var E = LK.esc, fv = LK.fv, ID = null, B = null;
+  var WARRANTY = 520000000, NONE_REQUIRED = 520000000;
+  var SECS = [["s-aa", "Agent actions", "agent decisions on this PO"], ["s-ent", "Entitlements created", "all types, from this booking"],
+              ["s-war", "Warranties created", "warranty subset"], ["s-ord", "Orders created", "sales orders from this booking"]];
+
+  function api(path) {
+    return fetch(LK.X().Utility.getGlobalContext().getClientUrl() + "/api/data/v9.2/" + path, { headers: { Accept: "application/json", "OData-Version": "4.0",
+      Prefer: 'odata.include-annotations="*",odata.maxpagesize=500' }, credentials: "same-origin" }).then(function (r) { return r.json(); })
+      .then(function (j) { if (j.error) { throw new Error(j.error.message); } return j.value || j; });
+  }
+  function orIds(f, v) { return "(" + v.map(function (x) { return f + " eq " + x; }).join(" or ") + ")"; }
+  function inList(f, v) { return "(" + v.map(function (x) { return f + " eq '" + String(x).replace(/'/g, "''") + "'"; }).join(" or ") + ")"; }
+  function uniq(a) { return a.filter(function (x, i) { return x && a.indexOf(x) === i; }); }
+  function bookingId() {
+    var id = null;
+    try { var p = window.parent && window.parent.Xrm && window.parent.Xrm.Page; if (p && p.data && p.data.entity) { id = p.data.entity.getId(); } } catch (e) { /* cross-frame */ }
+    return (id || LK.recordId() || "").replace(/[{}]/g, "").toLowerCase() || null;
+  }
+  function pill(text, tone) { return '<span class="lk-pill ' + (tone || "") + '">' + E(text) + "</span>"; }
+  function open(entity, id, label) {
+    return id ? '<a class="lk-link" href="#" data-e="' + entity + '" data-id="' + id + '" title="Open ' + E(label || entity) + '">' + E(label || "Open") + "</a>" : E(label || "-");
+  }
+  function table(cols, rows) {
+    return '<table class="t"><thead><tr>' + cols.map(function (c) { var o = c.charAt(0) === "~"; c = o ? c.slice(1) : c; return '<th scope="col"' + (o ? ' class="opt"' : "") + ">" + c + "</th>"; }).join("") +
+      "</tr></thead><tbody>" + rows.join("") + "</tbody></table>";
+  }
+  function td(v, cls) { return "<td" + (cls ? ' class="' + cls + '"' : "") + ">" + (v === "" || v == null ? "-" : v) + "</td>"; }
+  function head(i, n) { var s = SECS[i]; return "<h3>" + s[1] + (n == null ? "" : ' <span class="c">' + n + "</span>") + "</h3>"; }
+  function empty(i, msg) { return head(i, 0) + '<div class="lk-empty lk-small">' + E(msg) + "</div>"; }
+  function skel(i) { return head(i) + '<div class="sk" style="width:90%"></div><div class="sk" style="width:75%"></div><div class="sk" style="width:60%"></div>'; }
+  function failed(i, e) { return head(i) + '<div class="err" role="alert">Could not load this section: ' + E(e && e.message || e) + ' <button class="lk-btn sm" data-retry="1">Retry</button></div>'; }
+  function outcomeOf(name) { var m = /->\s*([A-Za-z]+)/.exec(name || ""); return m ? m[1] : ""; }
+  function outTone(o) { o = (o || "").toLowerCase(); return o === "booked" || o === "released" ? "ok" : o === "held" ? "warn" : o === "rejected" ? "bad" : "info"; }
+  function outLabel(o) { return (o || "").toLowerCase() === "held" ? "Held · needs you" : o; }
+  function months(a, b) { if (!a || !b) { return ""; } var x = new Date(a), y = new Date(b); return Math.round((y - x) / (1000 * 3600 * 24 * 30.44)); }
+  function future(d) { return d && new Date(d) > new Date(); }
+  function entStatus(e) {
+    var s = fv(e, "statuscode") || fv(e, "statecode");
+    return future(e.startdate) && /draft|waiting/i.test(s) ? pill("Waiting until install", "warn") + ' <span class="lk-faint lk-small">(' + E(s) + ")</span>" : pill(s, LK.tone(s) || "info");
+  }
+  function checklist(text) {
+    var rows = String(text || "").split(/\n/).map(function (l) { return /^\[([A-Z]+)\]\s*(.*)$/.exec(l.trim()); }).filter(Boolean);
+    if (!rows.length) { return '<div class="lk-faint lk-small">No findings recorded.</div>'; }
+    var T = { OK: "ok", AI: "ai", INFO: "info", WARN: "warn", HOLD: "warn", FAIL: "bad", ERR: "bad", REJECT: "bad" };
+    return '<ul class="chk">' + rows.map(function (m) { return "<li>" + pill(m[1], T[m[1]] || "info") + "<span>" + E(m[2]) + "</span></li>"; }).join("") + "</ul>";
+  }
+
+  /* ---------- header + KPI strip ---------- */
+  var COUNTS = [null, null, null, null];
+  function header() {
+    var st = fv(B, "lam_bookingstatus"), tone = /booked|released/i.test(st) ? "ok" : /held/i.test(st) ? "warn" : /reject/i.test(st) ? "bad" : "info";
+    document.getElementById("hdr").innerHTML =
+      '<div><div class="lk-eyebrow">Booking · automation results</div><div class="id">' + E(B.lam_name) + "</div>" +
+      '<div class="meta">PO ' + E(B.lam_ponumber || "-") + " · Channel " + E(fv(B, "lam_intakechannel") || "-") +
+      (B._lam_quote_value ? " · Quote " + E(fv(B, "_lam_quote_value").replace(/^Quote /, "")) : "") + (B.lam_bookedvalue ? " · Booked " + LK.money(B.lam_bookedvalue) : "") + "</div></div>" +
+      pill(tone === "warn" ? st + " · needs you" : st, tone) + (B.lam_touchless ? pill("Touchless", "ai") : pill("Human in the loop", "")) +
+      '<span class="sp"></span><span class="lk-faint lk-small" id="when"></span><button class="lk-btn sm" id="refresh" aria-label="Refresh automation results">Refresh</button>';
+    document.getElementById("refresh").onclick = load;
+  }
+  function kpis() {
+    var cap = ["decisions by the PO Intake agent", "generated at booking", "warranty entitlements", "SAP sales orders"];
+    document.getElementById("kpis").innerHTML = SECS.map(function (s, i) {
+      var n = COUNTS[i];
+      return '<button class="lk-card kpi" data-go="' + s[0] + '" aria-label="' + s[1] + ": " + (n == null ? "loading" : n) + '"><div class="k">' + s[1] + '</div><div class="v">' +
+        (n == null ? '<div class="sk" style="width:40px;height:22px"></div>' : n === "!" ? '<span class="err">!</span>' : n) + '</div><div class="s">' + cap[i] + "</div></button>";
+    }).join("");
+  }
+  function set(i, html, n) { document.getElementById(SECS[i][0]).innerHTML = html; COUNTS[i] = n; kpis(); }
+
+  /* ---------- 1. agent actions ---------- */
+  function agentActions() {
+    return Promise.all([
+      api("lam_agentactions?$select=lam_agentactionid,lam_name,lam_agent,lam_confidence,lam_humandecision,lam_reviewnote,lam_path,lam_model,lam_latencyms,lam_promptversion,lam_input,lam_output,createdon&$filter=_lam_booking_value eq " + ID + "&$orderby=createdon desc"),
+      api("tasks?$select=activityid,subject,statecode,createdon,actualend&$filter=_regardingobjectid_value eq " + ID + "&$orderby=createdon desc")
+    ]).then(function (r) {
+      var aa = r[0], tasks = r[1];
+      if (!aa.length) { set(0, empty(0, "No agent actions for this booking yet. Results can take about 30 seconds after the agent runs - use Refresh."), 0); return; }
+      var rows = aa.map(function (a, i) {
+        var o = outcomeOf(a.lam_name), hd = a.lam_humandecision, needs = /held|rejected/i.test(o) || (hd != null && hd !== NONE_REQUIRED);
+        var dec = hd != null && hd !== NONE_REQUIRED ? E(fv(a, "lam_humandecision")) + (a.lam_reviewnote ? ': <span class="lk-muted">' + E(a.lam_reviewnote) + "</span>" : "") : needs ? '<span class="lk-faint">awaiting decision</span>' : "";
+        var run = [a.lam_model, a.lam_latencyms != null ? a.lam_latencyms + " ms" : "", a.lam_promptversion ? "prompt " + a.lam_promptversion : ""].filter(Boolean).map(E).join(" · ");
+        var inp = {}; try { inp = JSON.parse(a.lam_input || B.lam_poextract || "{}"); } catch (e) { inp = {}; }
+        var pdf = (/document (\S+\.pdf)/i.exec(a.lam_output || B.lam_agentfindings || "") || [])[1];
+        var tk = tasks.map(function (t) { return "<li>" + pill(t.statecode === 0 ? "Open" : "Resolved", t.statecode === 0 ? "warn" : "ok") + "<span>" + open("task", t.activityid, t.subject) + "</span></li>"; }).join("");
+        var det = '<tr class="det" id="det' + i + '" hidden><td colspan="9"><div class="grid2"><div><b class="lk-small">Agent findings</b>' + checklist(a.lam_output || B.lam_agentfindings) +
+          (tk ? '<b class="lk-small">Routed tasks</b><ul class="chk">' + tk + "</ul>" : "") + "</div>" +
+          '<div><b class="lk-small">Input</b><dl class="lk-kv" style="margin-top:4px"><dt>PO</dt><dd>' + E(inp.po || B.lam_ponumber || "-") + "</dd><dt>Channel</dt><dd>" + E(inp.channel || fv(B, "lam_intakechannel") || "-") +
+          "</dd><dt>Document</dt><dd>" + E(pdf || inp.format || "-") + "</dd><dt>Quote ref</dt><dd>" + E(inp.quoteRef || B.lam_poquoteref || "-") + "</dd><dt>Opportunity ref</dt><dd>" + E(inp.oppRef || B.lam_pooppref || "-") +
+          "</dd><dt>Total</dt><dd>" + (inp.total != null ? LK.money(inp.total, 1) : "-") + "</dd></dl></div></div></td></tr>";
+        return '<tr><td><button class="xp" aria-expanded="false" aria-controls="det' + i + '" data-x="det' + i + '">' + E(a.lam_name) + "</button> " + open("lam_agentaction", a.lam_agentactionid, "Open") + "</td>" +
+          td(pill(outLabel(o) || fv(a, "lam_agent"), outTone(o))) + td(a.lam_confidence != null ? Math.round(a.lam_confidence * 100) + "%" : "", "n") +
+          td(needs ? pill("Yes", "warn") : pill("No", "ok")) + td(dec) + td(pill(fv(a, "lam_path") || "-", fv(a, "lam_path") === "AI" ? "ai" : "")) +
+          td(run, "opt lk-small") + td(E(LK.day(a.createdon)) + '<div class="lk-faint lk-small">' + E(new Date(a.createdon).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })) + "</div>", "n opt") + "</tr>" + det;
+      });
+      set(0, head(0, aa.length) + table(["Action", "Outcome", "Confidence", "Human needed", "Human decision", "AI path", "~Model · latency · prompt", "~Time"], rows) +
+        '<div class="foot">Select an action to see the agent\'s findings (same checklist as the Story tab), routed tasks and the PO input.</div>', aa.length);
+    });
+  }
+
+  /* ---------- entitlements (shared by sections 2 and 3) ---------- */
+  var entP = null;
+  function entitlements() {
+    if (entP) { return entP; }
+    var names = uniq(((B.lam_agentfindings || "") + "\n" + (B.lam_poextract || "")).match(/ENT-[A-Z0-9-]+/g) || []);
+    var oppP = B._lam_opportunity_value ? api("opportunities(" + B._lam_opportunity_value + ")?$select=lam_oppid").then(function (o) { return o.lam_oppid; }) : Promise.resolve(null);
+    var qlP = B._lam_quote_value ? api("quotedetails?$select=quotedetailid&$filter=_quoteid_value eq " + B._lam_quote_value) : Promise.resolve([]);
+    entP = Promise.all([oppP, qlP]).then(function (r) {
+      var fid = r[0], qls = r[1].map(function (x) { return x.quotedetailid; });
+      return (fid ? api("msdyn_customerassets?$select=msdyn_customerassetid&$filter=lam_originalfid eq '" + fid + "'") : Promise.resolve([])).then(function (as) {
+        var parts = [];
+        if (as.length) { parts.push(orIds("_lam_asset_value", as.map(function (a) { return a.msdyn_customerassetid; }))); }
+        if (qls.length) { parts.push(orIds("_lam_sourcequoteline_value", qls)); }
+        if (names.length) { parts.push(inList("name", names)); }
+        if (!parts.length) { return []; }
+        return api("entitlements?$select=entitlementid,name,lam_entitlementtype,_lam_asset_value,_lam_sourcequoteline_value,startdate,enddate,lam_servicelevel,lam_approvedexceptions,statecode,statuscode,createdon&$filter=" + parts.join(" or ") + "&$orderby=name");
+      });
+    });
+    return entP;
+  }
+  function entSection() {
+    return entitlements().then(function (es) {
+      if (!es.length) { set(1, empty(1, B._lam_salesorder_value || /booked|released/i.test(fv(B, "lam_bookingstatus")) ? "No entitlements were generated from this booking." : "No entitlements yet - they are generated when the PO is booked."), 0); return; }
+      var rows = es.map(function (e) {
+        return "<tr>" + td(open("entitlement", e.entitlementid, e.name)) + td(E(fv(e, "lam_entitlementtype"))) + td(E(fv(e, "_lam_asset_value"))) +
+          td(e._lam_sourcequoteline_value ? open("quotedetail", e._lam_sourcequoteline_value, fv(e, "_lam_sourcequoteline_value") || "Quote line") : '<span class="lk-faint">catalog default</span>', "opt") +
+          td(E(LK.day(e.startdate)) + (e.enddate ? " – " + E(LK.day(e.enddate)) : "")) + td(E(e.lam_servicelevel), "opt lk-small") + td(entStatus(e)) + td(E(LK.day(e.startdate)), "n") + "</tr>";
+      });
+      set(1, head(1, es.length) + table(["Entitlement", "Type", "Tool / FID", "~Source quote line", "Coverage term", "~Service level", "Status", "Start"], rows) +
+        '<div class="foot">Generated at booking — no manual setup.</div>', es.length);
+    });
+  }
+  function warSection() {
+    return entitlements().then(function (es) {
+      var ws = es.filter(function (e) { return e.lam_entitlementtype === WARRANTY; });
+      if (!ws.length) { set(2, empty(2, "No warranty entitlements from this booking."), 0); return; }
+      var rows = ws.map(function (e) {
+        var src = ["catalog"];
+        if (e._lam_sourcequoteline_value) { src.push("quote line"); }
+        if (e.lam_approvedexceptions) { src.push("approved contract exception"); }
+        var resp = (/(\d+\s*h(?:ours?)?[^;,.]*on-?site|on-?site[^;,.]*)/i.exec(e.lam_servicelevel || "") || [])[0];
+        return "<tr>" + td(open("entitlement", e.entitlementid, e.name)) + td(E(fv(e, "_lam_asset_value"))) + td(months(e.startdate, e.enddate) ? months(e.startdate, e.enddate) + " mo" : "", "n") +
+          td(E(resp || e.lam_servicelevel || "")) + td(E(LK.day(e.startdate)) + (future(e.startdate) ? '<div class="lk-faint lk-small">install date</div>' : "")) +
+          td(E(src.join(" → ")) + (e.lam_approvedexceptions ? '<div class="lk-faint lk-small">' + E(e.lam_approvedexceptions) + "</div>" : ""), "opt") + td(entStatus(e)) + "</tr>";
+      });
+      set(2, head(2, ws.length) + table(["Warranty", "Tool", "Coverage", "On-site response", "Coverage start", "~Term source", "Status"], rows), ws.length);
+    });
+  }
+
+  /* ---------- 4. orders + latest integration log ---------- */
+  var ordP = null;
+  function orders() {
+    if (ordP) { return ordP; }
+    var f = [];
+    if (B._lam_salesorder_value) { f.push("salesorderid eq " + B._lam_salesorder_value); }
+    if (B.lam_ponumber) { f.push("lam_customerpo eq '" + String(B.lam_ponumber).replace(/'/g, "''") + "'"); }
+    ordP = f.length ? api("salesorders?$select=salesorderid,name,lam_sapsoid,_quoteid_value,lam_quoteversion,lam_customerpo,_lam_buyer_value,_lam_shipto_value,lam_bookedtermsapplied,lam_releaseddate,totalamount,_opportunityid_value&$filter=" + f.join(" or ")) : Promise.resolve([]);
+    return ordP;
+  }
+  function ordSection() {
+    return Promise.all([orders(), api("lam_integrationlogs?$select=lam_operation,lam_system,lam_logstatus,createdon&$filter=_lam_booking_value eq " + ID + "&$orderby=createdon desc")]).then(function (r) {
+      var os = r[0], logs = r[1], sap = logs.filter(function (l) { return /order/i.test(l.lam_operation || ""); })[0] || logs[0];
+      if (!os.length) { set(3, empty(3, /held|reject/i.test(fv(B, "lam_bookingstatus")) ? "No sales order - the PO is " + fv(B, "lam_bookingstatus").toLowerCase() + ", so nothing was sent to SAP." : "No sales order linked to this booking yet."), 0); return; }
+      var rows = os.map(function (o) {
+        return "<tr>" + td(open("salesorder", o.salesorderid, o.lam_sapsoid || o.name)) + td(E(o.lam_quoteversion || fv(o, "_quoteid_value"))) + td(E(o.lam_customerpo)) + td(E(fv(o, "_lam_buyer_value")), "opt") +
+          td(E(fv(o, "_lam_shipto_value")), "opt") + td(o.lam_bookedtermsapplied ? pill("Yes", "ok") : pill("No", "warn")) + td(E(LK.day(o.lam_releaseddate))) + td(LK.money(o.totalamount, 1), "n") +
+          td(sap ? E((fv(sap, "lam_system") ? fv(sap, "lam_system") + " · " : "") + sap.lam_operation) + " " + pill(fv(sap, "lam_logstatus"), LK.tone(fv(sap, "lam_logstatus")) || "info") + '<div class="lk-faint lk-small">' + E(LK.day(sap.createdon) + " " + new Date(sap.createdon).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })) + "</div>" : "") + "</tr>";
+      });
+      set(3, head(3, os.length) + table(["SAP order", "Quote / version", "Customer PO", "~Buyer", "~Ship-to", "Booked terms applied", "Release date", "Value", "Latest integration log"], rows), os.length);
+      return os;
+    });
+  }
+
+  /* ---------- footer: carried fields re-keyed booking -> order (same rule as the Evidence tab) ---------- */
+  function rekeyed(os) {
+    var box = document.getElementById("rk");
+    var o = (os || []).filter(function (x) { return x.salesorderid === B._lam_salesorder_value; })[0];
+    if (!o) { box.hidden = true; return; }
+    var chk = [["quote", B._lam_quote_value, o._quoteid_value], ["opportunity", B._lam_opportunity_value, o._opportunityid_value], ["ship-to", B._lam_shipto_value, o._lam_shipto_value], ["customer PO", B.lam_ponumber, o.lam_customerpo]];
+    var carried = chk.filter(function (c) { return c[1] && c[2]; }), bad = carried.filter(function (c) { return c[1] !== c[2]; });
+    box.hidden = false;
+    box.innerHTML = '<div class="rk"><b>Fields re-keyed booking → order: ' + bad.length + "</b>" + pill(bad.length ? bad.length + " differ" : "0 re-keyed", bad.length ? "warn" : "ok") +
+      '<span class="lk-muted lk-small">' + carried.length + " carried values compared (" + carried.map(function (c) { return c[0]; }).join(", ") + ")" + (bad.length ? "; differs: " + E(bad.map(function (c) { return c[0]; }).join(", ")) : "") +
+      '</span><span class="lk-pill info">computed from demo data</span></div>';
+  }
+
+  /* ---------- load (parallel; each section fails on its own) ---------- */
+  var RUN = [agentActions, entSection, warSection, ordSection];
+  function runSection(i) {
+    document.getElementById(SECS[i][0]).innerHTML = skel(i);
+    return RUN[i]().catch(function (e) { if (i === 1 || i === 2) { entP = null; } if (i === 3) { ordP = null; } set(i, failed(i, e), "!"); throw e; });
+  }
+  function load() {
+    entP = ordP = null; COUNTS = [null, null, null, null]; kpis();
+    SECS.forEach(function (s, i) { document.getElementById(s[0]).innerHTML = skel(i); });
+    var btn = document.getElementById("refresh"); if (btn) { btn.disabled = true; }
+    return api("lam_bookings(" + ID + ")?$select=lam_bookingid,lam_name,lam_ponumber,lam_intakechannel,lam_bookingstatus,lam_touchless,lam_agentfindings,lam_poextract,lam_poquoteref,lam_pooppref,lam_bookedvalue,_lam_quote_value,_lam_opportunity_value,_lam_salesorder_value,_lam_shipto_value")
+      .then(function (b) {
+        B = b; header();
+        return Promise.allSettled(RUN.map(function (f, i) { return runSection(i); })).then(function (rs) {
+          rekeyed(rs[3].status === "fulfilled" ? rs[3].value : null);
+          document.getElementById("when").textContent = "Updated " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" });
+        });
+      })
+      .catch(function (e) { document.getElementById("hdr").innerHTML = '<div class="err" role="alert">Could not load this booking: ' + E(e.message || e) + "</div>"; SECS.forEach(function (s, i) { set(i, failed(i, e), "!"); }); })
+      .then(function () { var b2 = document.getElementById("refresh"); if (b2) { b2.disabled = false; } });
+  }
+
+  document.addEventListener("click", function (ev) {
+    var t = ev.target.closest("[data-e],[data-x],[data-go],[data-retry]");
+    if (!t) { return; }
+    if (t.dataset.e) { ev.preventDefault(); LK.X().Navigation.openForm({ entityName: t.dataset.e, entityId: t.dataset.id, openInNewWindow: false }); }
+    else if (t.dataset.x) { var d = document.getElementById(t.dataset.x), on = d.hidden; d.hidden = !on; t.setAttribute("aria-expanded", String(on)); }
+    else if (t.dataset.go) { document.getElementById(t.dataset.go).scrollIntoView({ behavior: "smooth", block: "start" }); }
+    else if (t.dataset.retry) { var i = SECS.findIndex(function (s) { return s[0] === t.closest(".sec").id; }); if (i >= 0) { runSection(i).catch(function () {}); } }
+  });
+
+  ID = bookingId();
+  if (!ID) { document.getElementById("hdr").innerHTML = '<div class="lk-empty">Save the booking to see its automation results.</div>'; return; }
+  load();
+})();
+</script>
+</body>
+</html>

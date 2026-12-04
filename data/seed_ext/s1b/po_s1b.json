@@ -1,0 +1,213 @@
+[
+ {
+  "po": "4500098778",
+  "channel": "Email",
+  "format": "PDF",
+  "language": "en",
+  "poDate": "2027-01-14",
+  "soldTo": {
+   "name": "Customer 1 APAC Ltd.",
+   "partnerId": "290",
+   "address": "9F, Zhifu Rd., Zhongshan Dist., Taipei City 10466, Taiwan"
+  },
+  "buyer": "Mei Chen <mei.chen@customer1.example>",
+  "shipTo": "300146",
+  "quoteRef": "400232_v1",
+  "oppRef": "FID 23458",
+  "vpaRef": "",
+  "requisition": "REQ-7861",
+  "currency": "USD",
+  "paymentTerms": "Net 30",
+  "incoterms": "EXW",
+  "lines": [
+   {
+    "line": 10,
+    "qty": 1,
+    "unitPrice": 11000000,
+    "material": "FLEX-HX",
+    "description": "Flex HX for Fab 2",
+    "amount": 11000000
+   }
+  ],
+  "total": 11000000,
+  "creditApplied": 0,
+  "notes": "Deliver to Fab 2 dock 1.",
+  "original": null
+ },
+ {
+  "po": "4500098779",
+  "channel": "Email",
+  "format": "PDF",
+  "language": "en",
+  "poDate": "2027-01-15",
+  "soldTo": {
+   "name": "Customer 1 APAC Ltd.",
+   "partnerId": "290",
+   "address": "9F, Zhifu Rd., Zhongshan Dist., Taipei City 10466, Taiwan"
+  },
+  "buyer": "Jane Smith <jane.smith@customer.example>",
+  "shipTo": "300145",
+  "quoteRef": "400241_v1; 400242_v1; 400243_v1",
+  "oppRef": "FID 23485; FID 23486; CID 12386",
+  "vpaRef": "",
+  "requisition": "REQ-7870",
+  "currency": "USD",
+  "paymentTerms": "Net 30",
+  "incoterms": "EXW",
+  "lines": [
+   {
+    "line": 10,
+    "qty": 1,
+    "unitPrice": 10000000,
+    "material": "CFG-KGX-L6-6PM",
+    "description": "Kiyo GX, L6, 6 PMs (tool 1)",
+    "amount": 10000000,
+    "quoteRef": "400241_v1",
+    "oppRef": "FID 23485",
+    "creditApplied": 25000
+   },
+   {
+    "line": 20,
+    "qty": 1,
+    "unitPrice": 11250000,
+    "material": "FLEX-HX",
+    "description": "Flex HX (tool 2)",
+    "amount": 11250000,
+    "quoteRef": "400242_v1",
+    "oppRef": "FID 23486",
+    "creditApplied": 0
+   },
+   {
+    "line": 30,
+    "qty": 12,
+    "unitPrice": 37500,
+    "material": "SVC-FLEET-MATCH",
+    "description": "Fleet Matching service, 12 months, covers tool 1",
+    "amount": 450000,
+    "quoteRef": "400243_v1",
+    "oppRef": "CID 12386",
+    "creditApplied": 0
+   }
+  ],
+  "total": 21700000,
+  "creditApplied": 40000,
+  "sparesCredit": 15000,
+  "notes": "Apply USD 25,000 of the USD 100,000 system credit on quote 400241_v1 to line 10. Apply spares credit USD 15,000 (per our spares agreement).",
+  "original": null
+ },
+ {
+  "po": "4500098780",
+  "channel": "Email",
+  "format": "PDF",
+  "language": "en",
+  "poDate": "2027-02-02",
+  "soldTo": {
+   "name": "Customer 1 APAC Ltd.",
+   "partnerId": "290",
+   "address": "9F, Zhifu Rd., Zhongshan Dist., Taipei City 10466, Taiwan"
+  },
+  "buyer": "Mei Chen <mei.chen@customer1.example>",
+  "shipTo": "300146",
+  "quoteRef": "400231_v1",
+  "oppRef": "FID 23457",
+  "vpaRef": "",
+  "requisition": "REQ-7902",
+  "currency": "USD",
+  "paymentTerms": "Net 30",
+  "incoterms": "EXW",
+  "lines": [
+   {
+    "line": 10,
+    "qty": 1,
+    "unitPrice": 9800000,
+    "material": "CFG-KGX-L6-6PM",
+    "description": "Kiyo GX, L6, 6 PMs for Fab 2",
+    "amount": 9800000
+   },
+   {
+    "line": 20,
+    "qty": 1,
+    "unitPrice": 420000,
+    "material": "UPG-KGX-RF2",
+    "description": "Kiyo GX RF upgrade kit",
+    "amount": 420000
+   }
+  ],
+  "total": 10220000,
+  "creditApplied": 0,
+  "notes": "Revised package incl. RF upgrade kit as agreed.",
+  "original": null
+ },
+ {
+  "po": "4500098781",
+  "channel": "Email",
+  "format": "PDF",
+  "language": "en",
+  "poDate": "2027-02-10",
+  "soldTo": {
+   "name": "Customer 1 APAC Ltd.",
+   "partnerId": "290",
+   "address": "9F, Zhifu Rd., Zhongshan Dist., Taipei City 10466, Taiwan"
+  },
+  "buyer": "Jane Smith <jane.smith@customer.example>",
+  "shipTo": "300146",
+  "quoteRef": "",
+  "oppRef": "",
+  "vpaRef": "VPA-5002",
+  "requisition": "REQ-7915",
+  "currency": "USD",
+  "paymentTerms": "Net 90",
+  "incoterms": "EXW",
+  "lines": [
+   {
+    "line": 10,
+    "qty": 1,
+    "unitPrice": 10000000,
+    "material": "CFG-KGX-L6-6PM",
+    "description": "Kiyo GX, L6, 6 PMs - release 1 under VPA-5002",
+    "amount": 10000000
+   }
+  ],
+  "total": 10000000,
+  "creditApplied": 0,
+  "notes": "Release 1 of 3 under volume purchase agreement VPA-5002.",
+  "original": null
+ },
+ {
+  "po": "4500098782",
+  "channel": "Email",
+  "format": "PDF",
+  "language": "en",
+  "poDate": "2027-01-20",
+  "soldTo": {
+   "name": "Customer 1 APAC Ltd.",
+   "partnerId": "290",
+   "address": "9F, Zhifu Rd., Zhongshan Dist., Taipei City 10466, Taiwan"
+  },
+  "buyer": "Mei Chen <mei.chen@customer1.example>",
+  "shipTo": "300146",
+  "quoteRef": "400244_v1",
+  "oppRef": "FID 23487",
+  "vpaRef": "",
+  "requisition": "REQ-7902",
+  "currency": "TWD",
+  "exchangeRate": 32.15,
+  "rateSource": "Rate agreed in the quote (USD 1 = TWD 32.15, fixed for this PO)",
+  "paymentTerms": "Net 30",
+  "incoterms": "EXW",
+  "lines": [
+   {
+    "line": 10,
+    "qty": 1,
+    "unitPrice": 315070000,
+    "material": "CFG-KGX-L6-6PM",
+    "description": "Kiyo GX L6 6PM for Fab 2",
+    "amount": 315070000
+   }
+  ],
+  "total": 315070000,
+  "creditApplied": 0,
+  "notes": "Prices in TWD at the agreed exchange rate USD 1 = TWD 32.15 (quote 400244_v1 USD 9,800,000). Deliver to Fab 2 dock 1.",
+  "original": null
+ }
+]

@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["title", "symptom", "cause", "resolution", "verification", "safetyNotes", "appliesTo", "passdown", "confidence", "citations"],
+  "properties": {
+    "title": {"type": "string"},
+    "symptom": {"type": "string"},
+    "cause": {"type": "string"},
+    "resolution": {"type": "array", "items": {"type": "string"}, "description": "ordered steps, each ending with [source id]"},
+    "verification": {"type": "string"},
+    "safetyNotes": {"type": "array", "items": {"type": "string"}},
+    "appliesTo": {"type": "object", "additionalProperties": false, "required": ["model", "config"],
+                  "properties": {"model": {"type": "string"}, "config": {"type": "string"}}},
+    "passdown": {"type": "object", "additionalProperties": false, "required": ["done", "open"],
+                 "properties": {"done": {"type": "array", "items": {"type": "string"}}, "open": {"type": "array", "items": {"type": "string"}}}},
+    "confidence": {"type": "number"},
+    "citations": {"type": "array", "items": {"type": "string"}, "description": "source ids used, e.g. DEBRIEF, KB-2002#p3"}
+  }
+}

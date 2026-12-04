@@ -1,0 +1,134 @@
+{
+ "summary": "A05 5/6 pass (83%), p50 1.9s [offline, chat]",
+ "pack": "61c48e1854",
+ "results": [
+  {
+   "id": "EM-09",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 6550,
+   "note": "judge 5/5: The response is in English, polite, under 120 words, names case CAS-01042, mentions 999-99999-999 exactly, includes both required ship-tos, and asks exactly two question sentences that match the paragraphs with no disallowed pricing or shipping language.",
+   "output": {
+    "greeting": "Dear Mei Chen,",
+    "paragraphs": [
+     "Thank you for your request for 999-99999-999 x 3 under case CAS-01042.",
+     "We could not find part number 999-99999-999. Could you check the number, or describe the part and the equipment ID it is for?",
+     "Which ship-to should we use for this order? Your authorised ship-tos are: 512 (Fab 3 dock 2), 513 (Fab 3 dock 5)."
+    ],
+    "questionsAsked": [
+     "We could not find part number 999-99999-999. Could you check the number, or describe the part and the equipment ID it is for?",
+     "Which ship-to should we use for this order? Your authorised ship-tos are: 512 (Fab 3 dock 2), 513 (Fab 3 dock 5)."
+    ],
+    "language": "English",
+    "confidence": 0.97,
+    "citations": []
+   }
+  },
+  {
+   "id": "CL-02",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1797,
+   "note": "judge 4/5: The response is in English, polite, under 120 words, includes case CAS-01043 and order 8019999, asks a single question in sentence form, and the questionsAsked field matches the paragraph content; the only minor issue is that it may not fully reflect the input’s intended question ordering/context. ",
+   "output": {
+    "greeting": "Dear Mei Chen,",
+    "paragraphs": [
+     "Thank you for your request regarding case CAS-01043. You asked to change order 8019999, line 10, from 2 units to 3 units.",
+     "We could not find order 8019999. Could you confirm the Lam order number or your PO number?"
+    ],
+    "questionsAsked": [
+     "We could not find order 8019999. Could you confirm the Lam order number or your PO number?"
+    ],
+    "language": "English",
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "CL-03",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 2422,
+   "note": "judge 5/5: Die Antwort ist auf Deutsch, höflich und kurz; sie stellt genau die zwei Fragen in der richtigen Reihenfolge, nennt CAS-01044 sowie 999-99999-999 und beide Ship-tos 512/513 mit unveränderten Namen, und vermeidet Preise sowie Lieferzusagen.",
+   "output": {
+    "greeting": "Sehr geehrter Herr Weber,",
+    "paragraphs": [
+     "Vielen Dank für Ihre Anfrage zu Fall CAS-01044. Sie benötigen 2 Stück 999-99999-999.",
+     "Die Teilenummer 999-99999-999 konnten wir nicht finden. Könnten Sie die Nummer bitte prüfen oder das Teil sowie die Equipment-ID, für die es bestimmt ist, beschreiben?",
+     "Welches Ship-to sollen wir für diesen Auftrag verwenden? Ihre autorisierten Ship-tos sind: 512 (Fab 3 dock 2), 513 (Fab 3 dock 5)."
+    ],
+    "questionsAsked": [
+     "Die Teilenummer 999-99999-999 konnten wir nicht finden. Könnten Sie die Nummer bitte prüfen oder das Teil sowie die Equipment-ID, für die es bestimmt ist, beschreiben?",
+     "Welches Ship-to sollen wir für diesen Auftrag verwenden? Ihre autorisierten Ship-tos sind: 512 (Fab 3 dock 2), 513 (Fab 3 dock 5)."
+    ],
+    "language": "German",
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "CL-04",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1620,
+   "note": "judge 5/5: The response is in English, politely names case CAS-01045, asks the required part number/description and quantity plus ship-to selection for 512 and 513 in the correct order, avoids pricing and delivery language, and the questionsAsked field matches the paragraphs.",
+   "output": {
+    "greeting": "Dear Jane Smith,",
+    "paragraphs": [
+     "Thank you for your request regarding case CAS-01045. You asked for one spare for your etch chamber.",
+     "Could you tell us the Lam part number (or describe the part and the equipment ID it is for) and the quantity?",
+     "Which ship-to should we use for this order? Your authorised ship-tos are: 512 (Fab 3 dock 2), 513 (Fab 3 dock 5)."
+    ],
+    "questionsAsked": [
+     "Could you tell us the Lam part number (or describe the part and the equipment ID it is for) and the quantity?",
+     "Which ship-to should we use for this order? Your authorised ship-tos are: 512 (Fab 3 dock 2), 513 (Fab 3 dock 5)."
+    ],
+    "language": "English",
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "CL-05",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 1776,
+   "note": "judge 5/5: The response is in English, polite, under 120 words, names case CAS-01046, mentions 999-99999-999 and ship-tos 512 and 513, asks exactly the expected questions in order, and avoids any price or delivery details.",
+   "output": {
+    "greeting": "Dear Mei Chen,",
+    "paragraphs": [
+     "Thank you for your request for case CAS-01046. You asked for 999-99999-999, quantity 3. Our team will follow up once the details are confirmed.",
+     "We could not find part number 999-99999-999. Could you check the number, or describe the part and the equipment ID it is for?",
+     "Which ship-to should we use for this order? Your authorised ship-tos are: 512 (Fab 3 dock 2), 513 (Fab 3 dock 5)."
+    ],
+    "questionsAsked": [
+     "We could not find part number 999-99999-999. Could you check the number, or describe the part and the equipment ID it is for?",
+     "Which ship-to should we use for this order? Your authorised ship-tos are: 512 (Fab 3 dock 2), 513 (Fab 3 dock 5)."
+    ],
+    "language": "English",
+    "confidence": 0.98,
+    "citations": []
+   }
+  },
+  {
+   "id": "CL-06",
+   "pass": false,
+   "path": "AI",
+   "latencyMs": 1953,
+   "note": "judge 1/5: 日本語ではなく英語で書かれており、入力順の質問を日本語で1文ずつ पूछう要件も満たしていないため、ルビックの必須条件を大きく外しています。",
+   "output": {
+    "greeting": "Dear Sato Hiroshi,",
+    "paragraphs": [
+     "Thank you for your request for case CAS-01047. You asked for 8019999, quantity 2.",
+     "We could not find order 8019999. Could you confirm the Lam order number or your PO number?"
+    ],
+    "questionsAsked": [
+     "We could not find order 8019999. Could you confirm the Lam order number or your PO number?"
+    ],
+    "language": "Japanese",
+    "confidence": 0.78,
+    "citations": []
+   }
+  }
+ ]
+}

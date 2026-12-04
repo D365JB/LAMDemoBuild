@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lam Command Center</title>
+<!-- Lam Research demo - app home page (sitemap Home > Command Center, solution LamSales). One screen that answers
+     "what happened, what needs me, what is at risk" across Sales -> Supply -> Service -> Field Service, live from Dataverse.
+     Every tile opens its record or list; the page refreshes itself every 20 s so agent work appears while you present. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  body { padding: 22px 26px 40px; max-width: 1480px; margin: 0 auto; background: var(--bg); }
+  html { background: var(--bg); }
+  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  .hello { font-size: 28px; font-weight: 600; letter-spacing: -.025em; }
+  .sub { color: var(--ink2); margin-top: 4px; font-size: 14px; }
+  .live { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink3); }
+  .live i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 0 rgba(16,124,16,.5); animation: pulse 2s infinite; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(16,124,16,.45); } 70% { box-shadow: 0 0 0 8px rgba(16,124,16,0); } 100% { box-shadow: 0 0 0 0 rgba(16,124,16,0); } }
+  .kpi { padding: 16px 18px; cursor: pointer; transition: transform .14s ease, box-shadow .14s ease; }
+  .kpi:hover, .item:hover, .tile:hover { transform: translateY(-1px); box-shadow: 0 2px 4px rgba(0,0,0,.06), 0 12px 28px rgba(0,0,0,.08); }
+  .kpi .v { font-size: 30px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; margin-top: 6px; }
+  .kpi .s { font-size: 12.5px; color: var(--ink2); margin-top: 4px; }
+  .stack { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: #eceef1; margin-top: 10px; }
+  .stack i { display: block; height: 100%; }
+  .main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+  @media (max-width: 1050px) { .main { grid-template-columns: 1fr; } .lk-grid.c4 { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+  .panel { padding: 16px 18px; }
+  .ph { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+  .ph .lk-h2 { font-weight: 600; }
+  .item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: #fff;
+    cursor: pointer; transition: transform .14s ease, box-shadow .14s ease; }
+  .item + .item { margin-top: 8px; }
+  .item .ico { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex: none; }
+  .item .ico.ok { background: var(--ok-tint); color: var(--ok); } .item .ico.warn { background: var(--warn-tint); color: var(--warn); } .item .ico.bad { background: var(--bad-tint); color: var(--bad); }
+  .item .ico.info { background: var(--brand-tint); color: var(--brand); } .item .ico.ai { background: var(--ai-tint); color: var(--ai); }
+  .item .tx { flex: 1; min-width: 0; }
+  .item .n { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .d { font-size: 12.5px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .item .chev { color: var(--ink3); font-size: 18px; flex: none; }
+  .feed li { cursor: pointer; }
+  .feed li:hover .t { color: var(--brand); }
+  .tiles { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 10px; margin-top: 16px; }
+  @media (max-width: 1050px) { .tiles { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+  .tile { padding: 14px; text-align: left; cursor: pointer; transition: transform .14s ease, box-shadow .14s ease; }
+  .tile .e { width: 36px; height: 36px; border-radius: 10px; background: var(--brand-tint); color: var(--brand); display: flex; align-items: center; justify-content: center; } .tile .n { font-weight: 600; margin-top: 8px; } .tile .d { font-size: 12px; color: var(--ink3); margin-top: 2px; }
+  .board { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; }
+  .lane { background: #f6f7f9; border-radius: 12px; padding: 8px; min-height: 64px; }
+  .lane h4 { margin: 2px 4px 8px; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ink3); }
+  .card-s { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 12.5px; cursor: pointer; }
+  .card-s + .card-s { margin-top: 6px; } .card-s:hover { border-color: var(--brand); }
+  .sec { margin-top: 16px; }
+  .ver { font-size: 11.5px; color: var(--ink3); margin-top: 4px; }
+  .drill { padding: 16px 18px; margin-top: 16px; }
+  .drill .acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  .drill table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .drill td, .drill th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .drill th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink3); }
+  .drill td.bs { color: var(--ink2); max-width: 520px; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div>
+    <div class="lk-eyebrow">Lam Research &middot; DT R2 Command Center</div>
+    <div class="hello" id="hello">Good day</div>
+    <div class="sub" id="sub">Loading your morning brief&hellip;</div>
+    <div class="ver" id="ver" title="POC evidence: data pack and run sheet versions (S1-C-09, S2-D-17, S3-CM-09, S4-D-22, S5-C-08)">Data pack: Lam POC synthetic data pack, Workbook Version 1.0 (6 Nov 2026) &middot; Run sheet: Lam POC demo runbook rev 2026-11-25 &middot; Environment: forge-lam</div>
+  </div>
+  <div class="lk-row" style="gap:14px"><div class="live"><i></i><span id="stamp">Live</span></div>
+    <button class="lk-btn sm ghost" id="pres" title="Presenter mode (Shift+P)"><span data-icon="presentation" data-size="14"></span> Present</button></div>
+</div>
+
+<div class="lk-grid c4" id="kpis"><div class="lk-card kpi"><div class="lk-shimmer"></div></div></div>
+
+<div class="main">
+  <div>
+    <div class="lk-card panel">
+      <div class="ph"><span class="lk-h2">Waiting for you</span><span class="lk-faint lk-small" id="waitn"></span></div>
+      <div id="wait"><div class="lk-shimmer"></div></div>
+    </div>
+    <div class="lk-card panel sec">
+      <div class="ph"><span class="lk-h2">Install &amp; field work</span><span class="lk-link lk-small" data-list="msdyn_workorder">All work orders</span></div>
+      <div class="board" id="board"></div>
+    </div>
+  </div>
+  <div>
+    <div class="lk-card ai panel">
+      <div class="ph"><span class="lk-h2"><span data-icon="sparkles" data-size="16" style="color:var(--ai)"></span> While you were away</span><span class="lk-link lk-small" data-list="lam_agentaction">Agent actions</span></div>
+      <div class="lk-small lk-muted" id="brief" style="margin:-4px 0 12px"></div>
+      <ul class="lk-tl feed" id="feed"></ul>
+    </div>
+    <div class="lk-card panel sec">
+      <div class="ph"><span class="lk-h2">Service pulse</span><span class="lk-link lk-small" data-list="incident">All cases</span></div>
+      <div id="pulse"></div>
+    </div>
+  </div>
+</div>
+
+<div class="tiles" id="tiles"></div>
+
+<div class="lk-card drill" id="drill">
+  <div class="ph"><span class="lk-h2"><span data-icon="zap" data-size="16" style="color:var(--warn)"></span> Integration failure drill</span>
+    <span class="lk-faint lk-small">Make the next SAP or Kinaxis call fail with HTTP 503, watch the record hold, then retry it. Every injected failure is disclosed on its log row.</span></div>
+  <div class="acts">
+    <button class="lk-btn sm" id="armsap">Arm SAP 503</button>
+    <button class="lk-btn sm" id="armkin">Arm Kinaxis 503</button>
+    <button class="lk-btn sm primary" id="sendd">Send drill spares order (case DRILL-9503)</button>
+    <button class="lk-btn sm ghost" id="disarm">Disarm</button>
+    <span class="lk-small lk-muted" id="armst"></span>
+  </div>
+  <table><thead><tr><th>When</th><th>Call</th><th>Status</th><th>Tries</th><th>Business state</th><th></th></tr></thead><tbody id="dlogs"></tbody></table>
+</div>
+
+<script src="lamkit.js"></script>
+<script>
+(function () {
+  "use strict";
+  var X = LK.X, esc = LK.esc, money = LK.money;
+  var BOOK = { Received: 520000000, Validating: 520000001, Held: 520000002, Booked: 520000003, Released: 520000004, Rejected: 520000005 };
+  var CASETYPE = { 520000000: ["package", "Spares order"], 520000001: ["pencil", "Order change"], 520000002: ["wrench", "Field parts"],
+    520000003: ["lifebuoy", "Service request"], 520000004: ["truck", "Install visibility"], 520000005: ["alert-triangle", "Tool alarm"],
+    520000006: ["layers", "Non-standard request"] };
+  var SCHED = [[520000000, "AI draft"], [520000001, "In review"], [520000002, "Released"], [520000003, "Re-plan proposed"]];
+
+  function list(entity) { X().Navigation.navigateTo({ pageType: "entitylist", entityName: entity }, { target: 1 }); }
+  function safe(p) { return p.catch(function () { return []; }); }
+  function bindClicks(root) {
+    Array.prototype.forEach.call((root || document).querySelectorAll("[data-e]"), function (el) {
+      el.onclick = function () {
+        var e = el.getAttribute("data-e"), id = el.getAttribute("data-id");
+        if (e === "approval") { LK.approval(id).then(load, load); }
+        else if (e === "pointake") { LK.page("pointake", id ? { id: id } : null); }
+        else { LK.open(e, id); }
+      };
+    });
+    Array.prototype.forEach.call((root || document).querySelectorAll("[data-list]"), function (el) {
+      el.onclick = function () { var l = el.getAttribute("data-list"); if (l === "pointake") { LK.page("pointake"); } else if (l.indexOf("page:") === 0) { LK.page(l.slice(5)); } else { list(l); } };
+    });
+  }
+  function item(tone, icon, name, detail, entity, id) {
+    return '<div class="item" data-e="' + entity + '" data-id="' + id + '"><div class="ico ' + tone + '">' + LK.icon(icon, { size: 18 }) + '</div><div class="tx"><div class="n">' +
+      esc(name) + '</div><div class="d">' + esc(detail) + '</div></div><span class="chev">&rsaquo;</span></div>';
+  }
+
+  function greet() {
+    var h = new Date().getHours(), who = "";
+    try { who = (X().Utility.getGlobalContext().userSettings.userName || "").split(" ")[0]; } catch (e) { who = ""; }
+    LK.$("#hello").textContent = (h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening") + (who ? ", " + who : "");
+  }
+
+  function load() {
+    var today = new Date(), soon = new Date(Date.now() + 120 * 864e5).toISOString().slice(0, 10), iso = today.toISOString().slice(0, 10);
+    var since = new Date(Date.now() - 36 * 3600e3).toISOString();
+    return Promise.all([
+      safe(LK.get("opportunity", "?$select=name,estimatedvalue,lam_opptype,lam_dealstatus,lam_margin&$filter=statecode eq 0 and lam_opptype ne null")),
+      safe(LK.get("lam_booking", "?$select=lam_name,lam_bookingstatus,lam_poamount,lam_bookedvalue,lam_holdreason,lam_touchless,modifiedon&$orderby=modifiedon desc")),
+      safe(LK.get("incident", "?$select=title,lam_casetype,prioritycode,createdon,ticketnumber&$filter=statecode eq 0&$orderby=createdon desc")),
+      safe(LK.get("msdyn_customerasset", "?$select=lam_equipmentid,msdyn_name,lam_toolstatus,lam_coveragestatus&$filter=lam_toolstatus eq 520000001")),
+      safe(LK.get("lam_agentaction", "?$select=lam_name,lam_agent,lam_confidence,lam_humandecision,createdon&$filter=createdon ge " + since + "&$orderby=createdon desc&$top=40")),
+      safe(LK.get("lam_integrationlog", "?$select=lam_name,lam_businessstate,lam_logstatus,lam_system,modifiedon&$filter=modifiedon ge " + since + "&$orderby=modifiedon desc&$top=60")),
+      safe(LK.get("lead", "?$select=companyname,fullname,lam_requeststatus,lam_currentapprover&$filter=lam_requeststatus ne null and lam_requeststatus ne 520000004 and lam_requeststatus ne 520000005 and statecode eq 0")),
+      safe(LK.get("lam_warrantyclaim", "?$select=lam_name,lam_claimstatus,lam_decisionowner&$filter=lam_claimstatus eq 520000001")),
+      safe(LK.get("msdyn_workorder", "?$select=msdyn_name,lam_schedulestatus,msdyn_systemstatus,lam_billingbasis,_msdyn_serviceaccount_value&$filter=statecode eq 0&$orderby=createdon desc")),
+      safe(LK.get("msdyn_agreement", "?$select=msdyn_name,lam_contractnumber,lam_renewalwindowstart,msdyn_enddate,_msdyn_serviceaccount_value&$filter=lam_renewalwindowstart le " + soon + " and msdyn_enddate ge " + iso))
+    ]).then(function (r) { render.apply(null, r); });
+  }
+
+  function render(opps, books, cases, down, acts, logs, leads, claims, wos, agrs) {
+    /* ---- KPIs ---- */
+    var pipe = 0, deals = { appr: 0, inappr: 0 };
+    opps.forEach(function (o) {
+      if (o.lam_opptype !== 520000001) { pipe += o.estimatedvalue || 0; }
+      if (o.lam_dealstatus === 520000002) { deals.appr++; } else if (o.lam_dealstatus === 520000001) { deals.inappr++; }
+    });
+    var bc = {}, booked = 0;
+    books.forEach(function (b) { bc[b.lam_bookingstatus] = (bc[b.lam_bookingstatus] || 0) + 1; if (b.lam_bookingstatus === BOOK.Booked) { booked += b.lam_bookedvalue || b.lam_poamount || 0; } });
+    var nb = books.length || 1, seg = function (k, c) { return '<i style="width:' + ((bc[k] || 0) / nb * 100) + '%;background:' + c + '"></i>'; };
+    var alarms = cases.filter(function (c) { return c.lam_casetype === 520000005; }).length;
+    LK.$("#kpis").innerHTML =
+      '<div class="lk-card kpi" data-list="opportunity"><div class="lk-eyebrow">Open pipeline</div><div class="v">' + money(pipe) + '</div><div class="s">' +
+        opps.length + " opportunities &middot; " + deals.appr + " deals approved" + (deals.inappr ? " &middot; <b style='color:var(--warn)'>" + deals.inappr + " in approval</b>" : "") + "</div></div>" +
+      '<div class="lk-card kpi" data-list="pointake"><div class="lk-eyebrow">PO intake</div><div class="v">' + (bc[BOOK.Booked] || 0) + '<span class="lk-faint" style="font-size:18px"> / ' +
+        books.length + ' booked</span></div><div class="stack">' + seg(BOOK.Booked, "var(--ok)") + seg(BOOK.Released, "var(--ok)") + seg(BOOK.Validating, "var(--brand)") +
+        seg(BOOK.Held, "var(--warn)") + seg(BOOK.Rejected, "var(--bad)") + '</div><div class="s">' + money(booked) + " booked &middot; " + (bc[BOOK.Held] || 0) + " held &middot; " +
+        (bc[BOOK.Received] || 0) + " waiting</div></div>" +
+      '<div class="lk-card kpi" data-list="incident"><div class="lk-eyebrow">Open cases</div><div class="v">' + cases.length + '</div><div class="s">' +
+        (alarms ? "<b style='color:var(--bad)'>" + alarms + " tool alarm" + (alarms > 1 ? "s" : "") + "</b> &middot; " : "") + (down.length ? down.length + " tool" + (down.length > 1 ? "s" : "") + " down" : "All tools up") + "</div></div>" +
+      '<div class="lk-card kpi ' + (agrs.length ? "" : "") + '" data-list="msdyn_agreement"><div class="lk-eyebrow">Renewals in window</div><div class="v">' + agrs.length +
+        '</div><div class="s">' + (agrs.length ? agrs.map(function (a) { return esc(a.lam_contractnumber || a.msdyn_name); }).slice(0, 3).join(", ") + " &middot; renewal window open" : "No renewal due in 120 days") + "</div></div>";
+
+    /* ---- Waiting for you ---- */
+    var w = [];
+    opps.filter(function (o) { return o.lam_dealstatus === 520000001; }).forEach(function (o) {
+      w.push(item("warn", "scale", o.name, "Deal in approval \u00b7 review & decide" + (o.lam_margin != null ? " \u00b7 margin " + Number(o.lam_margin).toFixed(1) + "%" : ""), "approval", o.opportunityid));
+    });
+    books.filter(function (b) { return b.lam_bookingstatus === BOOK.Held; }).forEach(function (b) {
+      w.push(item("bad", "pause", b.lam_name + " held", (b.lam_holdreason || "PO intake agent needs a decision").split("\n")[0], "pointake", b.lam_bookingid));
+    });
+    leads.forEach(function (l) {
+      w.push(item("info", "building", (l.companyname || l.fullname) + " \u00b7 new customer", LK.fv(l, "lam_requeststatus") + (l.lam_currentapprover ? " \u00b7 " + l.lam_currentapprover : ""), "lead", l.leadid));
+    });
+    claims.forEach(function (c) {
+      w.push(item("warn", "clipboard", "Warranty claim " + c.lam_name, "Submitted \u00b7 decision by " + (c.lam_decisionowner || "Quality"), "lam_warrantyclaim", c.lam_warrantyclaimid));
+    });
+    wos.filter(function (o) { return o.lam_schedulestatus === 520000001 || o.lam_schedulestatus === 520000003; }).forEach(function (o) {
+      w.push(item("ai", "calendar", "Work order " + o.msdyn_name, "Micro-schedule " + LK.fv(o, "lam_schedulestatus").toLowerCase() + " \u00b7 release to the field", "msdyn_workorder", o.msdyn_workorderid));
+    });
+    cases.filter(function (c) { return c.lam_casetype === 520000005 || c.lam_casetype === 520000006; }).forEach(function (c) {
+      var t = CASETYPE[c.lam_casetype];
+      w.push(item(c.lam_casetype === 520000005 ? "bad" : "warn", t[0], c.title, t[1] + " \u00b7 opened " + LK.ago(c.createdon), "incident", c.incidentid));
+    });
+    /* agent suggestions decided inline (business-bound agents are decided by their own command above) */
+    var routed = [520000000, 520000005, 520000006];
+    var pend = acts.filter(function (a) { return a.lam_humandecision == null && routed.indexOf(a.lam_agent) < 0; });
+    if (pend.length) {
+      var one = pend.length === 1, h = item("ai", "bot", one ? pend[0].lam_name : pend.length + " agent suggestions to review",
+        (one ? LK.fv(pend[0], "lam_agent") + " agent" : "Accept, modify or reject") + " \u00b7 suggested " + LK.ago(pend[0].createdon), "lam_agentaction", one ? pend[0].lam_agentactionid : "");
+      w.push(one ? h : h.replace('data-e="lam_agentaction" data-id=""', 'data-list="lam_agentaction"'));
+    }
+    LK.$("#waitn").textContent = w.length ? w.length + " item" + (w.length > 1 ? "s" : "") : "";
+    LK.$("#wait").innerHTML = w.length ? w.slice(0, 8).join("") : '<div class="lk-empty"><div class="lk-check" style="margin:0 auto 10px">' + LK.icon("check", { size: 22 }) + '</div>You are all caught up.</div>';
+
+    /* ---- While you were away ---- */
+    var feed = [];
+    acts.forEach(function (a) {
+      feed.push({ t: a.createdon, html: '<li data-e="lam_agentaction" data-id="' + a.lam_agentactionid + '"><span class="ic ' + (a.lam_confidence >= 0.85 ? "ok" : "warn") + '">' +
+        LK.icon(a.lam_confidence >= 0.85 ? "check" : "alert", { size: 12 }) + '</span><div class="t">' + esc(a.lam_name) + '</div><div class="m">' + esc(LK.fv(a, "lam_agent")) +
+        (a.lam_confidence != null ? " \u00b7 " + Math.round(a.lam_confidence * 100) + "% confident" : "") + " \u00b7 " + LK.ago(a.createdon) + "</div></li>" });
+    });
+    var done = logs.filter(function (l) { return l.lam_logstatus === 520000004 || l.lam_logstatus === 520000002; });
+    done.forEach(function (l) {
+      var ok = l.lam_logstatus === 520000004;
+      feed.push({ t: l.modifiedon, html: '<li data-e="lam_integrationlog" data-id="' + l.lam_integrationlogid + '"><span class="ic ' + (ok ? "ok" : "bad") + '">' + LK.icon(ok ? "check" : "x", { size: 12 }) +
+        '</span><div class="t">' + esc(LK.fv(l, "lam_system") || l.lam_name) + '</div><div class="d">' + esc((l.lam_businessstate || "").slice(0, 140)) + '</div><div class="m">' + LK.ago(l.modifiedon) + "</div></li>" });
+    });
+    feed.sort(function (a, b) { return new Date(b.t) - new Date(a.t); });
+    var touchless = acts.filter(function (a) { return a.lam_humandecision === 520000000; }).length, open = acts.filter(function (a) { return a.lam_humandecision == null; }).length;
+    LK.$("#brief").innerHTML = acts.length || done.length ? "<b>" + acts.length + "</b> agent decisions (" + touchless + " touchless" + (open ? ", " + open + " awaiting review" : "") + ") and <b>" + done.length +
+      "</b> system integrations completed in the last 36 hours." : "Quiet night - no agent or integration activity in the last 36 hours.";
+    LK.$("#feed").innerHTML = feed.slice(0, 7).map(function (f) { return f.html; }).join("") || '<div class="lk-empty">Nothing yet.</div>';
+
+    /* ---- Service pulse ---- */
+    var p = cases.slice(0, 5).map(function (c) {
+      var t = CASETYPE[c.lam_casetype] || ["message", "Case"];
+      return item(c.lam_casetype === 520000005 ? "bad" : "info", t[0], c.title, t[1] + " \u00b7 " + (c.ticketnumber || "") + " \u00b7 " + LK.ago(c.createdon), "incident", c.incidentid);
+    });
+    agrs.forEach(function (a) {
+      p.push(item("warn", "refresh", "Contract " + (a.lam_contractnumber || a.msdyn_name) + " renewal", "Window opened " + LK.day(a.lam_renewalwindowstart) + " \u00b7 ends " + LK.day(a.msdyn_enddate), "msdyn_agreement", a.msdyn_agreementid));
+    });
+    down.forEach(function (d) {
+      p.push(item("bad", "arrow-down", "Tool " + (d.lam_equipmentid || d.msdyn_name) + " is down", LK.fv(d, "lam_coveragestatus") || "Coverage not scanned", "msdyn_customerasset", d.msdyn_customerassetid));
+    });
+    LK.$("#pulse").innerHTML = p.join("") || '<div class="lk-empty">No open service work.</div>';
+
+    /* ---- Install board ---- */
+    LK.$("#board").innerHTML = SCHED.map(function (s) {
+      var c = wos.filter(function (o) { return o.lam_schedulestatus === s[0]; });
+      return '<div class="lane"><h4>' + s[1] + " &middot; " + c.length + "</h4>" + c.map(function (o) {
+        return '<div class="card-s" data-e="msdyn_workorder" data-id="' + o.msdyn_workorderid + '"><b>' + esc(o.msdyn_name) + '</b><div class="lk-faint">' +
+          esc(LK.fv(o, "_msdyn_serviceaccount_value") || LK.fv(o, "msdyn_systemstatus")) + "</div></div>";
+      }).join("") + "</div>";
+    }).join("");
+    var unplanned = wos.filter(function (o) { return o.lam_schedulestatus == null; }).length;
+    if (unplanned) { LK.$("#board").firstChild.insertAdjacentHTML("beforeend", '<div class="lk-faint lk-small" style="margin:6px 4px 0">+ ' + unplanned + " not yet planned</div>"); }
+
+    LK.$("#sub").textContent = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) + " \u00b7 " +
+      (w.length ? w.length + " thing" + (w.length > 1 ? "s" : "") + " need your decision" : "nothing needs your decision") + (alarms ? " \u00b7 " + alarms + " tool alarm" + (alarms > 1 ? "s" : "") + " open" : "");
+    LK.$("#stamp").textContent = "Live \u00b7 updated " + new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    bindClicks();
+  }
+
+  LK.$("#tiles").innerHTML = [
+    ["target", "Opportunities", "Strategic, deals, transactions", "opportunity"], ["inbox", "PO Intake", "Live board & touchless rate", "pointake"],
+    ["building", "Accounts", "Account 360 coverage", "account"], ["message", "Cases", "Spares, alarms, requests", "incident"],
+    ["wrench", "Work Orders", "Installs & field service", "msdyn_workorder"], ["bot", "Agent Actions", "Every AI decision, audited", "lam_agentaction"],
+    ["shield", "Security", "Same data, restricted user", "page:gap_cross_security"], ["file-text", "Audit trail", "Who did what, as whom", "page:gap_cross_audit"],
+    ["gauge", "POC measures", "S1-S5 KPIs, live", "page:gap_cross_kpi"], ["layers", "Coverage", "Appendix A solution areas", "page:gap_cross_coverage"],
+    ["plug", "Mock samples", "Synthetic endpoint pack", "page:gap_cross_mocks"]
+  ].map(function (t) { return '<div class="lk-card tile" data-list="' + t[3] + '"><div class="e">' + LK.icon(t[0], { size: 20 }) + '</div><div class="n">' + t[1] + '</div><div class="d">' + t[2] + "</div></div>"; }).join("");
+
+  /* ---- C.3 integration failure drill ---- */
+  var LOGST = { 520000000: ["", "Sent"], 520000001: ["ai", "Acknowledged"], 520000002: ["bad", "Failed - held"], 520000003: ["warn", "Retrying"], 520000004: ["ok", "Completed"] };
+  function demo(op, req) {
+    return X().WebApi.createRecord("lam_integrationlog", { lam_name: "Demo Control " + op, lam_system: 520000021, lam_operation: op, lam_direction: 520000000,
+      lam_logstatus: 520000000, lam_retrycount: 0, lam_request: JSON.stringify(req || {}) });
+  }
+  var fast = 0;
+  function drill() {
+    return Promise.all([
+      safe(LK.get("lam_integrationlog", "?$select=lam_name,lam_logstatus,lam_retrycount,lam_businessstate,lam_httpstatus,lam_system,lam_operation,modifiedon,createdon&$filter=(lam_system eq 520000000 or lam_system eq 520000002) and createdon ge " +
+        new Date(Date.now() - 6 * 3600e3).toISOString() + "&$orderby=createdon desc&$top=6")),
+      safe(LK.get("lam_integrationlog", "?$select=lam_request,lam_businessstate&$filter=lam_system eq 520000021 and lam_operation eq 'ArmFailure' and lam_logstatus eq 520000001")),
+      // keep held / recently retried rows visible even when other traffic is busy
+      safe(LK.get("lam_integrationlog", "?$select=lam_name,lam_logstatus,lam_retrycount,lam_businessstate,lam_httpstatus,lam_system,lam_operation,modifiedon,createdon&$filter=(lam_system eq 520000000 or lam_system eq 520000002) and ((lam_logstatus eq 520000002 and createdon ge " +
+        new Date(Date.now() - 6 * 3600e3).toISOString() + ") or ((lam_retrycount gt 0 or contains(lam_businessstate,'DRILL-9503')) and modifiedon ge " + new Date(Date.now() - 20 * 60e3).toISOString() + "))&$orderby=modifiedon desc&$top=3"))
+    ]).then(function (r) {
+      var seen = {};
+      r[0] = r[2].concat(r[0]).filter(function (l) { if (seen[l.lam_integrationlogid]) { return false; } seen[l.lam_integrationlogid] = 1; return true; }).slice(0, 7);
+      var arms = r[1].map(function (a) { try { return JSON.parse(a.lam_request || "{}").system || "sap"; } catch (e) { return "sap"; } });
+      LK.$("#armst").innerHTML = arms.length ? '<span class="lk-pill bad">' + LK.icon("zap", { size: 12 }) + " Armed: next " + arms.map(function (s) { return s === "kinaxis" ? "Kinaxis" : "SAP"; }).join(" + ") + " call returns 503</span>" : '<span class="lk-pill ok">Not armed</span>';
+      LK.$("#dlogs").innerHTML = r[0].map(function (l) {
+        var s = LOGST[l.lam_logstatus] || ["", LK.fv(l, "lam_logstatus")];
+        return '<tr><td>' + LK.ago(l.createdon) + '</td><td><span class="lk-link" data-e="lam_integrationlog" data-id="' + l.lam_integrationlogid + '">' + esc(LK.fv(l, "lam_system") + " " + l.lam_operation) + "</span></td><td><span class=\"lk-pill " + s[0] + '">' + s[1] +
+          (l.lam_httpstatus ? " &middot; " + l.lam_httpstatus : "") + "</span></td><td>" + (l.lam_retrycount || 0) + '</td><td class="bs">' + esc((l.lam_businessstate || "").slice(0, 220)) + "</td><td>" +
+          (l.lam_logstatus === 520000002 ? '<button class="lk-btn sm primary" data-retry="' + l.lam_integrationlogid + '">Retry</button>' : "") + "</td></tr>";
+      }).join("") || '<tr><td colspan="6" class="lk-muted">No SAP or Kinaxis calls in the last 6 hours.</td></tr>';
+      Array.prototype.forEach.call(LK.$("#dlogs").querySelectorAll("[data-retry]"), function (b) {
+        b.onclick = function () { b.disabled = true; b.textContent = "Retrying..."; demo("RetryLog", { logId: b.getAttribute("data-retry") }).then(kick, function (e) { LK.toast(e.message); }); };
+      });
+      bindClicks(LK.$("#dlogs"));
+    });
+  }
+  function kick() { fast = 25; drill(); }
+  LK.$("#armsap").onclick = function () { demo("ArmFailure", { system: "sap" }).then(function () { LK.toast("Armed: the next SAP call returns 503 on every retry"); kick(); }); };
+  LK.$("#armkin").onclick = function () { demo("ArmFailure", { system: "kinaxis" }).then(function () { LK.toast("Armed: the next Kinaxis call returns 503 on every retry"); kick(); }); };
+  LK.$("#disarm").onclick = function () { demo("Disarm", {}).then(kick); };
+  LK.$("#sendd").onclick = function () { demo("Drill", {}).then(function () { LK.toast("Drill spares order sent to SAP"); kick(); }); };
+  setInterval(function () { if (fast > 0 && !document.hidden) { fast--; drill(); } }, 3000);
+  if (X()) { drill(); setInterval(function () { if (!fast && !document.hidden) { drill(); } }, 20000); }
+
+  if (!X()) { LK.$("#sub").textContent = "Open this page inside the Lam Demo app."; return; }
+  greet();
+  load().catch(function (e) { LK.$("#sub").textContent = e.message; });
+  LK.$("#pres").onclick = function () { LK.page("presenter"); };
+  document.addEventListener("keydown", function (e) { if (e.shiftKey && (e.key === "P" || e.key === "p") && !/INPUT|TEXTAREA/.test(e.target.tagName)) { LK.page("presenter"); } });
+  setInterval(function () { if (!document.hidden) { load(); } }, 20000);
+}());
+</script>
+</body>
+</html>

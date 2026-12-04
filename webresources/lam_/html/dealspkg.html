@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Deals &amp; Packages</title>
+<!-- Lam Research demo - "Deals & Packages" (Scenes 1.4, 1.5 and slide 193). One page, four places:
+     account form tab   -> everything for the customer: hierarchy, deals, packages, VPAs, quotes & slots, POs, change orders, forecast, global
+     lead form tab      -> prospect slot (forecast and slot before the customer is active)
+     opportunity tab    -> the hierarchy with this record highlighted
+     full page (data {"mode":"global"} or {"mode":"account","id":...}) -> Global view across accounts
+     Every change goes through dealdlg.html: pick, see the live impact preview, then Confirm. No record ids are hard-coded here. -->
+<link rel="stylesheet" href="lamkit.css" />
+<link rel="stylesheet" href="lamdeal.css" />
+</head>
+<body class="lk-embed">
+<div id="root"><div class="lk-card"><div class="lk-shimmer" style="height:90px"></div></div></div>
+<script src="lamkit.js"></script>
+<script src="lamdeal.js"></script>
+<script>
+(function () {
+  "use strict";
+  var T = LD.T, E = LD.E, M = LD.M, pill = LD.pill, tone = LD.tone, lnk = LD.lnk, fv = LD.fv;
+  var D = LK.data(), type = (LK.param("typename") || D.mode || "").toLowerCase(), id = LK.recordId();
+  var root = document.getElementById("root");
+  var st = { tab: D.tab || "overview", lens: D.lens || "package", all: !!D.all, f: { type: "", status: "", appr: "", pkg: "", late: false } };
+  if (type === "global") { st.tab = "global"; st.all = true; document.body.className = "lk-page"; }
+  if (!type && D.mode === "account") { type = "account"; document.body.className = "lk-page"; }
+  var ctx = null, ctxAll = null;
+
+  function fail(e) { root.innerHTML = '<div class="lk-card hl-bad">Could not load: ' + E(e && (e.message || e)) + "</div>"; }
+  function card(h, cls) { return '<div class="lk-card ld-card ' + (cls || "") + '">' + h + "</div>"; }
+  function tbl(head, rows, n) {
+    return '<table class="ld-tbl"><tr>' + head.map(function (h) { return "<th" + (/^#/.test(h) ? ' class="n">' + E(h.slice(1)) : ">" + E(h)) + "</th>"; }).join("") + "</tr>" +
+      (rows || '<tr><td colspan="' + (n || head.length) + '" class="ld-empty">None</td></tr>') + "</table>";
+  }
+  function btn(label, icon, attrs, cls) { return '<button class="lk-btn sm ' + (cls || "ghost") + '" ' + attrs + ">" + LK.icon(icon, { size: 13 }) + " " + E(label) + "</button>"; }
+  function dlg(mode, d) { return "data-dlg='" + E(JSON.stringify(Object.assign({ mode: mode }, d || {}))) + "'"; }
+  /* dialogs resolve on close; approvals and agents answer asynchronously, so re-read a few times */
+  function openDlg(spec) {
+    var mode = spec.mode; delete spec.mode;
+    LD.dialog(mode, spec).then(function () { render(); setTimeout(render, 6000); setTimeout(render, 15000); });
+  }
+  function wire() {
+    Array.prototype.forEach.call(root.querySelectorAll("[data-dlg]"), function (b) { b.onclick = function () { openDlg(JSON.parse(b.getAttribute("data-dlg"))); }; });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-intake]"), function (b) {
+      b.onclick = function () {
+        b.disabled = true; LK.toast("PO handed to the PO Intake Agent");
+        LD.intake(b.getAttribute("data-intake")).then(function (l) { LK.toast(l.lam_businessstate || "Intake finished", 6000); render(); }, function (e) { LK.toast(e.message || "Intake failed", 6000); render(); });
+      };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-tab]"), function (b) { b.onclick = function () { st.tab = b.getAttribute("data-tab"); render(true); }; });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-lens]"), function (b) { b.onclick = function () { st.lens = b.getAttribute("data-lens"); render(true); }; });
+    LD.wireApprovals(root, render);
+    LD.wireTree(root);
+    var ex = root.querySelector("#ldExpand"), co = root.querySelector("#ldCollapse");
+    if (ex) { ex.onclick = function () { LD.expandAll(root, true); }; }
+    if (co) { co.onclick = function () { LD.expandAll(root, false); }; }
+    Array.prototype.forEach.call(root.querySelectorAll("[data-f]"), function (s) {
+      s.onchange = function () { var k = s.getAttribute("data-f"); st.f[k] = s.type === "checkbox" ? s.checked : s.value; if (k === "all") { st.all = s.checked; } render(true); };
+    });
+  }
+
+  /* ---------- account ---------- */
+  function tiles(c) {
+    var open = c.deals.filter(function (d) { return d.statecode === 0; });
+    var pv = c.packages.reduce(function (a, p) { return a + LD.pkgTotals(c, p.opportunityid).value; }, 0);
+    var rem = c.vpas.reduce(function (a, v) { return a + (v.lam_remainingvolume || 0); }, 0);
+    var booked = c.txns.reduce(function (a, t) { return a + (t.lam_bookedvalue || 0); }, 0);
+    var commit = c.txns.concat(c.vpas).filter(function (o) { return o.msdyn_forecastcategory === 100000003; }).reduce(function (a, o) { return a + (o.estimatedvalue || 0); }, 0);
+    var waiting = c.deals.concat(c.vpas).filter(function (d) { return c.waiting(d.opportunityid).length; }).length;
+    function t(v, l, s, tab) { return '<div class="lk-card lk-stat mini" style="cursor:pointer" data-tab="' + tab + '"><div class="v">' + v + '</div><div class="l">' + E(l) + '</div><div class="s">' + s + "</div></div>"; }
+    return '<div class="lk-grid ld-tiles">' +
+      t(open.length, "Open deals", E(LK.money(open.reduce(function (a, d) { return a + (d.estimatedvalue || 0); }, 0))) + (waiting ? " · " + pill(waiting + " waiting", "warn") : ""), "deals") +
+      t(c.packages.length, "Packages", E(LK.money(pv)) + " across member deals", "packages") +
+      t(c.vpas.length, "Volume agreements", rem + " tools remaining", "vpas") +
+      t(E(LK.money(booked)), "Booked from transactions", "Sum of booked transactions", "pos") +
+      t(E(LK.money(commit)), "Forecast: committed", "Transactions and agreements", "forecast") + "</div>";
+  }
+  function actions(c, a) {
+    var acc = { account: a };
+    return '<div class="ld-acts">' +
+      '<span class="grp"><b>Deals</b>' + btn("Add item to deal", "plus", dlg("join", acc), "primary") + btn("Move item", "shuffle", dlg("move", acc)) + "</span>" +
+      '<span class="grp"><b>Packages</b>' + btn("New package", "package", dlg("package", acc)) + btn("Deal into package", "layers", dlg("pkgmove", acc)) + "</span>" +
+      '<span class="grp"><b>Fulfil</b>' + btn("Quote & slot", "calendar", dlg("slot", acc)) + btn("PO to booking", "receipt", dlg("po", acc)) + btn("Change order", "pencil", dlg("change", acc)) + "</span>" +
+      '<span class="grp"><b>Agreements</b>' + btn("VPA check", "scale", dlg("vpa", acc)) + btn("Forecast", "target", dlg("forecast", acc)) + "</span>" +
+      '<span class="grp">' + btn("Hierarchy", "layers", 'data-tab="overview"') + btn("Global", "flag", 'data-tab="global"') + btn("Refresh", "refresh", 'id="ldRefresh"') + "</span></div>";
+  }
+  var TABS = [["overview", "Overview"], ["deals", "Deals"], ["packages", "Packages"], ["vpas", "VPAs"], ["quotes", "Quotes & slots"], ["pos", "POs & bookings"],
+    ["changes", "Change orders"], ["forecast", "Forecast"], ["global", "Global"]];
+  function nav() { return '<div class="lk-seg ld-nav">' + TABS.map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (st.tab === t[0] ? "on" : "") + '">' + E(t[1]) + "</button>"; }).join("") + "</div>"; }
+  function hierarchy(c, focus) {
+    return card('<div class="lk-row" style="margin-bottom:8px"><div class="lk-grow"><div class="lk-eyebrow">Hierarchy</div><div class="lk-small lk-muted">' +
+      (st.lens === "strategic" ? "Strategic &gt; Transaction &gt; Deal &gt; Package" : "Account &gt; Package &gt; Deal &gt; Transaction &gt; Quote / slot. A package's value is the sum of its deals.") + '</div></div>' +
+      '<div class="lk-seg"><button data-lens="package" class="' + (st.lens !== "strategic" ? "on" : "") + '">Packages</button><button data-lens="strategic" class="' + (st.lens === "strategic" ? "on" : "") + '">Strategic</button></div>' +
+      btn("Expand all", "plus", 'id="ldExpand"') + btn("Collapse", "x", 'id="ldCollapse"') + "</div>" + LD.tree(c, st.lens, focus));
+  }
+  function fyi(c) {
+    var ids = c.deals.map(function (d) { return d.opportunityid; });
+    if (!ids.length) { return Promise.resolve(""); }
+    return LD.q("task", "?$select=activityid,subject,description,createdon,_regardingobjectid_value&$filter=startswith(subject,'FYI') and (" +
+      ids.map(function (i) { return "_regardingobjectid_value eq " + i; }).join(" or ") + ")&$orderby=createdon desc&$top=6").then(function (fy) {
+      return fy.length ? card('<div class="lk-eyebrow">Cost change FYI (sent before the re-approval decision)</div>' + tbl(["Deal", "To", "Notification", "#Sent"], fy.map(function (x) {
+        var d = c.byId[x._regardingobjectid_value];
+        return "<tr><td>" + E(LD.oppLabel(d)) + "</td><td>" + pill(/Business Development/.test(x.subject) ? "Business Development" : "Finance (Financial ADM)", "info") + "</td><td>" + lnk("task", x.activityid, x.subject) +
+          '<div class="sub">' + E(x.description || "") + '</div></td><td class="n">' + LK.ago(x.createdon) + "</td></tr>";
+      }).join(""))) : "";
+    });
+  }
+  function vDeals(c, a) {
+    return card('<div class="ld-sect" style="margin-top:0"><h3>Deals</h3>' + btn("Add item to deal", "plus", dlg("join", { account: a }), "primary") + "</div>" +
+      tbl(["Deal", "Package", "Status", "#Items", "#Value", "#Approved", "#Margin", "Flags", ""], c.deals.map(function (d) {
+        var p = d._lam_package_value && c.byId[d._lam_package_value];
+        return "<tr><td>" + lnk("opportunity", d.opportunityid, LD.oppLabel(d)) + (d.lam_oppid ? '<div class="sub">' + E(d.name) + "</div>" : "") + "</td><td>" + (p ? lnk("opportunity", p.opportunityid, p.name) : '<span class="lk-muted">None</span>') +
+          "</td><td>" + pill(fv(d, "lam_dealstatus"), tone(fv(d, "lam_dealstatus"))) + '</td><td class="n">' + c.inDeal(d.opportunityid).length + '</td><td class="n">' + M(d.estimatedvalue) +
+          '</td><td class="n">' + M(d.lam_approveddealvalue) + '</td><td class="n">' + LD.pct(d.lam_margin) + "</td><td>" + (c.waiting(d.opportunityid).length ? pill("Approval waiting", "warn") + " " : "") +
+          (c.dealLate(d) ? pill("Late slot", "bad") : "") + '</td><td class="n">' + btn("Add", "plus", dlg("join", { account: a, deal: d.lam_oppid })) + btn("Move in", "shuffle", dlg("move", { account: a, deal: d.lam_oppid })) +
+          btn("Package", "package", dlg("pkgmove", { account: a, deal: d.opportunityid })) + "</td></tr>";
+      }).join("")));
+  }
+  function vPackages(c, a) {
+    return card('<div class="ld-sect" style="margin-top:0"><h3>Packages</h3>' + btn("New package", "package", dlg("package", { account: a }), "primary") + "</div>" +
+      '<div class="lk-small lk-muted" style="margin-bottom:8px">A package groups deals that are sold, tracked and reviewed together. It has no value of its own: every figure here is summed from its member deals.</div>' +
+      tbl(["Package", "Deals", "#Value", "#Approved", "#Booked", "#Margin", "Flags", ""], c.packages.map(function (p) {
+        var t = LD.pkgTotals(c, p.opportunityid);
+        return "<tr><td>" + lnk("opportunity", p.opportunityid, p.name) + '<div class="sub">' + E(p.lam_oppid || "") + "</div></td><td>" +
+          (c.members(p.opportunityid).map(function (d) { return lnk("opportunity", d.opportunityid, LD.oppLabel(d)); }).join(", ") || '<span class="lk-muted">Empty</span>') +
+          '</td><td class="n">' + M(t.value) + '</td><td class="n">' + M(t.approved) + '</td><td class="n">' + M(t.booked) + '</td><td class="n">' + LD.pct(t.margin) + (t.margin != null && t.costed < t.deals ? '<div class="lk-muted" style="font-size:11px">' + t.costed + " of " + t.deals + " deals costed</div>" : "") + "</td><td>" + (t.late ? pill("Late slot", "bad") : "") +
+          '</td><td class="n">' + btn("Edit", "pencil", dlg("package", { account: a, pkg: p.opportunityid })) + btn("Add deal", "plus", dlg("pkgmove", { account: a, pkg: p.opportunityid })) + "</td></tr>";
+      }).join("")));
+  }
+  function vVpas(c, a) {
+    return card('<div class="ld-sect" style="margin-top:0"><h3>Volume purchase agreements</h3>' + btn("VPA check", "scale", dlg("vpa", { account: a }), "primary") + "</div>" +
+      tbl(["Agreement", "Status", "Price range", "Discount", "#Committed", "#Booked", "#Remaining", "#Value", "Forecast", ""], c.vpas.map(function (v) {
+        return "<tr><td>" + lnk("opportunity", v.opportunityid, v.lam_oppid) + '<div class="sub">' + E(v.name) + "</div></td><td>" + pill(fv(v, "lam_dealstatus") || "-", tone(fv(v, "lam_dealstatus"))) +
+          (c.waiting(v.opportunityid).length ? " " + pill("Approval waiting", "warn") : "") + "</td><td>" + M(v.lam_pricemin) + " - " + M(v.lam_pricemax) + "</td><td>" + (v.lam_discountmin == null ? "-" : v.lam_discountmin + "% - " + v.lam_discountmax + "%") +
+          '</td><td class="n">' + (v.lam_committedvolume == null ? "-" : v.lam_committedvolume) + '</td><td class="n">' + (v.lam_bookedvolume == null ? "-" : v.lam_bookedvolume) + '</td><td class="n">' +
+          (v.lam_remainingvolume == null ? "-" : v.lam_remainingvolume) + '</td><td class="n">' + M(v.estimatedvalue) + "</td><td>" + E(fv(v, "msdyn_forecastcategory")) + '</td><td class="n">' +
+          btn("Check", "scale", dlg("vpa", { account: a, vpa: v.opportunityid })) + "</td></tr>";
+      }).join("")) +
+      (c.strategics.length ? '<div class="lk-small lk-muted" style="margin-top:8px">New agreements are created from a strategic opportunity: ' + c.strategics.map(function (s) { return lnk("opportunity", s.opportunityid, s.name); }).join(", ") + ".</div>" : ""));
+  }
+  function vQuotes(c, a) {
+    return card('<div class="ld-sect" style="margin-top:0"><h3>Quotes and slots</h3>' + btn("Quote & slot check", "calendar", dlg("slot", { account: a }), "primary") + "</div>" +
+      tbl(["Transaction", "Deal", "Primary quote", "#Versions", "#Total", "Slot", "Requested", "Committed", ""], c.txns.map(function (t) {
+        var pq = c.primary(t.opportunityid), sl = c.slotOf(t.opportunityid), d = c.byId[t._lam_deal_value];
+        return "<tr><td>" + lnk("opportunity", t.opportunityid, LD.oppLabel(t)) + (t.lam_oppid ? '<div class="sub">' + E(t.name) + "</div>" : "") + "</td><td>" + E(d ? LD.oppLabel(d) : "-") + "</td><td>" + (pq ? lnk("quote", pq.quoteid, pq.lam_quoteversionid) + " " + pill(fv(pq, "lam_versiontype")) : "-") +
+          '</td><td class="n">' + c.versions(t.opportunityid).length + '</td><td class="n">' + M(pq && pq.totalamount) + "</td><td>" + (sl ? lnk("lam_slotrequest", sl.lam_slotrequestid, sl.lam_name) + " " + pill(fv(sl, "lam_slotstatus"), tone(fv(sl, "lam_slotstatus"))) : "-") +
+          "</td><td>" + LD.day(sl && sl.lam_requesteddate) + "</td><td>" + LD.day(sl && sl.lam_committedshipdate) + (LD.late(sl) ? " " + pill("Late", "bad") : "") + '</td><td class="n">' +
+          btn("Check", "calendar", dlg("slot", { account: a, fid: t.opportunityid })) + "</td></tr>";
+      }).join("")));
+  }
+  function vPos(c, a) {
+    return card('<div class="ld-sect" style="margin-top:0"><h3>Customer POs and bookings</h3>' + btn("PO to booking", "receipt", dlg("po", { account: a }), "primary") + "</div>" +
+      tbl(["PO", "For", "Quote on PO", "#PO amount", "#Booked", "Status", "SAP order", ""], c.bookings.map(function (b) {
+        var o = c.bookingOpp(b), done = b.lam_bookingstatus === LD.BOOK.Booked || b.lam_bookingstatus === LD.BOOK.Released;
+        return "<tr><td>" + lnk("lam_booking", b.lam_bookingid, b.lam_ponumber || b.lam_name) + '<div class="sub">' + E(b.lam_name) + "</div></td><td>" + E(o ? LD.oppLabel(o) : (b.lam_pooppref || "-")) + "</td><td>" + E(b.lam_poquoteref || "-") +
+          '</td><td class="n">' + M(b.lam_poamount) + '</td><td class="n">' + M(b.lam_bookedvalue) + "</td><td>" + pill(fv(b, "lam_bookingstatus"), tone(fv(b, "lam_bookingstatus"))) + (b.lam_holdreason ? '<div class="sub">' + E(b.lam_holdreason) + "</div>" : "") +
+          "</td><td>" + E(b.lam_sapsoid || "-") + '</td><td class="n">' + (done ? btn("Change order", "pencil", dlg("change", { account: a, booking: b.lam_bookingid })) :
+            btn("Run PO intake", "play", 'data-intake="' + b.lam_bookingid + '"', "primary") + btn("Check", "receipt", dlg("po", { account: a, booking: b.lam_bookingid }))) + "</td></tr>";
+      }).join("")));
+  }
+  function vChanges(c, a) {
+    var qs = c.quotes.filter(function (x) { return /after booking/i.test(x.lam_changesfromprevious || "") || /config/i.test(x.lam_changesfromprevious || ""); });
+    var held = c.bookings.filter(function (b) { return /change order/i.test(b.lam_holdreason || ""); });
+    return card('<div class="ld-sect" style="margin-top:0"><h3>Change orders and configuration changes</h3>' + btn("Change order", "pencil", dlg("change", { account: a }), "primary") + btn("Configuration change", "calendar", dlg("slot", { account: a })) + "</div>" +
+      tbl(["Quote version", "Opportunity", "Type", "#Total", "What changed", "#Created"], qs.map(function (x) {
+        var o = c.byId[x._opportunityid_value];
+        return "<tr><td>" + lnk("quote", x.quoteid, x.lam_quoteversionid) + (x.lam_isprimary ? " " + pill("Primary", "ok") : "") + "</td><td>" + E(LD.oppLabel(o)) + "</td><td>" + E(fv(x, "lam_versiontype")) + '</td><td class="n">' + M(x.totalamount) +
+          "</td><td>" + E(x.lam_changesfromprevious || "") + '</td><td class="n">' + LK.ago(x.createdon) + "</td></tr>";
+      }).join("")) +
+      (held.length ? '<div class="lk-eyebrow" style="margin-top:12px">Bookings held for a PO change</div>' + tbl(["Booking", "Status", "Hold"], held.map(function (b) {
+        return "<tr><td>" + lnk("lam_booking", b.lam_bookingid, b.lam_name) + "</td><td>" + pill(fv(b, "lam_bookingstatus"), tone(fv(b, "lam_bookingstatus"))) + "</td><td>" + E(b.lam_holdreason) + "</td></tr>";
+      }).join("")) : ""));
+  }
+  function vForecast(c, a) {
+    var cats = {}, rows = "", ph = c.of(T.Placeholder);
+    c.txns.concat(c.vpas).forEach(function (o) {
+      var k = fv(o, "msdyn_forecastcategory") || "None"; cats[k] = (cats[k] || 0) + (o.estimatedvalue || 0);
+      rows += "<tr><td>" + lnk("opportunity", o.opportunityid, o.name) + "</td><td>" + E(fv(o, "lam_opptype")) + "</td><td>" + pill(k, o.msdyn_forecastcategory === 100000003 ? "ok" : "info") + "</td><td>" + E(fv(o, "lam_publishedcategory") || "-") +
+        '</td><td class="n">' + M(o.estimatedvalue) + '</td><td class="n">' + LK.ago(o.modifiedon) + '</td><td class="n">' + btn("Change", "target", dlg("forecast", { account: a, opp: o.opportunityid })) + "</td></tr>";
+    });
+    return card('<div class="ld-sect" style="margin-top:0"><h3>Forecast roll-up</h3>' + btn("Forecast", "target", dlg("forecast", { account: a }), "primary") + "</div>" +
+      '<div class="lk-row" style="gap:6px;margin-bottom:8px;flex-wrap:wrap">' + Object.keys(cats).map(function (k) { return pill(k + ": " + LK.money(cats[k]), "info"); }).join(" ") + "</div>" +
+      '<div class="lk-small lk-muted" style="margin-bottom:8px">Transactions and agreements only. Deals and packages group them and are never counted again; planning placeholders stay out of the roll-up. Category changes flow to Kinaxis and Workday Adaptive.</div>' +
+      tbl(["Opportunity", "Type", "Category", "Published to Workday", "#Value", "#Updated", ""], rows)) +
+      card('<div class="lk-eyebrow">Planning placeholders (not in the roll-up)</div>' + tbl(["Placeholder", "#Value", "Category"], ph.map(function (o) {
+        return "<tr><td>" + lnk("opportunity", o.opportunityid, o.name) + '</td><td class="n">' + M(o.estimatedvalue) + "</td><td>" + E(fv(o, "msdyn_forecastcategory")) + "</td></tr>";
+      }).join("")));
+  }
+  /* Global: every deal, package and agreement; filter by type, status, approval, package and late slots */
+  function vGlobal(c, a) {
+    var f = st.f, rows = c.deals.concat(c.packages, c.vpas);
+    var pkgs = c.packages;
+    var stats = {};
+    rows.forEach(function (o) { var s = o.lam_opptype === T.Package ? "Package" : fv(o, "lam_dealstatus") || "-"; stats[s] = 1; });
+    var shown = rows.filter(function (o) {
+      var isP = o.lam_opptype === T.Package, s = isP ? "Package" : fv(o, "lam_dealstatus") || "-";
+      if (f.type && String(o.lam_opptype) !== f.type) { return false; }
+      if (f.status && s !== f.status) { return false; }
+      if (f.appr === "waiting" && !c.waiting(o.opportunityid).length) { return false; }
+      if (f.appr === "none" && c.waiting(o.opportunityid).length) { return false; }
+      if (f.pkg === "none" && (isP || o._lam_package_value)) { return false; }
+      if (f.pkg && f.pkg !== "none" && o._lam_package_value !== f.pkg && o.opportunityid !== f.pkg) { return false; }
+      if (f.late && !(isP ? LD.pkgTotals(c, o.opportunityid).late : c.dealLate(o))) { return false; }
+      return true;
+    });
+    var sel = function (k, opts) { return '<select data-f="' + k + '">' + opts.map(function (x) { return '<option value="' + E(x[0]) + '"' + (st.f[k] === x[0] ? " selected" : "") + ">" + E(x[1]) + "</option>"; }).join("") + "</select>"; };
+    var filters = '<div class="ld-filters">' + sel("type", [["", "All types"], [String(T.Deal), "Deals"], [String(T.Package), "Packages"], [String(T.VPA), "VPAs"]]) +
+      sel("status", [["", "Any status"]].concat(Object.keys(stats).sort().map(function (s) { return [s, s]; }))) +
+      sel("appr", [["", "Any approval"], ["waiting", "Approval waiting"], ["none", "Nothing waiting"]]) +
+      sel("pkg", [["", "Any package"], ["none", "Not in a package"]].concat(pkgs.map(function (p) { return [p.opportunityid, p.name]; }))) +
+      '<label><input type="checkbox" data-f="late"' + (f.late ? " checked" : "") + "> Late slots only</label>" +
+      (type === "account" ? '<label><input type="checkbox" data-f="all"' + (st.all ? " checked" : "") + "> All accounts</label>" : "") + "</div>";
+    var total = shown.reduce(function (s, o) { return s + (o.lam_opptype === T.Package ? 0 : (o.estimatedvalue || 0)); }, 0);
+    return card('<div class="ld-sect" style="margin-top:0"><h3>Global view' + (st.all ? ": all accounts" : "") + "</h3>" + filters + "</div>" +
+      tbl(["Account", "Type", "Record", "Package", "Status", "#Value", "Flags"], shown.map(function (o) {
+        var isP = o.lam_opptype === T.Package, t = isP ? LD.pkgTotals(c, o.opportunityid) : null, p = o._lam_package_value && c.byId[o._lam_package_value];
+        return "<tr><td>" + E(c.accounts[o._customerid_value] || "-") + "</td><td>" + E(fv(o, "lam_opptype")) + "</td><td>" + lnk("opportunity", o.opportunityid, isP ? o.name : LD.oppLabel(o)) + '<div class="sub">' + E(isP ? t.deals + " deals" : (o.lam_oppid ? o.name : "")) +
+          "</div></td><td>" + (p ? E(p.name) : isP ? "" : '<span class="lk-muted">None</span>') + "</td><td>" + (isP ? pill("Package", "ai") : pill(fv(o, "lam_dealstatus") || "-", tone(fv(o, "lam_dealstatus")))) +
+          '</td><td class="n">' + M(isP ? t.value : o.estimatedvalue) + (isP ? '<div class="sub">sum of deals</div>' : "") + "</td><td>" + (c.waiting(o.opportunityid).length ? pill("Approval waiting", "warn") + " " : "") +
+          ((isP ? t.late : c.dealLate(o)) ? pill("Late slot", "bad") : "") + "</td></tr>";
+      }).join("") + (shown.length ? '<tr class="tot"><td colspan="5">' + shown.length + ' records (deals and agreements; packages are not added again)</td><td class="n">' + M(total) + "</td><td></td></tr>" : "")));
+  }
+  function account(quiet) {
+    var acc = type === "account" ? id : null, wantAll = st.tab === "global" && (st.all || !acc);
+    var pc = !acc ? Promise.resolve(null) : quiet && ctx ? Promise.resolve(ctx) : LD.load(acc).then(function (c) { ctx = c; return c; });
+    var pa = !wantAll ? Promise.resolve(null) : quiet && ctxAll ? Promise.resolve(ctxAll) : LD.load(null).then(function (c) { ctxAll = c; return c; });
+    return Promise.all([pc, pa]).then(function (r) {
+      var c = r[0] || r[1], view = r[1] || c, a = acc;
+      var h = "";
+      if (acc) {
+        h += card('<div class="lk-eyebrow">Deals &amp; Packages</div><div class="ld-ttl">' + E(c.account ? c.account.name : "Account") + '</div><div class="ld-meta">' +
+          E(c.account && c.account.lam_mdmid ? "MDM " + c.account.lam_mdmid : "") + (c.account ? " " + pill(fv(c.account, "lam_customerstatus"), tone(fv(c.account, "lam_customerstatus"))) : "") +
+          " · " + c.deals.length + " deals, " + c.packages.length + " packages, " + c.vpas.length + " agreements, " + c.txns.length + " transactions</div>" + actions(c, a) + tiles(c), "ld-hero") + nav();
+      } else {
+        h += card('<div class="lk-eyebrow">Deals &amp; Packages</div><div class="ld-ttl">Global view</div><div class="ld-meta">Every deal, package and volume agreement across accounts. Filter to find what needs attention.</div>', "ld-hero");
+      }
+      var v = { overview: null, deals: vDeals, packages: vPackages, vpas: vVpas, quotes: vQuotes, pos: vPos, changes: vChanges, forecast: vForecast, global: vGlobal }[st.tab];
+      if (v) { root.innerHTML = h + v(view, a); wire(); bindRefresh(); return; }
+      h += LD.approvalsHtml(c, c.deals.concat(c.vpas).map(function (d) { return d.opportunityid; })) + '<div id="ldFyi"></div>' + hierarchy(c, null);
+      root.innerHTML = h; wire(); bindRefresh();
+      fyi(c).then(function (x) { var el = document.getElementById("ldFyi"); if (el) { el.innerHTML = x; } });
+    });
+  }
+  function bindRefresh() { var r = document.getElementById("ldRefresh"); if (r) { r.onclick = function () { render(); }; } }
+
+  /* ---------- lead: prospect slot (slide 193) ---------- */
+  function lead() {
+    return LD.W().retrieveRecord("lead", id, "?$select=fullname,companyname,lam_mdmrequestid,_parentaccountid_value,statecode").then(function (l) {
+      var acc = l._parentaccountid_value;
+      return (acc ? LD.load(acc, { bookings: false }) : Promise.resolve(null)).then(function (c) {
+        var h = card('<div class="lk-eyebrow">Prospect slot</div><div class="ld-ttl">' + E(l.companyname || l.fullname) + '</div><div class="ld-meta">Lead ' + E(l.lam_mdmrequestid || "") +
+          (c && c.account ? " · " + lnk("account", c.account.accountid, c.account.name) + " " + pill(fv(c.account, "lam_customerstatus") || "Prospect", tone(fv(c.account, "lam_customerstatus") || "Prospect")) : "") +
+          '</div><div class="lk-small lk-muted" style="margin-top:6px">A prospect can be forecast and get a factory slot before MDM activates the customer. The SAP order and PO booking wait for an active customer.</div>' +
+          '<div class="ld-acts">' + btn("Reserve slot", "calendar", dlg("leadslot", { lead: id, account: acc }), "primary") + btn("Refresh", "refresh", 'id="ldRefresh"') + "</div>", "ld-hero");
+        if (!c) { root.innerHTML = h + card('<div class="lk-muted">No prospect account is linked to this lead yet (Parent account for lead).</div>'); wire(); bindRefresh(); return; }
+        h += card('<div class="lk-eyebrow">Forecast and slot</div>' + tbl(["Opportunity", "Type", "Forecast", "#Value", "Quote", "Slot", "Requested", "Committed"], c.strategics.concat(c.txns).map(function (o) {
+          var pq = c.primary(o.opportunityid), sl = c.slotOf(o.opportunityid);
+          return "<tr><td>" + lnk("opportunity", o.opportunityid, o.name) + "</td><td>" + E(fv(o, "lam_opptype")) + "</td><td>" + E(fv(o, "msdyn_forecastcategory") || "-") + '</td><td class="n">' + M(o.estimatedvalue) +
+            "</td><td>" + (pq ? lnk("quote", pq.quoteid, pq.lam_quoteversionid) : "-") + "</td><td>" + (sl ? lnk("lam_slotrequest", sl.lam_slotrequestid, sl.lam_name) + " " + pill(fv(sl, "lam_slotstatus"), tone(fv(sl, "lam_slotstatus"))) : "-") +
+            "</td><td>" + LD.day(sl && sl.lam_requesteddate) + "</td><td>" + LD.day(sl && sl.lam_committedshipdate) + "</td></tr>";
+        }).join("")));
+        root.innerHTML = h; wire(); bindRefresh();
+      });
+    });
+  }
+
+  /* ---------- opportunity: hierarchy with this record highlighted ---------- */
+  function opportunity() {
+    return LD.W().retrieveRecord("opportunity", id, "?$select=lam_opptype,_customerid_value,lam_oppid,name").then(function (o) {
+      if (!o._customerid_value) { root.innerHTML = card('<div class="lk-muted">Set the customer to see this record in its hierarchy.</div>'); return; }
+      return LD.load(o._customerid_value, { bookings: false }).then(function (c) {
+        if (!D.lens) { st.lens = o.lam_opptype === T.Strategic || o.lam_opptype === T.Transaction && !c.byId[id]._lam_deal_value ? "strategic" : st.lens; }
+        var a = o._customerid_value, acts = "";
+        if (o.lam_opptype === T.Deal) { acts = btn("Add item", "plus", dlg("join", { account: a, deal: o.lam_oppid }), "primary") + btn("Move item in", "shuffle", dlg("move", { account: a, deal: o.lam_oppid })) + btn("Package", "package", dlg("pkgmove", { account: a, deal: id })); }
+        if (o.lam_opptype === T.Package) { acts = btn("Edit package", "pencil", dlg("package", { account: a, pkg: id }), "primary") + btn("Add deal", "plus", dlg("pkgmove", { account: a, pkg: id })); }
+        if (o.lam_opptype === T.Transaction) { acts = btn("Quote & slot", "calendar", dlg("slot", { account: a, fid: id }), "primary") + btn("Add to deal", "plus", dlg("join", { account: a, fid: id })) + btn("Forecast", "target", dlg("forecast", { account: a, opp: id })); }
+        if (o.lam_opptype === T.VPA) { acts = btn("VPA check", "scale", dlg("vpa", { account: a, vpa: id }), "primary"); }
+        if (o.lam_opptype === T.Strategic) { acts = btn("VPA check", "scale", dlg("vpa", { account: a }), "primary"); }
+        var h = card('<div class="lk-row"><div class="lk-grow"><div class="lk-eyebrow">Deal hierarchy</div><div class="ld-meta">' + lnk("account", a, (c.account || {}).name || "Account") +
+          " &gt; " + E(o.name) + '</div></div><div class="ld-acts" style="margin-top:0">' + acts + btn("Account view", "building", 'id="ldAcc"') + "</div></div>", "ld-hero");
+        h += LD.approvalsHtml(c, [id]) + hierarchy(c, id);
+        root.innerHTML = h; wire();
+        var b = document.getElementById("ldAcc");
+        if (b) { b.onclick = function () { LK.page("dealspkg", { mode: "account", id: a }); }; }
+      });
+    });
+  }
+
+  function render(quiet) {
+    var p = type === "lead" ? lead() : type === "opportunity" ? opportunity() : account(quiet);
+    return p && p.catch && p.catch(fail);
+  }
+  if (type !== "lead" && type !== "opportunity" && type !== "global" && !id) { fail("Open this page from an account, lead or opportunity."); }
+  else { render(); }
+}());
+</script>
+</body>
+</html>

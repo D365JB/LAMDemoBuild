@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rules & revisions</title>
+<!-- Lam Research demo - Scenario 2.1b / 2.5b. "Rules & revisions" command on a Deal. Scoped to the deal and its transactional opportunities:
+     quote revisions next to the guardrail tolerances, material-change rules, the approval trail, the slot and SAP order a configuration change
+     is carried to, and the rules in force for this deal's opportunities. -->
+<link rel="stylesheet" href="lamkit.css" />
+</head>
+<body class="lk-embed">
+<div id="out"></div>
+<div id="body"><div class="lk-card"><div class="lk-shimmer"></div></div></div>
+<script src="lamkit.js"></script>
+<script src="s2kit.js"></script>
+<script>
+var E = LK.esc;
+S2.mount(function () {
+  return S2.opp(S2.id()).then(function (d) {
+    if (!d) { return '<div class="lk-empty">Deal not found.</div>'; }
+    return S2.opps("_lam_deal_value eq " + d.opportunityid).then(function (kids) {
+      var ids = kids.map(function (k) { return k.opportunityid; });
+      var types = kids.map(function (k) { return S2.TT[S2.tt(k)]; }).filter(Boolean);
+      var inForce = types.map(function (t) { return "lam_ordertype eq '" + t[0] + "' or lam_name eq '" + t[1] + "'"; }).join(" or ");
+      return Promise.all([S2.rules(), S2.quotes(ids), S2.slots(ids), S2.orders(ids),
+        S2.q("lam_integrationlog", "?$select=lam_integrationlogid,lam_operation,lam_logstatus,lam_businessstate,createdon,lam_request&$orderby=createdon desc&$top=12&$filter=_lam_opportunity_value eq " +
+          d.opportunityid + " and (lam_operation eq 'SubmitDeal' or lam_operation eq 'RequestApproval' or lam_operation eq 'Decide' or lam_operation eq 'GetCost')"),
+        S2.logs([d.opportunityid].concat(ids)), inForce ? S2.rules(inForce) : Promise.resolve([])]).then(function (r) {
+        var all = r[0], by = function (t) { return all.filter(function (x) { return LK.fv(x, "lam_ruletype") === t; }); };
+        var types0 = types.map(function (t) { return t[0]; });
+        var inRules = r[6].filter(function (x) { return x.lam_name.indexOf("REL-") === 0 || x.lam_name.indexOf("TT-") === 0 || types0.indexOf(x.lam_ordertype) >= 0; });
+        var ap = r[4].map(function (g) {
+          var role = ""; try { role = JSON.parse(g.lam_request || "{}").role || ""; } catch (e) { role = ""; }
+          return [LK.ago(g.createdon), S2.link("lam_integrationlog", g.lam_integrationlogid, g.lam_operation), E(role), S2.pill(LK.fv(g, "lam_logstatus")), '<span class="lk-small">' + E(g.lam_businessstate) + "</span>"];
+        });
+        var cur = r[1].filter(function (x) { return x.lam_isprimary; }).map(function (x) { return x.lam_quoteversionid; }).join(", ");
+        var rev = !S2.fixed("revInside", d) ? [] : [
+          { label: "Revision inside guardrails", icon: "pencil", payload: { action: "revInside" },
+            preview: "Creates the next revision of the approved quote (" + E(cur) + "): payment terms Net 45 and 50K off. Each change is checked against GR-DEALVALUE, GR-MARGIN and GR-TERMS; inside tolerance the approval stands." },
+          { label: "Second round outside guardrails", icon: "pencil", payload: { action: "revRound2" },
+            preview: "Creates a further revision that drops the deal value beyond the GR-DEALVALUE tolerance. The approval re-opens for the roles whose guardrail is broken." },
+          { label: "Approve next pending role", icon: "check", payload: { action: "approvePending" }, preview: "Records the decision of the next role still pending on this deal." },
+          { label: "SAP cost check", icon: "calculator", payload: { action: "costCheck" }, preview: "Gets the current cost from SAP. If the margin moves beyond GR-MARGIN, the Financial ADM approval re-opens." },
+          { label: "Configuration change on a revision", icon: "pencil", payload: { action: "revConfig" },
+            preview: "Changes the configuration on a revision (MC-CONFIG): SAP VC re-runs, the slot is re-committed in Kinaxis and the <b>existing</b> SAP order is changed - no second order is created." }];
+        return S2.header("Deal " + d.lam_oppid + " · rules & revisions", E(d.name), "", S2.chips(kids.map(function (k) { return [S2.tt(k) || "Opportunity", "opportunity", k.opportunityid, k.lam_oppid]; }))) +
+          '<div class="cols"><div>' +
+          S2.card("Quote revisions on this deal", S2.kv([["Deal status", S2.pill(LK.fv(d, "lam_dealstatus"))], ["Approved deal value", LK.money(d.lam_approveddealvalue)],
+            ["Payment terms", E(d.lam_paymentterms)], ["Margin", E(d.lam_margin)], ["Gate status", '<span class="lk-small">' + E(d.lam_gatestatus) + "</span>"]]) +
+            '<div style="height:8px"></div>' + S2.quoteTable(r[1], ["Change", function (x) { return '<span class="lk-small">' + E(x.lam_changesfromprevious) + "</span>"; }]) + S2.bar(rev)) +
+          S2.card("Configuration change carried to the slot request and SAP order", r[2] + '<div style="height:8px"></div>' + S2.orderTable(r[3])) +
+          S2.card("Approval trail on " + E(d.lam_oppid), S2.table(["When", "Step", "Role", "Status", "Detail"], ap)) +
+          "</div><div>" + S2.card("Guardrail tolerances (configurable)", S2.ruleTable(by("Guardrail"), true)) + S2.card("Material change rules", S2.ruleTable(by("Material Change"), true)) + r[5] + "</div></div>" +
+          S2.card("Rules in force for this deal's opportunities", S2.ruleTable(inRules, true)) +
+          S2.card("All variant rules: release by order type, transaction types and other configurable rules", S2.ruleTable(all.filter(function (x) {
+            var t = LK.fv(x, "lam_ruletype"); return t !== "Guardrail" && t !== "Material Change"; }), true));
+      });
+    });
+  });
+});
+</script>
+</body>
+</html>

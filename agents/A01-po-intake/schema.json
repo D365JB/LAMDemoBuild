@@ -1,0 +1,13 @@
+{"type":"object","additionalProperties":false,
+ "required":["po","poDate","language","soldTo","buyer","shipTo","quoteRef","oppRef","vpaRef","requisition","currency","paymentTerms","incoterms","lines","total","creditApplied","notes","confidence","citations"],
+ "properties":{
+  "po":{"type":"string"},"poDate":{"type":"string"},"language":{"type":"string"},
+  "soldTo":{"type":"object","additionalProperties":false,"required":["name","partnerId","address"],
+            "properties":{"name":{"type":"string"},"partnerId":{"type":"string"},"address":{"type":"string"}}},
+  "buyer":{"type":"string"},"shipTo":{"type":"string"},"quoteRef":{"type":"string"},"oppRef":{"type":"string"},"vpaRef":{"type":"string"},
+  "requisition":{"type":"string"},"currency":{"type":"string"},"paymentTerms":{"type":"string"},"incoterms":{"type":"string"},
+  "lines":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["line","material","description","qty","unitPrice","amount"],
+           "properties":{"line":{"type":"integer"},"material":{"type":"string"},"description":{"type":"string"},
+                         "qty":{"type":"number"},"unitPrice":{"type":"number"},"amount":{"type":"number"}}}},
+  "total":{"type":"number"},"creditApplied":{"type":"number"},"notes":{"type":"string"},
+  "confidence":{"type":"number"},"citations":{"type":"array","items":{"type":"string"}}}}

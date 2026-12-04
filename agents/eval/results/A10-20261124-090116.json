@@ -1,0 +1,261 @@
+{
+ "summary": "A10 2/2 pass (100%), p50 6.2s [offline, chat]",
+ "pack": "5ecba2066a",
+ "results": [
+  {
+   "id": "MS-KB2001",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 7914,
+   "note": null,
+   "output": {
+    "tasks": [
+     {
+      "n": 1,
+      "name": "Site readiness and move-in inspection",
+      "skill": "Install Lead",
+      "headcount": 1,
+      "hours": 4,
+      "part": null,
+      "qty": 0,
+      "safetyHold": "Badge and site induction; fab escort",
+      "qualityCheck": "Floor load, power and exhaust signed off by the customer",
+      "procedureRef": "Step 1",
+      "dependsOn": []
+     },
+     {
+      "n": 2,
+      "name": "Uncrate, position and level",
+      "skill": "Mechanical Install",
+      "headcount": 2,
+      "hours": 6,
+      "part": null,
+      "qty": 0,
+      "safetyHold": "Two-person lift; crane plan",
+      "qualityCheck": "Level within 0.1 mm/m; shock logger reviewed",
+      "procedureRef": "Step 2",
+      "dependsOn": [
+       1
+      ]
+     },
+     {
+      "n": 3,
+      "name": "Facilities hook-up",
+      "skill": "Facilities Hook-up",
+      "headcount": 2,
+      "hours": 8,
+      "part": null,
+      "qty": 0,
+      "safetyHold": "LOTO on all energy sources; gas line purge",
+      "qualityCheck": "Helium leak check below 1e-9 mbar l/s",
+      "procedureRef": "Step 3",
+      "dependsOn": [
+       2
+      ]
+     },
+     {
+      "n": 4,
+      "name": "Install process module kits",
+      "skill": "Mechanical Install",
+      "headcount": 2,
+      "hours": 10,
+      "part": "716-98900-001",
+      "qty": 6,
+      "safetyHold": "Confined space permit for PM bay",
+      "qualityCheck": "Torque record per PM",
+      "procedureRef": "Step 4",
+      "dependsOn": [
+       3
+      ]
+     },
+     {
+      "n": 5,
+      "name": "Pump-down and leak check",
+      "skill": "Vacuum Specialist",
+      "headcount": 1,
+      "hours": 6,
+      "part": null,
+      "qty": 0,
+      "safetyHold": "Vacuum hazard; pump exhaust routed",
+      "qualityCheck": "Base pressure and rate of rise within spec",
+      "procedureRef": "Step 5",
+      "dependsOn": [
+       4
+      ]
+     },
+     {
+      "n": 6,
+      "name": "RF and software configuration",
+      "skill": "RF Specialist",
+      "headcount": 1,
+      "hours": 6,
+      "part": null,
+      "qty": 0,
+      "safetyHold": "RF interlock test; LOTO for RF",
+      "qualityCheck": "Software version and recipe set confirmed",
+      "procedureRef": "Step 6",
+      "dependsOn": [
+       3
+      ]
+     },
+     {
+      "n": 7,
+      "name": "Process qualification",
+      "skill": "Process Engineer",
+      "headcount": 1,
+      "hours": 12,
+      "part": null,
+      "qty": 0,
+      "safetyHold": "Chemical handling for test wafers",
+      "qualityCheck": "Etch rate within 0.5% and uniformity within 0.25%",
+      "procedureRef": "Step 7",
+      "dependsOn": [
+       5,
+       6
+      ]
+     },
+     {
+      "n": 8,
+      "name": "Customer acceptance and sign-off",
+      "skill": "Install Lead",
+      "headcount": 1,
+      "hours": 3,
+      "part": null,
+      "qty": 0,
+      "safetyHold": "none",
+      "qualityCheck": "Customer acceptance certificate signed",
+      "procedureRef": "Step 8",
+      "dependsOn": [
+       7
+      ]
+     }
+    ],
+    "notes": "Step 6 can run alongside Steps 4-5 because it only needs power and facilities connected.",
+    "confidence": 0.97,
+    "citations": [
+     "KB-2001"
+    ]
+   }
+  },
+  {
+   "id": "MS-TABLE",
+   "pass": true,
+   "path": "AI",
+   "latencyMs": 4575,
+   "note": null,
+   "output": {
+    "tasks": [
+     {
+      "n": 1,
+      "name": "Tool shutdown and isolation",
+      "skill": "Field Engineer",
+      "headcount": 1,
+      "hours": 2,
+      "part": null,
+      "qty": 0,
+      "safetyHold": "LOTO on all energy sources",
+      "qualityCheck": "Zero-energy verified",
+      "procedureRef": "Step 1",
+      "dependsOn": []
+     },
+     {
+      "n": 2,
+      "name": "Remove chamber lid and old liner",
+      "skill": "Mechanical Install",
+      "headcount": 2,
+      "hours": 3,
+      "part": null,
+      "qty": 0,
+      "safetyHold": "Two-person lift",
+      "qualityCheck": "Sealing surfaces inspected",
+      "procedureRef": "Step 2",
+      "dependsOn": [
+       1
+      ]
+     },
+     {
+      "n": 3,
+      "name": "Fit new liner kit",
+      "skill": "Mechanical Install",
+      "headcount": 2,
+      "hours": 4,
+      "part": "853-40010-901",
+      "qty": 2,
+      "safetyHold": "Cleanroom gowning",
+      "qualityCheck": "Torque record",
+      "procedureRef": "Step 3",
+      "dependsOn": [
+       2
+      ]
+     },
+     {
+      "n": 4,
+      "name": "Restore facilities",
+      "skill": "Facilities Hook-up",
+      "headcount": 1,
+      "hours": 2,
+      "part": null,
+      "qty": 0,
+      "safetyHold": "Gas line purge",
+      "qualityCheck": "Facilities checklist signed",
+      "procedureRef": "Step 4",
+      "dependsOn": [
+       3
+      ]
+     },
+     {
+      "n": 5,
+      "name": "Pump-down and leak check",
+      "skill": "Vacuum Specialist",
+      "headcount": 1,
+      "hours": 5,
+      "part": null,
+      "qty": 0,
+      "safetyHold": "Vacuum hazard",
+      "qualityCheck": "Rate of rise within spec",
+      "procedureRef": "Step 5",
+      "dependsOn": [
+       4
+      ]
+     },
+     {
+      "n": 6,
+      "name": "Recipe and software update",
+      "skill": "Process Engineer",
+      "headcount": 1,
+      "hours": 3,
+      "part": null,
+      "qty": 0,
+      "safetyHold": "none",
+      "qualityCheck": "Recipe version confirmed",
+      "procedureRef": "Step 6",
+      "dependsOn": [
+       4
+      ]
+     },
+     {
+      "n": 7,
+      "name": "Seasoning and qualification wafers",
+      "skill": "Process Engineer",
+      "headcount": 1,
+      "hours": 6,
+      "part": null,
+      "qty": 0,
+      "safetyHold": "Chemical handling",
+      "qualityCheck": "Etch rate within spec",
+      "procedureRef": "Step 7",
+      "dependsOn": [
+       5,
+       6
+      ]
+     }
+    ],
+    "notes": "Step 6 needs only facilities, so it can run alongside Step 5 after Step 4 is complete.",
+    "confidence": 0.96,
+    "citations": [
+     "FP-310"
+    ]
+   }
+  }
+ ]
+}

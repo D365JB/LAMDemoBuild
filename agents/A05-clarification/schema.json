@@ -1,0 +1,13 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["language", "greeting", "paragraphs", "questionsAsked", "confidence", "citations"],
+  "properties": {
+    "language": {"type": "string", "description": "English name of the language the customer wrote in; everything below is written in it"},
+    "greeting": {"type": "string"},
+    "paragraphs": {"type": "array", "items": {"type": "string"}},
+    "questionsAsked": {"type": "array", "items": {"type": "string"}},
+    "confidence": {"type": "number"},
+    "citations": {"type": "array", "items": {"type": "string"}}
+  }
+}
