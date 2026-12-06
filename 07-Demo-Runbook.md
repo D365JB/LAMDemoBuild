@@ -214,7 +214,7 @@ s1a reset (deletes the gate tasks, clears the gate status, puts 90006 back at Qu
 ### Click path and talk track
 | # | Click | Say |
 |---|---|---|
-| 1 | Opportunity **23456** → Overview → *Quotes* card **400123_v3** (Accepted, primary) → **Studio** tab: version rail v1/v2/v3 | "Quotes are versioned: v1, v2 and v3 for the same configuration, Kiyo GX on L6 with 6 PMs." |
+| 1 | Opportunity **23456** → Overview → *Quotes* card **400123_v3** (Accepted, primary) → **Studio** tab: version rail v1/v2/v3 for the **400123** family only; **400161_v1** is a separate tools-and-services quote for Scene 1.2a | "Quotes are versioned: v1, v2 and v3 for the same configuration, Kiyo GX on L6 with 6 PMs." |
 | 2 | Studio → *SAP Variant Configuration* card (pill *SAP VC valid*). If the pill says *Config not checked*: **Validate configuration** → the Agent run pane shows the SAP VC call. *Classic path:* **Validate Config (SAP VC)** → wait about 10 seconds → refresh | "SAP Variant Configuration checks the build. This one is valid, and the option prices come back too." |
 | 3 | Edit the **Configuration** field: change `6 PMs` to `8 PMs` → save → Studio **Validate configuration** (if it is not shown because the status is still Valid, use the ribbon **Validate Config (SAP VC)**) → the pane and Studio refresh | "8 PMs on L6 is invalid. SAP says the platform supports at most 6 process modules, and the quote is held." Then change it back to `6 PMs`. |
 | 4 | Studio → KPIs and price ladders → *Detailed waterfall ›* (opens the **Lam Version & Pricing** tab) | "The price waterfall: list, target, offered and final, with discount at each step." |

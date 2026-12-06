@@ -110,10 +110,10 @@ function load() {
     "lam_configresult,lam_changesfromprevious,lam_configuration,statecode,description,lam_serviceconfig,_lam_agreement_value,lam_icertisresult,_opportunityid_value,createdon,effectivefrom,effectiveto")
     .then(function (q) {
       var base = (q.lam_quoteversionid || q.quotenumber || "").split("_v")[0].split("-")[0];
-      var vf = q._opportunityid_value ? "_opportunityid_value eq " + q._opportunityid_value : "startswith(lam_quoteversionid,'" + base + "_v')";
+      var vf = "startswith(lam_quoteversionid,'" + base + "_v')" + (q._opportunityid_value ? " and _opportunityid_value eq " + q._opportunityid_value : "");
       return Promise.all([
         q,
-        LK.get("quote", "?$select=lam_quoteversionid,name,totalamount,lam_versiontype,lam_isprimary,createdon&$filter=" + vf + "&$orderby=createdon asc"),
+        LK.get("quote", "?$select=quoteid,lam_quoteversionid,name,totalamount,lam_versiontype,lam_isprimary,createdon&$filter=" + vf + "&$orderby=createdon asc"),
         LK.get("quotedetail", "?$select=lineitemnumber,quantity,priceperunit,extendedamount,baseamount,lam_listprice,lam_targetprice,lam_targetpricesource,lam_offeredprice,lam_finalprice," +
           "lam_pricemethod,lam_pricerounds,lam_discountpct,lam_creditamount,lam_credittype,lam_pricereason,lam_waterfall,lam_equipmentids,productdescription,lam_overrideapprover" +
           "&$expand=productid($select=name,standardcost,productnumber)&$filter=_quoteid_value eq " + qid + "&$orderby=lineitemnumber asc"),

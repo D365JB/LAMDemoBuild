@@ -1,0 +1,99 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+
+const html = fs.readFileSync(path.join(__dirname, "..", "webresources", "lam_", "html", "quotestudio.html"), "utf8");
+const script = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
+    .map(match => match[1]).find(source => source.includes("function load()"));
+
+function quote(id, version, opportunity, total) {
+    return {
+        quoteid: id, lam_quoteversionid: version, quotenumber: version.split("_v")[0],
+        name: "Quote " + version, _opportunityid_value: opportunity, totalamount: total,
+        lam_versiontype: 520000001, createdon: "2026-11-23T21:58:00Z"
+    };
+}
+
+async function studio(current, quotes) {
+    const elements = {}, cards = [], opened = [], queries = [];
+    const element = selector => elements[selector] ||= { innerHTML: "", textContent: "", style: {}, querySelectorAll: () => [] };
+    const context = {
+        document: {
+            querySelectorAll: selector => {
+                if (selector !== ".ver[data-q]") { return []; }
+                cards.length = 0;
+                for (const match of element("#head").innerHTML.matchAll(/class="ver[^"]*" data-q="([^"]+)"/g)) {
+                    cards.push({ getAttribute: () => match[1] });
+                }
+                return cards;
+            }
+        },
+        LK: {
+            recordId: () => current.quoteid,
+            X: () => ({
+                WebApi: { retrieveRecord: async entity => entity === "quote" ? current : { name: "Tool opportunity" } }
+            }),
+            get: async (entity, query) => {
+                if (entity !== "quote") { return []; }
+                queries.push(query);
+                const family = /startswith\(lam_quoteversionid,'([^']+)'\)/.exec(query);
+                const opportunity = /_opportunityid_value eq ([^& ]+)/.exec(query);
+                const selected = query.split("?$select=")[1].split("&")[0].split(",");
+                return quotes.filter(row =>
+                    (!family || row.lam_quoteversionid.startsWith(family[1])) &&
+                    (!opportunity || row._opportunityid_value === opportunity[1])
+                ).map(row => Object.fromEntries(selected.map(key => [key, row[key]])));
+            },
+            $: element, esc: String, money: value => "$" + value,
+            icon: () => "", fv: (row, key) => row[key], day: value => value,
+            open: (entity, id) => opened.push({ entity, id })
+        }
+    };
+    vm.runInNewContext(script, context);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.doesNotMatch(element("#head").innerHTML, /lk-empty/);
+    return { head: element("#head").innerHTML, cards, opened, queries };
+}
+
+test("version rail excludes other quote families and opportunities, preserving navigation and comparison", async () => {
+    const v1 = quote("quote-1", "400123_v1", "opp-1", 12500000);
+    const v2 = quote("quote-2", "400123_v2", "opp-1", 10400000);
+    const v3 = quote("quote-3", "400123_v3", "opp-1", 10150000);
+    const otherFamily = quote("quote-services", "400161_v1", "opp-1", 20030000);
+    const otherOpportunity = quote("quote-other", "400123_v4", "opp-2", 11000000);
+    const result = await studio(v3, [v1, v2, v3, otherFamily, otherOpportunity]);
+
+    assert.match(result.head, /400123_v1/);
+    assert.match(result.head, /400123_v2/);
+    assert.match(result.head, /class="ver cur" data-q="quote-3"/);
+    assert.doesNotMatch(result.head, /400161|400123_v4|undefined/);
+    assert.match(result.head, /\$250000 \(-2\.4%\) vs v2/);
+    result.cards[0].onclick();
+    assert.deepEqual(result.opened, [{ entity: "quote", id: "quote-1" }]);
+});
+
+test("a separate tools-and-services quote shows only its own versions", async () => {
+    const tool = quote("tool-quote", "400123_v3", "opp-1", 10150000);
+    const service1 = quote("services-1", "400161_v1", "opp-1", 20030000);
+    const service2 = quote("services-2", "400161_v2", "opp-1", 20000000);
+    const result = await studio(service2, [tool, service1, service2]);
+
+    assert.match(result.head, /400161_v1/);
+    assert.match(result.head, /400161_v2/);
+    assert.doesNotMatch(result.head, /400123/);
+});
+
+test("quotes without an opportunity or version ID retain quote-number family lookup", async () => {
+    const v1 = quote("quote-1", "400123_v1", null, 12500000);
+    const current = quote("quote-2", "400123_v2", null, 10400000);
+    current.lam_quoteversionid = null;
+    current.quotenumber = "400123-2";
+    const result = await studio(current, [v1, quote("quote-2", "400123_v2", null, 10400000),
+        quote("other-quote", "400161_v1", null, 20030000)]);
+
+    assert.match(result.head, /400123_v1/);
+    assert.doesNotMatch(result.head, /400161/);
+    assert.doesNotMatch(result.queries[0], /_opportunityid_value eq/);
+});
