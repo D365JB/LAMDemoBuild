@@ -200,13 +200,13 @@
 
   function decide(outcome) {
     if (busy || !pending) { return; }
+    var rq = parse(pending.lam_request), who = me(), comments = LK.$("#cmt").value || "";
     busy = true;
-    var rq = parse(pending.lam_request), who = me();
     LK.$("#bar").innerHTML = '<div class="busy"><i></i>Recording your ' + (outcome === "Approve" ? "approval" : "rejection") + " and routing the deal\u2026</div>";
     X().WebApi.createRecord("lam_integrationlog", {
       lam_name: "Deal approval decision (D365)", lam_system: 520000013, lam_operation: "Decide", lam_direction: 520000000,
       lam_logstatus: 520000000, lam_retrycount: 0, "lam_opportunity@odata.bind": "/opportunities(" + oid + ")",
-      lam_request: JSON.stringify({ requestLogId: pending.lam_integrationlogid, outcome: outcome, comments: LK.$("#cmt").value || "", responder: who, role: rq.role }),
+      lam_request: JSON.stringify({ requestLogId: pending.lam_integrationlogid, outcome: outcome, comments: comments, responder: who, role: rq.role }),
       lam_businessstate: outcome + " submitted in D365 by " + who + " (" + rq.role + ")."
     }).then(function (r) { return poll(r.id, Date.now()); }).then(function (log) {
       if (log.lam_httpstatus === 409) { return load().then(function () { resetBar(); LK.toast("Already answered in Teams - the card is up to date."); }); }

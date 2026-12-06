@@ -737,6 +737,7 @@ Run them in this order. The VPA approval history (where the exception is recorde
 | PO 774 books straight away without a hold | An approved exception for PO 774 is still on VPA-5001 from a rehearsal. Run the reset. |
 | PO 774 held with *"only 0 unit(s) remaining"* | All 3 VPA units are booked (rehearsal leftovers). Run the bookings reset. |
 | No Teams card | Same as Scene 1.1f: check the **Lam Deal Approval** flow is on. The Integration Log *RequestApproval* row shows the HTTP result. |
+| D365 approval card stays on *Recording your approval* | Check for a new *Decide* row in the Integration Log before retrying. If none exists, the decision was not submitted; use the Teams/Outlook card or reopen the corrected D365 card. If a *Decide* row is still processing, do not submit a duplicate. |
 | PO 774 stays Held after both approvals | Open VPA-5001's Integration Log. If the last *RequestApproval* is still *Acknowledged*, the approval hasn't come back from Teams yet. |
 
 ---
