@@ -272,7 +272,7 @@ window.TELL_STORIES = (function () {
                 ["gear", "Reliant pricing", "50% of new list plus recertification.", "Rules"],
                 ["doc", "Explainable", "the line keeps list, target and the target-price source.", "Rules"]], n: "" },
       { t: "Watch for", sh: { f: ["d365", "sap"], h: ["sap"], m: [["d365", "ok", "6.0M, 49% below new"]] },
-            b: [["eye", "Quote 400127_v1", "a refurbished Kiyo GX.", ""],
+            b: [["eye", "Quote 400134_v1", "a refurbished Kiyo GX.", ""],
                 ["eye", "Validate configuration", "11.8M new list → 50% + 100K = 6.0M.", ""],
                 ["eye", "Lam Pricing tab", "the refurbished flag and price source.", ""]], n: "" }
     ]),

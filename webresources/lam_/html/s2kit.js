@@ -50,7 +50,7 @@ var S2 = (function () {
   /* Phase 1: these integration handlers still act on one fixed demo record and ignore the oppid they are sent, so their buttons only show
      on that record. Phase 2 makes the handlers record-driven and removes this map. */
   var FIXED = { extension: "23464", overdueCheck: "23464", resetBranch: "23466", stewardFix: "23461", newUpgradeVersion: "23461",
-    tierApproval: "23463", tierDecide: "23463", legalDecision: "23463", revInside: "70003", revRound2: "70003", approvePending: "70003", costCheck: "70003", revConfig: "70003" };
+    tierApproval: "23463", tierDecide: "23463", legalDecision: "23463", revInside: "70004", revRound2: "70004", approvePending: "70004", costCheck: "70004", revConfig: "70004" };
   function fixed(action, o) { return !FIXED[action] || (o && o.lam_oppid === FIXED[action]); }
 
   /* ---------- related strip: account, parent, deal, tool, primary quote, bookings, SAP orders */

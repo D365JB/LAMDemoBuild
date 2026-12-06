@@ -150,8 +150,8 @@
       rs: ["opportunities,processes,quotes", "bookings", "gaps"],
       scenes: [].concat(
         U("2.1", "Refurbished or used tool", "p23", "A tool reused from another application and fab: its own transaction type, pricing method and source; otherwise the new-tool flow.", [
-          { no: "2.1a", ref: "2.1", tk: "s2.1", t: "Refurbished tool: Reliant pricing", who: "Sales Ops", c: "Quote 400127_v1 \u2192 Validate Config", go: quote("400127_v1") },
-          { no: "2.1b", ref: "2.6", t: "Variant rules, transaction types, net tool requirement", who: "Sales Ops", c: "Deal 70003 \u2192 Rules & Revisions; Strategic 90001 \u2192 Net Tool Requirement", go: opp("70003") }]),
+          { no: "2.1a", ref: "2.1", tk: "s2.1", t: "Refurbished tool: Reliant pricing", who: "Sales Ops", c: "Quote 400134_v1 \u2192 Validate Config", go: quote("400134_v1") },
+          { no: "2.1b", ref: "2.6", t: "Variant rules, transaction types, net tool requirement", who: "Sales Ops", c: "Deal 70004 \u2192 Rules & Revisions; Strategic 90001 \u2192 Net Tool Requirement", go: opp("70004") }]),
         U("2.2", "Upgrade on an installed tool", "p24", "The upgrade configured against the tool as it is maintained today, with the knowledge to decide whether it applies.", [
           { no: "2.2a", ref: "2.2", tk: "s2.2", t: "Upgrade against the as-maintained installed base", who: "Sales Ops", c: "Quote 400128_v1 (tool 21345) \u2192 Validate Config", go: quote("400128_v1") }]),
         U("2.3", "Evaluation tool", "p24", "Lam ships and owns the tool until buy-out or return; slotting and shipping approvals recorded separately; show both outcomes.", [
@@ -162,7 +162,7 @@
           { no: "2.4b", ref: "2.9", t: "Software: tier approval, Legal, keys, renewal", who: "Order Manager", c: "PO 4500098776 \u2192 Software", go: po("4500098776") }]),
         U("2.5", "Revision of an approved quote", "p25", "Revise the approved quote inside and outside the guardrails, then a negotiation change that reopens deal approval.", [
           { no: "2.5a", ref: "2.5", tk: "s2.5", t: "Quote revision inside vs. outside guardrails", who: "Sales Ops", c: "Quote 400123_v3 \u2192 New Version", go: quote("400123_v3") },
-          { no: "2.5b", ref: "2.10", t: "Revisions of the approved refurb quote", who: "Sales Ops", c: "Deal 70003 \u2192 Rules & Revisions (400127): config change last", go: opp("70003") }])) },
+          { no: "2.5b", ref: "2.10", t: "Revisions of the approved refurb quote", who: "Sales Ops", c: "Deal 70004 \u2192 Rules & Revisions (400134): config change last", go: opp("70004") }])) },
     { n: "3", t: "Service-only deal", s: "Scenario 3 \u00b7 PDF p29\u201335", checks: [dealChk("70002", "Draft", "services")],
       rs: ["services", "gaps"],
       scenes: [].concat(

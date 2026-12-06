@@ -23,10 +23,10 @@ if not hasattr(M, "ch"):
 HERE = os.path.dirname(os.path.abspath(__file__))
 PDFDIR = os.path.join(HERE, "..", "..", "data", "po")
 C1 = "100245"
-S2_OPPS = ("23460", "23461", "23462", "23463", "23464", "23465", "23466", "70003")
+S2_OPPS = ("23468", "23461", "23462", "23463", "23464", "23465", "23466", "70004")
 LIVE_OPPS = ("23467", "24567")  # created live by the s2 handlers / license booking
-LIVE_QUOTE_PREFIX = ("400127_v", "400128_v", "400131_v", "400132_v", "400133_v")
-KEEP_QUOTES = ("400127_v1", "400128_v1", "400131_v1", "400132_v1", "400133_v1")
+LIVE_QUOTE_PREFIX = ("400134_v", "400128_v", "400131_v", "400132_v", "400133_v")
+KEEP_QUOTES = ("400134_v1", "400128_v1", "400131_v1", "400132_v1", "400133_v1")
 S2_POS = ("4500099130", "4500099131", "4500099132", "4500099133")
 ENT_NAMES = ("ENT-21345-UPG-RF2", "ENT-21345-UPG-LINER", "ENT-23463-SW")
 OT = {"System": 520000000, "Upgrade": 520000001, "Evaluation": 520000002, "Software": 520000003}
@@ -160,7 +160,7 @@ def cleanup(L, ctx):
     opp_ids = {o: L.find("opportunities", "opportunityid", "lam_oppid", o) for o in S2_OPPS + LIVE_OPPS}
     for so in L.q("salesorders?$select=salesorderid,lam_customerpo,description,_opportunityid_value,statecode"):
         mine = (so.get("lam_customerpo") in S2_POS or "(s2)" in (so.get("description") or "")
-                or (so.get("_opportunityid_value") in {opp_ids.get(o) for o in ("23460", "23461", "23465", "23466")}))
+                or (so.get("_opportunityid_value") in {opp_ids.get(o) for o in ("23468", "23461", "23465", "23466")}))
         if mine:
             if so.get("statecode") not in (0, None):
                 L.soft_patch("reopen so", "salesorders", so["salesorderid"], {"statecode": 0, "statuscode": 1})
@@ -206,7 +206,7 @@ def cleanup(L, ctx):
         _del(L, "lam_slotrequests", "lam_slotrequestid", f"_lam_opportunity_value eq {rid}")
         _del(L, "lam_legalreviews", "lam_legalreviewid", f"_lam_opportunity_value eq {rid}")
         _del(L, "lam_toolrequirements", "lam_toolrequirementid", f"_lam_opportunity_value eq {rid}")
-        if oid in ("23460", "23461", "23463", "23465", "23466", "70003"):
+        if oid in ("23468", "23461", "23463", "23465", "23466", "70004"):
             _del(L, "lam_integrationlogs", "lam_integrationlogid", f"_lam_opportunity_value eq {rid}")
             _del(L, "tasks", "activityid", f"_regardingobjectid_value eq {rid}")
         else:  # 23462 / 23464 are also used by other scenes: only remove what the s2 handlers wrote
@@ -226,7 +226,7 @@ def cleanup(L, ctx):
             _del(L, "lam_integrationlogs", "lam_integrationlogid", f"_lam_opportunity_value eq {rid}")
             _del(L, "opportunities", "opportunityid", f"opportunityid eq {rid}")
             print(f"  deleted live-created {oid}")
-    for q in ("400128_v1", "400127_v1", "400129_v1"):
+    for q in ("400128_v1", "400134_v1", "400129_v1"):
         qid = ctx["quote"].get(q) or L.find("quotes", "quoteid", "lam_quoteversionid", q)
         if qid:
             _del(L, "lam_integrationlogs", "lam_integrationlogid", f"_lam_quote_value eq {qid}")

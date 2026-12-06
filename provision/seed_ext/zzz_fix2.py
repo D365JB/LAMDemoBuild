@@ -1,8 +1,8 @@
 """Seed for fix-round package `zzz_fix2` (Scenario 2 PDF gaps). Runs after s2.py in reset step `gaps`; idempotent.
 
-- Refurbished tool PO 4500099134 (FID 23460, quote 400127_v1, USD 6.0M) in the PO inbox as Received, so the PO Intake Agent
-  books it and links it to SAP order 5800175 (created at slot approval in Scene 2.1). Reset removes its booking artefacts and
-  takes 23460's booked value back out of the 90001 and deal 70003 roll-ups.
+- Refurbished tool PO 4500099134 uses dedicated FID 23468, quote 400134_v1 and deal 70004 (USD 6.0M).
+  Scenario 1 retains 23460 / 400127_v1 / 70003 / PO 4500098773. Reset removes only the Scenario 2 booking artefacts
+  and takes 23468's booked value back out of the 90001 and deal 70004 roll-ups.
 - Software quote 400129_v1 line: installed tools covered (21345 + Fab 1 EI server), 12-month term and 5% renewal uplift on the line.
 - 23460 forecast publication history cleared, so the publish in Scene 2.1 is the only entry.
 - 23461 / 23462 / 23463 forecast category re-saved with the published category cleared, so the integration publishes each to
@@ -25,10 +25,10 @@ PO = {"channel": "Email", "format": "PDF", "language": "en", "poDate": "2027-02-
       "soldTo": {"name": "Customer 1 APAC Ltd.", "partnerId": "290", "address": "9F, Zhifu Rd., Zhongshan Dist., Taipei City 10466, Taiwan"},
       "buyer": "Lin Wu <lin.wu@customer1.example>", "shipTo": "300145", "vpaRef": "", "currency": "USD", "paymentTerms": "Net 30",
       "incoterms": "EXW", "creditApplied": 0, "original": None,
-      "po": REFURB_PO, "quoteRef": "400127_v1", "oppRef": "FID 23460", "requisition": "REQ-7864",
+      "po": REFURB_PO, "quoteRef": "400134_v1", "oppRef": "FID 23468", "requisition": "REQ-7864",
       "lines": [{"line": 10, "material": "CFG-KGX-4", "description": "Reliant refurbished Kiyo GX_4 for Fab 1 (Conductor etch, 130 nm)",
                  "qty": 1, "unitPrice": 6000000, "amount": 6000000}], "total": 6000000,
-      "notes": "Refurbished (Reliant) Kiyo GX_4 per Lam quote 400127_v1. Original use: Wafer clean, 180 nm, Fab."}
+      "notes": "Refurbished (Reliant) Kiyo GX_4 per Lam quote 400134_v1. Original use: Wafer clean, 180 nm, Fab."}
 PUBLISH_FIDS = ("23461", "23462", "23463")
 SW_QUOTE = {"lam_contractmonths": 12, "effectivefrom": "2027-01-01", "effectiveto": "2027-12-31", "paymenttermscode": 1,
             "lam_serviceconfig": "EI analytics software subscription: installed tool 21345 (Kiyo GX, Fab 1) via Fab 1 EI server; 12 months; renewal uplift 5%"}
@@ -44,8 +44,49 @@ def _del(L, es, pk, flt):
             print(f"  warn delete {es}: {str(e)[:120]}")
 
 
+def seed_refurb(L, ctx):
+    from seed_ext.s2 import _opp, _quote
+    t = "opportunity"
+    ctx["opp"]["90001"] = ctx["opp"].get("90001") or L.find("opportunities", "opportunityid", "lam_oppid", "90001")
+    deal = {"name": "Deal 70004 - Customer 1 Fab 1 Scenario 2 Reliant tool", "lam_oppid": "70004",
+            "lam_opptype": M.ch(t, "lam_opptype", "Deal"),
+            "lam_dealtype": M.ch(t, "lam_dealtype", "Refurbished and Upgrades Only"),
+            "lam_dealstatus": M.ch(t, "lam_dealstatus", "Approved"), "estimatedvalue": 6000000,
+            "lam_approveddealvalue": 6000000, "lam_costsnapshot": 3360000, "lam_costatapproval": 3360000,
+            "lam_costdifference": 0, "lam_margin": 44, "lam_paymentterms": "30 Net", "lam_discountmax": 10,
+            "lam_approvalroute": "Refurbished & Upgrades BD -> Financial ADM (margin below 45%)",
+            "description": "(synthetic) Dedicated Scenario 2 refurbished deal; no Scenario 1 booking capacity is shared."}
+    did = _opp(L, ctx, "70004", deal)
+    body = {"name": "FID 23468 - Customer 1 Fab 1 Scenario 2 Reliant refurbished Kiyo GX", "lam_oppid": "23468",
+            "lam_opptype": M.ch(t, "lam_opptype", "Transaction"), "lam_transactiontype": M.ch(t, "lam_transactiontype", "Reliant"),
+            "lam_opportunitytype": M.ch(t, "lam_opportunitytype", "Reliant"), "lam_stage": M.ch(t, "lam_stage", "Qualification"),
+            "estimatedvalue": 6000000, "estimatedclosedate": "2027-08-16", "msdyn_forecastcategory": M.FORECAST["Upside"],
+            "lam_publishedcategory": "Upside", "closeprobability": 40, "lam_bookedvalue": 0,
+            "lam_refurbished": M.ch(t, "lam_refurbished", "Refurbished"),
+            "lam_originalappnodefab": "Wafer clean, 180 nm, Fab", "lam_originalapplication": "Wafer clean",
+            "lam_originalnode": "180 nm", "lam_originalfab": "Fab", "lam_application": "Conductor etch", "lam_node": "130 nm",
+            "lam_newfab": "Fab 1", "lam_targetconfiguration": "Kiyo GX_4", "lam_productbu": "Clean",
+            "lam_dealtype": deal["lam_dealtype"]}
+    L.bind(body, t, "lam_deal", "opportunities", did)
+    oid = _opp(L, ctx, "23468", body)
+    qid = _quote(L, ctx, "400134_v1", "400134", "23468", "Accepted",
+                 [(1, "CFG-KGX-4", 1, 6000000, 6000000, "FID 23468 (refurbished)")],
+                 {"lam_configuration": "Kiyo GX_4", "paymenttermscode": 1})
+    if not all((did, oid, qid)):
+        raise RuntimeError("Could not create the dedicated Scenario 2 refurbished record chain")
+    L.soft_patch("reset 70004", "opportunities", did, {**deal, "lam_approvalsnapshot": None,
+                                                        "lam_gatestatus": None, "lam_bookedvalue": 0})
+    L.soft_patch("reset 23468", "opportunities", oid, {"lam_orderreference": None, "lam_gatestatus": None,
+                                                       "lam_forecastpublished": None, "lam_bookedvalue": 0})
+    for ln in L.q(f"quotedetails?$select=quotedetailid&$filter=_quoteid_value eq {qid}"):
+        L.soft_patch("400134_v1 rounds", "quotedetails", ln["quotedetailid"], {
+            "lam_pricerounds": "Round 1: $6,200,000; Round 2: $6,000,000", "lam_offeredprice": 6000000,
+            "lam_targetprice": 5900000, "lam_targetpricesource": "(synthetic) last accepted Reliant refurbished Kiyo GX_4 price for Customer 1",
+            "lam_refurbished": True})
+
+
 def cleanup(L, ctx):
-    print("  cleanup: refurbished PO 4500099134 booking, its logs/tasks/actions; 23460 booked value out of the 90001 roll-up")
+    print("  cleanup: refurbished PO 4500099134 booking, its logs/tasks/actions; 23468 booked value out of the 90001 roll-up")
     for b in L.q(f"lam_bookings?$select=lam_bookingid&$filter=lam_ponumber eq '{REFURB_PO}'"):
         bid = b["lam_bookingid"]
         for es, pk, f in (("tasks", "activityid", "_regardingobjectid_value"), ("emails", "activityid", "_regardingobjectid_value"),
@@ -58,14 +99,14 @@ def cleanup(L, ctx):
         if so.get("statecode") not in (0, None):
             L.soft_patch("reopen so", "salesorders", so["salesorderid"], {"statecode": 0, "statuscode": 1})
         _del(L, "salesorders", "salesorderid", f"salesorderid eq {so['salesorderid']}")
-    rid = ctx["opp"].get("23460") or L.find("opportunities", "opportunityid", "lam_oppid", "23460")
+    rid = ctx["opp"].get("23468") or L.find("opportunities", "opportunityid", "lam_oppid", "23468")
     if not rid:
         return
     cur = L.q(f"opportunities?$select=lam_bookedvalue,_lam_parentopportunity_value,_lam_deal_value&$filter=opportunityid eq {rid}")
     was = (cur[0].get("lam_bookedvalue") or 0) if cur else 0
-    L.soft_patch("23460 unbooked", "opportunities", rid, {"lam_bookedvalue": 0, "lam_orderreference": None, "lam_forecastpublished": None,
+    L.soft_patch("23468 unbooked", "opportunities", rid, {"lam_bookedvalue": 0, "lam_orderreference": None, "lam_forecastpublished": None,
                                                           "msdyn_forecastcategory": M.FORECAST["Upside"], "lam_publishedcategory": "Upside"})
-    for key, label in (("_lam_parentopportunity_value", "90001"), ("_lam_deal_value", "deal 70003")):
+    for key, label in (("_lam_parentopportunity_value", "90001"), ("_lam_deal_value", "deal 70004")):
         pid = cur[0].get(key) if cur else None
         if was and pid:
             p = L.q(f"opportunities?$select=lam_bookedvalue&$filter=opportunityid eq {pid}")
@@ -75,7 +116,8 @@ def cleanup(L, ctx):
 
 def load(L, ctx):
     cleanup(L, ctx)
-    print("  refurbished tool PO 4500099134 (FID 23460, quote 400127_v1) -> PO inbox (Received)")
+    seed_refurb(L, ctx)
+    print("  refurbished tool PO 4500099134 (FID 23468, quote 400134_v1) -> PO inbox (Received)")
     tb = "lam_booking"
     body = {"lam_name": f"PO {REFURB_PO}", "lam_ponumber": REFURB_PO, "lam_bookingstatus": M.ch(tb, "lam_bookingstatus", "Received"),
             "lam_intakechannel": M.ch(tb, "lam_intakechannel", PO["channel"]), "lam_language": PO["language"],

@@ -1,6 +1,6 @@
 # s2: Scenario 2 gaps (refurb, upgrade, evaluation, software, revisions): scenes 2.6-2.9 and inserts into 2.1-2.5.
 # Runs inside lam_integration's globals (exec'd by infra/pack_code.py after s1b, so the _s1b_ helpers are available).
-# Everything is scoped to the s2 demo records (FIDs 23460-23466, deal 70003, quotes 400127-400133, POs 4500099120/4500099131-133/
+# Everything is scoped to the s2 demo records (FIDs 23468-23466, deal 70004, quotes 400134-400133, POs 4500099120/4500099131-133/
 # 4500098776, tool 21345) so other scenes behave exactly as before.
 #
 # Demo Control "S2Action" logs (posted by lam_/html/gap_s2_variants.html) carry {"action": ...}:
@@ -12,18 +12,18 @@
 #   extension / overdueCheck                          evaluation 23464: extension to 2027-07-31, overdue against the demo clock
 #   tierApproval / tierDecide / legalDecision         software 23463: discount tier approval, legal review LR-23463-01
 #   recomputeToolReq                                  net tool requirement on 90001 (reused Reliant tools)
-#   revInside / revRound2 / costCheck / approvePending  revisions of approved refurb quote 400127 on deal 70003 (guardrails)
+#   revInside / revRound2 / costCheck / approvePending  revisions of approved refurb quote 400134 on deal 70004 (guardrails)
 
 import threading as _s2_threading
 
 S2_EVAL_OPPS = ("23462", "23464", "23466")
-S2_SLOT_OPPS = {"23460": "400127_v1", "23461": "400128_v2", "23466": "400133_v1"}
+S2_SLOT_OPPS = {"23468": "400134_v1", "23461": "400128_v2", "23466": "400133_v1"}
 S2_SW_PO, S2_SW_ORDER, S2_SW_KEY = "4500098776", "880145", "LISC098454"
 S2_BUYOUT_PO = "4500099120"
-S2_POS = ("4500099120", "4500099131", "4500099132", "4500099133", "4500098776")
+S2_POS = ("4500099120", "4500099131", "4500099132", "4500099133", "4500099134", "4500098776")
 S2_OT = {"System": 520000000, "Upgrade": 520000001, "Evaluation": 520000002, "Software": 520000003}
 S2_TXN_OT = {520000000: "System", 520000002: "System", 520000003: "Upgrade", 520000004: "Evaluation", 520000005: "Software"}
-S2_REL = {"23460": "REL-SYSTEM", "23461": "REL-UPGRADE-CFG", "23465": "REL-UPGRADE-KIT", "23466": "REL-EVAL", "23463": "REL-SOFTWARE",
+S2_REL = {"23468": "REL-SYSTEM", "23461": "REL-UPGRADE-CFG", "23465": "REL-UPGRADE-KIT", "23466": "REL-EVAL", "23463": "REL-SOFTWARE",
           "23462": "BKP-EVAL-2"}
 S2_GATE = {"Pending": 520000000, "Approved": 520000001, "Rejected": 520000002}
 S2_FC = {"Upside": 100000002, "Commit": 100000003, "Lost": 100000006}
@@ -143,7 +143,7 @@ def s2_newupgradeversion(req):
 
 # ------------------------------------------------------------------ slot request -> Kinaxis -> SAP order at slot approval
 def s2_requestslot(req):
-    oppid = req.get("oppid") or "23460"
+    oppid = req.get("oppid") or "23468"
     o = _s2_opp(oppid)
     ver = S2_SLOT_OPPS.get(oppid)
     q = _s2_quote(ver) if ver else _s1b_primary_quote(o["opportunityid"])
@@ -668,7 +668,7 @@ def s2_recomputetoolreq(req):
     return "Net tool requirement: " + "; ".join(out)
 
 
-# ------------------------------------------------------------------ revisions of approved refurb quote 400127 (deal 70003) with guardrails
+# ------------------------------------------------------------------ revisions of approved refurb quote 400134 (deal 70004) with guardrails
 def _s2_guardrails():
     return {r["lam_watchedinput"]: float(r.get("lam_threshold") or 0) for r in
             _q(f"lam_variantrules?$select=lam_watchedinput,lam_threshold&$filter=lam_ruletype eq {S2_RT['Guardrail']} and lam_active eq true")
@@ -705,8 +705,8 @@ _s2_prev_route = INTERNAL["approvals.submitdeal"]
 def _s2_is_gr(log):
     if log.get("_lam_quote_value"):
         q = dv("GET", f"quotes({log['_lam_quote_value']})?$select=lam_quoteversionid")
-        return (q.get("lam_quoteversionid") or "").startswith("400127_v")
-    return bool(log.get("_lam_opportunity_value")) and _s2_oppid_of(log["_lam_opportunity_value"]) == "70003"
+        return (q.get("lam_quoteversionid") or "").startswith("400134_v")
+    return bool(log.get("_lam_opportunity_value")) and _s2_oppid_of(log["_lam_opportunity_value"]) == "70004"
 
 
 def _s2_route_deal(log_id, log):
@@ -750,39 +750,39 @@ def _s2_revise(ver_from, ver_to, price, terms_code, why):
     dv("PATCH", f"quotes({qid})", {"paymenttermscode": terms_code[0] if terms_code else src.get("paymenttermscode"),
                                    "lam_configuration": src.get("lam_configuration")})
     new_log("Power Automate Approvals", "SubmitDeal", {"lam_quote": ("quotes", qid)},
-            state=f"Revision {ver_to} of approved refurb quote: checking it against deal 70003's approvals and guardrails.")
-    return f"{ver_to} created ({price:,.0f}{', ' + terms_code[1] if terms_code else ''}) and submitted against deal 70003."
+            state=f"Revision {ver_to} of approved refurb quote: checking it against deal 70004's approvals and guardrails.")
+    return f"{ver_to} created ({price:,.0f}{', ' + terms_code[1] if terms_code else ''}) and submitted against deal 70004."
 
 
 def s2_revinside(req):
-    return _s2_revise("400127_v1", "400127_v2", 5950000, (3, "Net 45"), "customer asks for Net 45 and a 50,000 reduction")
+    return _s2_revise("400134_v1", "400134_v2", 5950000, (3, "Net 45"), "customer asks for Net 45 and a 50,000 reduction")
 
 
 def s2_revround2(req):
-    base = "400127_v2" if _s2_quote("400127_v2") else "400127_v1"
-    return _s2_revise(base, "400127_v3", 5700000, None, "second price round: customer counter at 5.7M")
+    base = "400134_v2" if _s2_quote("400134_v2") else "400134_v1"
+    return _s2_revise(base, "400134_v3", 5700000, None, "second price round: customer counter at 5.7M")
 
 
 def s2_costcheck(req):
-    d = _s1b_opp("70003", "opportunityid,lam_oppid")
+    d = _s1b_opp("70004", "opportunityid,lam_oppid")
     new_log("SAP S/4HANA", "GetCost", {"lam_opportunity": ("opportunities", d["opportunityid"])},
-            state="Deal 70003: re-reading the SAP S/4 standard cost after the revision.")
-    return "SAP S/4 cost check requested for deal 70003 (a cost change re-opens the approved deal)."
+            state="Deal 70004: re-reading the SAP S/4 standard cost after the revision.")
+    return "SAP S/4 cost check requested for deal 70004 (a cost change re-opens the approved deal)."
 
 
 def s2_approvepending(req):
-    d = _s1b_opp("70003", "opportunityid,lam_oppid")
+    d = _s1b_opp("70004", "opportunityid,lam_oppid")
     open_ = _q(f"lam_integrationlogs?$select=lam_integrationlogid,lam_request,createdon&$filter=_lam_opportunity_value eq {d['opportunityid']} "
                f"and lam_operation eq 'RequestApproval' and lam_logstatus ne {LOG['Completed']} and lam_logstatus ne {LOG['Failed']}"
                "&$orderby=createdon asc&$top=1")
     if not open_:
-        return "No approval pending on deal 70003."
+        return "No approval pending on deal 70004."
     role = json.loads(open_[0].get("lam_request") or "{}").get("role", "approver")
     who = req.get("responder") or f"{role} (synthetic)"
     _s1b_log("Power Automate Approvals", "Decide", {"lam_opportunity": ("opportunities", d["opportunityid"])},
              request={"requestLogId": open_[0]["lam_integrationlogid"], "outcome": "Approve", "responder": who,
                       "comments": "Approved in the s2 revision scene."}, state=f"{role} approves in D365.")
-    return f"{role} approval submitted for deal 70003."
+    return f"{role} approval submitted for deal 70004."
 
 
 # ------------------------------------------------------------------ UC2.5-07: configuration change on a revision carried to the slot request
@@ -790,24 +790,24 @@ S2_CFG_CHANGE = "process kit changed to conductor etch 130 nm chemistry (custome
 
 
 def s2_revconfig(req):
-    vers = [v for v in ("400127_v3", "400127_v2", "400127_v1") if _s2_quote(v)]
+    vers = [v for v in ("400134_v3", "400134_v2", "400134_v1") if _s2_quote(v)]
     if not vers:
-        raise RuntimeError("400127 not found")
-    for q in _q("quotes?$select=lam_quoteversionid,lam_configuration&$filter=startswith(lam_quoteversionid,'400127_v')"):
+        raise RuntimeError("400134 not found")
+    for q in _q("quotes?$select=lam_quoteversionid,lam_configuration&$filter=startswith(lam_quoteversionid,'400134_v')"):
         if S2_CFG_CHANGE in (q.get("lam_configuration") or ""):
             return f"Configuration change already on {q['lam_quoteversionid']}."
     src = _s2_quote(vers[0])
-    ver = f"400127_v{int(vers[0].split('_v')[1]) + 1}"
+    ver = f"400134_v{int(vers[0].split('_v')[1]) + 1}"
     cfg = f"{src.get('lam_configuration') or 'Kiyo GX refurbished'}; {S2_CFG_CHANGE}"
     change = (f"{ver} vs {vers[0]}: configuration change - {S2_CFG_CHANGE}. Price {src.get('totalamount') or 0:,.0f} and payment terms unchanged.")
     qid = _s1b_new_quote(src["quoteid"], ver, _s1b_lines_of(src["quoteid"]), change, config=cfg, versiontype="Customer")
     dv("PATCH", f"quotes({qid})", {"paymenttermscode": src.get("paymenttermscode")})
     new_log("Power Automate Approvals", "SubmitDeal", {"lam_quote": ("quotes", qid)},
-            state=f"Configuration change {ver}: checking it against deal 70003's approvals and guardrails.")
-    o = _s2_opp("23460")
+            state=f"Configuration change {ver}: checking it against deal 70004's approvals and guardrails.")
+    o = _s2_opp("23468")
     sl = _q(f"lam_slotrequests?$select=lam_slotrequestid,lam_name&$filter=_lam_opportunity_value eq {o['opportunityid']}&$top=1")
     if not sl:
-        return f"{ver} created ({cfg}). No slot yet for 23460: the next slot request reads {ver} as the primary version."
+        return f"{ver} created ({cfg}). No slot yet for 23468: the next slot request reads {ver} as the primary version."
     s = sl[0]
     t0 = dt.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ")
     dv("PATCH", f"lam_slotrequests({s['lam_slotrequestid']})", {"lam_quote@odata.bind": f"/quotes({qid})", "lam_slotstatus": SLOT["Submitted"]})
