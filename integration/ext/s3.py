@@ -146,6 +146,7 @@ def _s3_publish_forecast(cid_id, why):
                 state=f"Publishing service demand for CID {o.get('lam_oppid')} ({cat}) to Workday Adaptive: {why}.")
     except Exception:
         logging.exception("s3 forecast publish failed")
+        raise
 
 
 def _s3_append(old, line):
@@ -276,8 +277,8 @@ def services_configure(log_id, log):
         return
     try:
         qid = log["_lam_quote_value"]
-        _s3_after_price(log_id, qid, "quote configured")
         added = []
+        extra_net = 0
         n = len(_q(f"quotedetails?$select=quotedetailid&$filter=_quoteid_value eq {qid}"))
         if rq.get("addLabor"):
             hrs, rate = float(rq.get("laborHours") or 120), float(rq.get("laborRate") or 185)
@@ -287,6 +288,7 @@ def services_configure(log_id, log):
                                         "lam_commercialmodel": S3_MODEL["Variable Pricing"], "lam_listprice": rate, "lam_finalprice": rate,
                                         "description": f"Estimate {hrs:g} h x ${rate:g}/h outside the fixed fee; billed as used (T&M).",
                                         "quoteid@odata.bind": f"/quotes({qid})"})
+            extra_net += round(hrs * rate, 2)
             added.append(f"labor {hrs:g} h T&M")
         if rq.get("addKit"):
             kits, kp = int(rq.get("kitQty") or 4), float(rq.get("kitPrice") or 6500)
@@ -296,11 +298,28 @@ def services_configure(log_id, log):
                                         "lam_commercialmodel": S3_MODEL["Transactional Spares Pricing"], "lam_listprice": kp, "lam_finalprice": kp,
                                         "description": f"{kits} PM kits at ${kp:,.0f}; transactional spares pricing.",
                                         "quoteid@odata.bind": f"/quotes({qid})"})
+            extra_net += round(kits * kp, 2)
             added.append(f"{kits} PM kits")
+        q, cid, deal = _quote_ctx(qid)
+        cfg = json.loads(q["lam_serviceconfig"])
+        totals = cfg["result"]["totals"]
+        service_net = totals["net"]
+        total = round(service_net + extra_net, 2)
+        # Extras have no cost model; retain the fixed-service cost, margin and discount calculations.
+        totals.update(serviceNet=service_net, additionalNet=extra_net, net=total)
+        dv("PATCH", f"quotes({qid})", {"lam_serviceconfig": json.dumps(cfg, default=str)})
+        dv("PATCH", f"opportunities({cid['opportunityid']})", {"estimatedvalue": total})
+        if deal:
+            value, _ = _deal_rollup(deal["opportunityid"])
+            dv("PATCH", f"opportunities({deal['opportunityid']})", {"estimatedvalue": value})
+        _s3_after_price(log_id, qid, "quote configured")
+        state = lg["lam_businessstate"]
         if added:
-            dv("PATCH", f"lam_integrationlogs({log_id})", {"lam_businessstate": (lg["lam_businessstate"] + " Added " + ", ".join(added) + ".")[:400]})
-    except Exception:
+            state += " Added " + ", ".join(added) + "."
+        _done(log_id, state + f" Revenue synchronized to quote total {total:,.2f}.", cfg["result"])
+    except Exception as exc:
         logging.exception("s3 configure post-step failed")
+        _done(log_id, f"Service configuration revenue synchronization failed: {exc}", failed=True)
 
 
 _s3_prev_costmodel = services_costmodel
