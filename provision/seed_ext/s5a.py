@@ -65,9 +65,9 @@ def load(L, ctx):
         for nt in L.q(f"annotations?$select=annotationid&$filter=_objectid_value eq {wid} and ({pre})"):
             delete("annotations", nt["annotationid"], f"WO {wo} note")
 
-    # ---------------- reset: WOs created by the s5a operations (goods-receipt WO 34536-4, shipment WO for 97325) and closed install phases
+    # ---------------- reset: WOs created by the s5a operations (rule INST-02 goods-receipt WOs, e.g. 34536-4 / 34536-9, shipment WO for 97325) and closed install phases
     a97 = L.find("msdyn_customerassets", "msdyn_customerassetid", "lam_equipmentid", "97325")
-    for w in L.q("msdyn_workorders?$select=msdyn_workorderid,msdyn_name&$filter=msdyn_name eq '34536-4'" +
+    for w in L.q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name&$filter=msdyn_name eq '34536-4' or startswith(msdyn_instructions,'{FS_SIG}: rule INST-02')" +
                  (f" or _msdyn_customerasset_value eq {a97}" if a97 else "") + "&$orderby=msdyn_name desc"):
         for p in L.q(f"msdyn_workorderproducts?$select=msdyn_workorderproductid&$filter=_msdyn_workorder_value eq {w['msdyn_workorderid']}"):
             delete("msdyn_workorderproducts", p["msdyn_workorderproductid"], "part")

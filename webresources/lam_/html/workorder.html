@@ -112,6 +112,10 @@ function setContext(formContext, lam) {
 }
 function I() { return Lam && Lam.Integration; }
 function phaseOf(n) { for (var i = 0; i < PHASES.length; i++) { if (PHASES[i][1].indexOf(n) >= 0) { return i + 1; } } return 1; }
+/* per-task child WOs ("Install X phase i - Task n: title: steps"); phase children have no task number */
+function taskOf(k) { return +((/ phase \d+ - Task (\d+):/.exec(k.msdyn_workordersummary || "") || [])[1] || 0); }
+function taskTitle(k) { return ((/ - Task \d+: ([^:]*):/.exec(k.msdyn_workordersummary || "") || [])[1] || "").trim(); }
+function kidPh(k) { var t = taskOf(k), n = +((/-(\d+)$/.exec(k.msdyn_name) || [])[1] || 1); return t ? phaseOf(t) : (n <= PHASES.length ? n : 1); }
 function utc(s) { return s ? Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10), +(s.slice(11, 13) || 0), +(s.slice(14, 16) || 0)) : null; }
 function dlab(ms, opt) { return new Date(ms).toLocaleDateString("en-US", Object.assign({ month: "short", day: "numeric", timeZone: "UTC" }, opt || {})); }
 function uday(s) { return s ? dlab(new Date(s).getTime(), { year: "numeric" }) : ""; }
@@ -241,7 +245,8 @@ function installView(d) {
     stat("Customer move-in", p.m0 ? dlab(p.m0, { year: "numeric" }) : "-", w.lam_procedureref ? "Plan basis \u00b7 " + LK.esc(w.lam_procedureref) : ""),
     stat("Install complete", p.finish ? dlab(p.finish, { year: "numeric" }) : "Not planned", p.tasks.length ? p.days + " shift days \u00b7 " + p.tasks.length + " steps" : "Build the micro-schedule"),
     stat("Ahead of target", ahead != null ? ahead + " days" : "-", target ? "Target " + dlab(target, { year: "numeric" }) : "", ahead != null && ahead >= 0 ? "ok" : ahead != null ? "bad" : ""),
-    stat("Crew", Object.keys(crew).length ? Object.keys(crew).length + " engineers" : "Not booked", d.kidBks.length ? d.kidBks.length + " shift bookings \u00b7 " + d.kids.length + " phase WOs" : "Booked on release")
+    stat("Crew", Object.keys(crew).length ? Object.keys(crew).length + " engineers" : "Not booked", d.kidBks.length ? d.kidBks.length + " shift bookings \u00b7 " + d.kids.length +
+      (d.kids.some(function (k) { return taskOf(k); }) ? " task WOs" : " phase WOs") : "Booked on release")
   ].join("");
   if (!p.tasks.length) {
     LK.$("#body").innerHTML = '<div class="lk-card" style="margin-top:12px"><div class="lk-empty">' + LK.icon("kanban", { size: 28 }) +
@@ -281,7 +286,7 @@ function installView(d) {
   /* crew lanes from the released phase work orders */
   if (d.kidBks.length) {
     var kidPhase = {};
-    d.kids.forEach(function (k) { kidPhase[k.msdyn_workorderid] = +((/-(\d+)$/.exec(k.msdyn_name) || [])[1] || 1); });
+    d.kids.forEach(function (k) { kidPhase[k.msdyn_workorderid] = kidPh(k); });
     var lanes = {};
     d.kidBks.forEach(function (b) { var n = lk(b, "_resource_value"); (lanes[n] = lanes[n] || []).push(b); });
     h += '<div class="g-row"><div class="g-sep lk-eyebrow">Crew \u00b7 released bookings</div><div></div></div>';
@@ -308,8 +313,8 @@ function installView(d) {
     side.push('<div class="lk-card"><div class="lk-row" style="margin-bottom:8px">' + LK.icon("layers", { size: 16 }) + '<b class="lk-grow">Released as ' + d.kids.length +
       (perTask ? ' task work orders' : ' phase work orders') + '</b>' + (w.lam_releasedby ? '<span class="lk-small lk-faint">' + LK.esc(w.lam_releasedby) + '</span>' : "") + '</div>' +
       d.kids.map(function (k, i) {
-        var lab = perTask ? ((k.msdyn_workordersummary || "").match(/ - (Task \d+: [^:]*):/) || ["", ""])[1] : (PHASES[i] || [""])[0];
-        return '<div class="cand" data-id="' + k.msdyn_workorderid + '" style="cursor:pointer"><span class="lane p' + (i % 3 + 1) + '" style="position:static;width:10px;height:10px;margin:0;border-radius:3px"></span>' +
+        var lab = perTask ? (taskOf(k) ? "Task " + taskOf(k) + ": " + taskTitle(k) + " \u00b7 " + PHASES[kidPh(k) - 1][0] : (k.msdyn_workordersummary || "").split(":")[0]) : (PHASES[i] || [""])[0];
+        return '<div class="cand" data-id="' + k.msdyn_workorderid + '" style="cursor:pointer"><span class="lane p' + (perTask ? kidPh(k) : i % 3 + 1) + '" style="position:static;width:10px;height:10px;margin:0;border-radius:3px"></span>' +
           '<div class="lk-grow"><b>' + LK.esc(k.msdyn_name) + '</b> <span class="lk-small lk-muted">' + LK.esc(lab) + '</span><div class="why">' +
           LK.esc(uday(k.msdyn_timefrompromised) + " \u2013 " + uday(k.msdyn_timetopromised)) + '</div></div>' + LK.icon("chevron-right", { size: 14 }) + '</div>';
       }).join("") + '</div>');
@@ -321,16 +326,18 @@ function installView(d) {
 
 /* ---------------- Phase (child) WO ---------------- */
 function phaseView(d) {
-  var w = d.w, n = +((/-(\d+)$/.exec(w.msdyn_name) || [])[1] || 1);
-  LK.$("#hero").innerHTML = heroHtml(w, [pill("Install phase " + n + " of 3", "info", "layers"), schedPill(w)], (PHASES[n - 1] || ["Phase"])[0]);
+  var w = d.w, n = +((/-(\d+)$/.exec(w.msdyn_name) || [])[1] || 1), tn = taskOf(w);
+  var nTasks = PHASES.reduce(function (s, ph) { return s + ph[1].length; }, 0);
+  LK.$("#hero").innerHTML = tn ? heroHtml(w, [pill("Task " + tn + " of " + nTasks + " \u00b7 " + PHASES[kidPh(w) - 1][0], "info", "layers"), schedPill(w)], taskTitle(w)) :
+    heroHtml(w, [pill("Install phase " + n + " of 3", "info", "layers"), schedPill(w)], (PHASES[n - 1] || ["Phase"])[0]);
   LK.buttons(LK.$("#acts"), [{ label: "Open install " + lk(w, "_msdyn_parentworkorder_value"), cls: "", icon: "external",
     fn: function () { LK.open("msdyn_workorder", w._msdyn_parentworkorder_value); } }]);
   var who = {};
   d.bks.forEach(function (b) { (who[lk(b, "_resource_value")] = who[lk(b, "_resource_value")] || []).push(b); });
   LK.$("#stats").innerHTML = [stat("Starts", uday(w.msdyn_timefrompromised), ""), stat("Ends", uday(w.msdyn_timetopromised), ""),
     stat("Shift bookings", String(d.bks.length), Object.keys(who).join(", ")), stat("Steps", String((w.msdyn_workordersummary || "").split(";").length), "From the micro-schedule")].join("");
-  LK.$("#body").innerHTML = '<div class="sect"><span class="lk-eyebrow">Steps in this phase</span></div><div class="lk-card">' +
-    (w.msdyn_workordersummary || "").replace(/^[^:]*:\s*/, "").split(/;\s*/).map(function (s) {
+  LK.$("#body").innerHTML = '<div class="sect"><span class="lk-eyebrow">Steps in this ' + (tn ? "task" : "phase") + '</span></div><div class="lk-card">' +
+    (w.msdyn_workordersummary || "").replace(tn ? /^.*? - Task \d+: [^:]*:\s*/ : /^[^:]*:\s*/, "").split(/;\s*/).map(function (s) {
       return '<div class="task lk-row">' + LK.icon("circle", { size: 14 }) + '<b>' + LK.esc(s) + '</b></div>'; }).join("") + '</div>';
 }
 

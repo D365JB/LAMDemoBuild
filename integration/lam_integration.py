@@ -4723,6 +4723,7 @@ FTF = {"ENG-KM": 0.96, "ENG-AS": 0.93, "ENG-PN": 0.91, "ENG-JA": 0.88, "ENG-MK":
 EXPORT_REQ = {"Kiyo GX": "EC-2", "Flex HX": "EC-2", "Vantex DX": "EC-2", "Akara BX": "EC-2"}
 PART_KG = {"853-55120-001": 32, "831-87374-086": 41, "P-10001": 38}
 KIT_SUPPLY = {"716-98900-001": {"onHand": 0, "nextSupply": "2027-01-15", "plant": "4100", "reason": "kit shipped with the tool was damaged in transit"}}
+KIT_SHORT_TOOLS = {"ZZT003"}   # equipment ids whose install has the damaged kit (5.1.E2, "Tool B"). Tool A (54645) has none.
 PART_LIFE = {"716-23989-009": {"rated": 1200, "actual": 380, "unit": "RF-hours", "laborHours": 4}}
 MODEL_RE = re.compile(r"(Kiyo GX|Flex HX|Vantex DX|Akara BX)", re.I)
 STEP_RE = re.compile(r"Step\s+(\d+)\s*\|\s*([^|]+)\|\s*([^|]+)\|\s*(\d+)\s*\|\s*([\d.]+)\s*\|\s*([^|]+)\|\s*([^|]+)\|\s*(.+)")
@@ -4945,7 +4946,9 @@ def _field_parts(w, parts, urgency, need, why):
             "caseorigincode": 3, "lam_casetype": CASE_FIELDPARTS, "lam_intent": "Field parts request", "lam_urgency": URG[urgency],
             "prioritycode": 1 if urgency == "Machine Down" else 2, "description": f"{FS_SIG}: field parts for WO {wo}. {why}",
             "customerid_account@odata.bind": f"/accounts({asset['_msdyn_account_value']})",
-            "lam_asset@odata.bind": f"/msdyn_customerassets({asset['msdyn_customerassetid']})"}
+            "lam_asset@odata.bind": f"/msdyn_customerassets({asset['msdyn_customerassetid']})",
+            "lam_workorder@odata.bind": f"/msdyn_workorders({wid})",  # case -> WO lookup (incident.lam_workorder)
+            }
     _bind(body, "incident", "msdyn_functionallocation", "msdyn_functionallocations", dock)
     cid = dv("POST", "incidents?$select=incidentid", body)["incidentid"]
     details = []
@@ -5079,9 +5082,11 @@ def fs_microschedule(log_id, log):
                 notes.append(f"Step {s['n']}: kept the reviewer's {t['msdyn_estimatedduration'] / 60.0:g} h (procedure says {s['hours']:g} h)")
             s["hours"] = t["msdyn_estimatedduration"] / 60.0
     # parts: Kinaxis supply for every kitted step
+    eqid = _asset(w["_msdyn_customerasset_value"]).get("lam_equipmentid") if w.get("_msdyn_customerasset_value") else None
+    kit_supply = KIT_SUPPLY if eqid in KIT_SHORT_TOOLS else {}
     ready, shortages, supply = {}, [], []
     for s in [x for x in steps if x["part"]]:
-        fx = KIT_SUPPLY.get(s["part"], {"onHand": s["qty"]})
+        fx = kit_supply.get(s["part"], {"onHand": s["qty"]})
         res = {"material": s["part"], "requiredQty": s["qty"], "site": "F1-DOCK2", "needBy": movein.isoformat(), "onHandAtSite": fx["onHand"]}
         if fx["onHand"] < s["qty"]:
             arrive = _d(fx["nextSupply"])

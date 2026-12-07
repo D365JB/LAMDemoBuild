@@ -124,6 +124,41 @@ def _s5_close_one(wid):
     dv("PATCH", f"msdyn_workorders({wid})", {"msdyn_systemstatus": S5A_WO_CLOSED, "lam_lamstatus": S5A_LAM_CLOSED})
 
 
+def _s5_fp_cases(wos):
+    """Open field parts cases raised for these WOs (rows with msdyn_workorderid, msdyn_name): by the case -> WO lookup or by the case text."""
+    out = {}
+    for o in wos:
+        flt = (f"_lam_workorder_value eq {o['msdyn_workorderid']} or "
+               f"contains(description,'{FS_SIG}: field parts for WO {_s(o['msdyn_name'])}.')")
+        for c in _q(f"incidents?$select=incidentid,lam_caseid,title&$filter=lam_casetype eq {CASE_FIELDPARTS} and statecode eq 0 and ({flt})"):
+            out[c["incidentid"]] = c
+    return list(out.values())
+
+
+def _s5_resolve_case(c, subject):
+    try:
+        dv("POST", "CloseIncident", {"IncidentResolution": {"subject": subject[:200], "incidentid@odata.bind": f"/incidents({c['incidentid']})"}, "Status": 5})
+        return True
+    except RuntimeError as e:
+        logging.warning("s5a: case %s not resolved: %s", c.get("lam_caseid"), e)
+        return False
+
+
+def _s5_close_install(w, kids):
+    """Tool Install closure (UC5.1): future crew bookings are canceled, not completed; open field parts cases close with the WO. -> text."""
+    wo, now = w["msdyn_name"], dt.datetime.utcnow()
+    canceled = 0
+    for o in [w] + kids:
+        for b in _q(f"bookableresourcebookings?$select=bookableresourcebookingid,starttime,_bookingstatus_value"
+                    f"&$filter=_msdyn_workorder_value eq {o['msdyn_workorderid']}"):
+            if b.get("starttime") and _dtp(b["starttime"]) > now and fv(b, "_bookingstatus_value") not in ("Completed", "Canceled"):
+                dv("PATCH", f"bookableresourcebookings({b['bookableresourcebookingid']})", {"BookingStatus@odata.bind": f"/bookingstatuses({_bstatus('Canceled')})"})
+                canceled += 1
+    closed = [c["lam_caseid"] for c in _s5_fp_cases([w] + kids) if _s5_resolve_case(c, f"Closed with install WO {wo}")]
+    return ((f" {canceled} future crew booking(s) canceled." if canceled else "")
+            + (f" Field parts case(s) {', '.join(closed)} resolved (closed with install WO {wo})." if closed else ""))
+
+
 def _s5_close(w, how):
     """Close the WO (and its install phase WOs), then the case once every WO on it is closed. -> text."""
     wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
@@ -131,10 +166,13 @@ def _s5_close(w, how):
     if (x.get("lam_corereturn") or "").startswith("Open"):
         return None, f"WO {wo} not closed: exchange core return still open ({x['lam_corereturn']}). Receive or waive the core first."
     kids = _q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name&$filter=_msdyn_parentworkorder_value eq {wid}")
+    inst = _s5_install(w)
+    extra = _s5_close_install(w, kids) if inst else ""
     for k in kids:
         _s5_close_one(k["msdyn_workorderid"])
     _s5_close_one(wid)
-    out = f"WO {wo} closed ({how})" + (f" with {len(kids)} install phase WO(s) {', '.join(k['msdyn_name'] for k in kids)}" if kids else "") + "."
+    out = (f"WO {wo} closed ({how})" + (f" with {len(kids)} install {'child' if inst else 'phase'} WO(s) {', '.join(k['msdyn_name'] for k in kids)}" if kids else "")
+           + "." + extra)
     cid = w.get("_msdyn_servicerequest_value")
     if cid:
         c = dv("GET", f"incidents({cid})?$select=lam_caseid,lam_casetype,statecode")
@@ -689,17 +727,37 @@ def s5_goodsreceipt(log_id, log):
     w = _wo(log["_lam_workorder_value"])
     wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
     pn = _s5_req(log).get("part") or S5A_KIT
-    name = f"{wo}-4"
-    ex = _q(f"msdyn_workorders?$select=msdyn_name&$filter=msdyn_name eq '{name}'&$top=1")
+    kids = _q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name,msdyn_instructions,msdyn_workordersummary&$filter=_msdyn_parentworkorder_value eq {wid}")
+    ex = [k for k in kids if "rule INST-02" in (k.get("msdyn_instructions") or "") and pn in (k.get("msdyn_workordersummary") or "")]
     if ex:
-        return _done(log_id, f"Part {pn} receipt already handled: WO {name} exists (no duplicate).")
+        return _done(log_id, f"Part {pn} receipt already handled: rule INST-02 WO {ex[0]['msdyn_name']} exists (no duplicate).")
     p = _q(f"products?$select={PROD_COLS}&$filter=productnumber eq '{_s(pn)}'&$top=1")
     if not p:
         return _done(log_id, f"Part {pn} not found.", failed=True)
+    # next free child number after the released task / phase WOs (-9 after eight task WOs)
+    n = max([int(m.group(1)) for k in kids for m in [re.fullmatch(re.escape(wo) + r"-(\d+)", k["msdyn_name"])] if m] + [0]) + 1
+    while _q(f"msdyn_workorders?$select=msdyn_name&$filter=msdyn_name eq '{_s(wo)}-{n}'&$top=1"):
+        n += 1
+    name = f"{wo}-{n}"
     gr = f"GR-{stable_num(wo, pn, digits=7):07d}"
+    today = dt.date.today()
+    # first free shift on/after the receipt inside the install window, same crew and booking helper as release
+    w0 = max(today, _d(w.get("lam_moveindate")) or today)
+    w1 = _d(w.get("msdyn_datewindowend")) or (w0 + dt.timedelta(days=45))
+    crew, _ = _s5_crew(wid)
+    slot, d = None, w0
+    while d <= w1 and not slot:
+        s0 = dt.datetime.combine(d, dt.time())
+        s1 = s0 + dt.timedelta(hours=SHIFT_HOURS)
+        if s1 > dt.datetime.utcnow() and not any(_busy(r["bookableresourceid"], s0, s1) for r in crew):
+            slot = (s0, s1)
+        d += dt.timedelta(days=1)
     body = {"msdyn_name": name, "msdyn_instructions": f"{FS_SIG}: rule INST-02 short part received -> install WO",
-            "msdyn_workordersummary": f"Install short part {pn} {p[0]['name']} received {dt.date.today()} ({gr}): fit kit, leak check, re-run step 5 checks.",
+            "msdyn_workordersummary": f"Install short part {pn} {p[0]['name']} received {today} ({gr}): fit kit, leak check, re-run step 5 checks.",
             "lam_entitlementstatus": w.get("lam_entitlementstatus"), "lam_billingbasis": w.get("lam_billingbasis"), "lam_procedureref": w.get("lam_procedureref")}
+    if slot:
+        # Field Service rejects from == to promised; promise to the next day
+        body.update(msdyn_timefrompromised=slot[0].date().isoformat(), msdyn_timetopromised=(slot[0].date() + dt.timedelta(days=1)).isoformat())
     for attr, es, col in (("msdyn_serviceaccount", "accounts", "_msdyn_serviceaccount_value"), ("msdyn_billingaccount", "accounts", "_msdyn_billingaccount_value"),
                           ("msdyn_pricelist", "pricelevels", "_msdyn_pricelist_value"), ("transactioncurrencyid", "transactioncurrencies", "_transactioncurrencyid_value"),
                           ("msdyn_workordertype", "msdyn_workordertypes", "_msdyn_workordertype_value"),
@@ -710,11 +768,20 @@ def s5_goodsreceipt(log_id, log):
     _bind(body, "msdyn_workorder", "msdyn_parentworkorder", "msdyn_workorders", wid)
     kid = dv("POST", "msdyn_workorders?$select=msdyn_workorderid", body)["msdyn_workorderid"]
     _add_part(kid, p[0], 1)
+    if slot:
+        for r in crew:
+            _book(f"{name} {r['lam_resourcekey']} {slot[0].date()}", r["bookableresourceid"], kid, slot[0], slot[1])
+        booked = f" Booked {slot[0].date()} for {', '.join(r['name'] for r in crew)} (first free shift in the install window)."
+    else:
+        booked = f" No free crew shift in the install window {w0}..{w1}: left unscheduled for the planner."
     audit_log("SAP S/4HANA", "GoodsReceipt", {"lam_workorder": ("msdyn_workorders", wid)}, {"part": pn, "qty": 1, "plant": "4100", "for": f"WO {wo}"},
               {"document": gr}, f"Goods receipt {gr}: {pn} for install WO {wo}; rule INST-02 created WO {name}.")
+    closed = [c["lam_caseid"] for c in _s5_fp_cases([w] + kids)
+              if pn in (c.get("title") or "") and _s5_resolve_case(c, f"Part received: {gr} \u2192 WO {name}")]
     sh = (w.get("lam_partshortages") or "")
-    dv("PATCH", f"msdyn_workorders({wid})", {"lam_partshortages": (f"{pn} RECEIVED {dt.date.today()} ({gr}) -> WO {name}. " + sh)[:4000]})
-    _done(log_id, f"Goods receipt {gr} for {pn}: Lam rule INST-02 created WO {name} to install it (child of {wo}).", {"workOrder": name})
+    dv("PATCH", f"msdyn_workorders({wid})", {"lam_partshortages": (f"{pn} RECEIVED {today} ({gr}) -> WO {name}. " + sh)[:4000]})
+    _done(log_id, f"Goods receipt {gr} for {pn}: Lam rule INST-02 created WO {name} to install it (child of {wo})." + booked
+          + (f" Field parts case {', '.join(closed)} resolved." if closed else ""), {"workOrder": name})
 
 
 # ---- UC5.1-07: resource requirements from the micro-schedule -> Workday Adaptive
@@ -755,11 +822,12 @@ def s5_installacceptance(log_id, log):
                   "lam_asmaintainedbom,lam_asshippedbom")
     shipped = a.get("lam_configasshipped") or "as shipped"
     installed = rq.get("installed") or shipped
-    kit = _q(f"msdyn_workorders?$select=msdyn_name&$filter=msdyn_name eq '{wo}-4'&$top=1")
+    kit = [k for k in _q(f"msdyn_workorders?$select=msdyn_name,msdyn_instructions&$filter=_msdyn_parentworkorder_value eq {wid}")
+           if "rule INST-02" in (k.get("msdyn_instructions") or "")]
     diffs = [] if installed.replace(" ", "").lower() == shipped.replace(" ", "").lower() else [f"configuration {installed} differs from as-shipped {shipped}"]
     base = (a.get("lam_asshippedbom") or a.get("lam_asmaintainedbom") or "As-shipped BOM").split("\n")[0]
     bom = (f"As-maintained baseline at install acceptance {dt.date.today()} (WO {wo}): {base}" +
-           (f"; short kit {S5A_KIT} fitted on WO {wo}-4" if kit else "") + ".")
+           (f"; short kit {S5A_KIT} fitted on WO {kit[0]['msdyn_name']}" if kit else "") + ".")
     if diffs:
         dv("POST", "lam_ibchangereviews", {"lam_name": f"{a['lam_equipmentid']}: install acceptance difference (WO {wo})"[:100], "lam_reviewstatus": IB_PENDING,
                                            "lam_workorder@odata.bind": f"/msdyn_workorders({wid})", "lam_asset@odata.bind": f"/msdyn_customerassets({a['msdyn_customerassetid']})",
@@ -905,18 +973,24 @@ def s5_taskslip(log_id, log):
     days = int(rq.get("days") or 7)
     why = rq.get("reason") or "Step 1 (move-in and uncrate) slips: cleanroom certification of the bay delayed"
     old = _d(w.get("lam_moveindate")) or dt.date.today()
+    inst = _s5_install(w)
     kids = _q(f"msdyn_workorders?$select=msdyn_workorderid&$filter=_msdyn_parentworkorder_value eq {wid}")
     nbk0 = sum(len(_q(f"bookableresourcebookings?$select=bookableresourcebookingid&$filter=_msdyn_workorder_value eq {k['msdyn_workorderid']}")) for k in kids)
+    # the planner works from the new date, but the WO header keeps the old one until the re-plan is approved (5.1.5)
     dv("PATCH", f"msdyn_workorders({wid})", {"lam_moveindate": (old + dt.timedelta(days=days)).isoformat()})
-    base = _s5_deferred(fs_microschedule, log_id, log)
-    if not base:
-        return
-    w = _wo(wid)
-    conf, _ = _s5_conflicts(w)
-    txt = (f"Task slip: {why} (+{days} days, {old} -> {old + dt.timedelta(days=days)}). Re-plan PROPOSED, not applied: {len(kids)} phase WOs and {nbk0} "
-           f"crew bookings unchanged until a planner approves. ")
-    txt += ("Conflicts: " + "; ".join(c["type"] + ": " + c["text"] for c in conf) + ". Approval is blocked until they are resolved.") if conf else "No conflicts: crew free, eligible, kit in time."
-    _s5_note(wid, f"Re-plan proposed (task slip +{days} d)", txt + "\n\n" + base[0])
+    try:
+        base = _s5_deferred(fs_microschedule, log_id, log)
+        if not base:
+            return
+        w = _wo(wid)
+        conf, _ = _s5_conflicts(w)
+        txt = (f"Task slip: {why} (+{days} days, {old} -> {old + dt.timedelta(days=days)}). Re-plan PROPOSED, not applied: {len(kids)} {'child' if inst else 'phase'} WOs and {nbk0} "
+               f"crew bookings unchanged until a planner approves. ")
+        txt += ("Conflicts: " + "; ".join(c["type"] + ": " + c["text"] for c in conf) + ". Approval is blocked until they are resolved.") if conf else "No conflicts: crew free, eligible, kit in time."
+        _s5_note(wid, f"Re-plan proposed (task slip +{days} d)", txt + "\n\n" + base[0])
+    finally:
+        if inst:
+            dv("PATCH", f"msdyn_workorders({wid})", {"lam_moveindate": old.isoformat()})
     _done(log_id, txt[:400], {"conflicts": conf, "days": days})
 
 
@@ -925,17 +999,29 @@ _s5_orig_release = fs_releaseschedule
 
 def s5_releaseschedule(log_id, log):
     w = _wo(log["_lam_workorder_value"])
-    # only task-slip re-plans are gated, so the base customer move-in re-plan (Scene 5.1 steps 9-10) is unchanged
-    if w.get("lam_schedulestatus") == SCHED["Re-plan Proposed"] and _q(
-            f"annotations?$select=annotationid&$filter=_objectid_value eq {w['msdyn_workorderid']} and startswith(subject,'Re-plan proposed (task slip')&$top=1"):
-        conf, _ = _s5_conflicts(w)
-        if conf:
-            return _done(log_id, f"Re-plan NOT approved for WO {w['msdyn_name']}: {len(conf)} conflict(s) - " + "; ".join(c["text"] for c in conf)
-                         + ". Nothing was moved; resolve the conflicts first.", {"conflicts": conf}, failed=True)
-    # UC5.1-08: Lam setting "one child WO per task" (default groups the tasks into PHASES); kept on re-release once chosen
-    kids = _q(f"msdyn_workorders?$select=msdyn_workordersummary&$filter=_msdyn_parentworkorder_value eq {w['msdyn_workorderid']}")
-    win = _windows(w["msdyn_workorderid"])
-    if win and (_s5_req(log).get("grouping") == "task" or any(re.search(r" phase \d+ - Task \d+:", k.get("msdyn_workordersummary") or "") for k in kids)):
+    wid = w["msdyn_workorderid"]
+    inst = _s5_install(w)
+    # every re-plan approval of an install is gated (task slip and customer move-in change, 5.1.E1); other WO types: task-slip re-plans only, as before
+    if w.get("lam_schedulestatus") == SCHED["Re-plan Proposed"]:
+        notes = _q(f"annotations?$select=subject,notetext&$filter=_objectid_value eq {wid} and startswith(subject,'Re-plan proposed')&$orderby=createdon desc")
+        slip = [n for n in notes if (n.get("subject") or "").startswith("Re-plan proposed (task slip")]
+        if slip or inst:
+            conf, _ = _s5_conflicts(w)
+            if conf:
+                return _done(log_id, f"Re-plan NOT approved for WO {w['msdyn_name']}: {len(conf)} conflict(s) - " + "; ".join(c["text"] for c in conf)
+                             + ". Nothing was moved; resolve the conflicts first.", {"conflicts": conf}, failed=True)
+            # a task slip only proposed its move-in date; it lands on the WO header now that the re-plan is approved
+            if inst and notes and notes[0] in slip:
+                m = re.search(r"-> (\d{4}-\d\d-\d\d)\)", notes[0].get("notetext") or "")
+                if m:
+                    dv("PATCH", f"msdyn_workorders({wid})", {"lam_moveindate": m.group(1)})
+    # UC5.1-08: one child WO per task, the default for Tool Install ("grouping": "phase" keeps PHASES); re-release keeps the existing grouping
+    kids = _q(f"msdyn_workorders?$select=msdyn_workordersummary&$filter=_msdyn_parentworkorder_value eq {wid}")
+    win = _windows(wid)
+    k_task = any(re.search(r" phase \d+ - Task \d+:", k.get("msdyn_workordersummary") or "") for k in kids)
+    k_phase = any(re.search(r" phase \d+ - (?!Task \d+:)", k.get("msdyn_workordersummary") or "") for k in kids)
+    grp = _s5_req(log).get("grouping")
+    if win and (grp == "task" or k_task or (inst and not k_phase and grp != "phase")):
         g, orig, orig_dv = globals(), globals()["PHASES"], globals()["dv"]
         g["PHASES"] = [(f"Task {n}: {re.sub(r'^Step \d+: ', '', x['name'])}"[:80], (n,)) for n, x in sorted(win.items())]
 
@@ -1000,8 +1086,31 @@ def s5_resolvereplan(log_id, log):
     _done(log_id, txt[:400])
 
 
+def s5_microschedule(log_id, log):
+    """Re-plan button: a customer move-in re-plan of a Tool Install is proposed with its conflicts, like a task slip (5.1.E1)."""
+    w = _wo(log["_lam_workorder_value"])
+    if not _s5_install(w):
+        return fs_microschedule(log_id, log)
+    wid = w["msdyn_workorderid"]
+    kids = _q(f"msdyn_workorders?$select=msdyn_workorderid&$filter=_msdyn_parentworkorder_value eq {wid}")
+    nbk0 = sum(len(_q(f"bookableresourcebookings?$select=bookableresourcebookingid&$filter=_msdyn_workorder_value eq {k['msdyn_workorderid']}")) for k in kids)
+    base = _s5_deferred(fs_microschedule, log_id, log)
+    if not base:
+        return
+    w = _wo(wid)
+    m = re.match(r"RE-PLAN for the customer's move-in change (\S+) -> (\S+) ", base[0])
+    if w.get("lam_schedulestatus") != SCHED["Re-plan Proposed"] or not m:
+        return _done(log_id, base[0], base[1])
+    conf, _ = _s5_conflicts(w)
+    txt = (f"Customer move-in change: {m.group(1)} -> {m.group(2)}. Re-plan PROPOSED, not applied: {len(kids)} child WOs and {nbk0} "
+           f"crew bookings unchanged until a planner approves. ")
+    txt += ("Conflicts: " + "; ".join(c["type"] + ": " + c["text"] for c in conf) + ". Approval is blocked until they are resolved.") if conf else "No conflicts: crew free, eligible, kit in time."
+    _s5_note(wid, "Re-plan proposed (move-in change)", txt + "\n\n" + base[0])
+    _done(log_id, txt + " " + base[0], {"outcome": txt + " " + base[0], "conflicts": conf, **(base[1] if isinstance(base[1], dict) else {})})
+
+
 INTERNAL.update({"fsagent.intakerequest": s5_intakerequest, "fsagent.acceptcase": s5_acceptcase, "fsagent.taskslip": s5_taskslip,
-                 "fsagent.releaseschedule": s5_releaseschedule, "fsagent.resolvereplan": s5_resolvereplan})
+                 "fsagent.releaseschedule": s5_releaseschedule, "fsagent.resolvereplan": s5_resolvereplan, "fsagent.microschedule": s5_microschedule})
 
 INTERNAL.update({"fsagent.confirmentitlement": s5_confirmentitlement, "fsagent.endshift": s5_endshift, "fsagent.confirmpassdown": s5_confirmpassdown,
                  "fsagent.debrief": s5_debrief, "fsagent.settle": s5_settle, "fsagent.servicereport": s5_servicereport, "fsagent.signoff": s5_signoff,

@@ -187,19 +187,20 @@ var S5A = (function () {
             return '<div class="cand"><div class="ic ' + (got ? "ok" : "warn") + '">' + LK.icon(got ? "check" : "package", { size: 12 }) + '</div><div class="lk-grow"><b>' + E(s.part) + "</b> " + E(s.description) +
                 '<div class="why">' + E(s.neededForTask) + (t ? " \u2192 task " + E(t.msdyn_name) : "") + " \u00b7 projected ship " + E(s.projectedShipDate) + (got ? " \u00b7 RECEIVED" : "") + "</div></div></div>";
         }).join("") : '<div class="lk-muted">No pre-shipment shortages.</div>';
+        var perTask = kids.some(function (k) { return / phase \d+ - Task \d+:/.test(k.msdyn_workordersummary || ""); });
         var prog = '<div class="lk-row" style="gap:10px"><div class="big">' + pct + '%</div><div class="lk-grow lk-small">' + doneK + " of " + kids.length +
-            " phase work orders complete \u00b7 " + tasks.length + " planned tasks" + (x.okLog("WorkforceDemand") ? " \u00b7 labour demand in Workday Adaptive" : "") +
+            (perTask ? " task" : " phase") + " work orders complete \u00b7 " + tasks.length + " planned tasks" + (x.okLog("WorkforceDemand") ? " \u00b7 labour demand in Workday Adaptive" : "") +
             '<div class="lim"><i style="width:' + pct + '%"></i></div></div></div>';
         var rp = (x.notes || []).filter(function (n) { return /^Re-plan /.test(n.subject || ""); }), rst = LK.fv(w, "lam_schedulestatus") || "";
         var lastLog = x.log("ReleaseSchedule"), blocked = lastLog && lastLog.lam_logstatus === 520000002 && /NOT approved/.test(lastLog.lam_businessstate || "") ? lastLog : null;
-        var replan = rp.length ? card("Re-plan after a task slip (" + rst + ")", "calendar", rp.slice(0, 3).map(function (n, i) {
+        var replan = rp.length ? card("Re-plan after a " + (/move-in/.test(rp[0].subject || "") ? "move-in change" : "task slip") + " (" + rst + ")", "calendar", rp.slice(0, 3).map(function (n, i) {
             var body = (n.notetext || "").split("\n\n"), conf = /Conflicts: (.+?)\. Approval is blocked/.exec(body[0] || "");
             return '<div style="' + (i ? "margin-top:8px;opacity:.75" : "") + '"><b>' + E(n.subject) + '</b> <span class="lk-small lk-faint">' + LK.ago(n.createdon) + "</span>" +
                 '<div class="lk-small" style="margin-top:4px">' + E((body[0] || "").replace(/Conflicts: .+$/, "")) + "</div>" +
                 (conf ? conf[1].split("; ").map(function (c) { return '<div class="cand"><div class="ic bad">' + LK.icon("alert-triangle", { size: 12 }) + '</div><div class="lk-grow lk-small">' + E(c) + "</div></div>"; }).join("") : "") +
                 (body[1] && i === 0 ? '<div class="lk-small lk-faint" style="margin-top:4px;white-space:pre-wrap">' + E(body.slice(1).join("\n").slice(0, 600)) + "</div>" : "") + "</div>";
         }).join("") + (blocked && rst === "Re-plan Proposed" ? '<div class="lk-card hl-bad" style="margin-top:8px;padding:10px">' + LK.icon("lock", { size: 14 }) + " " + E(blocked.lam_businessstate) + "</div>" : "") +
-            '<div class="lk-small" style="margin-top:6px">Phase WOs now: ' + kids.map(function (k) { return E(k.msdyn_name) + " " + E(LK.day(k.msdyn_timefrompromised)) + "\u2013" + E(LK.day(k.msdyn_timetopromised)); }).join(" \u00b7 ") + "</div>",
+            '<div class="lk-small" style="margin-top:6px">' + (perTask ? "Task" : "Phase") + ' WOs now: ' + kids.map(function (k) { return E(k.msdyn_name) + " " + E(LK.day(k.msdyn_timefrompromised)) + "\u2013" + E(LK.day(k.msdyn_timetopromised)); }).join(" \u00b7 ") + "</div>",
             rst === "Re-plan Proposed" ? "hl-warn" : "") : "";
         return '<div class="lk-grid c2">' + card("Install record (from SAP shipment confirmation)", "truck", rec) +
             card("Pre-shipment shortages (SO BOM check) against install tasks", "package", sht + (sh ? '<div class="lk-small lk-faint" style="margin-top:6px">' + E(sh.lam_businessstate) + "</div>" : ""),
@@ -209,7 +210,7 @@ var S5A = (function () {
 
     function phaseCard(x) {
         var w = x.w, a = x.asset || {};
-        return card("Phase work package contents", "layers", kv([["Tool", (a.msdyn_name || "") + " (" + (a.lam_equipmentid || "") + ")"],
+        return card((/ phase \d+ - Task \d+:/.test(w.msdyn_workordersummary || "") ? "Task" : "Phase") + " work package contents", "layers", kv([["Tool", (a.msdyn_name || "") + " (" + (a.lam_equipmentid || "") + ")"],
             ["Configuration", a.lam_configasshipped || ""], ["As-shipped BOM", a.lam_asshippedbom || (a.lam_asmaintainedbom || "").split("\n")[0]],
             ["Procedure", w.lam_procedureref || "KB-2001"], ["Entitlement", (LK.fv(w, "lam_entitlementstatus") || "Warranty") + (a.lam_warrantyend ? " to " + LK.day(a.lam_warrantyend) : "")],
             ["Parent install WO", LK.fv(w, "_msdyn_parentworkorder_value")]]));
