@@ -68,6 +68,8 @@
   .dock select { font: inherit; border-radius: 10px; padding: 6px 8px; border: 0; }
   .sect { display: flex; align-items: baseline; justify-content: space-between; margin: 20px 2px 8px; }
   .services { padding: 14px 16px; margin-top: 12px; }
+  .services summary { cursor: pointer; font-weight: 600; }
+  .services[open] summary { margin-bottom: 10px; }
   .services-table { overflow-x: auto; margin-top: 10px; }
   .services table { width: 100%; min-width: 700px; border-collapse: collapse; text-align: left; }
   .services th, .services td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -82,14 +84,14 @@
 </div>
 <div class="lk-card hero" id="hero"><div class="lk-grow"><div class="lk-shimmer"></div></div></div>
 <div id="run"></div>
-<section class="lk-card services" aria-labelledby="services-title">
-  <div class="lk-row">
-    <b class="lk-grow" id="services-title">Services deals &amp; opportunities</b>
+<details class="lk-card services" aria-labelledby="services-title">
+  <summary id="services-title">Services deals &amp; opportunities</summary>
+  <div class="lk-row" style="justify-content:flex-end">
     <button type="button" class="lk-btn" id="refresh-services" disabled>Refresh list</button>
   </div>
   <div class="lk-small lk-muted">Created services records for this account, newest first. Open the Deal for approvals, the Opportunity (CID) for the sales record, or the Quote to configure service.</div>
   <div id="services"><div class="lk-small lk-muted">Save the account to see its services records.</div></div>
-</section>
+</details>
 <div class="bar">
   <div class="lk-seg" id="filter"><button class="on" data-f="all">All tools</button><button data-f="act">Needs action</button><button data-f="cov">Covered</button></div>
   <div class="legend">
