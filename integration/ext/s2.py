@@ -1,7 +1,7 @@
 # s2: Scenario 2 gaps (refurb, upgrade, evaluation, software, revisions): scenes 2.6-2.9 and inserts into 2.1-2.5.
 # Runs inside lam_integration's globals (exec'd by infra/pack_code.py after s1b, so the _s1b_ helpers are available).
-# Everything is scoped to the s2 demo records (FIDs 23468-23466, deal 70004, quotes 400134-400133, POs 4500099120/4500099131-133/
-# 4500098776, tool 21345) so other scenes behave exactly as before.
+# Everything is scoped to the s2 demo records (FIDs 23461-23466/23468, deal 70004, quotes 400128-400134,
+# POs 4500099120/4500099131-134/4500098776, tool 21345) so Scenario 1 retains its own quote capacity.
 #
 # Demo Control "S2Action" logs (posted by lam_/html/gap_s2_variants.html) carry {"action": ...}:
 #   vcCheck / stewardFix / newUpgradeVersion          upgrade 23461: SAP VC + IB check, IB data steward fix, RF2-only version 400128_v2

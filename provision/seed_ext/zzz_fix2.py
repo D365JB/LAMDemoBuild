@@ -4,7 +4,7 @@
   Scenario 1 retains 23460 / 400127_v1 / 70003 / PO 4500098773. Reset removes only the Scenario 2 booking artefacts
   and takes 23468's booked value back out of the 90001 and deal 70004 roll-ups.
 - Software quote 400129_v1 line: installed tools covered (21345 + Fab 1 EI server), 12-month term and 5% renewal uplift on the line.
-- 23460 forecast publication history cleared, so the publish in Scene 2.1 is the only entry.
+- 23468 forecast publication history cleared, so the publish in Scene 2.1 is the only entry.
 - 23461 / 23462 / 23463 forecast category re-saved with the published category cleared, so the integration publishes each to
   Kinaxis and Workday Adaptive (every variant's forecast is in sales forecasting).
 """
@@ -111,7 +111,7 @@ def cleanup(L, ctx):
         if was and pid:
             p = L.q(f"opportunities?$select=lam_bookedvalue&$filter=opportunityid eq {pid}")
             if p and (p[0].get("lam_bookedvalue") or 0) >= was:
-                L.soft_patch(f"{label} roll-up less 23460", "opportunities", pid, {"lam_bookedvalue": round(p[0]["lam_bookedvalue"] - was, 2)})
+                L.soft_patch(f"{label} roll-up less 23468", "opportunities", pid, {"lam_bookedvalue": round(p[0]["lam_bookedvalue"] - was, 2)})
 
 
 def load(L, ctx):

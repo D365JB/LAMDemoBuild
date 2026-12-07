@@ -3,10 +3,12 @@ import json
 import pathlib
 import sys
 import unittest
+from unittest.mock import Mock, patch
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "provision"))
 from seed_ext.zzz_fix2 import PO
+import prepare_s2_refurb
 
 
 class RefurbCapacityTests(unittest.TestCase):
@@ -52,6 +54,35 @@ class RefurbCapacityTests(unittest.TestCase):
     def test_rerunning_same_booking_does_not_consume_its_own_quantity(self):
         self.bookings.append({**self.bookings[0], "id": "current", "quote": "new"})
         self.assertIsNone(self.intake.ref_quote())
+
+
+class SetupTests(unittest.TestCase):
+    def test_pdf_renderer_failure_prevents_all_live_writes(self):
+        loader = Mock()
+        loader.find.side_effect = [None, None, None, "booking"]
+        loader.q.side_effect = [[{"lam_bookingstatus": 520000002, "lam_poquoteref": "400127_v1",
+                                  "lam_pooppref": "FID 23460"}], []]
+        api = Mock()
+        with patch.object(prepare_s2_refurb, "Loader", return_value=loader), \
+             patch.object(prepare_s2_refurb, "render_po", side_effect=RuntimeError("Renderer unavailable")), \
+             patch.object(prepare_s2_refurb, "seed_refurb") as seed:
+            with self.assertRaisesRegex(RuntimeError, "Renderer unavailable"):
+                prepare_s2_refurb.prepare(api, True)
+        seed.assert_not_called()
+        api.call.assert_not_called()
+
+    def test_interrupted_setup_repairs_pdf_without_resetting_the_new_chain(self):
+        loader = Mock()
+        loader.find.side_effect = ["opp", "deal", "quote", "booking"]
+        loader.q.side_effect = [[{"lam_bookingstatus": 520000000, "lam_poquoteref": "400134_v1",
+                                 "lam_pooppref": "FID 23468"}], [{"annotationid": "pdf", "notetext": None}]]
+        api = Mock()
+        with patch.object(prepare_s2_refurb, "Loader", return_value=loader), \
+             patch.object(prepare_s2_refurb, "render_po", return_value={"documentbody": "updated"}), \
+             patch.object(prepare_s2_refurb, "seed_refurb") as seed:
+            prepare_s2_refurb.prepare(api, True)
+        seed.assert_not_called()
+        self.assertEqual(api.call.call_args_list[-1].args[:2], ("PATCH", "annotations(pdf)"))
 
 
 if __name__ == "__main__":

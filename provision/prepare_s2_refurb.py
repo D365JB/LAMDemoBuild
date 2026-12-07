@@ -14,6 +14,16 @@ from load_seed import Api, Loader, prime
 from seed_ext.zzz_fix2 import PO, seed_refurb
 
 
+def render_po():
+    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "data", "po"))
+    from make_po_pdfs import cjk_font, render
+    buf = io.BytesIO()
+    render(PO, cjk_font(), buf)
+    return {"documentbody": base64.b64encode(buf.getvalue()).decode(), "mimetype": "application/pdf",
+            "filename": f"PO-{PO['po']}.pdf", "subject": f"Customer PO {PO['po']}",
+            "notetext": f"Scenario 2 isolated quote {PO['quoteRef']} / {PO['oppRef']}"}
+
+
 def prepare(api, apply=False):
     L = Loader(api)
     records = {key: L.find(es, pk, field, key) for key, es, pk, field in (
@@ -25,10 +35,13 @@ def prepare(api, apply=False):
         raise RuntimeError("PO 4500099134 is missing; run the approved seed pack first")
     b = L.q(f"lam_bookings?$select=lam_bookingstatus,lam_poquoteref,lam_pooppref,_lam_quote_value,lam_bookedvalue"
             f"&$filter=lam_bookingid eq {bid}")[0]
-    if all(records.values()) and b["lam_poquoteref"] == PO["quoteRef"] and b["lam_pooppref"] == PO["oppRef"]:
+    notes = L.q(f"annotations?$select=annotationid,notetext&$filter=_objectid_value eq {bid} and filename eq 'PO-{PO['po']}.pdf'")
+    isolated = all(records.values()) and b["lam_poquoteref"] == PO["quoteRef"] and b["lam_pooppref"] == PO["oppRef"]
+    document_ready = bool(notes) and all(n.get("notetext") == f"Scenario 2 isolated quote {PO['quoteRef']} / {PO['oppRef']}" for n in notes)
+    if isolated and document_ready:
         print("Scene 2.1a already uses the isolated chain; no records changed.")
         return
-    if any(records.values()):
+    if any(records.values()) and not isolated:
         raise RuntimeError("Partial or conflicting Scenario 2 setup exists; inspect it before making changes")
     if b["lam_bookingstatus"] not in (520000000, 520000002) or b.get("_lam_quote_value") or b.get("lam_bookedvalue"):
         raise RuntimeError("PO 4500099134 has booking progress; refusing to rewrite it")
@@ -36,25 +49,20 @@ def prepare(api, apply=False):
     if not apply:
         print("Dry run only. Add --apply after shared-instance approval.")
         return
-    ctx = {k: {} for k in ("acctcur", "acct", "fab", "contact", "prod", "agr", "asset", "opp", "quote", "qline",
-                          "case", "order", "ent", "res", "wo")}
-    prime(L, ctx)
-    if not all((ctx["acct"].get("100245"), ctx["fab"].get("FAB-1"), ctx["prod"].get("CFG-KGX-4"),
-                ctx["pricelist"], ctx.get("uom"), ctx["opp"].get("90001"))):
-        raise RuntimeError("Required account, fab, product, price list, unit or strategic opportunity is missing")
-    seed_refurb(L, ctx)
-    if L.fail:
-        raise RuntimeError(f"Scenario 2 seed failed: {L.fail}")
+    content = render_po()
+    if not isolated:
+        ctx = {k: {} for k in ("acctcur", "acct", "fab", "contact", "prod", "agr", "asset", "opp", "quote", "qline",
+                              "case", "order", "ent", "res", "wo")}
+        prime(L, ctx)
+        if not all((ctx["acct"].get("100245"), ctx["fab"].get("FAB-1"), ctx["prod"].get("CFG-KGX-4"),
+                    ctx["pricelist"], ctx.get("uom"), ctx["opp"].get("90001"))):
+            raise RuntimeError("Required account, fab, product, price list, unit or strategic opportunity is missing")
+        seed_refurb(L, ctx)
+        if L.fail:
+            raise RuntimeError(f"Scenario 2 seed failed: {L.fail}")
     api.call("PATCH", f"lam_bookings({bid})", {
         "lam_poquoteref": PO["quoteRef"], "lam_pooppref": PO["oppRef"], "lam_poextract": json.dumps(PO, indent=1),
         "lam_bookingstatus": 520000000, "lam_holdreason": None, "lam_agentfindings": None}, solution=False)
-    sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "data", "po"))
-    from make_po_pdfs import cjk_font, render
-    buf = io.BytesIO()
-    render(PO, cjk_font(), buf)
-    notes = L.q(f"annotations?$select=annotationid&$filter=_objectid_value eq {bid} and filename eq 'PO-{PO['po']}.pdf'")
-    content = {"documentbody": base64.b64encode(buf.getvalue()).decode(), "mimetype": "application/pdf",
-               "filename": f"PO-{PO['po']}.pdf", "subject": f"Customer PO {PO['po']}"}
     if notes:
         for note in notes:
             api.call("PATCH", f"annotations({note['annotationid']})", content, solution=False)
