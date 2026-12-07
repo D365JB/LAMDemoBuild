@@ -63,7 +63,9 @@ S2.mount(function () {
         var others = r[6].filter(function (x) { return x.opportunityid !== o.opportunityid; });
         var strip = others.length ? S2.card("Other evaluations at this account", S2.chips(others.map(function (x) {
           return ["FID " + x.lam_oppid + " · " + LK.fv(x, "msdyn_forecastcategory"), "msdyn_customerasset", x._lam_installedasset_value, LK.fv(x, "_lam_installedasset_value")]; }))) : "";
-        return S2.header("Evaluation tool " + (a.lam_equipmentid || "") + " · FID " + id, E(o.name), "", r[0]) + strip +
+        var openOpportunity = '<div class="rel"><button type="button" class="lk-btn" data-e="opportunity" data-id="' + E(o.opportunityid) + '">' +
+          LK.icon("external", { size: 14 }) + ' Open Opportunity ' + E(id) + '</button></div>';
+        return S2.header("Evaluation tool " + (a.lam_equipmentid || "") + " · FID " + id, E(o.name), "", openOpportunity + r[0]) + strip +
           '<div class="cols"><div>' + S2.card("Release gates, acceptance and ownership", gates + S2.bar(btns)) +
           S2.card("PO intake and bookings", S2.bookingTable(bks)) +
           S2.card("Evaluation quotes - terms and ownership", S2.quoteTable(r[1], ["Evaluation terms / ownership", function (x) {

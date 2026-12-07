@@ -219,7 +219,7 @@ var S2 = (function () {
   /* ---------- page mount */
   function bind(root) {
     fillBars();
-    Array.prototype.forEach.call((root || document).querySelectorAll("b[data-e]"), function (b) { b.onclick = function () { LK.open(b.getAttribute("data-e"), b.getAttribute("data-id")); }; });
+    Array.prototype.forEach.call((root || document).querySelectorAll("b[data-e], button[data-e]"), function (b) { b.onclick = function () { LK.open(b.getAttribute("data-e"), b.getAttribute("data-id")); }; });
   }
   function refresh() {
     if (!view) { return; }
