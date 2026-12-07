@@ -117,8 +117,7 @@ function load() {
         LK.get("quotedetail", "?$select=lineitemnumber,quantity,priceperunit,extendedamount,baseamount,lam_listprice,lam_targetprice,lam_targetpricesource,lam_offeredprice,lam_finalprice," +
           "lam_pricemethod,lam_pricerounds,lam_discountpct,lam_creditamount,lam_credittype,lam_pricereason,lam_waterfall,lam_equipmentids,productdescription,lam_overrideapprover" +
           "&$expand=productid($select=name,standardcost,productnumber)&$filter=_quoteid_value eq " + qid + "&$orderby=lineitemnumber asc"),
-        q._opportunityid_value ? LK.X().WebApi.retrieveRecord("opportunity", q._opportunityid_value, "?$select=name,lam_margintarget,lam_marginlow,lam_marginhigh,lam_discountmin,lam_discountmax,lam_dealstatus,_lam_parentopportunity_value")
-          .catch(function () { return null; }) : null
+        q._opportunityid_value ? LK.X().WebApi.retrieveRecord("opportunity", q._opportunityid_value, "?$select=name,lam_margintarget,lam_marginlow,lam_marginhigh,lam_discountmin,lam_discountmax,lam_dealstatus,_lam_parentopportunity_value,_lam_deal_value") : null
       ]);
     }).then(function (r) { render(r[0], r[1], r[2], r[3]); })
     .catch(function (e) { LK.$("#head").innerHTML = '<div class="lk-empty">' + esc(e.message) + "</div>"; });
@@ -160,11 +159,18 @@ function render(q, vers, lines, opp) {
   }).join("") + "</div>" : "";
   LK.$("#head").innerHTML = '<div class="lk-row" style="align-items:flex-start"><div class="lk-grow"><div class="lk-eyebrow">Quote studio' +
     (opp ? " &middot; " + esc(opp.name) : "") + '</div><div class="vid">' + esc(q.lam_quoteversionid || q.name) + '</div><div class="lk-row wrap" style="margin-top:8px;gap:6px">' + pills +
-    '</div></div><div class="tot"><div class="lk-eyebrow">Quote total</div><div class="v">' + money(total) + "</div>" +
+    '</div>' + (opp ? '<div class="lk-row wrap" style="margin-top:10px;gap:8px">' +
+      [["_lam_deal_value", "Open Deal"], ["_lam_parentopportunity_value", "Open Strategic Opportunity"]].filter(function (item) { return !!opp[item[0]]; }).map(function (item) {
+        return '<button type="button" class="lk-btn" data-opp="' + esc(opp[item[0]]) + '">' + LK.icon("external", { size: 14 }) + " " +
+          item[1] + ": " + esc(LK.fv(opp, item[0])) + '</button>';
+      }).join("") + '</div>' : "") + '</div><div class="tot"><div class="lk-eyebrow">Quote total</div><div class="v">' + money(total) + "</div>" +
     (d != null && Math.abs(d) > 0.5 ? '<div class="delta ' + (d < 0 ? "dn" : "up") + '">' + (LK.icon(d < 0 ? "arrow-down" : "arrow-up", { size: 12 }) + " ") + money(Math.abs(d)) + " (" + (d / prev.totalamount * 100).toFixed(1) +
       "%) vs " + esc((prev.lam_quoteversionid || "").replace(/^.*_/, "")) + "</div>" : "") + '<div class="acts" id="acts"></div></div></div>' + rail;
   Array.prototype.forEach.call(document.querySelectorAll(".ver[data-q]"), function (el) {
     if (el.getAttribute("data-q") !== qid) { el.onclick = function () { LK.open("quote", el.getAttribute("data-q")); }; }
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("button[data-opp]"), function (el) {
+    el.onclick = function () { LK.open("opportunity", el.getAttribute("data-opp")); };
   });
   actions(q, service);
 

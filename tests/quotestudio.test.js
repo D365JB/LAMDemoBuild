@@ -16,12 +16,18 @@ function quote(id, version, opportunity, total) {
     };
 }
 
-async function studio(current, quotes) {
-    const elements = {}, cards = [], opened = [], queries = [];
+async function studio(current, quotes, opportunity = { name: "Tool opportunity" }) {
+    const elements = {}, cards = [], opened = [], queries = [], related = [];
     const element = selector => elements[selector] ||= { innerHTML: "", textContent: "", style: {}, querySelectorAll: () => [] };
     const context = {
         document: {
             querySelectorAll: selector => {
+                if (selector === "button[data-opp]") {
+                    for (const match of element("#head").innerHTML.matchAll(/data-opp="([^"]+)"/g)) {
+                        related.push({ getAttribute: () => match[1] });
+                    }
+                    return related;
+                }
                 if (selector !== ".ver[data-q]") { return []; }
                 cards.length = 0;
                 for (const match of element("#head").innerHTML.matchAll(/class="ver[^"]*" data-q="([^"]+)"/g)) {
@@ -33,7 +39,7 @@ async function studio(current, quotes) {
         LK: {
             recordId: () => current.quoteid,
             X: () => ({
-                WebApi: { retrieveRecord: async entity => entity === "quote" ? current : { name: "Tool opportunity" } }
+                WebApi: { retrieveRecord: async entity => entity === "quote" ? current : opportunity }
             }),
             get: async (entity, query) => {
                 if (entity !== "quote") { return []; }
@@ -47,14 +53,14 @@ async function studio(current, quotes) {
                 ).map(row => Object.fromEntries(selected.map(key => [key, row[key]])));
             },
             $: element, esc: String, money: value => "$" + value,
-            icon: () => "", fv: (row, key) => row[key], day: value => value,
+            icon: () => "", fv: (row, key) => row[key + "@OData.Community.Display.V1.FormattedValue"] || row[key], day: value => value,
             open: (entity, id) => opened.push({ entity, id })
         }
     };
     vm.runInNewContext(script, context);
     await new Promise(resolve => setImmediate(resolve));
     assert.doesNotMatch(element("#head").innerHTML, /lk-empty/);
-    return { head: element("#head").innerHTML, cards, opened, queries };
+    return { head: element("#head").innerHTML, cards, opened, queries, related };
 }
 
 test("version rail excludes other quote families and opportunities, preserving navigation and comparison", async () => {
@@ -72,6 +78,28 @@ test("version rail excludes other quote families and opportunities, preserving n
     assert.match(result.head, /\$250000 \(-2\.4%\) vs v2/);
     result.cards[0].onclick();
     assert.deepEqual(result.opened, [{ entity: "quote", id: "quote-1" }]);
+});
+
+test("header navigation opens the quote's linked deal and strategic opportunity", async () => {
+    const current = quote("quote-current", "different_v5", "transaction-other", 100);
+    const result = await studio(current, [current], {
+        name: "Other transaction", _lam_deal_value: "deal-other", _lam_parentopportunity_value: "strategic-other",
+        "_lam_deal_value@OData.Community.Display.V1.FormattedValue": "Deal 70099",
+        "_lam_parentopportunity_value@OData.Community.Display.V1.FormattedValue": "Strategic 90099"
+    });
+    assert.match(result.head, /Open Deal: Deal 70099/);
+    assert.match(result.head, /Open Strategic Opportunity: Strategic 90099/);
+    result.related.forEach(button => button.onclick());
+    assert.deepEqual(result.opened, [
+        { entity: "opportunity", id: "deal-other" }, { entity: "opportunity", id: "strategic-other" }
+    ]);
+});
+
+test("missing deal or strategic relationships do not create dead navigation buttons", async () => {
+    const current = quote("quote-current", "other_v1", "transaction-other", 100);
+    const result = await studio(current, [current]);
+    assert.equal(result.related.length, 0);
+    assert.doesNotMatch(result.head, /Open Deal|Open Strategic Opportunity/);
 });
 
 test("a separate tools-and-services quote shows only its own versions", async () => {

@@ -974,6 +974,8 @@ Seed run.
 ## Scene 2.5a [2.5] – Quote revision inside vs. outside the approved guardrails (Sales Ops / approvers)
 > **PDF:** Use case 2.5, p25
 
+**Navigation:** Quote → **Studio** header → **Open Deal** or **Open Strategic Opportunity**. These buttons follow the quote's opportunity relationships and appear only when the corresponding link exists.
+
 ### Before the demo
 Run the full reset. Deal **70001** is **Approved** (20M, payment terms 30 Net). Quote **400123_v3** (opportunity 23456) is primary. Presenter mode → Scenario 2 → scene 2.5a opens 400123_v3. The Treasury approval is answered on the in-app approval card (Teams also works).
 
