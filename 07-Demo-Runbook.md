@@ -1067,6 +1067,8 @@ Seed run. It deletes later 400134 versions and restores 70004 to Approved $6.0M.
 > **Scenes:** 3.1a, 3.1b
 
 ## Scene 3.1a [3.1] – From Account 360 to service contract (Account Manager / Services Finance / Legal / Treasury / Contract Manager)
+
+**Console navigation:** Account → **Service Coverage (Account 360)** → **Service Contract Console** (top right). This opens a pop-up on **Installed base**, using the current account and coverage as-of date. Switch tabs inside the pop-up for **Services CIDs & references**, **Contract trace**, **Renewal**, **Portfolio** and **Strategic (services)**. Customer data is scoped to the account; Portfolio is shared reference data. Close the pop-up to return to the coverage page, which refreshes automatically.
 > **PDF:** Use case 3.1, p31 · **AI step:** §7.4 deal desk agent · p34
 
 ### Before the demo

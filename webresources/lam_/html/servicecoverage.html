@@ -70,6 +70,9 @@
 </style>
 </head>
 <body class="lk-embed">
+<div class="lk-row" style="justify-content:flex-end;margin-bottom:10px">
+  <button type="button" class="lk-btn" id="console" disabled><span data-icon="external" data-size="14"></span> Service Contract Console</button>
+</div>
 <div class="lk-card hero" id="hero"><div class="lk-grow"><div class="lk-shimmer"></div></div></div>
 <div id="run"></div>
 <div class="bar">
@@ -265,6 +268,19 @@
   });
 
   if (!X() || !aid) { LK.$("#hero").innerHTML = '<div class="lk-empty lk-grow">Save the account to see its service coverage.</div>'; return; }
+  LK.$("#console").disabled = false;
+  LK.$("#console").onclick = function () {
+    LK.$("#console").disabled = true;
+    X().Navigation.navigateTo({
+      pageType: "webresource", webresourceName: "lam_/html/gap_fix3_console.html",
+      data: JSON.stringify({ accountId: aid, tab: "base", asof: LK.$("#asof").value })
+    }, {
+      target: 2, position: 1, width: { value: 94, unit: "%" }, height: { value: 90, unit: "%" }, title: "Service Contract Console"
+    }).then(function () {
+      LK.$("#console").disabled = false;
+      return Promise.all([loadTools(), loadAgreements()]);
+    }).catch(function (e) { LK.$("#console").disabled = false; LK.toast(e.message, 6000); });
+  };
   LK.$("#asof").onchange = function () { loadAgreements(); };
   loadAsOf().then(function () { return Promise.all([loadTools(), loadAgreements()]); }).catch(function (e) { LK.$("#hero").innerHTML = '<div class="lk-empty lk-grow">' + esc(e.message) + "</div>"; });
 }());
