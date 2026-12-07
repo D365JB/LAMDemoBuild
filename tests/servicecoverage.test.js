@@ -14,29 +14,45 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
 function elements() {
     const nodes = {};
     return selector => nodes[selector] ||= {
-        innerHTML: "", textContent: "", value: "", disabled: true, classList: { toggle() {} }
+        innerHTML: "", textContent: "", value: "", disabled: true, classList: { toggle() {} }, scrollIntoView() {}
     };
 }
-async function coverage(id = accountId, failOpen = false) {
-    const $ = elements(), opened = [], errors = [], reads = [];
+async function coverage(id = accountId, failOpen = false, options = {}) {
+    const $ = elements(), opened = [], errors = [], reads = [], links = [], writes = [], navigated = [];
     vm.runInNewContext(script("servicecoverage.html"), {
-        document: { querySelectorAll: () => [] },
+        document: { querySelectorAll: selector => {
+            if (selector !== "#services [data-e]") { return []; }
+            links.length = 0;
+            for (const match of $("#services").innerHTML.matchAll(/data-e="([^"]+)" data-id="([^"]+)"/g)) {
+                links.push({ getAttribute: name => name === "data-e" ? match[1] : match[2] });
+            }
+            return links;
+        } },
         LK: {
             X: () => ({
                 Navigation: { navigateTo: async (page, options) => {
                     opened.push({ page, options });
                     if (failOpen) { throw new Error("Cannot open dialog"); }
                 } },
-                WebApi: { retrieveMultipleRecords: async () => ({ entities: [] }) }
+                WebApi: {
+                    retrieveMultipleRecords: async (entity, query) => {
+                        if (entity === "environmentvariabledefinition") { return { entities: [] }; }
+                        reads.push({ entity, query });
+                        return options.serviceResponse ? options.serviceResponse(entity, query) : { entities: [] };
+                    },
+                    createRecord: async (entity, body) => { writes.push({ entity, body }); return { id: "log-1" }; },
+                    retrieveRecord: async () => options.completedLog
+                }
             }),
             recordId: () => id, $, esc: String, icon: () => "",
             fv: (row, field) => row[field], day: String,
-            get: async (entity, query) => { reads.push({ entity, query }); return []; },
-            toast: message => errors.push(message)
+            get: async (entity, query) => { reads.push({ entity, query }); return entity === "msdyn_customerasset" ? options.assets || [] : []; },
+            toast: message => errors.push(message),
+            open: (entity, id) => navigated.push({ entity, id })
         }
     });
     await settle();
-    return { $, opened, errors, reads };
+    return { $, opened, errors, reads, links, writes, navigated };
 }
 
 test("coverage launches an account-scoped console dialog and refreshes on close", async () => {
@@ -53,6 +69,104 @@ test("coverage launches an account-scoped console dialog and refreshes on close"
     assert.equal(page.$("#console").disabled, false);
     assert.equal(page.reads.filter(row => row.entity === "msdyn_customerasset").length, 2);
     assert.ok(page.reads.every(row => row.query.includes(accountId)));
+});
+
+const deal = { opportunityid: "deal-70005", lam_oppid: "70005", name: "Services deal", lam_opptype: 520000001, createdon: "2026-12-07" };
+const cid = { opportunityid: "cid-12350", lam_oppid: "12350", name: "Fleet Matching (3 tools)", lam_opptype: 520000002, _lam_deal_value: deal.opportunityid, createdon: "2026-12-07" };
+const quote = { quoteid: "quote-400311", lam_quoteversionid: "400311_v1", lam_isprimary: true, _opportunityid_value: cid.opportunityid };
+function serviceResponse(entity) {
+    return { entities: entity === "opportunity" ? [cid, deal] : entity === "quote" ? [quote] :
+        [{ _opportunityid_value: cid.opportunityid, lam_equipmentids: "23435 64567 567658" }] };
+}
+
+test("services list persists actual related records and navigates to deal, CID and quote", async () => {
+    const page = await coverage(accountId, false, { serviceResponse });
+    const html = page.$("#services").innerHTML;
+    for (const label of ["Deal 70005", "Opportunity (CID) 12350", "400311_v1 (Primary)", "23435 / 64567 / 567658"]) {
+        assert.ok(html.includes(label), label);
+    }
+    assert.equal((html.match(/Deal 70005/g) || []).length, 1);
+    assert.doesNotMatch(html, /Deal 70004/);
+    page.links.forEach(link => link.onclick());
+    assert.deepEqual(page.navigated, [
+        { entity: "opportunity", id: deal.opportunityid },
+        { entity: "opportunity", id: cid.opportunityid },
+        { entity: "quote", id: quote.quoteid }
+    ]);
+    assert.ok(page.reads.find(row => row.entity === "opportunity").query.includes("_parentaccountid_value eq " + accountId));
+    const quoteQuery = page.reads.find(row => row.entity === "quote").query;
+    assert.ok(quoteQuery.includes("_customerid_value eq " + accountId));
+    assert.ok(quoteQuery.includes("_opportunityid_value eq " + cid.opportunityid));
+    assert.ok(!page.reads.some(row => row.entity === "lam_integrationlog"));
+    await page.$("#refresh-services").onclick();
+    assert.equal(page.$("#services").innerHTML, html);
+    assert.deepEqual(page.writes, []);
+});
+
+test("empty account avoids unfiltered child queries; load failures are explicit and retryable", async () => {
+    const empty = await coverage();
+    assert.match(empty.$("#services").innerHTML, /No services deals or opportunities/);
+    assert.ok(!empty.reads.some(row => ["quote", "opportunityproduct"].includes(row.entity)));
+    let fail = true;
+    const page = await coverage(accountId, false, { serviceResponse: entity => {
+        if (fail) { throw new Error("Services access denied"); }
+        return serviceResponse(entity);
+    } });
+    assert.match(page.$("#services").innerHTML, /Could not load services records: Services access denied/);
+    assert.equal(page.$("#refresh-services").disabled, false);
+    fail = false;
+    await page.$("#refresh-services").onclick();
+    assert.match(page.$("#services").innerHTML, /Opportunity \(CID\) 12350/);
+});
+
+test("services list follows pagination and retains deals without a CID", async () => {
+    const standalone = { ...deal, opportunityid: "deal-alone", lam_oppid: "70006" };
+    const page = await coverage(accountId, false, { serviceResponse: (entity, query) => {
+        if (entity !== "opportunity") { return serviceResponse(entity); }
+        return query === "?page=2" ? { entities: [deal, standalone] } :
+            { entities: [cid], nextLink: "https://forge-lam.crm.dynamics.com/api/data/v9.2/opportunities?page=2" };
+    } });
+    assert.ok(page.reads.some(row => row.entity === "opportunity" && row.query === "?page=2"));
+    assert.match(page.$("#services").innerHTML, /Deal 70006/);
+    assert.match(page.$("#services").innerHTML, /No linked services opportunity yet/);
+});
+
+test("linked account deals are included even when they are not classified as services deals", async () => {
+    const page = await coverage(accountId, false, { serviceResponse: (entity, query) => {
+        if (entity !== "opportunity") { return serviceResponse(entity); }
+        return { entities: query.includes("lam_dealtype") ? [cid] : [deal] };
+    } });
+    const lookup = page.reads.find(row => row.entity === "opportunity" && !row.query.includes("lam_dealtype"));
+    assert.ok(lookup.query.includes("_parentaccountid_value eq " + accountId));
+    assert.ok(lookup.query.includes("opportunityid eq " + deal.opportunityid));
+    assert.match(page.$("#services").innerHTML, /Deal 70005/);
+    assert.doesNotMatch(page.$("#services").innerHTML, /No linked account deal/);
+});
+
+test("successful creation refreshes persistent links without requiring a second creation", async () => {
+    let created = false;
+    const page = await coverage(accountId, false, {
+        assets: [{
+            msdyn_customerassetid: "asset-23435", lam_equipmentid: "23435",
+            lam_coveragestatus: "Uncovered", lam_toolstatus: "Up"
+        }],
+        get completedLog() {
+            created = true;
+            return { lam_logstatus: 520000004, lam_response: JSON.stringify({
+                deal: { id: deal.opportunityid, oppid: deal.lam_oppid },
+                cid: { id: cid.opportunityid, oppid: cid.lam_oppid },
+                quote: { id: quote.quoteid, version: quote.lam_quoteversionid }
+            }) };
+        },
+        serviceResponse: entity => created ? serviceResponse(entity) : { entities: [] }
+    });
+    assert.match(page.$("#services").innerHTML, /No services deals/);
+    page.$("#create").onclick();
+    await settle();
+    assert.match(page.$("#services").innerHTML, /Deal 70005/);
+    assert.equal(page.writes.length, 1);
+    assert.equal(page.writes[0].body.lam_operation, "CreateOpportunity");
+    assert.equal(page.$("#create").disabled, false);
 });
 
 test("unsaved accounts cannot launch; dialog failures are surfaced and allow retry", async () => {
