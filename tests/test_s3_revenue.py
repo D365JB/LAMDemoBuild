@@ -3,6 +3,7 @@ import datetime as dt
 import json
 import logging
 import pathlib
+import re
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -31,7 +32,7 @@ class ServiceRevenueTests(unittest.TestCase):
                                     ("SVC-F-ETCHRATE", 1500, 800), ("SVC-F-UPTIME", 2500, 1500)]
         }
         self.env = {
-            "dt": dt, "json": json, "logging": logging, "dv": self.dv, "_q": self.query, "_s": lambda s: s,
+            "dt": dt, "json": json, "re": re, "logging": logging, "dv": self.dv, "_q": self.query, "_s": lambda s: s,
             "ASSET_COLS": "lam_equipmentid", "AGR_STATUS": {"Active": 1, "Estimate": 0},
             "AGR_TYPE": {"Default": 5}, "MARGIN_FLOOR": 35, "FIXED_PRICE": 2, "PAYTERMS": {"Net 30": (1,)},
             "LOG": {"Completed": 520000004, "Failed": 520000005}, "DEAL": {"Approved": 1, "Reopened": 2},
@@ -51,7 +52,7 @@ class ServiceRevenueTests(unittest.TestCase):
         }
         self.load("integration/lam_integration.py", ["_d", "_months", "_add_months", "_done", "_deal_rollup", "services_configure"])
         self.env["_s3_prev_configure"] = self.env["services_configure"]
-        self.load("integration/ext/s3.py", ["_s3_req", "_s3_publish_forecast", "_s3_after_price", "services_configure"])
+        self.load("integration/ext/s3.py", ["_s3_req", "_s3_publish_forecast", "_s3_carry_proposal", "_s3_after_price", "services_configure"])
         self.request = {
             "product": "SVC-FLEET-MATCH", "options": ["SVC-F-ETCHRATE", "SVC-F-UPTIME"],
             "agreedStart": "2027-01-01", "coterm": True, "paymentTerms": "Net 30",
@@ -61,7 +62,9 @@ class ServiceRevenueTests(unittest.TestCase):
     def load(self, filename, names):
         tree = ast.parse((ROOT / filename).read_text(encoding="utf-8-sig"))
         for name in names:
-            fn = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == name)
+            fn = next(node for node in tree.body if
+                      (isinstance(node, ast.FunctionDef) and node.name == name) or
+                      (isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in node.targets)))
             exec(compile(ast.Module(body=[fn], type_ignores=[]), filename, "exec"), self.env)
 
     def query(self, path):
@@ -195,6 +198,91 @@ class ServiceRevenueTests(unittest.TestCase):
         self.assertEqual(self.lines, [])
         self.assertEqual(self.opps["cid"]["estimatedvalue"], 0)
         self.assertEqual(self.forecasts, [])
+
+    def test_live_revision_flow_reprices_v2_and_carries_only_a_review_required_draft(self):
+        self.configure()
+        self.quote.update(lam_propsummary="Original narrative [[TABLE]]", lam_propscope="Three tools",
+                          lam_propvalue="Uptime", lam_propassumptions="Review terms",
+                          lam_proposaldata='{"terms":"Net 30"}', lam_proposalstatus=1, lam_quoterelease=2)
+        source = dict(self.quote)
+        source_lines = list(self.lines)
+        queued = []
+        original_dv, original_query, original_log = self.dv, self.query, self.new_log
+
+        def query(path):
+            if path.startswith("quotes?"):
+                exists = re.search(r"lam_quoteversionid eq '([^']+)'", path)
+                if exists:
+                    return [row for row in [source, self.quote] if row["lam_quoteversionid"] == exists[1]]
+                return [{**source, "_customerid_value": "other", "lam_propsummary": "WRONG ACCOUNT"},
+                        {**source, "lam_quoteversionid": "400312_v1", "lam_propsummary": "WRONG FAMILY"},
+                        source, self.quote]
+            return original_query(path)
+
+        def dv(method, path, body=None):
+            if method == "GET" and path.startswith("quotes("):
+                return dict(source if path.startswith("quotes(quote)") else self.quote)
+            if method == "POST" and path.startswith("quotes?"):
+                self.quote = {**body, "quoteid": "quote2", "statecode": 0,
+                              "_opportunityid_value": "cid", "_customerid_value": "account"}
+                self.lines = []
+                return {"quoteid": "quote2"}
+            if method == "PATCH" and path == "quotes(quote)":
+                source.update(body)
+                return
+            result = original_dv(method, path.replace("quotes(quote2)", "quotes(quote)"), body)
+            if path == "quotedetails" or path.startswith("quotedetails("):
+                for line in self.lines:
+                    line["extendedamount"] = round(line["quantity"] * line["priceperunit"], 2)
+                self.quote["totalamount"] = self.line_total()
+            return result
+
+        def new_log(system, operation, links, **kwargs):
+            if operation == "Configure":
+                queued.append(kwargs["request"])
+            else:
+                original_log(system, operation, links, **kwargs)
+
+        self.env.update(dv=dv, _q=query, new_log=new_log, PROPOSAL={"Draft": 0, "Released": 1},
+                        fv=lambda row, key: "Net 90" if row.get(key) == 90 else "Net 30",
+                        VERSION={"Configured": 520000000})
+        self.env["PAYTERMS"]["Net 90"] = (90,)
+        self.load("integration/lam_integration.py", ["PROP_LINE_COLS", "_prop_lines", "_prop_snapshot", "_prop_match", "dealdesk_releaseproposal"])
+        self.load("integration/ext/s3.py", ["services_revisequote"])
+        self.env["services_revisequote"]("revision-log", {
+            "_lam_quote_value": "quote", "lam_request": json.dumps({"changes": {"paymentTerms": "Net 90"}})})
+        self.assertEqual(self.quote["lam_quoteversionid"], "400311_v2")
+        self.assertEqual(self.quote["lam_quoterelease"], 0)
+        self.env["services_configure"]("price-log", {"_lam_quote_value": "quote2", "lam_request": json.dumps(queued[0])})
+        self.assertEqual(self.log["lam_logstatus"], self.env["LOG"]["Completed"])
+        snapshot = json.loads(self.quote["lam_proposaldata"])
+        self.assertEqual(snapshot["terms"], "Net 90")
+        self.assertEqual(snapshot["total"], 4015400)
+        self.assertEqual(len(snapshot["lines"]), 5)
+        self.assertEqual(snapshot["carriedFrom"], "400311_v1")
+        self.assertTrue(snapshot["reviewRequired"])
+        self.assertEqual(self.quote["lam_propsummary"], source["lam_propsummary"])
+        self.assertEqual(self.quote["lam_proposalstatus"], 0)
+        self.assertEqual(source["lam_proposalstatus"], 1)
+        self.assertEqual(source["lam_quoterelease"], 2)
+        self.assertEqual(len(source_lines), 5)
+        self.opps["deal"]["lam_dealstatus"] = self.env["DEAL"]["Approved"]
+        self.env["dealdesk_releaseproposal"]("release-log", {"_lam_quote_value": "quote2"})
+        self.assertEqual(self.log["lam_logstatus"], self.env["LOG"]["Failed"])
+        self.assertIn("regenerate", self.log["lam_businessstate"])
+        self.assertEqual(self.quote["lam_proposalstatus"], 0)
+        regenerated = self.env["_prop_snapshot"](self.quote, self.lines)
+        self.quote["lam_proposaldata"] = json.dumps(regenerated)
+        self.env["dealdesk_releaseproposal"]("release-log", {"_lam_quote_value": "quote2"})
+        self.assertEqual(self.log["lam_logstatus"], self.env["LOG"]["Completed"])
+        self.assertEqual(self.quote["lam_proposalstatus"], 1)
+
+    def test_existing_current_proposal_is_not_overwritten_by_prior_narrative(self):
+        self.quote.update(lam_quoteversionid="400311_v2", lam_proposaldata='{"path":"AI"}')
+        self.env["dv"] = lambda *args: {"lam_proposaldata": self.quote["lam_proposaldata"]}
+        self.env["_q"] = lambda path: self.fail("A current proposal must not query or copy prior narratives")
+        self.env["_s3_carry_proposal"]("quote")
+        self.assertEqual(self.quote["lam_proposaldata"], '{"path":"AI"}')
 
 
 if __name__ == "__main__":

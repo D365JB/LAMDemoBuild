@@ -3092,7 +3092,12 @@ def dealdesk_releaseproposal(log_id, log):
     if not q.get("lam_proposaldata"):
         _done(log_id, "Not released: generate the proposal first.", failed=True)
         return
-    ok, total, bad = _prop_match(json.loads(q["lam_proposaldata"]), _prop_snapshot(q, _prop_lines(qid)))
+    proposal = json.loads(q["lam_proposaldata"])
+    if proposal.get("reviewRequired"):
+        _done(log_id, "Not released: the narrative was carried forward from an earlier quote version. "
+              "Review it against this version's prices, scope and terms, then regenerate the proposal.", failed=True)
+        return
+    ok, total, bad = _prop_match(proposal, _prop_snapshot(q, _prop_lines(qid)))
     if bad:
         _done(log_id, f"Not released: the quote changed since the proposal was generated ({', '.join(bad[:4])}). Regenerate it.", failed=True)
         return

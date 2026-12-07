@@ -247,6 +247,35 @@ def _s3_cid_ctx(qid):
     return q, cid
 
 
+def _s3_carry_proposal(qid):
+    q, _, _ = _quote_ctx(qid)
+    version = re.fullmatch(r"(.+)_v([1-9]\d*)", q.get("lam_quoteversionid") or "")
+    if not version or int(version[2]) < 2 or q.get("statecode") != 0:
+        return
+    current = dv("GET", f"quotes({qid})?$select=lam_proposaldata")
+    if current.get("lam_proposaldata"):
+        return
+    fields = ("lam_propsummary", "lam_propscope", "lam_propvalue", "lam_propassumptions")
+    sources = _q(f"quotes?$select=lam_quoteversionid,_opportunityid_value,_customerid_value,{','.join(fields)}"
+                 f"&$filter=startswith(lam_quoteversionid,'{_s(version[1])}_v')"
+                 f" and _opportunityid_value eq {q['_opportunityid_value']} and _customerid_value eq {q['_customerid_value']}")
+    prior = []
+    for source in sources:
+        v = re.fullmatch(r"(.+)_v([1-9]\d*)", source.get("lam_quoteversionid") or "")
+        if (v and v[1] == version[1] and int(v[2]) < int(version[2])
+                and source.get("_opportunityid_value") == q["_opportunityid_value"]
+                and source.get("_customerid_value") == q["_customerid_value"] and any(source.get(k) for k in fields)):
+            prior.append((int(v[2]), source))
+    if not prior:
+        return
+    source = max(prior, key=lambda item: item[0])[1]
+    snapshot = _prop_snapshot(q, _prop_lines(qid))
+    snapshot.update(path="Carried forward", carriedFrom=source["lam_quoteversionid"], reviewRequired=True)
+    body = {key: source.get(key) for key in fields}
+    body.update(lam_proposalstatus=PROPOSAL["Draft"], lam_proposaldata=json.dumps(snapshot, default=str))
+    dv("PATCH", f"quotes({qid})", body)
+
+
 def _s3_after_price(log_id, qid, why):
     """Annotate lines with the customer price source, reset the quote release, publish the forecast."""
     q, cid = _s3_cid_ctx(qid)
@@ -263,6 +292,7 @@ def _s3_after_price(log_id, qid, why):
             wf["priceSource"] = note
             dv("PATCH", f"quotedetails({ln['quotedetailid']})", {"lam_waterfall": json.dumps(wf, default=str)})
     dv("PATCH", f"quotes({qid})", {"lam_quoterelease": S3_QREL["Not released"], "lam_quotereleasedby": None, "lam_quotereleasedon": None})
+    _s3_carry_proposal(qid)
     _s3_publish_forecast(cid["opportunityid"], why)
     return cur, note
 
@@ -405,6 +435,7 @@ def apply_sap_consumptionhistory(log, req, res):
         tot = (json.loads(cfg or "{}").get("result") or {}).get("totals") or {}
         if tot.get("net"):
             dv("PATCH", f"opportunities({cid['opportunityid']})", {"estimatedvalue": round(tot["net"], 2)})
+        _s3_carry_proposal(log["_lam_quote_value"])
         _s3_publish_forecast(cid["opportunityid"], "spares forecast priced from SAP history")
     except Exception:
         logging.exception("s3 consumption post-step failed")

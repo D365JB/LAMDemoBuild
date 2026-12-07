@@ -1,0 +1,198 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+const vm = require("node:vm");
+
+const root = path.join(__dirname, "..", "webresources", "lam_", "html");
+const historyScript = fs.readFileSync(path.join(root, "quotehistory.js"), "utf8");
+const inline = name => [...fs.readFileSync(path.join(root, name), "utf8").matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
+    .map(match => match[1]).find(source => source.trim());
+const settle = () => new Promise(resolve => setImmediate(resolve));
+const old = {
+    quoteid: "v1", lam_quoteversionid: "400311_v1", _opportunityid_value: "cid", _customerid_value: "account",
+    totalamount: 4015400, paymenttermscode: "Net 30", lam_propsummary: "Prior executive narrative. [[TABLE]]",
+    lam_propscope: "Three tools", lam_propvalue: "Uptime benefit", lam_propassumptions: "Original assumptions",
+    lam_proposalstatus: 520000001, lam_quoterelease: "Released", lam_quotereleasedby: "Prior approver",
+    lam_proposaldata: JSON.stringify({ total: 4015400, terms: "Net 30", lines: [] })
+};
+const current = {
+    quoteid: "v2", lam_quoteversionid: "400311_v2", _opportunityid_value: "cid", _customerid_value: "account",
+    totalamount: 4015400, paymenttermscode: "Net 90", lam_serviceconfig: "{}", lam_quoterelease: 520000000
+};
+const lines = [
+    { _quoteid_value: "v1", lam_equipmentids: "23435", lam_waterfall: '{"scopeOverlap":[],"featureBands":[{"name":"Etch rate"}]}' },
+    { _quoteid_value: "v2", lineitemnumber: 1, productdescription: "Fleet Matching", quantity: 1, lam_finalprice: 3967200,
+        extendedamount: 3967200, lam_waterfall: '{"steps":[{"label":"Current price steps","amount":3967200}]}' },
+    { _quoteid_value: "v2", lineitemnumber: 2, productdescription: "Field service labor", quantity: 120, lam_finalprice: 185, extendedamount: 22200 },
+    { _quoteid_value: "v2", lineitemnumber: 3, productdescription: "PM spares kit", quantity: 4, lam_finalprice: 6500, extendedamount: 26000 }
+];
+
+function harness(overrides = {}) {
+    const nodes = {}, calls = [], writes = [], downloads = [], buttons = [];
+    const esc = text => String(text ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
+    const element = selector => nodes[selector] ||= {
+        innerHTML: "", textContent: "", style: {}, value: "",
+        querySelector: child => element(selector + " " + child),
+        querySelectorAll: child => {
+            if (child !== "[data-history-note]") { return []; }
+            buttons.length = 0;
+            for (const match of element(selector).innerHTML.matchAll(/data-history-note="([^"]+)"/g)) {
+                buttons.push({ getAttribute: () => match[1] });
+            }
+            return buttons;
+        }
+    };
+    const row = { ...current, ...overrides.current };
+    const api = {
+        retrieveRecord: async (entity, id) => {
+            calls.push({ entity, id });
+            if (entity === "annotation") { return { documentbody: "aHRtbA==", filename: "V1.html", mimetype: "text/html" }; }
+            if (entity === "quote") { return row; }
+            return id === "deal" ? { lam_dealstatus: 520000002, lam_oppid: "70005" } :
+                { lam_oppid: "12350", estimatedvalue: 4015400, _lam_deal_value: "deal", lam_serviceproduct: { productnumber: "SVC-FLEET-MATCH" } };
+        },
+        retrieveMultipleRecords: async (entity, query) => {
+            calls.push({ entity, query });
+            if (overrides.read) {
+                const result = overrides.read(entity, query);
+                if (result) { return result; }
+            }
+            if (entity === "quote") { return { entities: overrides.family || [old, row] }; }
+            if (entity === "quotedetail") {
+                return { entities: lines.filter(line => !query.includes("&$orderby=lineitemnumber") || line._quoteid_value === row.quoteid) };
+            }
+            if (entity === "annotation") {
+                return { entities: [{ annotationid: "note1", _objectid_value: "v1", subject: "V1 saved detailed document", filename: "V1.html", isdocument: true }] };
+            }
+            if (entity === "lam_integrationlog") {
+                return { entities: [{ _lam_quote_value: "v1", lam_operation: "QuoteRelease", lam_businessstate: "Original release evidence", lam_logstatus: "Completed" }] };
+            }
+            return { entities: [] };
+        },
+        createRecord: async (...args) => { writes.push(args); return { id: "created" }; },
+        updateRecord: async (...args) => { writes.push(args); }
+    };
+    const context = vm.createContext({
+        document: { querySelectorAll: () => [] },
+        LK: {
+            X: () => ({ WebApi: api, Navigation: { openFile: async (...args) => { downloads.push(args); } } }),
+            $: element, esc, money: value => "$" + value, recordId: () => row.quoteid, param: () => "quote",
+            icon: () => "", fv: (r, key) => r[key] ?? "", day: value => value || "", ago: () => "recently",
+            get: async (entity, query) => (await api.retrieveMultipleRecords(entity, query)).entities
+        }
+    });
+    vm.runInContext(historyScript, context);
+    return { context, helper: context.LQH, row, element, calls, writes, downloads, buttons, api };
+}
+
+test("family history is scoped, version-labelled and available on V2 without opening V1", async () => {
+    const h = harness({ family: [old, current, { ...old, quoteid: "other", _opportunityid_value: "other" },
+        { ...old, quoteid: "other-family", lam_quoteversionid: "400312_v1" }] });
+    const data = await h.helper.load(h.row);
+    assert.deepEqual(Array.from(data.versions, q => q.quoteid), ["v2", "v1"]);
+    const query = h.calls.find(call => call.entity === "quote").query;
+    assert.match(query, /_opportunityid_value eq cid and _customerid_value eq account/);
+    h.helper.render("#history", h.row, data);
+    const rendered = h.element("#history").innerHTML;
+    assert.match(rendered, /400311_v1.*Historical version/);
+    assert.match(rendered, /Prior executive narrative/);
+    assert.match(rendered, /V1 saved detailed document/);
+    assert.match(rendered, /Original release evidence/);
+    assert.match(rendered, /scopeOverlap/);
+    assert.doesNotMatch(rendered, /other-family|400312/);
+    await h.buttons[0].onclick();
+    await settle();
+    assert.equal(h.downloads[0][0].fileName, "V1.html");
+    assert.equal(h.downloads[0][1].openMode, 2);
+    assert.deepEqual(h.writes, []);
+});
+
+test("all history pages are retrieved, and missing family metadata never queries all quotes", async () => {
+    const h = harness({ read: (entity, query) => {
+        if (entity === "quote" && !query.includes("page=2")) { return { entities: [current], nextLink: "https://org/api/data/v9.2/quotes?page=2" }; }
+        if (entity === "quote") { return { entities: [old] }; }
+        if (entity === "annotation" && !query.includes("page=2")) { return { entities: [], nextLink: "https://org/api/data/v9.2/annotations?page=2" }; }
+        if (entity === "annotation") { return { entities: [{ _objectid_value: "v1", subject: "Second page note" }] }; }
+    } });
+    const data = await h.helper.load(h.row);
+    assert.equal(data.versions.length, 2);
+    assert.equal(data.notes[0].subject, "Second page note");
+    const single = harness({ current: { _opportunityid_value: null } });
+    await single.helper.load(single.row);
+    assert.ok(!single.calls.some(call => call.entity === "quote"));
+    assert.ok(single.calls.filter(call => call.query).every(call => call.query.includes("eq v2")));
+});
+
+test("carried draft uses current prices and terms, requires review and never inherits release", () => {
+    const h = harness();
+    const draft = h.helper.carry(h.row, { total: 4200000, terms: "Net 90", lines: [{ price: 4200000 }] }, [old, current]);
+    const snapshot = JSON.parse(draft.lam_proposaldata);
+    assert.equal(draft.lam_propsummary, old.lam_propsummary);
+    assert.equal(draft.lam_proposalstatus, 520000000);
+    assert.equal(draft.lam_quoterelease, 520000000);
+    assert.equal(snapshot.total, 4200000);
+    assert.equal(snapshot.terms, "Net 90");
+    assert.equal(snapshot.carriedFrom, "400311_v1");
+    assert.equal(snapshot.reviewRequired, true);
+    assert.equal(h.row.lam_proposaldata, undefined);
+    assert.equal(h.helper.carry(h.row, {}, [{ ...old, _customerid_value: "other" }]), h.row);
+    assert.equal(h.helper.carry(h.row, {}, [{ ...old, lam_quoteversionid: "400311_v3" }]), h.row);
+    const own = { ...h.row, lam_proposaldata: "{}" };
+    assert.equal(h.helper.carry(own, {}, [old]), own);
+});
+
+test("history read and download failures are visible and retryable; note markup is escaped", async () => {
+    const h = harness({ read: entity => { if (entity === "quote") { throw new Error("History unavailable"); } } });
+    await h.helper.mount("#history", h.row);
+    assert.match(h.element("#history").innerHTML, /History unavailable/);
+    assert.equal(typeof h.element("#history [data-history-retry]").onclick, "function");
+    const good = harness();
+    const data = await good.helper.load(good.row);
+    data.notes[0].notetext = "<script>unsafe()</script>";
+    good.helper.render("#history", good.row, data);
+    assert.doesNotMatch(good.element("#history").innerHTML, /<script>/);
+    good.api.retrieveRecord = async () => { throw new Error("Attachment unavailable"); };
+    good.buttons[0].onclick();
+    await settle();
+    assert.match(good.element("#history [data-history-error]").textContent, /Attachment unavailable/);
+});
+
+test("Contract Desk opens Detailed immediately, supports Summary and renders full labor and kit amounts", async () => {
+    const h = harness();
+    vm.runInContext(inline("gap_s3_desk.html"), h.context);
+    await settle();
+    assert.doesNotMatch(h.element("#app").innerHTML, /lk-empty/);
+    assert.match(h.element("#qdoc").innerHTML, /Detailed quote 400311_v2/);
+    assert.match(h.element("#qdoc").innerHTML, /Current price steps/);
+    assert.match(h.element("#qdoc").innerHTML, /\$22200/);
+    assert.match(h.element("#qdoc").innerHTML, /\$26000/);
+    h.element("#docS").onclick();
+    assert.match(h.element("#qdoc").innerHTML, /Summary quote 400311_v2/);
+    assert.doesNotMatch(h.element("#qdoc").innerHTML, /Current price steps/);
+    assert.deepEqual(h.writes, []);
+});
+
+test("Proposal shows the inherited draft on existing V2, with current terms and release disabled", async () => {
+    const h = harness();
+    vm.runInContext(inline("proposal.html"), h.context);
+    await settle();
+    assert.match(h.element("#doc").innerHTML, /Prior executive narrative/);
+    assert.match(h.element("#doc").innerHTML, /Net 90/);
+    assert.match(h.element("#bar").innerHTML, /Draft narrative from 400311_v1/);
+    assert.match(h.element("#bar").innerHTML, /id="rel" disabled/);
+    assert.match(h.element("#match").innerHTML, /regenerate before release/);
+    assert.match(h.element("#history").innerHTML, /V1 saved detailed document/);
+    assert.deepEqual(h.writes, []);
+});
+
+test("history failure does not hide an existing current proposal", async () => {
+    const h = harness({
+        current: { lam_propsummary: "Current saved narrative [[TABLE]]", lam_proposaldata: '{"total":4015400,"terms":"Net 90","lines":[]}' },
+        read: entity => { if (entity === "annotation") { throw new Error("Notes permission unavailable"); } }
+    });
+    vm.runInContext(inline("proposal.html"), h.context);
+    await settle();
+    assert.match(h.element("#doc").innerHTML, /Current saved narrative/);
+    assert.match(h.element("#history").innerHTML, /Notes permission unavailable/);
+});
