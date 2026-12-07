@@ -5,7 +5,8 @@ const test = require("node:test");
 const vm = require("node:vm");
 
 const root = path.join(__dirname, "..", "webresources", "lam_", "html");
-const historyScript = fs.readFileSync(path.join(root, "quotehistory.js"), "utf8");
+const sharedScript = fs.readFileSync(path.join(root, "lamkit.js"), "utf8");
+const historyScript = sharedScript.slice(sharedScript.indexOf("var LQH ="));
 const inline = name => [...fs.readFileSync(path.join(root, name), "utf8").matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1]).find(source => source.trim());
 const settle = () => new Promise(resolve => setImmediate(resolve));
