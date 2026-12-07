@@ -848,7 +848,7 @@ Quote 400128_v1 **Invalid**; result lists `UPG-KGX-RF2: OK` and `UPG-KGX-HTESC: 
 > **PDF:** Use case 2.3, p24 · **AI step:** §6.4 AI step · p26
 
 ### Before the demo
-Opportunity **23464** (Evaluation, Kiyo GX second chamber, 9.5M): Slotting **Approved**, Shipping **Pending**, Acceptance **Pending**. PO **4500098775** (zero value) is **Received**. **Run step 2 (PO intake) before step 3 (shipping approval)**: the release fires when shipping is approved on a booked PO. Presenter mode → Scenario 2 → scene 2.3a opens 23464; keep the **PO Intake Board** open in another tab (from the Bookings list, **View Intake Board**).
+Opportunity **23464** (Evaluation, Kiyo GX second chamber, 9.5M): Slotting **Approved**, Shipping **Pending**, Acceptance **Pending**. PO **4500098775** (zero value) is **Received**. **Run step 2 (PO intake) before step 3 (shipping approval)**: the release fires when shipping is approved on a booked PO. Presenter mode → Scenario 2 → scene 2.3a opens the **PO Intake Board** directly; select **PO 4500098775**. Keep the board open in another tab while approving shipping on Opportunity **23464**.
 
 ### Click path and talk track
 | # | Click | Say |

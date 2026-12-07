@@ -155,7 +155,7 @@
         U("2.2", "Upgrade on an installed tool", "p24", "The upgrade configured against the tool as it is maintained today, with the knowledge to decide whether it applies.", [
           { no: "2.2a", ref: "2.2", tk: "s2.2", t: "Upgrade against the as-maintained installed base", who: "Sales Ops", c: "Quote 400128_v1 (tool 21345) \u2192 Validate Config", go: quote("400128_v1") }]),
         U("2.3", "Evaluation tool", "p24", "Lam ships and owns the tool until buy-out or return; slotting and shipping approvals recorded separately; show both outcomes.", [
-          { no: "2.3a", ref: "2.3", tk: "s2.3", t: "Evaluation tool: zero-value PO, gates, buy-out or return", who: "Order Manager", c: "Opportunity 23464 \u2192 release gates", go: opp("23464"), ai: "\u00a76.4 AI step \u00b7 p26" },
+          { no: "2.3a", ref: "2.3", tk: "s2.3", t: "Evaluation tool: zero-value PO, gates, buy-out or return", who: "Order Manager", c: "PO Intake Board \u2192 PO 4500098775", page: "pointake", ai: "\u00a76.4 AI step \u00b7 p26" },
           { no: "2.3b", ref: "2.8", t: "Evaluation: gates in any order, return, overdue, buy-out", who: "Order Manager", c: "Tool EV-23464 \u2192 Evaluation tab (other evaluations: EV-23462 / EV-23466)", go: { e: "msdyn_customerasset", set: "msdyn_customerassets", f: "startswith(msdyn_name,'EV-23464')", tab: "s2_evaluation" } }]),
         U("2.4", "Software", "p25", "A subscription quoted in the same CPQ as tools, licensed at booking and set up for renewal at booking; not slotted.", [
           { no: "2.4a", ref: "2.4", tk: "s2.4", t: "Software: license keys and renewal at booking", who: "Order Manager", c: "Opportunity 23463 \u2192 book PO 4500098776", go: opp("23463"), ai: "\u00a76.4 AI step \u00b7 p26" },
