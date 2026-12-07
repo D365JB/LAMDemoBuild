@@ -848,15 +848,15 @@ Quote 400128_v1 **Invalid**; result lists `UPG-KGX-RF2: OK` and `UPG-KGX-HTESC: 
 > **PDF:** Use case 2.3, p24 · **AI step:** §6.4 AI step · p26
 
 ### Before the demo
-Opportunity **23464** (Evaluation, Kiyo GX second chamber, 9.5M): Slotting **Approved**, Shipping **Pending**, Acceptance **Pending**. PO **4500098775** (zero value) is **Received**. **Run step 2 (PO intake) before step 3 (shipping approval)**: the release fires when shipping is approved on a booked PO. Presenter mode → Scenario 2 → scene 2.3a opens the **PO Intake Board** directly; select **PO 4500098775**. Keep the board open in another tab while approving shipping on Opportunity **23464**.
+Opportunity **23464** (Evaluation, Kiyo GX second chamber, 9.5M): Slotting **Approved**, Shipping **Pending**, Acceptance **Pending**. PO **4500098775** (zero value) is **Received**. **Run step 2 (PO intake) before step 3 (shipping approval)**: the release fires when shipping is approved on a booked PO. Presenter mode → Scenario 2 → scene 2.3a opens the **PO Intake Board** directly; select **PO 4500098775**. After intake, Opportunity **23464** → **Overview** has **Approve shipping** and a button for its related booking beside **Installed Tool**.
 
 ### Click path and talk track
 | # | Click | Say |
 |---|---|---|
 | 1 | **PO Intake Board** → **PO 4500098775** → drawer (*Purchase order*, *Lines*: zero value). *Classic path:* Bookings → PO 4500098775 → Timeline → PDF | "An evaluation PO: the customer orders the tool at zero value to prove it in their fab." |
 | 2 | Drawer → **Run intake agent** (this PO only) → watch it land in *Booked*. *Classic path:* **Run PO Intake Agent** → refresh after about 10 s | "The agent recognises a zero-value PO for an evaluation opportunity and books it at zero: **BK-23464-01**. But release waits for shipping approval." |
-| 3 | Opportunity **23464** → **Lam** tab → *Shipping Approval Status* = **Approved** → save → wait about 15 s (the release gates are fields on the Lam tab, not Overview buttons) | "Once booking, validation and shipping approval are all in place, the evaluation order is released." |
-| 4 | Board drawer → **Open booking** (**BK-23464-01**) → refresh | "Released, with an SAP evaluation order (no charge)." |
+| 3 | Opportunity **23464** → **Overview** → **Approve shipping** → **Confirm** → wait about 15 s. The Overview refreshes automatically. The button disappears once shipping is approved; Cancel makes no change. The existing Evaluation page offers the same action. | "Once booking, validation and shipping approval are all in place, the evaluation order is released." |
+| 4 | Overview header → **Booking: BK-23464-01** → refresh (or Board drawer → **Open booking**) | "Released, with an SAP evaluation order (no charge)." |
 | 5 | Opportunity 23464 → Lam tab: point at *Acceptance Result*, *Outcome*, *Buy-out PO*, *Return Reference* and the evaluation window (**do not change them**). The evaluation tool is asset **EV-23464** (Customer Assets → *EV-23464 - Kiyo GX evaluation tool*), whose **Evaluation** tab is where Scene 2.3b runs | "The tool is now in the customer's fab. Acceptance, buy-out or return are fields on the same record. 23464 stays in evaluation: in Scene 2.3b we extend it and the overdue check flags it, and we run the buy-out on 23462 and the failed-acceptance return on 23466." |
 
 > **Do not set Outcome on 23464 here.** Scene 2.3b needs 23464 still in evaluation (extension and overdue), and the workbook's buy-out is 23462 / PO 4500099120 (BK-23462-02). The buy-out and return branches are proven in Scene 2.3b steps 8–17.

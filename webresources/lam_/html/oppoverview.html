@@ -28,12 +28,14 @@
   .desk.open { max-height: none; }
 </style>
 </head>
-<body class="lk-embed">
+<body class="lk-embed" data-s2-styles="false">
+<div id="out"></div>
 <div class="lk-card hero" id="hero"><div class="lk-shimmer"></div></div>
 <div class="lk-grid c4" id="stats" style="margin-top:12px"></div>
 <div id="desk"></div>
 <div id="kids"></div>
 <script src="lamkit.js"></script>
+<script src="s2kit.js"></script>
 <script>
 var fc = null, Lam = null;
 /* called by Lam.Opportunity.onLoad with the form context and the Lam script namespace */
@@ -50,7 +52,8 @@ var STAGES = ["Research", "Sizing", "Resourcing", "Qualification", "DTOR", "PTOR
 var oid = LK.recordId();
 var OPP = "name,lam_oppid,lam_opptype,lam_transactiontype,lam_stage,estimatedvalue,estimatedclosedate,lam_margin,lam_margintarget,lam_marginlow,lam_marginhigh," +
   "lam_bookedvalue,lam_committedvolume,lam_bookedvolume,lam_remainingvolume,lam_committedshipdate,lam_orderreference,lam_dealstatus,lam_approvalroute," +
-  "lam_dealdesksummary,lam_gatestatus,_parentaccountid_value,_lam_functionallocation_value,lam_node,lam_application,_lam_parentopportunity_value,_lam_deal_value,_lam_coveredtoolopp_value,_lam_installedasset_value";
+  "lam_dealdesksummary,lam_gatestatus,_parentaccountid_value,_lam_functionallocation_value,lam_node,lam_application,_lam_parentopportunity_value,_lam_deal_value,_lam_coveredtoolopp_value,_lam_installedasset_value," +
+  "msdyn_forecastcategory,lam_shippingapproval,lam_acceptanceresult";
 
 function gateItems() {
   if (!fc || !fc.data.process) { return null; }
@@ -112,11 +115,19 @@ function actions(o) {
   return list;
 }
 
+function refreshOverview() {
+  if (fc) { fc.data.refresh(false).then(render, function (e) { LK.toast(e.message, 5000); }); }
+  else { render(); }
+}
+
 function render() {
   if (!oid) { LK.$("#hero").innerHTML = '<div class="lk-empty">Save the opportunity to see its overview.</div>'; return; }
   var X = LK.X();
   if (!X || !X.WebApi) { return; }
-  X.WebApi.retrieveRecord("opportunity", oid, "?$select=" + OPP).then(function (o) {
+  Promise.all([X.WebApi.retrieveRecord("opportunity", oid, "?$select=" + OPP),
+    LK.get("lam_booking", "?$select=lam_bookingid,lam_name&$filter=_lam_opportunity_value eq " + oid + "&$orderby=createdon desc")
+  ]).then(function (rows) {
+    var o = rows[0], bookings = rows[1], shipping = S2.shippingApproval(o);
     var stage = o.lam_stage != null ? o.lam_stage - 520000000 : -1, g = gateItems();
     if (g && STAGES.indexOf(g.stage) >= 0) { stage = STAGES.indexOf(g.stage); }
     var type = LK.fv(o, "lam_opptype"), deal = LK.fv(o, "lam_dealstatus");
@@ -129,9 +140,18 @@ function render() {
       (o._lam_coveredtoolopp_value ? '<span class="lk-pill">Covers tool: ' + LK.esc(LK.fv(o, "_lam_coveredtoolopp_value")) + '</span>' : "") +
       '<span class="lk-faint lk-small">' + LK.esc(o.lam_oppid || "") + '</span></div>' +
       '<div class="ttl">' + LK.esc(o.name) + '</div><div class="meta">' + LK.esc(meta) + '</div></div><div class="acts" id="acts"></div></div>';
-    if (o._lam_installedasset_value) {
-      h += '<div style="margin-top:10px"><button type="button" class="lk-btn" id="installedtool">' + LK.icon("external", { size: 14 }) +
-        ' Installed Tool: ' + LK.esc(LK.fv(o, "_lam_installedasset_value")) + '</button></div>';
+    if (o._lam_installedasset_value || bookings.length || shipping) {
+      h += '<div class="lk-row wrap" style="margin-top:10px;gap:8px">';
+      if (o._lam_installedasset_value) {
+        h += '<button type="button" class="lk-btn" id="installedtool">' + LK.icon("external", { size: 14 }) +
+          ' Installed Tool: ' + LK.esc(LK.fv(o, "_lam_installedasset_value")) + '</button>';
+      }
+      h += bookings.map(function (b) {
+        return '<button type="button" class="lk-btn" data-booking="' + LK.esc(b.lam_bookingid) + '">' + LK.icon("external", { size: 14 }) +
+          ' Booking: ' + LK.esc(b.lam_name) + '</button>';
+      }).join("");
+      if (shipping) { shipping.cls = "primary"; shipping.onComplete = refreshOverview; h += S2.bar([shipping]); }
+      h += '</div>';
     }
     h += '<div class="lk-journey" style="margin-top:16px">' + STAGES.map(function (s, i) {
       return '<div class="st ' + (i < stage ? "done" : i === stage ? "cur" : "") + '" title="' + LK.esc(s) + '"><div class="bar"></div><div class="nm">' +
@@ -147,6 +167,9 @@ function render() {
     LK.$("#hero").innerHTML = h;
     var tool = LK.$("#installedtool");
     if (tool) { tool.onclick = function () { LK.open("msdyn_customerasset", o._lam_installedasset_value); }; }
+    Array.prototype.forEach.call(document.querySelectorAll("button[data-booking]"), function (b) {
+      b.onclick = function () { LK.open("lam_booking", b.getAttribute("data-booking")); };
+    });
     actions(o).forEach(function (a) {
       var b = document.createElement("button");
       b.className = "lk-btn " + a.cls; b.textContent = a.label; b.onclick = a.fn;

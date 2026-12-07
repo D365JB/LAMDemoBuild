@@ -39,12 +39,11 @@ S2.mount(function () {
           ["Evaluation window ends", LK.day(o.lam_acceptancewindowend) + (o.lam_extensionend ? ' &rarr; extended to <b>' + LK.day(o.lam_extensionend) + "</b>" : "") + (o.lam_evaloverdue ? " " + S2.pill("Overdue") : "")],
           ["Ownership", '<span class="lk-small">' + E(o.lam_toolownership || "Lam Research retains ownership (loaned equipment)") + (o.lam_ownershipdate ? " · " + LK.day(o.lam_ownershipdate) : "") + "</span>"],
           ["Gates / risk", '<span class="lk-small">' + E(o.lam_gatestatus || o.lam_forecastrisk || "") + "</span>"]]);
-        var id = o.lam_oppid, sl = o.lam_slottingapproval === APPROVED, sh = o.lam_shippingapproval === APPROVED;
+        var id = o.lam_oppid, sl = o.lam_slottingapproval === APPROVED;
         var btns = lost || passed ? [] : [
           !sl ? { label: "Product Group declines slotting", icon: "x", payload: { action: "setSlotting", oppid: id, value: "Rejected" },
             preview: "Sets slotting approval on <b>" + E(id) + "</b> to Rejected. Rule EVAL-AUTOCAT moves the forecast to <b>Lost</b>; no order is released." } : null,
-          !sh ? { label: "Approve shipping", icon: "check", payload: { action: "setShipping", oppid: id, value: "Approved" },
-            preview: "Sets shipping approval on <b>" + E(id) + "</b> to Approved. Under REL-EVAL the ZEVL order is released only when the zero-value PO is booked and slotting is also approved, in any order." } : null,
+          S2.shippingApproval(o),
           !sl ? { label: "Approve slotting", icon: "check", cls: "primary", payload: { action: "setSlotting", oppid: id, value: "Approved" },
             preview: "Sets slotting approval on <b>" + E(id) + "</b> to Approved. If the zero-value PO is booked and shipping is approved, REL-EVAL releases the ZEVL evaluation order within about 15 seconds." } : null,
           { label: "Tool fails acceptance: return (RMA)", icon: "x", payload: { action: "evalReturn", oppid: id },
