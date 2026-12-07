@@ -50,7 +50,7 @@ var STAGES = ["Research", "Sizing", "Resourcing", "Qualification", "DTOR", "PTOR
 var oid = LK.recordId();
 var OPP = "name,lam_oppid,lam_opptype,lam_transactiontype,lam_stage,estimatedvalue,estimatedclosedate,lam_margin,lam_margintarget,lam_marginlow,lam_marginhigh," +
   "lam_bookedvalue,lam_committedvolume,lam_bookedvolume,lam_remainingvolume,lam_committedshipdate,lam_orderreference,lam_dealstatus,lam_approvalroute," +
-  "lam_dealdesksummary,lam_gatestatus,_parentaccountid_value,_lam_functionallocation_value,lam_node,lam_application,_lam_parentopportunity_value,_lam_deal_value,_lam_coveredtoolopp_value";
+  "lam_dealdesksummary,lam_gatestatus,_parentaccountid_value,_lam_functionallocation_value,lam_node,lam_application,_lam_parentopportunity_value,_lam_deal_value,_lam_coveredtoolopp_value,_lam_installedasset_value";
 
 function gateItems() {
   if (!fc || !fc.data.process) { return null; }
@@ -129,6 +129,10 @@ function render() {
       (o._lam_coveredtoolopp_value ? '<span class="lk-pill">Covers tool: ' + LK.esc(LK.fv(o, "_lam_coveredtoolopp_value")) + '</span>' : "") +
       '<span class="lk-faint lk-small">' + LK.esc(o.lam_oppid || "") + '</span></div>' +
       '<div class="ttl">' + LK.esc(o.name) + '</div><div class="meta">' + LK.esc(meta) + '</div></div><div class="acts" id="acts"></div></div>';
+    if (o._lam_installedasset_value) {
+      h += '<div style="margin-top:10px"><button type="button" class="lk-btn" id="installedtool">' + LK.icon("external", { size: 14 }) +
+        ' Installed Tool: ' + LK.esc(LK.fv(o, "_lam_installedasset_value")) + '</button></div>';
+    }
     h += '<div class="lk-journey" style="margin-top:16px">' + STAGES.map(function (s, i) {
       return '<div class="st ' + (i < stage ? "done" : i === stage ? "cur" : "") + '" title="' + LK.esc(s) + '"><div class="bar"></div><div class="nm">' +
         LK.esc(s.replace("Commercial / Negotiate", "Negotiate")) + '</div></div>'; }).join("") + '</div>';
@@ -141,6 +145,8 @@ function render() {
       h += '<div class="lk-small lk-muted" style="margin-top:10px">' + LK.esc(o.lam_gatestatus) + '</div>';
     }
     LK.$("#hero").innerHTML = h;
+    var tool = LK.$("#installedtool");
+    if (tool) { tool.onclick = function () { LK.open("msdyn_customerasset", o._lam_installedasset_value); }; }
     actions(o).forEach(function (a) {
       var b = document.createElement("button");
       b.className = "lk-btn " + a.cls; b.textContent = a.label; b.onclick = a.fn;
