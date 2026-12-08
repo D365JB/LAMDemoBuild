@@ -83,7 +83,7 @@
       "quoteid,totalamount,paymenttermscode,_customerid_value,_opportunityid_value,_lam_priorquote_value,_lam_agreement_value,lam_versiontype&$expand=lam_priorquote($select=lam_quoteversionid)").then(function (q) {
       return Promise.all([
         LK.get("quotedetail", "?$select=lineitemnumber,productdescription,lam_equipmentids,priceperunit,quantity,lam_finalprice,lam_commercialmodel,lam_servicestart,lam_serviceend,lam_waterfall&$expand=productid($select=name)&$filter=_quoteid_value eq " + id + "&$orderby=lineitemnumber asc"),
-        X().WebApi.retrieveRecord("opportunity", q._opportunityid_value, "?$select=lam_oppid,estimatedvalue,msdyn_forecastcategory,estimatedclosedate,lam_contracttype,lam_pricemin,lam_pricemax,_lam_serviceproduct_value&$expand=lam_serviceproduct($select=productnumber,name)"),
+        X().WebApi.retrieveRecord("opportunity", q._opportunityid_value, "?$select=lam_oppid,estimatedvalue,msdyn_forecastcategory,estimatedclosedate,lam_contracttype,lam_pricemin,lam_pricemax,_lam_serviceproduct_value,_lam_existingagreement_value&$expand=lam_serviceproduct($select=productnumber,name)"),
         LK.get("lam_integrationlog", "?$select=lam_businessstate,lam_logstatus,createdon&$filter=_lam_opportunity_value eq " + q._opportunityid_value + " and lam_operation eq 'ForecastPublish'&$orderby=createdon desc&$top=1")
       ]).then(function (r) {
         var cid = r[1], pn = (cid.lam_serviceproduct || {}).productnumber;
@@ -95,6 +95,7 @@
 
   function drawQuote(q, lines, cid, fc, prices) {
     var rel = LK.fv(q, "lam_quoterelease") || "Not released", tone = rel === "Released" ? "ok" : rel === "Rejected" ? "bad" : "warn";
+    var sourceAgreement = cid._lam_existingagreement_value, agreement = q._lam_agreement_value;
     var asof = new Date(q.effectivefrom || Date.now());
     var ln = lines.map(function (l) {
       var wf = {}; try { wf = JSON.parse(l.lam_waterfall || "{}"); } catch (e) { wf = {}; }
@@ -117,7 +118,9 @@
       '<div class="row"><button class="lk-btn primary" id="rel">Release to customer</button><input class="w" id="rnote" placeholder="Reason (for reject or revise)" />' +
       '<button class="lk-btn" id="rej">Reject</button><select id="chg"><option value="">Revise: no term change</option><option value="Net 60">Revise: Net 60</option><option value="Net 90">Revise: Net 90</option></select>' +
       '<button class="lk-btn" id="rev">Revise (new version)</button></div>' +
-      (q._lam_agreement_value ? '<div class="row"><button class="lk-btn" id="agreement">Open Agreement</button></div>' :
+      (agreement || sourceAgreement ? '<div class="row">' +
+        (sourceAgreement && sourceAgreement !== agreement ? '<button class="lk-btn" id="sourceAgreement">Open Source Agreement</button>' : "") +
+        (agreement ? '<button class="lk-btn" id="agreement">Open Agreement</button>' : "") + '</div>' :
         '<div class="mut" style="margin-top:8px">No related agreement yet. It will be available here after contract creation.</div>') + '</div>' +
       '<div class="grid2"><div class="lk-card box"><h3>' + LK.icon("receipt", { size: 15 }) + " Lines: commercial model, effective dates, price source</h3>" +
       '<table class="t"><tr><th>#</th><th>Tool / item</th><th>Model</th><th>Effective</th><th>Net</th><th>Price source</th></tr>' + (ln || '<tr><td colspan="6" class="mut">Not priced yet.</td></tr>') + "</table></div>" +
@@ -137,7 +140,8 @@
     on("#docS", function () { doc(q, lines, cid, false); });
     doc(q, lines, cid, true);
     LQH.mount("#history", q);
-    if (q._lam_agreement_value) { on("#agreement", function () { LK.open("msdyn_agreement", q._lam_agreement_value); }); }
+    if (sourceAgreement && sourceAgreement !== agreement) { on("#sourceAgreement", function () { LK.open("msdyn_agreement", sourceAgreement); }); }
+    if (agreement) { on("#agreement", function () { LK.open("msdyn_agreement", agreement); }); }
     on("#prior", function () { LK.open("quote", q._lam_priorquote_value); });
     on("#rel", function () { run(SYS.engine, "QuoteRelease", "Quote Approver: release " + q.lam_quoteversionid, { decision: "Release", approver: me() }, "lam_quote@odata.bind"); });
     on("#rej", function () { run(SYS.engine, "QuoteRelease", "Quote Approver: reject " + q.lam_quoteversionid, { decision: "Reject", approver: me(), note: val("#rnote") }, "lam_quote@odata.bind"); });

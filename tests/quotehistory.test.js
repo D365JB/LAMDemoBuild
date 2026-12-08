@@ -61,7 +61,7 @@ function harness(overrides = {}) {
             if (entity === "msdyn_agreement") { return overrides.agreement; }
             if (entity === "lam_integrationlog" && overrides.log) { return overrides.log; }
             return id === "deal" ? { lam_dealstatus: 520000002, lam_oppid: "70005" } :
-                { lam_oppid: "12350", estimatedvalue: 4015400, _lam_deal_value: "deal", lam_serviceproduct: { productnumber: "SVC-FLEET-MATCH" } };
+                { lam_oppid: "12350", estimatedvalue: 4015400, _lam_deal_value: "deal", lam_serviceproduct: { productnumber: "SVC-FLEET-MATCH" }, ...overrides.cid };
         },
         retrieveMultipleRecords: async (entity, query) => {
             calls.push({ entity, query });
@@ -220,6 +220,50 @@ test("quote Contract Desk without a linked agreement explains its absence withou
     assert.match(h.element("#app").innerHTML, /No related agreement yet/);
     assert.equal(h.element("#agreement").onclick, undefined);
     assert.deepEqual(h.opened, []);
+    assert.deepEqual(h.writes, []);
+});
+
+test("renewal quote opens its source agreement before a new agreement has been created", async () => {
+    const h = harness({ cid: { _lam_existingagreement_value: "source-agreement" } });
+    vm.runInContext(inline("gap_s3_desk.html"), h.context);
+    await settle();
+    assert.match(h.calls.find(call => call.entity === "opportunity" && call.id === "cid").query, /_lam_existingagreement_value/);
+    assert.match(h.element("#app").innerHTML, /id="sourceAgreement">Open Source Agreement<\/button>/);
+    assert.doesNotMatch(h.element("#app").innerHTML, /No related agreement yet|id="agreement"/);
+    h.element("#sourceAgreement").onclick();
+    assert.deepEqual(h.opened, [{ entity: "msdyn_agreement", id: "source-agreement" }]);
+    assert.deepEqual(h.writes, []);
+});
+
+test("quote keeps separate navigation to the source agreement and the agreement created from it", async () => {
+    const h = harness({
+        cid: { _lam_existingagreement_value: "source-agreement" },
+        current: { _lam_agreement_value: "created-agreement" }
+    });
+    vm.runInContext(inline("gap_s3_desk.html"), h.context);
+    await settle();
+    assert.match(h.element("#app").innerHTML, /id="sourceAgreement">Open Source Agreement<\/button>/);
+    assert.match(h.element("#app").innerHTML, /id="agreement">Open Agreement<\/button>/);
+    h.element("#sourceAgreement").onclick();
+    h.element("#agreement").onclick();
+    assert.deepEqual(h.opened, [
+        { entity: "msdyn_agreement", id: "source-agreement" },
+        { entity: "msdyn_agreement", id: "created-agreement" }
+    ]);
+    assert.deepEqual(h.writes, []);
+});
+
+test("quote does not duplicate agreement buttons when both relationships identify the same agreement", async () => {
+    const h = harness({
+        cid: { _lam_existingagreement_value: "same-agreement" },
+        current: { _lam_agreement_value: "same-agreement" }
+    });
+    vm.runInContext(inline("gap_s3_desk.html"), h.context);
+    await settle();
+    assert.doesNotMatch(h.element("#app").innerHTML, /id="sourceAgreement"/);
+    assert.equal(h.element("#sourceAgreement").onclick, undefined);
+    h.element("#agreement").onclick();
+    assert.deepEqual(h.opened, [{ entity: "msdyn_agreement", id: "same-agreement" }]);
     assert.deepEqual(h.writes, []);
 });
 

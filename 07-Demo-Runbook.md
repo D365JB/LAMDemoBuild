@@ -1087,7 +1087,7 @@ Seed run. It deletes later 400134 versions and restores 70004 to Approved $6.0M.
 
 **Scene 3.2c navigation:** Presenter opens **Agreement 345346 → Contract Desk** directly. This is the embedded tab on the agreement, not the standalone Contract Desk page. If the agreement does not exist, the scene asks you to complete Scene 3.2b instead of opening a page without record context.
 
-**Quote to agreement:** On the quote's **Contract Desk** tab, click **Open Agreement** beneath the Quote Approver actions to open that quote's linked agreement. The button appears as soon as the agreement is linked, including while execution is in progress. Before contract creation, the card explains that no related agreement exists yet.
+**Quote to agreement:** On any quote's **Contract Desk** tab, the buttons beneath the Quote Approver actions follow the actual relationships, not scenario numbers. **Open Source Agreement** returns to the existing agreement recorded on the quote's CID, including before a renewal agreement is created. **Open Agreement** opens the agreement linked directly to the quote, including while execution is in progress. Both buttons appear when the source and new agreements differ; the same agreement is never shown twice. If neither relationship exists, the card explains that no related agreement exists yet.
 
 **Agreement to console:** On the agreement's **Contract Desk** tab, click **Service Contract Console** in the contract header. It opens a dialog directly on **Contract trace** for that agreement, scoped to its service account, so you can review activation, SAP references and entitlements without navigating back to the account.
 
