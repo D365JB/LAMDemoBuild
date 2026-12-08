@@ -108,7 +108,18 @@ function render() {
       q("lam_integrationlog", "?$select=lam_name,lam_operation,lam_logstatus,lam_businessstate,lam_response,createdon&$filter=_lam_fieldchange_value eq " + id + "&$orderby=createdon desc"),
       q("msdyn_workorder", "?$select=msdyn_name,msdyn_systemstatus,msdyn_timefrompromised,msdyn_timetopromised,_msdyn_customerasset_value,createdon,lam_fcverified,lam_customerwindow&$filter=_lam_fieldchange_value eq " + id + "&$orderby=msdyn_timefrompromised asc"),
       q("lam_agentaction", "?$select=" + LK.REVIEW_COLS + ",lam_output,lam_confidence,createdon&$filter=_lam_fieldchange_value eq " + id + "&$orderby=createdon desc")
-    ]).then(function (r) { draw({ f: f, logs: r[0], wos: r[1], agents: r[2] }); });
+    ]).then(function (r) {
+      // S5bFCVerify runs on the campaign WO: older runs are linked to the WO only, so read them from the WOs as well
+      var wf = r[1].map(function (w) { return "_lam_workorder_value eq " + w.msdyn_workorderid; }).join(" or ");
+      return (wf ? q("lam_integrationlog", "?$select=lam_name,lam_operation,lam_logstatus,lam_businessstate,lam_response,createdon,_lam_workorder_value&$filter=lam_operation eq 'S5bFCVerify' and (" + wf + ")&$orderby=createdon desc")
+        : Promise.resolve([])).then(function (vl) {
+        var seen = {};
+        r[0].forEach(function (l) { seen[l.lam_integrationlogid] = 1; });
+        var logs = r[0].concat(vl.filter(function (l) { return !seen[l.lam_integrationlogid]; }))
+          .sort(function (a, b) { return String(b.createdon).localeCompare(String(a.createdon)); });
+        draw({ f: f, logs: logs, wos: r[1], agents: r[2], verify: vl });
+      });
+    });
   }).catch(function (e) { LK.$("#hero").innerHTML = '<div class="lk-empty">' + LK.esc(e.message) + '</div>'; });
 }
 
@@ -176,9 +187,22 @@ function draw(d) {
   var L = '<div class="lk-card"><div class="h">' + LK.icon("factory", { size: 16 }) + '<span class="lk-grow">' + (tc ? "Installed base in scope" : "Installed base") + '</span>' +
     (tc ? '<span class="lk-small lk-faint">Teamcenter as-maintained BOM, not the as-shipped list</span>' : "") + '</div>';
   if (tc) {
-    var order = aff.concat(okT, na);
+    // once ranked, affected tools follow the priority ranking (lam_priorityrank "1. <eq> (score n): ..."), then compliant, then not applicable
+    var rank = {};
+    if (f.lam_priorityrank) {
+      f.lam_priorityrank.split("\n").forEach(function (l) { var m = /^\s*(\d+)\.\s+(\S+)/.exec(l); if (m && !(m[2] in rank)) { rank[m[2]] = +m[1]; } });
+    }
+    var affR = f.lam_priorityrank ? aff.map(function (t, i) { return { t: t, i: i }; }).sort(function (a, b) {
+      var ra = a.t.equipmentId in rank ? rank[a.t.equipmentId] : 1e9, rb = b.t.equipmentId in rank ? rank[b.t.equipmentId] : 1e9;
+      return ra - rb || a.i - b.i;
+    }).map(function (x) { return x.t; }) : aff;
+    // latest verify result per open campaign WO: a refusal stays under the tool's row until the WO is verified
+    var refused = {};
+    (d.verify || []).forEach(function (l) { var k = l._lam_workorder_value; if (k && !(k in refused)) { refused[k] = l.lam_logstatus === 520000002 ? l : null; } });
+    var order = affR.concat(okT, na);
     L += order.map(function (t, i) {
       var w = woBy[t.equipmentId], isDone = w && WO_DONE.indexOf(w.msdyn_systemstatus) >= 0;
+      var rf = t.status === "AFFECTED" && w && !isDone && refused[w.msdyn_workorderid];
       var cls = t.status === "AFFECTED" ? (isDone ? "done" : "aff") : t.status === "COMPLIANT" ? "ok" : "na";
       var ic = cls === "done" ? "check" : cls === "aff" ? "wrench" : cls === "ok" ? "check-circle" : "minus";
       var side = "";
@@ -195,7 +219,9 @@ function draw(d) {
       }
       return '<div class="tool ' + cls + '" style="animation-delay:' + (i * .05) + 's"><div class="ic">' + LK.icon(ic, { size: 16 }) + '</div><div><div class="n">' +
         LK.esc(t.equipmentId) + '<span>' + LK.esc(String(t.serial || "").replace(/^\(synthetic\)\s*/, "")) + '</span></div><div class="r">' +
-        LK.esc([t.account, t.fab, "BOM rev " + t.bomRevision].filter(Boolean).join(" \u00b7 ")) + '</div><div class="r">' + LK.esc(t.reason) + '</div></div>' +
+        LK.esc([t.account, t.fab, "BOM rev " + t.bomRevision].filter(Boolean).join(" \u00b7 ")) + '</div><div class="r">' + LK.esc(t.reason) + '</div>' +
+        (rf ? '<div class="r" style="margin-top:4px;padding:4px 8px;border-left:3px solid var(--warn);background:var(--warn-tint);color:var(--warn)">' +
+          LK.icon("alert-triangle", { size: 12 }) + ' ' + LK.esc(rf.lam_businessstate || "Not verified") + ' <span class="lk-faint">(' + LK.ago(rf.createdon) + ')</span></div>' : "") + '</div>' +
         '<div class="side">' + side + '</div></div>';
     }).join("") + '</div>';
   } else {

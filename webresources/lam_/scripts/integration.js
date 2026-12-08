@@ -595,10 +595,14 @@ Lam.Integration = (function () {
     }
 
     function recordCustomerPo(fc) {
-        var limit = val(fc, "lam_costlimit");
-        ask({ key: "po", title: "Customer authorization", subtitle: "The customer's PO authorises this billable estimate. Scheduling starts as soon as you record it.",
+        var limit = val(fc, "lam_costlimit"), cov = heldCoveredScope(fc);
+        var xm = cov ? /extra scope ([\d,.]+) USD/.exec(val(fc, "lam_customerauth") || "") : null;
+        ask({ key: "po", title: "Customer authorization", subtitle: cov ? "The customer's PO authorises the extra scope only; the covered work stays on the contract. Scheduling resumes as soon as you record it."
+                : "The customer's PO authorises this billable estimate. Scheduling starts as soon as you record it.",
             icon: "file-text", primary: "Record PO & schedule",
-            context: [["Work order", val(fc, "msdyn_name") || ""], ["Billing", "Billable (not entitled)"],
+            context: cov ? [["Work order", val(fc, "msdyn_name") || ""], ["Billing", (val(fc, "lam_billingbasis") === WARRANTY ? "Warranty" : "Entitled") + " + billable extra scope"],
+                ["Extra scope to authorise", xm ? "$" + xm[1] : (val(fc, "lam_customerauth") || "-")]]
+                : [["Work order", val(fc, "msdyn_name") || ""], ["Billing", "Billable (not entitled)"],
                 ["Approved cost limit", limit ? "$" + Math.round(limit).toLocaleString("en-US") : "Set by the estimate"]],
             fields: [{ k: "po", label: "Customer PO number", value: "4500" + Math.floor(100000 + Math.random() * 899999), required: true,
                 hint: "Received by email from the customer's purchasing team" }] }, 440).then(function (v) {
@@ -609,7 +613,16 @@ Lam.Integration = (function () {
     }
 
     function canRecordCustomerPo(fc) {
+        if (heldCoveredScope(fc)) { return true; }
         return isServiceWo(fc) && val(fc, "lam_billingbasis") === BILLABLE && !/^(PO |Held for approval)/.test(val(fc, "lam_customerauth") || "");
+    }
+
+    // Covered (Entitled / Warranty) WO with a scope change held In Review: the customer's PO authorises the extra scope only.
+    var ENTITLED = 520000000, WARRANTY = 520000001;
+    function heldCoveredScope(fc) {
+        var b = val(fc, "lam_billingbasis");
+        return isServiceWo(fc) && (b === ENTITLED || b === WARRANTY) && val(fc, "lam_schedulestatus") === SCHED.Review &&
+            /^Re-authorisation requested/.test(val(fc, "lam_customerauth") || "");
     }
 
     function scopeChange(fc, preset) {

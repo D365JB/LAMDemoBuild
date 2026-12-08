@@ -4770,6 +4770,20 @@ def _bind(body, entity, attr, eset, rid):
         body[f"{nav_of(entity, attr)}@odata.bind"] = f"/{eset}({rid})"
 
 
+def _priority(urgency=None):
+    """Existing msdyn_priority record for a case urgency: Machine Down -> highest level, Expedite -> High, else Medium (never creates one)."""
+    try:
+        ps = _q("msdyn_priorities?$select=msdyn_priorityid,msdyn_name,msdyn_levelofimportance&$orderby=msdyn_levelofimportance desc")
+    except Exception:
+        return None
+    if not ps:
+        return None
+    if urgency == "Machine Down":
+        return ps[0]["msdyn_priorityid"]
+    want = "High" if urgency == "Expedite" else "Medium"
+    return next((p["msdyn_priorityid"] for p in ps if p.get("msdyn_name") == want), None)
+
+
 def _usd(account=None):
     cur = None
     if account:
@@ -4946,6 +4960,19 @@ def _latest_action(wid, agent):
 
 def _who(log):
     return fv(log, "_createdby_value") or "dispatcher"
+
+
+def _decide_as(log, aid, body):
+    """Record a human decision on an agent action as the signed-in user (the log's creator), so 'by' shows them, not the service account."""
+    dec = next((k for k, v in globals().get("HUMAN", {}).items() if v == body.get("lam_humandecision")), "Decided")
+    body = dict(body, lam_reviewnote=body.get("lam_reviewnote") or f"{dec} by {_who(log)} {dt.date.today()}"[:400])
+    uid, as_ = (log or {}).get("_createdby_value"), globals().get("dv_as")
+    if uid and as_:
+        try:
+            return as_(uid, "PATCH", f"lam_agentactions({aid})", body)
+        except Exception as e:  # noqa: BLE001 - the user may not have write on agent actions; the note still names them
+            logging.warning("decision as %s on %s failed, writing as the app user: %s", uid, aid, e)
+    return dv("PATCH", f"lam_agentactions({aid})", body)
 
 
 def _field_parts(w, parts, urgency, need, why):
@@ -5493,12 +5520,13 @@ def fs_proposewo(log_id, log):
                           ("msdyn_workordertype", "msdyn_workordertypes", wot), ("msdyn_primaryincidenttype", "msdyn_incidenttypes", inc),
                           ("msdyn_customerasset", "msdyn_customerassets", asset["msdyn_customerassetid"]),
                           ("msdyn_functionallocation", "msdyn_functionallocations", asset.get("_msdyn_functionallocation_value")),
-                          ("msdyn_servicerequest", "incidents", cid), ("msdyn_agreement", "msdyn_agreements", agr["msdyn_agreementid"] if agr else None)):
+                          ("msdyn_servicerequest", "incidents", cid), ("msdyn_agreement", "msdyn_agreements", agr["msdyn_agreementid"] if agr else None),
+                          ("msdyn_priority", "msdyn_priorities", _priority(URG_NAME.get(c.get("lam_urgency"))))):
         _bind(body, "msdyn_workorder", attr, es, rid)
     if hollow:
         wid = old[0]["msdyn_workorderid"]
-        dv("PATCH", f"msdyn_workorders({wid})", {k: v for k, v in body.items() if v is not None and k in
-                                                 ("msdyn_workordersummary", "lam_entitlementstatus", "lam_billingbasis", "lam_procedureref")})
+        dv("PATCH", f"msdyn_workorders({wid})", {k: v for k, v in body.items() if v is not None and (k.startswith("msdyn_priority") or k in
+                                                 ("msdyn_workordersummary", "lam_entitlementstatus", "lam_billingbasis", "lam_procedureref"))})
     else:
         wid = dv("POST", "msdyn_workorders?$select=msdyn_workorderid", {k: v for k, v in body.items() if v is not None})["msdyn_workorderid"]
     task = {"msdyn_name": task_name[:100], "msdyn_lineorder": 1, "msdyn_estimatedduration": int(hours * 60),
@@ -5621,9 +5649,11 @@ def _after_schedule(w, slot, trail, log, label):
     aid = _latest_action(wid, AGENT_WOGEN)
     if aid:
         edited = _q(f"msdyn_workorderservicetasks?$select=msdyn_workorderservicetaskid&$filter=_msdyn_workorder_value eq {wid} and lam_changedbyreviewer eq true&$top=1")
-        dv("PATCH", f"lam_agentactions({aid})", {"lam_humandecision": HUMAN["Modified" if edited else "Accepted"]})
-    agent_action(f"Scheduling: WO {wo}", AGENT_WOGEN, {"workOrder": wo, "rule": "rank by first-time-fix; require skill, export class, site badge, availability"},
-                 f"Booked {slot}.\n" + "\n".join(trail), 0.92, case_id=w.get("_msdyn_servicerequest_value"), wo_id=wid, human=HUMAN["Accepted"], ref=f"WO {wo}")
+        _decide_as(log, aid, {"lam_humandecision": HUMAN["Modified" if edited else "Accepted"]})
+    sid = agent_action(f"Scheduling: WO {wo}", AGENT_WOGEN, {"workOrder": wo, "rule": "rank by first-time-fix; require skill, export class, site badge, availability"},
+                       f"Booked {slot}.\n" + "\n".join(trail), 0.92, case_id=w.get("_msdyn_servicerequest_value"), wo_id=wid, human=HUMAN["Accepted"], ref=f"WO {wo}")
+    if isinstance(sid, dict) and sid.get("lam_agentactionid"):
+        _decide_as(log, sid["lam_agentactionid"], {"lam_humandecision": HUMAN["Accepted"]})
     fp = ""
     case = dv("GET", f"incidents({w['_msdyn_servicerequest_value']})?$select=lam_urgency,lam_caseid") if w.get("_msdyn_servicerequest_value") else {}
     parts = []
@@ -5652,18 +5682,51 @@ def fs_acceptwo(log_id, log):
 
 
 # ---- 5.3 customer authorisation and scope change
+def _covered(w):
+    return w.get("lam_billingbasis") in (BILL["Entitled"], BILL["Warranty"])
+
+
+def _scope_extra(wid):
+    """Extra scope on a covered WO by itself: 'Scope change' tasks' hours at the labour rate plus their parts at list price
+    (declined scope is renamed and drops out) -> (amount, hours, [(pn, qty, amount)], text)."""
+    hours, parts = 0.0, []
+    for t in _q(f"msdyn_workorderservicetasks?$select=msdyn_estimatedduration,lam_parts&$filter=_msdyn_workorder_value eq {wid} "
+                "and startswith(msdyn_name,'Scope change')"):
+        hours += (t.get("msdyn_estimatedduration") or 0) / 60.0
+        for pn, q in re.findall(r"([\w.-]+) x(\d+)", t.get("lam_parts") or ""):
+            pr = _q(f"products?$select=productnumber,price&$filter=productnumber eq '{_s(pn)}'&$top=1")
+            parts.append((pn, int(q), float(pr[0].get("price") or 0) * int(q) if pr else 0.0))
+    amt = round(hours * LABOR_RATE + sum(p[2] for p in parts), 2)
+    return amt, hours, parts, (f"extra scope: labor {hours:g} h x {LABOR_RATE:,.0f} = {hours * LABOR_RATE:,.0f}"
+                                + "".join(f"; {pn} x{q} {a:,.0f}" for pn, q, a in parts))
+
+
+def _role_owner(role):
+    """The role's owner team ('Lam Service Manager' / 'Lam Service Coordinator') when it exists; never creates one."""
+    try:
+        r = _q(f"teams?$select=teamid&$filter=name eq 'Lam {_s(role)}'&$top=1")
+    except Exception as e:  # noqa: BLE001 - ownership is cosmetic; the task keeps its default owner
+        logging.warning("role team %s: %s", role, e)
+        return {}
+    return {"ownerid@odata.bind": f"/teams({r[0]['teamid']})"} if r else {}
+
+
 def fs_customerauth(log_id, log):
     w = _wo(log["_lam_workorder_value"])
     wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
     po = re.sub(r"^PO[\s#:-]*", "", (json.loads(log.get("lam_request") or "{}").get("po") or "").strip(), flags=re.I)
     if not po:
         return _done(log_id, "No customer PO number given.", failed=True)
-    total, est = _estimate(wid)
+    extra = _covered(w) and (w.get("lam_customerauth") or "").startswith("Re-authorisation requested")
+    total, est = (lambda x: (x[0], x[3]))(_scope_extra(wid)) if extra else _estimate(wid)
     reauth = w.get("lam_schedulestatus") == SCHED["In Review"]
-    dv("PATCH", f"msdyn_workorders({wid})", {"lam_customerauth": f"PO {po} received {dt.date.today()}: authorised up to {total:,.0f} USD"[:100],
+    by = _who(log)
+    dv("PATCH", f"msdyn_workorders({wid})", {"lam_customerauth": f"PO {po} received {dt.date.today()}: {'extra scope ' if extra else ''}authorised up to "
+                                                                 f"{total:,.0f} USD by {by}"[:100],
                                              "lam_costlimit": total})
     for t in _q(f"tasks?$select=activityid&$filter=lam_detectedby eq 'Field Service Agent' and statecode eq 0 and contains(subject,'WO {wo}')"):
-        dv("PATCH", f"tasks({t['activityid']})", {"lam_resolution": f"Customer re-authorised with PO {po} for {total:,.0f} USD.", "statecode": 1, "statuscode": 5})
+        dv("PATCH", f"tasks({t['activityid']})", {"lam_resolution": f"Customer re-authorised with PO {po} for {total:,.0f} USD"
+                                                                    f"{' (extra scope only)' if extra else ''}. Recorded by {by}.", "statecode": 1, "statuscode": 5})
     w = _wo(wid)
     slot, trail = _schedule(w, log)
     if not slot:
@@ -5690,26 +5753,36 @@ def fs_scopechange(log_id, log):
         "msdyn_workorder@odata.bind": f"/msdyn_workorders({wid})", "msdyn_tasktype@odata.bind": f"/msdyn_servicetasktypes({_task_type('Corrective Repair')})"})
     if p:
         _add_part(wid, p[0], 1)
-    total, est = _estimate(wid)
+    covered, by = _covered(w), _who(log)
+    if covered:
+        total, _h, _p, est = _scope_extra(wid)
+    else:
+        total, est = _estimate(wid)
     cid = w.get("_msdyn_servicerequest_value")
     if total > limit:
         over = total - limit
         case_task(cid, f"Approve scope change on WO {wo}: +{over:,.0f} USD over the authorised {limit:,.0f} USD", TASK_ENT_REVIEW, "Service Manager",
-                  f"{reason}. Added {hours:g} h" + (f" and {pn}" if pn else "") + f". Revised estimate: {est}. Customer re-authorisation drafted; "
-                  "work above the limit pauses until both approve.", hours=8, priority=2, detected="Field Service Agent")
+                  f"{reason}. Added {hours:g} h" + (f" and {pn}" if pn else "") + f". {'Extra scope (billable; the covered work stays on the contract)' if covered else 'Revised estimate'}: "
+                  f"{est}. Customer re-authorisation drafted; work above the limit pauses until both approve. Reported by {by}.",
+                  hours=8, priority=2, detected="Field Service Agent", extra=_role_owner("Service Manager"))
         c = dv("GET", f"incidents({cid})?$select=lam_caseid,_primarycontactid_value")
         who = dv("GET", f"contacts({c['_primarycontactid_value']})?$select=fullname")["fullname"] if c.get("_primarycontactid_value") else "customer"
         draft_email(cid, c.get("_primarycontactid_value"), f"Scope change on WO {wo} - re-authorisation needed (case {c['lam_caseid']})",
-                    [f"Dear {who},", "", f"On site we found: {reason}.", f"The revised estimate is {total:,.0f} USD, {over:,.0f} USD above your PO limit "
-                     f"of {limit:,.0f} USD.", "", f"- {est}", "", "Please send a revised PO to continue. Work within the original scope continues.",
+                    [f"Dear {who},", "", f"On site we found: {reason}.",
+                     (f"The extra scope is {total:,.0f} USD (billable; the covered repair stays under your contract), {over:,.0f} USD above the "
+                      f"authorised {limit:,.0f} USD." if covered else
+                      f"The revised estimate is {total:,.0f} USD, {over:,.0f} USD above your PO limit of {limit:,.0f} USD."),
+                     "", f"- {est}", "", f"Please send a {'PO for the extra scope' if covered else 'revised PO'} to continue. Work within the original scope continues.",
                      "", "Lam Research Field Service"], "Re-authorisation")
         dv("PATCH", f"msdyn_workorders({wid})", {"lam_schedulestatus": SCHED["In Review"],
-                                                 "lam_customerauth": f"Re-authorisation requested: {total:,.0f} USD > limit {limit:,.0f} USD"[:100]})
-        out = (f"Scope change on WO {wo}: {reason}; +{hours:g} h" + (f" + {pn}" if pn else "") + f" -> revised {total:,.0f} USD exceeds the "
-               f"{limit:,.0f} USD limit by {over:,.0f}. Approval task to the Service Manager, re-authorisation drafted to {who}; WO In Review.")
+                                                 "lam_customerauth": f"Re-authorisation requested: {'extra scope ' if covered else ''}{total:,.0f} USD > limit {limit:,.0f} USD"[:100]})
+        out = (f"Scope change on WO {wo}: {reason}; +{hours:g} h" + (f" + {pn}" if pn else "")
+               + (f" -> extra scope {total:,.0f} USD (billable; covered work stays on the contract) exceeds the " if covered else f" -> revised {total:,.0f} USD exceeds the ")
+               + f"{limit:,.0f} USD limit by {over:,.0f}. Reported by {by}. Approval task to the Service Manager, re-authorisation drafted to {who}; WO In Review.")
     else:
         slot, trail = _schedule(w, log)
-        out = f"Scope change on WO {wo} within the {limit:,.0f} USD limit (revised {total:,.0f} USD); booking extended: {slot}."
+        out = (f"Scope change on WO {wo} within the {limit:,.0f} USD limit ({'extra scope' if covered else 'revised'} {total:,.0f} USD); "
+               f"booking extended: {slot}. Reported by {by}.")
     agent_action(f"Scope change: WO {wo}", AGENT_WOGEN, req, out, 0.9, case_id=cid, wo_id=wid, human=None, ref=f"WO {wo}")
     _done(log_id, out)
 
@@ -5835,10 +5908,26 @@ def fs_debrief(log_id, log, perpart=None):
     cost = labor * LABOR_RATE + sum(float(p.get("standardcost") or 0) for p in parts)
     billable = w.get("lam_billingbasis") == BILL["Billable"]
     sc = f"SC-{stable_num(wo, 'sc', digits=7):07d}"
-    audit_log("SAP Service Mgmt", "ServiceConfirmation", {"lam_workorder": ("msdyn_workorders", wid)},
-              {"workOrder": wo, "laborHours": labor, "parts": [p["productnumber"] for p in parts], "billingBasis": fv(w, "lam_billingbasis")},
-              {"confirmation": sc, "costPosted": round(cost, 2), "invoice": billable},
-              f"WO {wo}: service confirmation {sc}; cost {cost:,.0f} USD posted " + ("and invoiced" if billable else f"to the contract (entitled, no invoice)"))
+    xa = 0.0
+    if billable:
+        audit_log("SAP Service Mgmt", "ServiceConfirmation", {"lam_workorder": ("msdyn_workorders", wid)},
+                  {"workOrder": wo, "laborHours": labor, "parts": [p["productnumber"] for p in parts], "billingBasis": fv(w, "lam_billingbasis")},
+                  {"confirmation": sc, "costPosted": round(cost, 2), "invoice": billable},
+                  f"WO {wo}: service confirmation {sc}; cost {cost:,.0f} USD posted " + ("and invoiced" if billable else f"to the contract (entitled, no invoice)"))
+    else:
+        # covered WO: SAP posts the standard cost (internal) to the contract; the list value is what the customer would have paid.
+        # Approved extra scope ('Scope change' tasks) is billable: posted for invoicing, the WO basis becomes Mixed.
+        xa = _scope_extra(wid)[0] if _covered(w) else 0.0
+        listv = round(labor * LABOR_RATE + sum(float(p.get("price") or 0) for p in parts), 2)
+        if xa:
+            dv("PATCH", f"msdyn_workorders({wid})", {"lam_billingbasis": BILL["Mixed"]})
+        audit_log("SAP Service Mgmt", "ServiceConfirmation", {"lam_workorder": ("msdyn_workorders", wid)},
+                  {"workOrder": wo, "laborHours": labor, "parts": [p["productnumber"] for p in parts],
+                   "billingBasis": "Mixed" if xa else fv(w, "lam_billingbasis")},
+                  {"confirmation": sc, "costPosted": round(cost, 2), "costBasis": "standard cost", "listValue": listv, "invoice": bool(xa),
+                   **({"invoiceAmount": xa, "contractListValue": round(listv - xa, 2)} if xa else {})},
+                  f"WO {wo}: service confirmation {sc}; standard cost {cost:,.0f} USD posted to the contract"
+                  + (f"; extra scope {xa:,.0f} USD posted for invoicing (Mixed)" if xa else f" (entitled, no invoice; list value {listv:,.0f} USD)"))
     kb = _kb(w.get("lam_procedureref")) if w.get("lam_procedureref") else None
     cite = f"{kb['lam_articleid']} {_kb_ver(kb)}" if kb else "none"
     tasks = _q(f"msdyn_workorderservicetasks?$select=msdyn_name,msdyn_description,lam_parts,lam_safety,lam_qccheckpoint"
@@ -5878,7 +5967,7 @@ def fs_debrief(log_id, log, perpart=None):
     except RuntimeError as e:
         logging.warning("WO complete failed: %s", e)
     _done(log_id, f"Debrief WO {wo}: {len(bks)} booking(s) completed, {labor:g} h labor; {ib_txt}; "
-                  f"ComplianceQuest {cq}; SAP {sc} ({'invoiced' if billable else 'entitled, no invoice'}); knowledge candidate drafted citing {cite} "
+                  f"ComplianceQuest {cq}; SAP {sc} ({'invoiced' if billable else 'mixed: extra scope invoiced, the rest on the contract' if xa else 'entitled, no invoice'}); knowledge candidate drafted citing {cite} "
                   "(validator required); pass-down note; tool Up.")
 
 
@@ -6080,10 +6169,12 @@ def fs_createcampaignwos(log_id, log):
                                                    "msdyn_tasktype@odata.bind": f"/msdyn_servicetasktypes({tt})"})
         made.append(f"WO {wno} {eq} {ws:%d %b}-{we:%d %b %Y}")
     dv("PATCH", f"lam_fieldchanges({fc_id})", {"lam_fcstatus": FC_STATUS["Scheduled"]})
-    agent_action(f"Campaign work orders: {fc['lam_name']}", AGENT_WOGEN, {"change": fc["lam_name"], "tools": eqs, "window": fc.get("lam_customertiming")},
+    aid = agent_action(f"Campaign work orders: {fc['lam_name']}", AGENT_WOGEN, {"change": fc["lam_name"], "tools": eqs, "window": fc.get("lam_customertiming")},
                  f"{len(made)} campaign work order(s) in the customer's window {start:%d %b} - {end:%d %b %Y}, Lam-funded (entitled), "
                  f"{ch['hoursPerTool']} h x {ch['engineers']} engineers each, kit {ch['kit']} x{ch['kitPerTool']}:\n" + "\n".join(made)
-                 + (f"\nAlready created: {', '.join(kept)}" if kept else ""), 0.92, human=None, ref=fc["lam_name"], fc_id=fc_id)
+                 + (f"\nAlready created: {', '.join(kept)}" if kept else ""), 0.92, human=HUMAN["Accepted"], ref=fc["lam_name"], fc_id=fc_id)
+    # decision D3: the coordinator's "Create campaign work orders" click is the acceptance
+    dv("PATCH", f"lam_agentactions({aid})", {"lam_reviewnote": f"Accepted by {_who(log)} {dt.date.today()}: Create campaign work orders"[:400]})
     _done(log_id, f"{fc['lam_name']}: {len(made)} campaign WO(s) created in {fc.get('lam_customertiming') or 'the agreed window'}: "
                   + "; ".join(made) + (f". Already there: {', '.join(kept)}" if kept else "") + ".")
 
@@ -6344,13 +6435,15 @@ def mcp_rpc(msg):
 # ------------------------------------------------------------------ demo control: one-button data reset (Presenter mode)
 # The pack (provision/build_reset_pack.py) carries load_seed + seed data; its steps run here in-process with this identity.
 RESET_PACK = "lam_/reset/resetpack.js"
-RESET_GROUPS = ["accounts,leads", "opportunities,processes,quotes", "bookings", "services", "spares", "fieldservice", "fieldchanges", "gaps"]
+RESET_GROUPS = ["accounts,leads", "opportunities,processes,quotes", "bookings", "services", "spares", "fieldservice", "fieldchanges", "s5", "gaps"]
+# The default "all groups" reset: s5 is left out because gaps already runs the Scenario 5 seed extensions.
+DEFAULT_RESET_GROUPS = [g for g in RESET_GROUPS if g != "s5"]
 _reset_lock = threading.Lock()
 
 
 def demo_reset(log_id, log):
     rq = json.loads(log.get("lam_request") or "{}")
-    want = rq.get("groups") or RESET_GROUPS
+    want = rq.get("groups") or DEFAULT_RESET_GROUPS
     groups = [g for g in RESET_GROUPS if g in want]
     if not groups:
         dv("PATCH", f"lam_integrationlogs({log_id})", {"lam_logstatus": LOG["Failed"], "lam_httpstatus": 400,

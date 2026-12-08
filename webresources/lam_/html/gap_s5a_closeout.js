@@ -71,7 +71,7 @@ var S5A = (function () {
                 "lam_asshippedbom,lam_warrantyend,lam_installdate,lam_toolstatus,_msdyn_functionallocation_value,_msdyn_account_value"),
             q("lam_integrationlog", "?$select=lam_operation,lam_logstatus,lam_businessstate,lam_request,lam_response,createdon&$filter=_lam_workorder_value eq " + wid +
                 "&$orderby=createdon desc&$top=60"),
-            q("annotation", "?$select=subject,notetext,createdon,filename&$filter=_objectid_value eq " + wid + "&$orderby=createdon desc&$top=30")
+            q("annotation", "?$select=annotationid,subject,notetext,createdon,filename&$filter=_objectid_value eq " + wid + "&$orderby=createdon desc&$top=30")
         ]).then(function (r) {
             if (my !== seq) { return; }
             var x = { w: w, d: d, ext: r[0], agr: r[1], cs: r[2], asset: r[3], logs: r[4], notes: r[5], wid: wid, refresh: refresh };
@@ -205,15 +205,44 @@ var S5A = (function () {
         return '<div class="lk-grid c2">' + card("Install record (from SAP shipment confirmation)", "truck", rec) +
             card("Pre-shipment shortages (SO BOM check) against install tasks", "package", sht + (sh ? '<div class="lk-small lk-faint" style="margin-top:6px">' + E(sh.lam_businessstate) + "</div>" : ""),
                 shs.length && !gr ? "hl-warn" : "") + "</div>" +
-            card("Progress vs plan", "gauge", prog + '<div class="lk-row wrap" id="s5a-inst" style="margin-top:10px;gap:6px"></div>') + replan;
+            card("Progress vs plan", "gauge", prog + '<div class="lk-row wrap" id="s5a-inst" style="margin-top:10px;gap:6px"></div>') + replan + acceptCard(x);
+    }
+
+    /* acceptance: per-position comparison, installed (task 8 debrief) vs the as-shipped baseline, same positions as the tool's 3D tab */
+    function acceptCard(x) {
+        var g = x.log("InstallAcceptance"), r = {};
+        try { r = g ? JSON.parse(g.lam_response || "{}") : {}; } catch (e) { r = {}; }
+        if (!g) { return ""; }
+        if (!r.positions) { return card("Acceptance vs as-shipped", "check-circle", '<div class="lk-small">' + E(g.lam_businessstate || "") + "</div>", g.lam_logstatus === 520000002 ? "hl-bad" : ""); }
+        var ok = r.confirmed, nOk = r.positions.filter(function (p) { return p.match; }).length;
+        var td = '<td style="padding:3px 6px;border-bottom:1px solid #edebe9">';
+        var rows = r.positions.map(function (p) {
+            return "<tr>" + td + E(p.position) + "</td>" + td + E(p.asShipped) + "</td>" + td + E(p.asInstalled) + "</td>" + td +
+                pill(p.match ? "Match" : "Not confirmed", p.match ? "ok" : "bad") + "</td></tr>";
+        }).join("");
+        return card("Acceptance vs as-shipped: " + (ok ? "confirmed" : "NOT CONFIRMED") + " (" + nOk + " of " + r.positions.length + " positions match)", "check-circle",
+            '<div class="lk-small" style="margin-bottom:6px">Installed configuration ' + E(r.installed || "") + " from the " + E(r.source || "") + " \u00b7 as shipped " +
+            E(r.asShipped || "") + " \u00b7 BOM revision " + E(r.revision || "-") + (ok ? " \u00b7 install date " + E(LK.day(r.installDate)) + " (task " + E(r.acceptanceTask || "") + ")" : " \u00b7 baseline not written") +
+            '</div><div style="max-height:260px;overflow:auto"><table style="width:100%;font-size:12px;border-collapse:collapse;text-align:left"><thead><tr><th>Position / module</th><th>As shipped</th><th>As installed</th><th>Match</th></tr></thead><tbody>' +
+            rows + "</tbody></table></div>", ok ? "hl-ok" : "hl-bad");
     }
 
     function phaseCard(x) {
-        var w = x.w, a = x.asset || {};
-        return card((/ phase \d+ - Task \d+:/.test(w.msdyn_workordersummary || "") ? "Task" : "Phase") + " work package contents", "layers", kv([["Tool", (a.msdyn_name || "") + " (" + (a.lam_equipmentid || "") + ")"],
-            ["Configuration", a.lam_configasshipped || ""], ["As-shipped BOM", a.lam_asshippedbom || (a.lam_asmaintainedbom || "").split("\n")[0]],
-            ["Procedure", w.lam_procedureref || "KB-2001"], ["Entitlement", (LK.fv(w, "lam_entitlementstatus") || "Warranty") + (a.lam_warrantyend ? " to " + LK.day(a.lam_warrantyend) : "")],
-            ["Parent install WO", LK.fv(w, "_msdyn_parentworkorder_value")]]));
+        var w = x.w, a = x.asset || {}, aid = w._msdyn_customerasset_value, proc = w.lam_procedureref || "KB-2001";
+        var to = function (etn, id, t) { return id ? '<a href="#" onclick="LK.open(\'' + etn + "','" + id + '\');return false">' + E(t) + "</a>" : E(t); };
+        // the procedure is text on the WO: resolve it to the knowledge article (latest version) after the card is drawn
+        q("knowledgearticle", "?$select=knowledgearticleid&$filter=lam_articleid eq '" + proc.replace(/'/g, "''") + "' and islatestversion eq true&$top=1").then(function (k) {
+            var el = document.getElementById("s5a-proc");
+            if (el && k.length) { el.innerHTML = to("knowledgearticle", k[0].knowledgearticleid, proc); }
+        });
+        return card((/ phase \d+ - Task \d+:/.test(w.msdyn_workordersummary || "") ? "Task" : "Phase") + " work package contents", "layers", kv([
+            ["Tool", to("msdyn_customerasset", aid, (a.msdyn_name || "") + " (" + (a.lam_equipmentid || "") + ")"), 1],
+            ["Configuration", a.lam_configasshipped ? to("msdyn_customerasset", aid, a.lam_configasshipped) : "", 1],
+            ["As-shipped BOM", (a.lam_asshippedbom || a.lam_asmaintainedbom) ? to("msdyn_customerasset", aid, a.lam_asshippedbom || (a.lam_asmaintainedbom || "").split("\n")[0]) : "", 1],
+            ["Procedure", '<span id="s5a-proc">' + E(proc) + "</span>", 1],
+            ["Entitlement", to("lam_entitlement", w._lam_entitlement_value, (LK.fv(w, "_lam_entitlement_value") ? LK.fv(w, "_lam_entitlement_value") + " \u00b7 " : "") +
+                (LK.fv(w, "lam_entitlementstatus") || "Warranty") + (a.lam_warrantyend ? " to " + LK.day(a.lam_warrantyend) : "")), 1],
+            ["Parent install WO", w._msdyn_parentworkorder_value ? to("msdyn_workorder", w._msdyn_parentworkorder_value, LK.fv(w, "_msdyn_parentworkorder_value")) : "", 1]]));
     }
 
     /* -------- close-out (all non-phase WOs) */
@@ -258,12 +287,22 @@ var S5A = (function () {
             '<select class="lk-input" id="s5a-signer"></select></div><div class="lk-field" style="width:200px"><span>Role</span><input class="lk-input" id="s5a-role" readonly></div></div>' +
             '<canvas id="s5a-pad" width="560" height="120" style="border:1px dashed var(--line);border-radius:8px;background:#fff;touch-action:none;cursor:crosshair;margin-top:6px;max-width:100%"></canvas>' +
             '<div class="lk-row" id="s5a-sigb" style="margin-top:6px"></div></div>' : "";
+        /* S (POC 5.1.7): the Tool Install report is one PDF attachment, Draft then Signed */
+        var inst = LK.fv(w, "_msdyn_workordertype_value") === "Tool Install";
+        var rep = inst ? x.notes.filter(function (n) { return /^Service report WO .*\(install, (Draft|Signed)\)/.test(n.subject || "") && n.filename; })[0] : null;
+        x.report = rep ? { id: rep.annotationid, filename: rep.filename, signed: /\(install, Signed\)/.test(rep.subject) } : null;
+        var so = inst && x.okLog("SignOff"), who = null;
+        try { who = so ? JSON.parse(so.lam_response || "{}").signer : null; } catch (er) { who = null; }
+        var repHtml = rep ? '<div style="margin-top:8px"><b>' + (x.report.signed ? "Signed installation service report" : "Installation service report (Draft)") + "</b> " +
+            '<span class="lk-small lk-faint">' + E(rep.filename) + " \u00b7 " + LK.ago(rep.createdon) + "</span>" +
+            (x.report.signed && who ? kv([["Signer", who.name], ["Role", (who.role || "") + " (from the contact record)"], ["Signed", who.at], ["Channel", who.channel]]) : "") +
+            '<div class="lk-row wrap" id="s5a-rep" style="margin-top:6px;gap:6px"></div></div>' : "";
         return card("Service report, sign-off and closure", "file-text",
             '<div class="lk-row wrap" style="gap:6px">' + st.join("") + "</div>" +
             '<div class="lk-small lk-muted" style="margin-top:6px">Rule: ' + E(r.why) + (r.req ? " \u2192 signer role " + E(r.role) : "") + "</div>" +
             (e.lam_signedby ? '<div style="margin-top:6px">' + LK.icon("check-circle", { size: 14 }) + " Signed by " + E(e.lam_signedby) + "</div>" : "") +
             (core ? '<div class="lk-small" style="margin-top:6px">Exchange core: ' + E(core) + "</div>" : "") +
-            (sr ? '<div style="margin-top:8px"><b>Service report</b> <span class="lk-small lk-faint">' + LK.ago(sr.createdon) + "</span>" + tbl + "</div>" : "") + sig +
+            (inst ? repHtml : sr ? '<div style="margin-top:8px"><b>Service report</b> <span class="lk-small lk-faint">' + LK.ago(sr.createdon) + "</span>" + tbl + "</div>" : "") + sig +
             '<div class="lk-row wrap" id="s5a-close" style="margin-top:10px;gap:6px"></div>', closed ? "hl-ok" : "");
     }
 
@@ -324,8 +363,6 @@ var S5A = (function () {
                 { label: w._msdyn_servicerequest_value ? "Visibility case: " + LK.fv(w, "_msdyn_servicerequest_value") : "Add case for portal visibility", icon: "inbox",
                     fn: function () { run(wid, "AddVisibilityCase", {}, "Adding a visibility-only case...", rf); } },
                 { label: "Install macro-schedule", icon: "calendar", fn: function () { LK.page("gap_s5a_macro"); } }].concat(
-                LK.fv(w, "lam_schedulestatus") === "Released" && (x.d.kids || []).length ? [{ label: "Task slips +7 days", icon: "clock", cls: "warn",
-                    fn: function () { run(wid, "TaskSlip", { days: 7 }, "Step 1 slips 7 days: proposing a re-plan and checking conflicts...", rf); } }] : [],
                 LK.fv(w, "lam_schedulestatus") === "Re-plan Proposed" ? [{ label: "Resolve conflicts (substitute crew)", icon: "users", cls: "ai",
                     fn: function () { run(wid, "ResolveReplan", {}, "Finding an eligible, free substitute...", rf); } }] : [],
                 /^(AI Draft|In Review)$/.test(LK.fv(w, "lam_schedulestatus") || "") && (x.d.tasks || []).length && !(x.d.kids || []).length ? [{ label: "Release: one child WO per task",
@@ -347,13 +384,33 @@ var S5A = (function () {
             }
             LK.buttons($("s5a-close"), b);
         }
+        if ($("s5a-rep") && x.report) {
+            LK.buttons($("s5a-rep"), [{ label: x.report.signed ? "Open signed report" : "Open report", cls: x.report.signed ? "primary" : "", icon: "file-text",
+                fn: function () { openReport(x.report); } }]);
+        }
         if ($("s5a-signer")) { signPad(x); }
+    }
+
+    /* open the report attachment (PDF) in a new tab; the tab is opened on the click so the popup blocker allows it */
+    function openReport(rep) {
+        var win = window.open("", "_blank");
+        one("annotation", rep.id, "?$select=documentbody,filename,mimetype").then(function (n) {
+            if (!n.documentbody) { if (win) { win.close(); } LK.toast("The report attachment could not be read.", 4000); return; }
+            var bin = atob(n.documentbody), u8 = new Uint8Array(bin.length);
+            for (var i = 0; i < bin.length; i++) { u8[i] = bin.charCodeAt(i); }
+            var url = URL.createObjectURL(new Blob([u8], { type: n.mimetype || "application/pdf" }));
+            if (win) { win.location.href = url; return; }
+            var X = LK.X();
+            if (X && X.Navigation && X.Navigation.openFile) {
+                X.Navigation.openFile({ fileContent: n.documentbody, fileName: n.filename || rep.filename, mimeType: n.mimetype || "application/pdf", fileSize: bin.length }, { openMode: 1 });
+            } else { window.location.href = url; }
+        });
     }
 
     function signPad(x) {
         var $ = function (id) { return document.getElementById(id); }, acc = x.w._msdyn_serviceaccount_value;
-        q("contact", "?$select=fullname,jobtitle&$filter=_parentcustomerid_value eq " + acc + "&$orderby=fullname").then(function (cs) {
-            $("s5a-signer").innerHTML = cs.map(function (c) { return '<option data-role="' + E(c.jobtitle || "") + '">' + E(c.fullname) + "</option>"; }).join("");
+        q("contact", "?$select=contactid,fullname,jobtitle&$filter=_parentcustomerid_value eq " + acc + "&$orderby=fullname").then(function (cs) {
+            $("s5a-signer").innerHTML = cs.map(function (c) { return '<option data-id="' + E(c.contactid || "") + '" data-role="' + E(c.jobtitle || "") + '">' + E(c.fullname) + "</option>"; }).join("");
             var pick = function () { var o = $("s5a-signer").selectedOptions[0]; $("s5a-role").value = o ? o.getAttribute("data-role") : ""; };
             $("s5a-signer").onchange = pick;
             var em = cs.filter(function (c) { return c.jobtitle === x.signrule.role; })[0];
@@ -370,7 +427,10 @@ var S5A = (function () {
             { label: "Clear", icon: "x", fn: function () { ctx.clearRect(0, 0, cv.width, cv.height); ink = false; } },
             { label: "Sign and close", cls: "primary", icon: "pencil", fn: function () {
                 if (!ink) { LK.toast("Please sign in the box first"); return; }
-                run(x.wid, "SignOff", { signer: $("s5a-signer").value, role: $("s5a-role").value, png: cv.toDataURL("image/png") }, "Recording the customer signature...", x.refresh);
+                var rq = { signer: $("s5a-signer").value, role: $("s5a-role").value, png: cv.toDataURL("image/png") }, opt = $("s5a-signer").selectedOptions[0];
+                /* install: the server looks the role up on this contact record (F37); other WO types keep today's request */
+                if (LK.fv(x.w, "_msdyn_workordertype_value") === "Tool Install" && opt && opt.getAttribute("data-id")) { rq.contactId = opt.getAttribute("data-id"); }
+                run(x.wid, "SignOff", rq, "Recording the customer signature...", x.refresh);
             } }]);
     }
 

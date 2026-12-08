@@ -33,6 +33,8 @@
 var DAY = 864e5, CLOSED = [690970003, 690970004];
 function E(s) { return LK.esc(s); }
 function q(e, s) { return LK.get(e, s).catch(function () { return []; }); }
+// date-only values ("2026-12-15") are calendar days: read them as local dates, not UTC midnight, so bars show the work order's dates
+function when(v) { var d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v); return d ? new Date(+d[1], d[2] - 1, +d[3]).getTime() : new Date(v).getTime(); }
 function render() {
   q("msdyn_workorder", "?$select=msdyn_workorderid,msdyn_name,lam_moveindate,msdyn_datewindowend,msdyn_timefrompromised,lam_partshortages,msdyn_systemstatus," +
     "lam_schedulestatus,_msdyn_serviceaccount_value,_msdyn_customerasset_value,_msdyn_workordertype_value,_msdyn_parentworkorder_value&$orderby=lam_moveindate asc").then(function (all) {
@@ -50,7 +52,7 @@ function render() {
     for (var m = 0; m < 6; m++) { var ms = Date.UTC(2026, 11 + m, 1); h += '<span class="m" style="left:' + pos(ms) + '%">' + new Date(ms).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }) + "</span>"; }
     h += '</div><div class="lab lk-eyebrow">Risk</div></div>';
     ins.forEach(function (w) {
-      var s = new Date(w.lam_moveindate || w.msdyn_timefrompromised || Date.now()).getTime(), e = w.msdyn_datewindowend ? new Date(w.msdyn_datewindowend).getTime() : s + 45 * DAY;
+      var s = when(w.lam_moveindate || w.msdyn_timefrompromised || Date.now()), e = w.msdyn_datewindowend ? when(w.msdyn_datewindowend) : s + 45 * DAY;
       var done = w.kids.filter(function (k) { return CLOSED.indexOf(k.msdyn_systemstatus) >= 0; }).length;
       var pct = CLOSED.indexOf(w.msdyn_systemstatus) >= 0 ? 100 : (w.kids.length ? Math.round(100 * done / w.kids.length) : 0);
       var sh = w.logs.filter(function (g) { return g.lam_operation === "PreShipmentShortage"; })[0], open = 0;

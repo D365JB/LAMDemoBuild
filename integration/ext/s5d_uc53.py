@@ -55,27 +55,136 @@ def _u53_held(w):
     return None
 
 
+def _u53_pdf_esc(s):
+    return s.encode("latin-1", "replace").decode("latin-1").replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+
+def _u53_pdf_write(objs):
+    """Objects (str, or bytes for binary streams) -> PDF file bytes with the xref table."""
+    out, offs = b"%PDF-1.4\n", []
+    for i, o in enumerate(objs, 1):
+        offs.append(len(out))
+        out += f"{i} 0 obj\n".encode() + (o if isinstance(o, bytes) else o.encode("latin-1")) + b"\nendobj\n"
+    x = len(out)
+    out += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode() + "".join(f"{o:010d} 00000 n \n" for o in offs).encode()
+    out += f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{x}\n%%EOF\n".encode()
+    return out
+
+
 def _u53_pdf(title, lines):
     """A one-page PDF (Helvetica), enough for an estimate or a service report attachment."""
     import textwrap
     rows = []
     for ln in lines:
         rows += textwrap.wrap(str(ln), 95) or [""]
-    esc = lambda s: s.encode("latin-1", "replace").decode("latin-1").replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+    esc = _u53_pdf_esc
     content = (f"BT /F1 14 Tf 50 800 Td ({esc(title)}) Tj ET\nBT /F1 10 Tf 50 774 Td 14 TL "
                + " ".join(f"({esc(r)}) Tj T*" for r in rows[:52]) + " ET")
     objs = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
             f"<< /Length {len(content.encode('latin-1'))} >>\nstream\n{content}\nendstream",
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
-    out, offs = b"%PDF-1.4\n", []
-    for i, o in enumerate(objs, 1):
-        offs.append(len(out))
-        out += f"{i} 0 obj\n{o}\nendobj\n".encode("latin-1")
-    x = len(out)
-    out += f"xref\n0 {len(objs) + 1}\n0000000000 65535 f \n".encode() + "".join(f"{o:010d} 00000 n \n" for o in offs).encode()
-    out += f"trailer\n<< /Size {len(objs) + 1} /Root 1 0 R >>\nstartxref\n{x}\n%%EOF\n".encode()
-    return out
+    return _u53_pdf_write(objs)
+
+
+def _u53_png_rgb(data):
+    """8-bit non-interlaced PNG (gray, RGB, gray+alpha, RGBA, e.g. a canvas signature) -> (width, height, RGB bytes on white)."""
+    import struct
+    import zlib
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("not a PNG")
+    pos, idat, hdr = 8, b"", None
+    while pos < len(data):
+        n, typ = struct.unpack(">I4s", data[pos:pos + 8])
+        chunk = data[pos + 8:pos + 8 + n]
+        if typ == b"IHDR":
+            hdr = struct.unpack(">IIBBBBB", chunk)
+        elif typ == b"IDAT":
+            idat += chunk
+        elif typ == b"IEND":
+            break
+        pos += 12 + n
+    w, h, depth, ctype, _, _, interlace = hdr
+    ch = {0: 1, 2: 3, 4: 2, 6: 4}.get(ctype)
+    if depth != 8 or not ch or interlace:
+        raise ValueError("unsupported PNG")
+    raw, stride, prev, out = zlib.decompress(idat), w * ch, bytearray(w * ch), bytearray()
+    for y in range(h):
+        f, row = raw[y * (stride + 1)], bytearray(raw[y * (stride + 1) + 1:(y + 1) * (stride + 1)])
+        for i in range(stride):
+            a = row[i - ch] if i >= ch else 0
+            b, c = prev[i], (prev[i - ch] if i >= ch else 0)
+            if f == 1:
+                row[i] = (row[i] + a) & 255
+            elif f == 2:
+                row[i] = (row[i] + b) & 255
+            elif f == 3:
+                row[i] = (row[i] + ((a + b) >> 1)) & 255
+            elif f == 4:
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                row[i] = (row[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        prev = row
+        for x in range(w):
+            px = row[x * ch:(x + 1) * ch]
+            rgb = px[:3] if ch >= 3 else px[:1] * 3
+            al = px[-1] if ch in (2, 4) else 255
+            out += bytes((v * al + 255 * (255 - al)) // 255 for v in rgb)
+    return w, h, bytes(out)
+
+
+def _u53_pdf_doc(title, lines, image=None, footer=""):
+    """Multi-page PDF on the same writer as _u53_pdf. lines: str (Helvetica 10), ("H", text) heading, ("T", text) table row
+    (Courier 7.5), ("IMG", height_pt) to place `image` (PNG bytes, e.g. a signature). Each page carries `footer` and its number."""
+    import textwrap
+    import zlib
+    esc, styles = _u53_pdf_esc, {"P": ("F1", 10, 95, 14), "H": ("F2", 12, 80, 20), "T": ("F3", 7.5, 110, 10)}
+    img = None
+    if image:
+        try:
+            img = _u53_png_rgb(image)
+        except Exception as e:  # noqa: BLE001 - a bad signature image must not block the report; it is reported missing instead
+            logging.warning("signature image not embedded: %s", e)
+    pages, cur, y = [], [f"BT /F2 14 Tf 50 800 Td ({esc(title)}) Tj ET"], 774
+    for ln in lines:
+        kind, text = (ln if isinstance(ln, tuple) else ("P", ln))
+        if kind == "IMG":
+            hpt = float(text or 60)
+            if img and y - hpt < 60:
+                pages.append(cur)
+                cur, y = [], 800
+            if img:
+                wpt = hpt * img[0] / img[1]
+                cur.append(f"q {wpt:.2f} 0 0 {hpt:.2f} 50 {y - hpt:.2f} cm /Im1 Do Q")
+                y -= hpt + 8
+            continue
+        font, size, width, lead = styles.get(kind, styles["P"])
+        for r in (textwrap.wrap(str(text), width, subsequent_indent="  " if kind == "T" else "") or [""]):
+            if y < 60 + (8 if kind == "H" else 0):
+                pages.append(cur)
+                cur, y = [], 800
+            if kind == "H":
+                y -= 6
+            cur.append(f"BT /{font} {size} Tf 50 {y:.1f} Td ({esc(r)}) Tj ET")
+            y -= lead
+    pages.append(cur)
+    n = len(pages)
+    fonts = "/Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >>" + (" /XObject << /Im1 6 0 R >>" if img else "")
+    first = 7 if img else 6
+    objs = ["<< /Type /Catalog /Pages 2 0 R >>",
+            f"<< /Type /Pages /Kids [{' '.join(f'{first + 2 * i} 0 R' for i in range(n))}] /Count {n} >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>"]
+    if img:
+        data = zlib.compress(img[2])
+        objs.append(f"<< /Type /XObject /Subtype /Image /Width {img[0]} /Height {img[1]} /ColorSpace /DeviceRGB /BitsPerComponent 8 "
+                    f"/Filter /FlateDecode /Length {len(data)} >>\nstream\n".encode() + data + b"\nendstream")
+    for i, body in enumerate(pages, 1):
+        foot = f"BT /F1 8 Tf 50 30 Td ({esc((footer + '  |  ' if footer else '') + f'Page {i} of {n}')}) Tj ET"
+        content = "\n".join(body + [foot])
+        objs.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << {fonts} >> /Contents {len(objs) + 2} 0 R >>")
+        objs.append(f"<< /Length {len(content.encode('latin-1'))} >>\nstream\n{content}\nendstream")
+    return _u53_pdf_write(objs)
 
 
 def _u53_link(contact_id, wid):
