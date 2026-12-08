@@ -565,7 +565,8 @@ def load_quotes(L, ctx):
                                                            "overriddencreatedon": g("createdon")})
         L.soft_patch(f"reset VC result {r['version']}", "quotes", ctx["quote"][r["version"]],
                      {"lam_configresult": None, "paymenttermscode": None, **({"lam_cfgdata": g("cfgdata") or None} if cpq else {})})
-    seeded_q = set(ctx["quote"])
+    from seed_ext.s3_spares import QUOTE as S3_SPARES_QUOTE
+    seeded_q = set(ctx["quote"]) | {S3_SPARES_QUOTE}
     for q in L.q("quotes?$select=quoteid,lam_quoteversionid,statecode&$filter=lam_quoteversionid ne null"):
         if q["lam_quoteversionid"] not in seeded_q and q.get("statecode") == 0:  # versions made in the demo (New Version, Scene 2.5)
             try:
@@ -638,6 +639,10 @@ def load_quotes(L, ctx):
             b = {}
             L.bind(b, "quote", "lam_slotrequest", "lam_slotrequests", sid)
             L.soft_patch(f"slot on {v}", "quotes", ctx["quote"].get(v), b)
+
+
+    from seed_ext.s3_spares import seed as seed_s3_spares
+    seed_s3_spares(L, ctx)
 
 
 def load_cases(L, ctx):
@@ -1185,17 +1190,9 @@ def load_services(L, ctx):
         for ln in L.q(f"quotedetails?$select=quotedetailid&$filter=_quoteid_value eq {q['quoteid']}"):
             L.soft_patch("reset 400125_v1 line", "quotedetails", ln["quotedetailid"], {
                 "quantity": 1000000, "priceperunit": 0.25, "lam_linecost": None, "lam_waterfall": None})
-    # 3.3: spares forecast on 400124_v1 back to the seed (no forecast lines, 10M placeholder line)
-    for q in L.q("quotes?$select=quoteid&$filter=lam_quoteversionid eq '400124_v1'"):
-        for f in L.q(f"lam_sparesforecastlines?$select=lam_sparesforecastlineid&$filter=_lam_quote_value eq {q['quoteid']}"):
-            api.call("DELETE", f"lam_sparesforecastlines({f['lam_sparesforecastlineid']})", solution=False)
-        L.soft_patch("reset 400124_v1", "quotes", q["quoteid"], {"lam_serviceconfig": None, "lam_configuration": None})
-        seed_line = next(r for r in rows("quote_lines") if r["version"] == "400124_v1")
-        for ln in L.q(f"quotedetails?$select=quotedetailid&$filter=_quoteid_value eq {q['quoteid']}"):
-            L.soft_patch("reset 400124_v1 line", "quotedetails", ln["quotedetailid"], {
-                "quantity": 1, "priceperunit": 10000000, "lam_listprice": 10000000, "lam_finalprice": 10000000, "lam_linecost": None,
-                "lam_waterfall": None, "lam_contractpriceterms": seed_line.get("contractprice"), "lam_equipmentids": seed_line.get("equipmentids"),
-                "description": "List price 10000000"})
+    # Scene 3.3a owns its working chain; never reset the Scenario 1 quote family here.
+    from seed_ext.s3_spares import seed as seed_s3_spares
+    seed_s3_spares(L, ctx)
     contract = {r["equipmentid"]: r.get("contract") for r in rows("assets")}
     for eq, aid in ctx["asset"].items():
         if not aid:

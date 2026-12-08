@@ -8,7 +8,7 @@ const html = fs.readFileSync(path.join(__dirname, "..", "webresources", "lam_", 
 const script = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1]).find(source => source.includes("var ACTS ="));
 
-async function presenter(agreement = null) {
+async function presenter(agreement = null, quote = null) {
     const elements = {}, pages = [], queries = [], notifications = [], navigation = [];
     const window = {};
     vm.runInNewContext(script, {
@@ -18,7 +18,10 @@ async function presenter(agreement = null) {
         document: { querySelectorAll: () => [], addEventListener() {} },
         LK: {
             $: selector => elements[selector] ||= { innerHTML: "", textContent: "" },
-            get: async (entity, query) => { queries.push({ entity, query }); return entity === "msdyn_agreement" && agreement ? [agreement] : []; },
+            get: async (entity, query) => {
+                queries.push({ entity, query });
+                return entity === "msdyn_agreement" && agreement ? [agreement] : entity === "quote" && quote ? [quote] : [];
+            },
             esc: String, icon: () => "", fv: (row, field) => row[field],
             page: name => pages.push(name), toast: message => notifications.push(message),
             X: () => ({ Navigation: { navigateTo: input => navigation.push(input) } })
@@ -64,4 +67,18 @@ test("Scene 3.2c reports the missing prerequisite instead of opening a context-f
     assert.deepEqual(h.pages, []);
     assert.deepEqual(h.navigation, []);
     assert.deepEqual(h.notifications, ["Agreement 345346 was not found. Complete Scene 3.2b before opening its Contract Desk."]);
+});
+
+test("Scene 3.3a opens the current primary quote in its isolated family directly in Studio", async () => {
+    const h = await presenter(null, { quoteid: "isolated-v2" });
+    h.window.lamShow("3.3a");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(h.queries, [{
+        entity: "quote", query: "?$select=quoteid&$filter=startswith(lam_quoteversionid,'400144_v') and lam_isprimary eq true&$top=1"
+    }]);
+    assert.deepEqual(JSON.parse(JSON.stringify(h.navigation)), [{
+        pageType: "entityrecord", entityName: "quote", entityId: "isolated-v2", tabName: "lam_qtab_studio"
+    }]);
+    assert.doesNotMatch(JSON.stringify(h.queries), /400124/);
+    assert.deepEqual(h.pages, []);
 });

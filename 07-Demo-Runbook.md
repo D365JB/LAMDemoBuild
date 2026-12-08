@@ -122,7 +122,7 @@ cd provision
 python load_seed.py --org https://forge-lam.crm.dynamics.com --only accounts,leads        # MDM: Customer 4 back to Prospect, requests restored, live requests deleted
 python load_seed.py --org https://forge-lam.crm.dynamics.com --only opportunities,processes,quotes   # deals, BPF stages, forecast categories (1.4b), VPA-5001 approval baseline (1.5b), Scenario 2 opportunities 23463/23464 (and deletes renewal 24567), quotes (deletes draft versions made in the demo), slot CTL-610045
 python load_seed.py --org https://forge-lam.crm.dynamics.com --only bookings               # PO inbox, 13 POs (~10 min); deletes Scenario 2 conversion bookings and eval sales orders
-python load_seed.py --org https://forge-lam.crm.dynamics.com --only services               # Scenario 3: deletes Account 360 services deals/quotes, Icertis contracts and entitlements; clears tool coverage; restores deal 70002 / quote 400125_v1 (3.2a) and quote 400124_v1 (3.3a)
+python load_seed.py --org https://forge-lam.crm.dynamics.com --only services               # Scenario 3: deletes Account 360 services deals/quotes, Icertis contracts and entitlements; clears tool coverage; restores deal 70002 / quote 400125_v1 (3.2a) and isolated Deal 70033 / CID 12363 / quote 400144_v1 (3.3a)
 python load_seed.py --org https://forge-lam.crm.dynamics.com --only spares                 # Scenario 4: deletes agent spares cases/orders/drafts, re-creates EM-01..EM-10, restores case 1235 / order 8013896
 python load_seed.py --org https://forge-lam.crm.dynamics.com --only fieldservice           # Scenario 5: deletes child WOs 34536-*, agent WOs, ALM-* cases, FP-* parts cases; resets WO 34536, tool 21345 (Up), claim WC-5501; re-creates SR-5301
 python load_seed.py --org https://forge-lam.crm.dynamics.com --only fieldchanges           # 5.A3/5.A4: deletes the PCN-6001 campaign WOs, agent actions and Teamcenter logs; PCN-6001 back to Draft with no tools
@@ -1293,20 +1293,22 @@ Same as 3.1 (`--only services`). Put the rule threshold back to 10 if you change
 > **PDF:** Use case 3.3, p33
 
 ### Before the demo
-- Reset: `--only services` clears the forecast lines on quote **400124_v1** and puts its line back to the 10,000,000 placeholder.
-- 400124_v1 is the working (Configured) version on CID **12345** (Customer 1, tools 21345 23435 64567 567658 12545). 400124_v2 is the accepted version from Scene 1.1g; don't touch it.
-- Presenter mode → Scenario 3 → scene 3.3a opens quote **400124_v1** on its **Studio** tab.
+- Dedicated chain: **Deal 70033 → CID 12363 → Quote 400144_v1**, Customer 1, Fab 1, ship-to 300145, tools **21345 / 23435 / 64567 / 567658 / 12545**. It has no Scenario 1 strategic/deal/contract links.
+- Reset: Presenter **Scenario 3**, **Reset all**, or CLI `--only services`, `--only quotes`, or `--only gaps` restores this chain, removes its revisions and forecast output, and leaves one zero-value spares line ready for **Build forecast**. The forecast run, not a fictional placeholder, supplies the price.
+- Presenter mode → Scenario 3 → scene 3.3a opens the **current primary version of quote 400144** on **Studio** (v1 after reset).
+- **400124_v1 / 400124_v2, CID 12345 and Deal 70001 belong to Scenario 1. Do not configure or revise them in this scene.** The services reset no longer clears their forecast lines or rewrites their prices.
+- Initial provisioning is narrowly scoped: `python provision\prepare_s3_spares.py --org https://forge-lam.crm.dynamics.com` previews the change; `--apply` creates the missing chain only. The main deployment workflow runs this when the isolated seed changes and does not reset an existing rehearsal.
 
 ### Click path and talk track
 | # | Click | Say |
 |---|---|---|
-| 1 | Quote **400124_v1** → **Studio** → **Configure service**. *Classic path:* ribbon **Configure Service** | "A spares forecast contract: we price the parts this customer will consume next year, so the dialog opens in spares mode." |
+| 1 | Presenter → **3.3a** → Quote **400144_v1** → **Studio** → **Configure service**. *Classic path:* ribbon **Configure Service** | "This is a separate working spares quote on CID 12363 and Deal 70033. We price the parts this customer will consume next year without changing the earlier accepted package." |
 | 2 | History **12** months, forecast uplift **20%**, contract discount **5%**, consignment at **100**/yr → **Build forecast** (dialog *Spares forecast contract*) | "We pull 12 months of goods issues from SAP for the customer's five tools." |
 | 2.1 | Same dialog (*Spares forecast contract*) → **Bundle rules**: *BR-Q4 On-site consignment requires an active service plan on the account – Satisfied*, listing the active plans (shot 3.3-2.1) | "Consignment, meaning stocking parts at the fab, is only offered to accounts with an active service plan. This account has one, so consignment stays on. Without one, the field is disabled and the engine prices every line without consignment." [S3-D-06] |
-| 3 | Studio lines (*Spares forecast* chip) → *Detailed waterfall ›* (**Lam Version & Pricing** tab, Price Waterfall section) | "CID 12345, Customer 1, Fab 1, ship-to 300145, its five tools. Edge ring 716-23455-021: 793 used, plus 40 of the superseded -020, which roll into the successor, so 833. Forecast +20% = 1,000 a year at $2,000, 5% below the current transactional price of $2,105 from SAP, with on-site consignment. ESC 831-87374-086: 8 → 10 a year at $96,000. Contract value 2.96M at 43.6% margin; the customer saves 155,530 a year." [S3-UC3.3-04, S3-UC3.3-06, S3-UC3.3-07] |
-| 4 | Same view, *Flagged* box | "Three parts were caught: the superseded ring rolled into its successor, a chamber weldment that isn't sold as a spare (the FRU liner is suggested), and a quartz window with no price, which goes to the pricing workflow (Scene 4.2a)." |
+| 3 | Studio lines (*Spares forecast* chip) → *Detailed waterfall ›* (**Lam Version & Pricing** tab, Price Waterfall section) | "CID 12363, Customer 1, Fab 1, ship-to 300145, its five tools. Edge ring 716-23455-021: 793 used, plus 40 of the superseded -020, which roll into the successor, so 833. Forecast +20% = 1,000 a year at $2,000, 5% below the current transactional price of $2,105 from SAP, with on-site consignment. ESC 831-87374-086: 8 → 10 a year at $96,000. Contract value 2.96M at 43.6% margin; the customer saves 155,530 a year." [S3-UC3.3-04, S3-UC3.3-06, S3-UC3.3-07] |
+| 4 | Same view, *Flagged* box | "The superseded ring rolls into its successor. The weldment is excluded, with its FRU suggested. An unpriced quartz window goes to Pricing; if it has since been priced, it is included. Read the live flags and total." |
 | 5 | Quote → **Related → Spares Forecast Lines** (or Advanced Find) | "One line per part, with history, forecast, current and contract price, cost, consignment, ship-to 300145 and the top-consuming tool." |
-| 5.1 | Presenter → Scenario 3 → *Services contract console* (web resource **lam_/html/gap_fix3_console.html**) → **Services CIDs & references** → row **12345** (shot 3.1-13.1): Customer 1 APAC Ltd., **Fab 1**, **ship-to 300145**, tools **21345 / 23435 / 64567** (Kiyo GX, L6, 6 PMs), *Spares Forecast*, Commit, 400124_v2 → **456743**, SO 23456 | "The spares contract is for one fab and one ship-to, for tools picked from the installed base." [S3-UC3.3-01, S3-UC3.3-02] |
+| 5.1 | Customer 1 → **Service Coverage → Service Contract Console → Services CIDs & references → CID 12363**: Fab 1, ship-to 300145, all five tools, *Spares Forecast*, **400144_v1** (or its current primary revision). No agreement/SAP references are expected yet in this forecast-building scene. | "This standalone working quote is scoped to one fab and ship-to. The earlier Scenario 1 package remains unchanged; signing and activation are demonstrated separately in Scene 3.3b." [S3-UC3.3-01, S3-UC3.3-02] |
 | 6 | Quote line *Contract Price Terms* | "That's the price schedule that goes into the contract: PN, price, quantity per year, consignment." |
 
 ### Expected outcome
@@ -1318,10 +1320,12 @@ Same as 3.1 (`--only services`). Put the rule threshold back to 10 if you change
 | Flags | 716-23455-020 superseded (40 rolled in); 853-40010-001 not a spare (FRU 853-40010-901); 716-23460-001 no price |
 | Log | Service Contract Engine `SparesForecast` → SAP `ConsumptionHistory` (Completed) |
 
+These are clean-reset baseline figures. The engine uses the current catalog: if Scene 4.2a has since priced the quartz window, it is included rather than flagged and the live total/saving changes. Read the actual waterfall; do not overwrite catalog prices merely to match the reference capture.
+
 Try a variant: uplift 10% gives 917 / 9 units.
 
 ### Reset
-`--only services`.
+Presenter **Scenario 3 reset** / **Reset all**, or CLI `--only services`, `--only quotes`, or `--only gaps`. These restore **70033 / 12363 / 400144_v1**. A full reset also restores Scenario 1 from its own original seed; it does not reuse that family for this exercise.
 
 ---
 

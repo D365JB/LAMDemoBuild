@@ -61,6 +61,7 @@ jobs:
       web_all: ${{ steps.p.outputs.web_all }}
       app: ${{ steps.p.outputs.app }}
       pack: ${{ steps.p.outputs.pack }}
+      spares: ${{ steps.p.outputs.spares }}
       base: ${{ steps.p.outputs.base }}
     steps:
       - uses: actions/checkout@v4
@@ -84,7 +85,8 @@ jobs:
             # Force tags in the commit message, for when "Run workflow" isn't handy
             case "$COMMIT_MSG" in *"[deploy integration]"*) app=true;; esac
             echo "app=$app" >> "$GITHUB_OUTPUT"
-            echo "pack=$(has '^(provision/(load_seed|provision_schema|provision_processes|build_reset_pack)\.py|provision/seed_ext/|data/(seed|seed_ext|notices|po)/|agents/A07-change-assessment/tests\.jsonl)')" >> "$GITHUB_OUTPUT"
+            echo "pack=$(has '^(provision/(load_seed|provision_schema|provision_processes|build_reset_pack|prepare_s3_spares)\.py|provision/seed_ext/|data/(seed|seed_ext|notices|po)/|agents/A07-change-assessment/tests\.jsonl)')" >> "$GITHUB_OUTPUT"
+            echo "spares=$(has '^provision/(prepare_s3_spares\.py|seed_ext/s3_spares\.py)$')" >> "$GITHUB_OUTPUT"
           else
             echo "web=${{ inputs.web_resources == true }}" >> "$GITHUB_OUTPUT"
             echo "web_all=${{ inputs.web_resources == true }}" >> "$GITHUB_OUTPUT"
@@ -168,6 +170,9 @@ jobs:
           subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
       - name: Build and upload reset pack
         run: python provision/build_reset_pack.py --org ${{ env.FORGE_URL }}
+      - name: Prepare isolated Scene 3.3a records without resetting existing demos
+        if: needs.plan.outputs.spares == 'true'
+        run: python provision/prepare_s3_spares.py --org ${{ env.FORGE_URL }} --apply
 
   drift-check:
     needs: [plan, web-resources, integration, reset-pack]
