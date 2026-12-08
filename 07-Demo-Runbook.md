@@ -1087,6 +1087,8 @@ Seed run. It deletes later 400134 versions and restores 70004 to Approved $6.0M.
 
 **Scene 3.2c navigation:** Presenter opens **Agreement 345346 → Contract Desk** directly. This is the embedded tab on the agreement, not the standalone Contract Desk page. If the agreement does not exist, the scene asks you to complete Scene 3.2b instead of opening a page without record context.
 
+**Quote to agreement:** On the quote's **Contract Desk** tab, click **Open Agreement** beneath the Quote Approver actions to open that quote's linked agreement. The button appears as soon as the agreement is linked, including while execution is in progress. Before contract creation, the card explains that no related agreement exists yet.
+
 **CoC Optimization creation (slide 429):** Scan coverage, select only the intended tools, and choose **CoC Optimization (results-based)** in the selection toolbar before **Create services opportunity**. Creation now runs the existing default cost model automatically after setting the contract term, including 1,000,000 RF-minutes/year, the applicable customer/catalog rate and the model's default features. It waits for pricing before returning success and record links. **Configure service** remains available to adjust the model afterward. Fleet Matching and Spares Forecast creation are unchanged. If default pricing fails, use the returned existing quote link and retry **Configure service** rather than creating duplicate records. Existing unpriced quotes are not changed by this update.
 
 > **PDF:** Use case 3.1, p31 · **AI step:** §7.4 deal desk agent · p34

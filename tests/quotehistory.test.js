@@ -53,8 +53,8 @@ function harness(overrides = {}) {
     };
     const row = { ...current, ...overrides.current };
     const api = {
-        retrieveRecord: async (entity, id) => {
-            calls.push({ entity, id });
+        retrieveRecord: async (entity, id, query) => {
+            calls.push({ entity, id, query });
             if (entity === "annotation") { return { documentbody: "aHRtbA==", filename: "V1.html", mimetype: "text/html" }; }
             if (entity === "quote") { return row; }
             if (entity === "msdyn_agreement") { return overrides.agreement; }
@@ -181,6 +181,28 @@ test("Contract Desk opens Detailed immediately, supports Summary and renders ful
     h.element("#docS").onclick();
     assert.match(h.element("#qdoc").innerHTML, /Summary quote 400311_v2/);
     assert.doesNotMatch(h.element("#qdoc").innerHTML, /Current price steps/);
+    assert.deepEqual(h.writes, []);
+});
+
+test("quote Contract Desk opens its linked agreement even before execution completes", async () => {
+    const h = harness({ current: { _lam_agreement_value: "related-agreement" } });
+    vm.runInContext(inline("gap_s3_desk.html"), h.context);
+    await settle();
+    assert.match(h.calls.find(call => call.entity === "quote" && call.id === "v2").query, /_lam_agreement_value/);
+    assert.match(h.element("#app").innerHTML, /id="agreement">Open Agreement<\/button>/);
+    h.element("#agreement").onclick();
+    assert.deepEqual(h.opened, [{ entity: "msdyn_agreement", id: "related-agreement" }]);
+    assert.deepEqual(h.writes, []);
+});
+
+test("quote Contract Desk without a linked agreement explains its absence without a dead button", async () => {
+    const h = harness();
+    vm.runInContext(inline("gap_s3_desk.html"), h.context);
+    await settle();
+    assert.doesNotMatch(h.element("#app").innerHTML, /id="agreement"/);
+    assert.match(h.element("#app").innerHTML, /No related agreement yet/);
+    assert.equal(h.element("#agreement").onclick, undefined);
+    assert.deepEqual(h.opened, []);
     assert.deepEqual(h.writes, []);
 });
 
