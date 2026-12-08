@@ -107,7 +107,7 @@ function umoney(v) { return v && Math.abs(v) < 100 && v % 1 ? "$" + v.toFixed(2)
 function load() {
   if (!LK.X() || !qid) { LK.$("#head").innerHTML = '<div class="lk-empty">Save the quote to open the studio.</div>'; return; }
   LK.X().WebApi.retrieveRecord("quote", qid, "?$select=name,quotenumber,lam_quoteversionid,totalamount,totallineitemamount,lam_versiontype,lam_isprimary,lam_configstatus," +
-    "lam_configresult,lam_changesfromprevious,lam_configuration,statecode,description,lam_serviceconfig,_lam_agreement_value,lam_icertisresult,lam_serviceorderno,lam_customerproject,_opportunityid_value,createdon,effectivefrom,effectiveto")
+    "lam_configresult,lam_changesfromprevious,lam_configuration,statecode,description,lam_serviceconfig,lam_quoterelease,_lam_agreement_value,lam_icertisresult,lam_serviceorderno,lam_customerproject,_opportunityid_value,createdon,effectivefrom,effectiveto")
     .then(function (q) {
       var base = (q.lam_quoteversionid || q.quotenumber || "").split("_v")[0].split("-")[0];
       var vf = "startswith(lam_quoteversionid,'" + base + "_v')" + (q._opportunityid_value ? " and _opportunityid_value eq " + q._opportunityid_value : "");
@@ -343,7 +343,14 @@ function actions(q, service) {
   Promise.resolve(I.canConfigureService ? I.canConfigureService(fc) : false).then(function (canCfg) {
     if (service || canCfg) {
       if (canCfg) { add(LK.icon("sliders", { size: 14 }) + " Configure service", q.lam_serviceconfig ? "" : "ai", function () { I.configureService(fc); }); }
-      if (I.canAcceptService && I.canAcceptService(fc)) { add(LK.icon("check", { size: 14 }) + " Customer accepted", "primary", function () { I.acceptService(fc); }); }
+      var needsRelease = !!q.lam_serviceconfig && q.lam_quoterelease !== 520000002;
+      add(LK.icon("external", { size: 14 }) + (needsRelease ? " Release quote (Quote Approver)" : " Contract Desk"), needsRelease ? "primary" : "", function () {
+        var tab = fc.ui.tabs.get("gaps3_desk");
+        if (!tab) { LK.toast("Contract Desk is not available on this quote form. Reopen the quote in the Lam Demo app.", 5000); return; }
+        tab.setVisible(true);
+        tab.setFocus();
+      });
+      if (I.canAcceptService && I.canAcceptService(fc)) { add(LK.icon("check", { size: 14 }) + " Customer accepted", needsRelease ? "" : "primary", function () { I.acceptService(fc); }); }
       if (I.canGenerateProposal && I.canGenerateProposal(fc)) { add(LK.icon("sparkles", { size: 14 }) + " Generate proposal", "ai", function () { I.generateProposal(fc); }); }
     } else {
       if (q.lam_configstatus !== CFG.Valid) { add(LK.icon("check", { size: 14 }) + " Validate configuration", "ai", function () { I.validateConfig(fc); }); }

@@ -17,8 +17,18 @@ function quote(id, version, opportunity, total) {
 }
 
 async function studio(current, quotes, opportunity = { name: "Tool opportunity" }, agreement = null) {
-    const elements = {}, cards = [], opened = [], queries = [], related = [];
-    const element = selector => elements[selector] ||= { innerHTML: "", textContent: "", style: {}, querySelectorAll: () => [] };
+    const elements = {}, cards = [], opened = [], queries = [], related = [], actionButtons = [], notifications = [];
+    const element = selector => elements[selector] ||= {
+        innerHTML: "", textContent: "", style: {},
+        querySelectorAll: child => {
+            if (selector !== "#acts" || child !== "button") { return []; }
+            actionButtons.length = 0;
+            for (const match of element("#acts").innerHTML.matchAll(/data-i="(\d+)"/g)) {
+                actionButtons.push({ getAttribute: () => match[1] });
+            }
+            return actionButtons;
+        }
+    };
     const context = {
         document: {
             querySelectorAll: selector => {
@@ -61,13 +71,13 @@ async function studio(current, quotes, opportunity = { name: "Tool opportunity" 
             },
             $: element, esc: String, money: value => "$" + value,
             icon: () => "", fv: (row, key) => row[key + "@OData.Community.Display.V1.FormattedValue"] || row[key], day: value => value,
-            open: (entity, id) => opened.push({ entity, id })
+            open: (entity, id) => opened.push({ entity, id }), toast: message => notifications.push(message)
         }
     };
     vm.runInNewContext(script, context);
     await new Promise(resolve => setImmediate(resolve));
     assert.doesNotMatch(element("#head").innerHTML, /lk-empty/);
-    return { head: element("#head").innerHTML, cards, opened, queries, related, elements };
+    return { head: element("#head").innerHTML, cards, opened, queries, related, elements, context, actionButtons, notifications };
 }
 
 test("version rail excludes other quote families and opportunities, preserving navigation and comparison", async () => {
@@ -168,4 +178,42 @@ test("quotes without an opportunity or version ID retain quote-number family loo
     assert.match(result.head, /400123_v1/);
     assert.doesNotMatch(result.head, /400161/);
     assert.doesNotMatch(result.queries[0], /_opportunityid_value eq/);
+});
+
+test("service quote release shortcut focuses its own Contract Desk without releasing or opening another app", async () => {
+    const current = { ...quote("current", "400313_v1", "cid", 250000), lam_serviceconfig: "{}", lam_quoterelease: 520000000 };
+    const result = await studio(current, [current]);
+    const navigation = [], decisions = [];
+    result.context.fc = { ui: { tabs: { get: name => {
+        assert.equal(name, "gaps3_desk");
+        return { setVisible: value => navigation.push(value), setFocus: () => navigation.push("focused") };
+    } } } };
+    result.context.Lam = {
+        Integration: { canAcceptService: () => true, acceptService: () => decisions.push("accept") }, Quote: {}
+    };
+    result.context.actions(current, true);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.match(result.elements["#acts"].innerHTML, /class="lk-btn primary" data-i="0"> Release quote \(Quote Approver\)/);
+    result.actionButtons[0].onclick();
+    assert.deepEqual(navigation, [true, "focused"]);
+    assert.deepEqual(result.opened, []);
+    assert.deepEqual(decisions, []);
+    current.lam_quoterelease = 520000002;
+    result.context.actions(current, true);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.doesNotMatch(result.elements["#acts"].innerHTML, /Release quote/);
+    assert.match(result.elements["#acts"].innerHTML, /Contract Desk/);
+    assert.match(result.elements["#acts"].innerHTML, /class="lk-btn primary" data-i="1"> Customer accepted/);
+});
+
+test("missing quote Contract Desk reports an actionable navigation error", async () => {
+    const current = { ...quote("current", "400313_v1", "cid", 250000), lam_serviceconfig: "{}" };
+    const result = await studio(current, [current]);
+    result.context.fc = { ui: { tabs: { get: () => null } } };
+    result.context.Lam = { Integration: {}, Quote: {} };
+    result.context.actions(current, true);
+    await new Promise(resolve => setImmediate(resolve));
+    result.actionButtons[0].onclick();
+    assert.match(result.notifications[0], /Contract Desk is not available/);
+    assert.deepEqual(result.opened, []);
 });
