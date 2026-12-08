@@ -395,13 +395,14 @@ Lam.Integration = (function () {
     /* ---------- Services (Scene 3.1): Quote "Configure Service" / "Accept & Send to Icertis", Agreement "Activate Contract" ---------- */
     var ENGINE = 520000015, VERSION_ACCEPTED = 520000002, AGR_ESTIMATE = 690970000;
 
-    function engineCall(fc, op, lookupCol, eset, state, label, timeoutSec) {
+    function engineCall(fc, op, lookupCol, eset, state, label, timeoutSec, request) {
         var since = new Date(Date.now() - 5000);
         var body = {
             lam_name: "Service Contract Engine " + op, lam_system: ENGINE, lam_operation: op, lam_direction: 520000000,
             lam_logstatus: 520000000, lam_retrycount: 0, lam_businessstate: state
         };
         body[lookupCol + "@odata.bind"] = "/" + eset + "(" + id(fc) + ")";
+        if (request) { body.lam_request = JSON.stringify(request); }
         fc.data.save().then(function () {
             return Xrm.WebApi.createRecord("lam_integrationlog", body);
         }).then(function () {
@@ -447,6 +448,12 @@ Lam.Integration = (function () {
     function canConfigureService(fc) {
         if (val(fc, "lam_versiontype") === VERSION_ACCEPTED) { return false; }
         return isServiceQuote(fc) ? true : isResultsQuote(fc);
+    }
+
+    function releaseServiceQuote(fc) {
+        engineCall(fc, "QuoteRelease", "lam_quote", "quotes", "Quote Approver: release to customer.",
+            "Quote Approver: releasing the quote to the customer...", 90,
+            { decision: "Release", approver: Xrm.Utility.getGlobalContext().userSettings.userName });
     }
 
     function acceptService(fc) {
@@ -798,7 +805,7 @@ Lam.Integration = (function () {
         canSimulateAlarm: canSimulateAlarm, validateClaim: validateClaim, canValidateClaim: canValidateClaim,
         findAffected: findAffected, canFindAffected: canFindAffected, createCampaignWos: createCampaignWos, canCreateCampaignWos: canCreateCampaignWos,
         generateRenewal: generateRenewal, canGenerateRenewal: canGenerateRenewal,
-        configureService: configureService, canConfigureService: canConfigureService, acceptService: acceptService,
+        configureService: configureService, canConfigureService: canConfigureService, acceptService: acceptService, releaseServiceQuote: releaseServiceQuote,
         canAcceptService: canAcceptService, activateContract: activateContract, canActivateContract: canActivateContract,
         generateProposal: generateProposal, canGenerateProposal: canGenerateProposal, releaseProposal: releaseProposal, canReleaseProposal: canReleaseProposal,
         submitMdm: submitMdm, canSubmitMdm: canSubmitMdm, activateMdm: activateMdm, canActivateMdm: canActivateMdm,

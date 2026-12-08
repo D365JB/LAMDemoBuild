@@ -180,7 +180,7 @@ test("quotes without an opportunity or version ID retain quote-number family loo
     assert.doesNotMatch(result.queries[0], /_opportunityid_value eq/);
 });
 
-test("service quote release shortcut focuses its own Contract Desk without releasing or opening another app", async () => {
+test("Studio releases through the shared command and keeps Contract Desk navigation on the same quote", async () => {
     const current = { ...quote("current", "400313_v1", "cid", 250000), lam_serviceconfig: "{}", lam_quoterelease: 520000000 };
     const result = await studio(current, [current]);
     const navigation = [], decisions = [];
@@ -189,19 +189,24 @@ test("service quote release shortcut focuses its own Contract Desk without relea
         return { setVisible: value => navigation.push(value), setFocus: () => navigation.push("focused") };
     } } } };
     result.context.Lam = {
-        Integration: { canAcceptService: () => true, acceptService: () => decisions.push("accept") }, Quote: {}
+        Integration: {
+            canAcceptService: () => true, acceptService: () => decisions.push("accept"),
+            releaseServiceQuote: fc => { assert.equal(fc, result.context.fc); decisions.push("release"); }
+        }, Quote: {}
     };
     result.context.actions(current, true);
     await new Promise(resolve => setImmediate(resolve));
-    assert.match(result.elements["#acts"].innerHTML, /class="lk-btn primary" data-i="0"> Release quote \(Quote Approver\)/);
+    assert.match(result.elements["#acts"].innerHTML, /class="lk-btn primary" data-i="0"> Release to customer/);
     result.actionButtons[0].onclick();
+    assert.deepEqual(decisions, ["release"]);
+    result.actionButtons[1].onclick();
     assert.deepEqual(navigation, [true, "focused"]);
     assert.deepEqual(result.opened, []);
-    assert.deepEqual(decisions, []);
+    assert.deepEqual(decisions, ["release"]);
     current.lam_quoterelease = 520000002;
     result.context.actions(current, true);
     await new Promise(resolve => setImmediate(resolve));
-    assert.doesNotMatch(result.elements["#acts"].innerHTML, /Release quote/);
+    assert.doesNotMatch(result.elements["#acts"].innerHTML, /Release to customer/);
     assert.match(result.elements["#acts"].innerHTML, /Contract Desk/);
     assert.match(result.elements["#acts"].innerHTML, /class="lk-btn primary" data-i="1"> Customer accepted/);
 });
@@ -213,7 +218,31 @@ test("missing quote Contract Desk reports an actionable navigation error", async
     result.context.Lam = { Integration: {}, Quote: {} };
     result.context.actions(current, true);
     await new Promise(resolve => setImmediate(resolve));
-    result.actionButtons[0].onclick();
+    result.actionButtons[1].onclick();
     assert.match(result.notifications[0], /Contract Desk is not available/);
     assert.deepEqual(result.opened, []);
+});
+
+test("Release to customer submits QuoteRelease with the quote and approver, not proposal release or acceptance", async () => {
+    const writes = [], notices = [], steps = [];
+    const fc = {
+        data: { entity: { getId: () => "{QUOTE-ID}" }, save: async () => steps.push("saved") },
+        ui: { setFormNotification: (...args) => notices.push(args) }
+    };
+    const context = {
+        window: {}, setTimeout() {},
+        Xrm: {
+            Utility: { getGlobalContext: () => ({ userSettings: { userName: "Presenter" } }) },
+            WebApi: { createRecord: async (entity, body) => { steps.push("queued"); writes.push({ entity, body }); } }
+        }
+    };
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "webresources", "lam_", "scripts", "integration.js"), "utf8"), context);
+    context.Lam.Integration.releaseServiceQuote(fc);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(steps, ["saved", "queued"]);
+    assert.equal(writes.length, 1);
+    assert.equal(writes[0].body.lam_operation, "QuoteRelease");
+    assert.equal(writes[0].body["lam_quote@odata.bind"], "/quotes(quote-id)");
+    assert.deepEqual(JSON.parse(writes[0].body.lam_request), { decision: "Release", approver: "Presenter" });
+    assert.match(notices[0][0], /Quote Approver: releasing/);
 });

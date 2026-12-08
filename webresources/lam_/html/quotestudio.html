@@ -344,7 +344,13 @@ function actions(q, service) {
     if (service || canCfg) {
       if (canCfg) { add(LK.icon("sliders", { size: 14 }) + " Configure service", q.lam_serviceconfig ? "" : "ai", function () { I.configureService(fc); }); }
       var needsRelease = !!q.lam_serviceconfig && q.lam_quoterelease !== 520000002;
-      add(LK.icon("external", { size: 14 }) + (needsRelease ? " Release quote (Quote Approver)" : " Contract Desk"), needsRelease ? "primary" : "", function () {
+      if (needsRelease) {
+        add(LK.icon("send", { size: 14 }) + " Release to customer", "primary", function () {
+          if (!I.releaseServiceQuote) { LK.toast("Refresh the quote to load the Release to customer command.", 5000); return; }
+          I.releaseServiceQuote(fc);
+        });
+      }
+      add(LK.icon("external", { size: 14 }) + " Contract Desk", "", function () {
         var tab = fc.ui.tabs.get("gaps3_desk");
         if (!tab) { LK.toast("Contract Desk is not available on this quote form. Reopen the quote in the Lam Demo app.", 5000); return; }
         tab.setVisible(true);
