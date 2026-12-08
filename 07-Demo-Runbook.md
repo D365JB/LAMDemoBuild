@@ -1414,6 +1414,7 @@ Numbers (70005 / 12351 / 400312) are the next free ones, so they move up if Scen
 - The source quote is **400311_v2**. The Renewal console follows the selected contract's related renewal and its current primary quote, not a hardcoded quote number.
 - Current live source terms are **Net 30**. Expect Services Finance, Services Business Development Executive and Services VP APAC for the reference value above $5M. Treasury applies only if payment terms exceed 60 days; do not change terms or rules merely to match an older screenshot.
 - The sweep already prices the co-termed renewal and publishes its forecast. Do not rerun Configure service / Run cost model just to view its prices.
+- A saved service configuration identifies the renewal as a service quote even though its description says **Created from renewal sweep**, not **Created from Account 360**. Studio uses the shared service-quote classification for its badge and acceptance workflow, including retries while agreement assembly is incomplete.
 
 ### Click path and one-sentence talk track
 Slides **476-488** are the 13 screens; slide 475 is the introduction. Close the Service Contract Console dialog to return to the Agreement. Use the generated record buttons, Quote Studio's **Open Deal**, and **Open Agreement** rather than searching by the deck's example numbers.
@@ -1439,6 +1440,12 @@ Slides **476-488** are the 13 screens; slide 475 is the introduction. Close the 
 - 456801 is Active from 2028-01-01.
 - 456801 is the deck's example new agreement number; use **Open Agreement** and read the actual generated number.
 - New agreements default to **Manual** activation. Setting **On PO received** before receiving the PO is required for the automatic activation shown in the click path.
+
+### If the 2028 coverage scan still shows expired coverage
+- Confirm the generated quote is **Customer accepted**, not merely **Released**, and has a newly assembled agreement. If it is already approved and released, continue with acceptance; do not rerun the sweep or repeat approval.
+- On the quote's Contract Desk, **Open Source Agreement** returns to old **456800**, which ends **2027-12-31**. Use **Open Agreement** for the newly assembled renewal. Never receive the renewal PO against the source agreement or assume the new number is 456801.
+- On the new agreement, set **On PO received**, save settings, execute in Icertis, and receive the PO using that agreement's actual number and the exact generated quote total, including cents. A PO recorded on an agreement with a **Manual** trigger does not activate it automatically.
+- Before scanning **2028-01-10**, verify the new agreement is **Active**, its clean booking checklist is **Passed**, and its four entitlements exist. Changing the scan date cannot create or activate the renewal. Do not reset the scene or alter the old agreement's PO as a workaround.
 
 ### Reset
 Run the s3 reset (above).

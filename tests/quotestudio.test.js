@@ -302,6 +302,77 @@ test("Studio releases through the shared command and keeps Contract Desk navigat
     assert.match(result.elements["#acts"].innerHTML, /class="lk-btn primary" data-i="1"> Customer accepted/);
 });
 
+function serviceCommands(current) {
+    const context = {
+        window: {},
+        Xrm: { WebApi: { retrieveMultipleRecords: async () => ({ entities: [] }) } }
+    };
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "webresources", "lam_", "scripts", "integration.js"), "utf8"), context);
+    const commands = context.Lam.Integration;
+    const fc = commands.recordContext(current.quoteid, {
+        ...current,
+        lam_agreement: current._lam_agreement_value ? [{ id: current._lam_agreement_value }] : null
+    });
+    return { commands, fc };
+}
+
+test("renewal-sweep quotes expose service acceptance using the real shared commands", async () => {
+    const current = {
+        ...quote("renewal", "400315_v1", "cid", 5849516.40),
+        description: "Created from renewal sweep of contract 456800 (2027-10-01): 4 tools co-termed to 2028-12-31.",
+        lam_serviceconfig: JSON.stringify({ input: { product: "SVC-FLEET-MATCH", renewalOf: "456800" } }),
+        lam_quoterelease: 520000002
+    };
+    const { commands, fc } = serviceCommands(current);
+    assert.equal(await commands.canConfigureService(fc), true);
+    assert.equal(commands.canAcceptService(fc), true);
+    assert.equal(commands.canGenerateProposal(fc), true);
+    const result = await studio(current, [current]);
+    result.context.fc = fc;
+    result.context.Lam = { Integration: commands, Quote: {} };
+    result.context.render(current, [current], [], null, null);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.match(result.elements["#head"].innerHTML, /Service quote/);
+    assert.match(result.elements["#acts"].innerHTML, /Customer accepted/);
+    assert.doesNotMatch(result.elements["#acts"].innerHTML, /Validate configuration|Release to customer/);
+});
+
+test("accepted renewal stays in the service workflow and permits assembly retry only until its agreement exists", async () => {
+    for (const agreement of [null, "new-agreement"]) {
+        const current = {
+            ...quote("renewal", "400315_v1", "cid", 5849516.40),
+            description: "Created from renewal sweep of contract 456800",
+            lam_serviceconfig: JSON.stringify({ input: { product: "SVC-FLEET-MATCH" } }),
+            lam_versiontype: 520000002, lam_quoterelease: 520000002, _lam_agreement_value: agreement
+        };
+        const { commands, fc } = serviceCommands(current);
+        assert.equal(await commands.canConfigureService(fc), false);
+        assert.equal(commands.canAcceptService(fc), !agreement);
+        const result = await studio(current, [current], undefined, { lam_contractnumber: "new-agreement" });
+        result.context.fc = fc;
+        result.context.Lam = { Integration: commands, Quote: {} };
+        result.context.render(current, [current], [], null, null);
+        await new Promise(resolve => setImmediate(resolve));
+        assert.match(result.elements["#acts"].innerHTML, /Contract Desk/);
+        assert.doesNotMatch(result.elements["#acts"].innerHTML, /Validate configuration|Configure service/);
+        assert.equal(result.elements["#acts"].innerHTML.includes("Customer accepted"), !agreement);
+    }
+});
+
+test("service classification preserves Account 360 quotes and excludes equipment and unsaved quotes", async () => {
+    for (const [attrs, formType, configure, accept] of [
+        [{ description: "Created from Account 360: Fleet Matching" }, 2, true, false],
+        [{ description: "Created from Account 360: Fleet Matching", lam_serviceconfig: "{}" }, 2, true, true],
+        [{ description: "Equipment renewal", lam_configuration: "{}" }, 2, false, false],
+        [{ description: "Created from renewal sweep", lam_serviceconfig: "{}" }, 1, false, false]
+    ]) {
+        const { commands, fc } = serviceCommands({ quoteid: "quote", ...attrs });
+        fc.ui.getFormType = () => formType;
+        assert.equal(await commands.canConfigureService(fc), configure);
+        assert.equal(commands.canAcceptService(fc), accept);
+    }
+});
+
 test("missing quote Contract Desk reports an actionable navigation error", async () => {
     const current = { ...quote("current", "400313_v1", "cid", 250000), lam_serviceconfig: "{}" };
     const result = await studio(current, [current]);

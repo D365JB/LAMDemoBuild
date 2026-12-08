@@ -152,7 +152,8 @@ function render(q, vers, lines, opp, agreement) {
   /* ---- head: version, state, total, version rail ---- */
   var idx = -1; vers.forEach(function (v, i) { if (v.quoteid === qid) { idx = i; } });
   var prev = idx > 0 ? vers[idx - 1] : null, d = prev && prev.totalamount ? total - prev.totalamount : null;
-  var vt = LK.fv(q, "lam_versiontype"), cs = q.lam_configstatus, service = /^Created from Account 360/.test(q.description || "");
+  var vt = LK.fv(q, "lam_versiontype"), cs = q.lam_configstatus;
+  var service = !!(fc && Lam && Lam.Integration && Lam.Integration.isServiceQuote && Lam.Integration.isServiceQuote(fc));
   var pills = (q.lam_isprimary ? '<span class="lk-pill info"><span class="star">' + LK.icon("star", { size: 12, fill: true }) + '</span> Primary</span>' : "") +
     (vt ? '<span class="lk-pill ' + (q.lam_versiontype === VT.Accepted ? "ok" : q.lam_versiontype === VT.Customer ? "info" : "") + '">' + esc(vt) + "</span>" : "") +
     (cs === CFG.Valid ? '<span class="lk-pill ok cfg">' + LK.icon("check", { size: 12 }) + 'SAP VC valid</span>' : cs === CFG.Invalid ? '<span class="lk-pill bad cfg">' + LK.icon("x", { size: 12 }) + 'SAP VC invalid</span>' :

@@ -412,7 +412,7 @@ Lam.Integration = (function () {
     }
 
     function isServiceQuote(fc) {
-        return fc.ui.getFormType() !== 1 && /^Created from Account 360/.test(val(fc, "description") || "");
+        return fc.ui.getFormType() !== 1 && (!!val(fc, "lam_serviceconfig") || /^Created from Account 360/.test(val(fc, "description") || ""));
     }
 
     /* Save only when needed and never let a slow or stuck save keep the dialog from opening */
@@ -818,7 +818,7 @@ Lam.Integration = (function () {
         canSimulateAlarm: canSimulateAlarm, validateClaim: validateClaim, canValidateClaim: canValidateClaim,
         findAffected: findAffected, canFindAffected: canFindAffected, createCampaignWos: createCampaignWos, canCreateCampaignWos: canCreateCampaignWos,
         generateRenewal: generateRenewal, canGenerateRenewal: canGenerateRenewal,
-        configureService: configureService, canConfigureService: canConfigureService, acceptService: acceptService, releaseServiceQuote: releaseServiceQuote,
+        isServiceQuote: isServiceQuote, configureService: configureService, canConfigureService: canConfigureService, acceptService: acceptService, releaseServiceQuote: releaseServiceQuote,
         canAcceptService: canAcceptService, activateContract: activateContract, canActivateContract: canActivateContract,
         generateProposal: generateProposal, canGenerateProposal: canGenerateProposal, releaseProposal: releaseProposal, canReleaseProposal: canReleaseProposal,
         submitMdm: submitMdm, canSubmitMdm: canSubmitMdm, activateMdm: activateMdm, canActivateMdm: canActivateMdm,
