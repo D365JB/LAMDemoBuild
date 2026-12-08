@@ -204,7 +204,8 @@ function render(q, vers, lines, opp, agreement) {
       button.disabled = true;
       return LK.X().Navigation.navigateTo({
         pageType: "webresource", webresourceName: "lam_/html/gap_fix3_console.html",
-        data: JSON.stringify({ accountId: q._customerid_value, opportunityId: q._opportunityid_value, tab: "cids" })
+        data: JSON.stringify({ accountId: q._customerid_value, opportunityId: q._opportunityid_value, tab: "cids",
+          contract: agreement && agreement.lam_contractnumber || "" })
       }, {
         target: 2, position: 1, width: { value: 94, unit: "%" }, height: { value: 90, unit: "%" }, title: "Service Contract Console"
       }).then(function () { button.disabled = false; })

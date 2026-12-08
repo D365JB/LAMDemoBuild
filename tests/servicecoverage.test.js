@@ -222,8 +222,11 @@ test("account with no service CIDs or contracts shows empty results without unfi
 
 test("quote-launched console scopes the CID row and explicitly distinguishes a forecast quote from an agreement", async () => {
     const opportunityId = "11111111-2222-3333-4444-555555555555";
-    const page = await consolePage("cids", query => {
+    const respond = query => {
         if (query.startsWith("accounts(")) { return accountResponse(query); }
+        if (query.startsWith("msdyn_agreements?")) {
+            return { value: [{ msdyn_agreementid: "unrelated-agreement", lam_contractnumber: "456800" }] };
+        }
         if (query.startsWith("opportunities?")) {
             return { value: [{ opportunityid: opportunityId, lam_oppid: "12363" }] };
         }
@@ -231,11 +234,16 @@ test("quote-launched console scopes the CID row and explicitly distinguishes a f
             return { value: [{ quoteid: "current-quote", lam_quoteversionid: "400144_v1", _opportunityid_value: opportunityId }] };
         }
         return { value: [] };
-    }, { accountId, opportunityId });
+    };
+    const page = await consolePage("cids", respond, { accountId, opportunityId });
     assert.ok(page.requests.some(query => query.startsWith("opportunities?") &&
         query.includes("_parentaccountid_value eq " + accountId) && query.includes("and opportunityid eq " + opportunityId)));
     assert.match(page.$("#out").innerHTML, /400144_v1/);
     assert.match(page.$("#out").innerHTML, /No agreement yet/);
+    const trace = await consolePage("trace", respond, { accountId, opportunityId });
+    assert.match(trace.$("#out").innerHTML, /No service agreement for this CID yet/);
+    assert.ok(!trace.requests.some(query => query.startsWith("msdyn_agreements?$filter=")));
+    assert.doesNotMatch(trace.$("#out").innerHTML, /456800/);
     const invalid = await consolePage("cids", accountResponse, { accountId, opportunityId: "invalid" });
     assert.equal(invalid.requests.length, 0);
     assert.match(invalid.$("#out").innerHTML, /Invalid CID reference/);

@@ -159,7 +159,7 @@ test("Studio opens the console for the actual customer and CID, and reports miss
     await page.elements["#serviceConsole"].onclick();
     assert.equal(page.navigation[0].page.webresourceName, "lam_/html/gap_fix3_console.html");
     assert.deepEqual(JSON.parse(page.navigation[0].page.data), {
-        accountId: "customer-current", opportunityId: "cid-current", tab: "cids"
+        accountId: "customer-current", opportunityId: "cid-current", tab: "cids", contract: ""
     });
     assert.equal(page.navigation[0].settings.target, 2);
     for (const [changes, error] of [[{ _customerid_value: null }, null], [{}, "Console unavailable"]]) {

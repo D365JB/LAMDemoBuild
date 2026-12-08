@@ -45,6 +45,7 @@
   var D = LK.data(), TAB = D.tab || LK.param("tab") || "cids", CONTRACT = D.contract || "456800";
   var ACCOUNT = (D.accountId || "").replace(/[{}]/g, "").toLowerCase(), account = null, contracts = [];
   var OPPORTUNITY = (D.opportunityId || "").replace(/[{}]/g, "").toLowerCase();
+  if (OPPORTUNITY && !D.contract) { CONTRACT = ""; }
   var TABS = [["cids", "Services CIDs & references"], ["trace", "Contract trace"], ["renewal", "Renewal"], ["portfolio", "Portfolio"],
               ["strategic", "Strategic (services)"], ["base", "Installed base"]];
   var CIDS = ["12345", "67891", "78689", "12350", "12351", "12352", "12353", "12360", "12361", "12363"];
@@ -129,7 +130,8 @@
 
   /* ---------- Contract trace ---------- */
   function trace() {
-    if (ACCOUNT && !contracts.length) { return Promise.resolve(card("Contract trace", "No contracts on this account.")); }
+    if (ACCOUNT && !contracts.length) { return Promise.resolve(card("Contract trace",
+      OPPORTUNITY ? "No service agreement for this CID yet. Complete the quote acceptance workflow first." : "No contracts on this account.")); }
     var a, q, ents, logs, lines = {};
     return api("msdyn_agreements?$filter=lam_contractnumber eq '" + CONTRACT.replace(/'/g, "''") + "'" +
       (ACCOUNT ? " and _msdyn_serviceaccount_value eq " + ACCOUNT : "")).then(function (r) {
@@ -336,6 +338,7 @@
     api("msdyn_agreements?$select=msdyn_agreementid,lam_contractnumber&$filter=_msdyn_serviceaccount_value eq " + ACCOUNT + "&$orderby=lam_contractnumber")
   ]).then(function (r) {
     account = r[0]; contracts = r[1];
+    if (OPPORTUNITY) { contracts = contracts.filter(function (c) { return c.lam_contractnumber === CONTRACT; }); }
     if (!contracts.some(function (c) { return c.lam_contractnumber === CONTRACT; })) { CONTRACT = contracts.length ? contracts[0].lam_contractnumber : ""; }
     $("title").textContent = "Services contract console - " + account.name;
     $("account").textContent = "Account: " + account.name + ". Customer records are scoped to this account; Portfolio is shared reference data.";
