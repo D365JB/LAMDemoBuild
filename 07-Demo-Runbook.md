@@ -1089,6 +1089,8 @@ Seed run. It deletes later 400134 versions and restores 70004 to Approved $6.0M.
 
 **Quote to agreement:** On the quote's **Contract Desk** tab, click **Open Agreement** beneath the Quote Approver actions to open that quote's linked agreement. The button appears as soon as the agreement is linked, including while execution is in progress. Before contract creation, the card explains that no related agreement exists yet.
 
+**Agreement to console:** On the agreement's **Contract Desk** tab, click **Service Contract Console** in the contract header. It opens a dialog directly on **Contract trace** for that agreement, scoped to its service account, so you can review activation, SAP references and entitlements without navigating back to the account.
+
 **CoC Optimization creation (slide 429):** Scan coverage, select only the intended tools, and choose **CoC Optimization (results-based)** in the selection toolbar before **Create services opportunity**. Creation now runs the existing default cost model automatically after setting the contract term, including 1,000,000 RF-minutes/year, the applicable customer/catalog rate and the model's default features. It waits for pricing before returning success and record links. **Configure service** remains available to adjust the model afterward. Fleet Matching and Spares Forecast creation are unchanged. If default pricing fails, use the returned existing quote link and retry **Configure service** rather than creating duplicate records. Existing unpriced quotes are not changed by this update.
 
 > **PDF:** Use case 3.1, p31 · **AI step:** §7.4 deal desk agent · p34

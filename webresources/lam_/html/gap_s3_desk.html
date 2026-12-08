@@ -261,7 +261,7 @@
   /* ------------------------------------------------------------ agreement mode */
   function loadAgreement() {
     return X().WebApi.retrieveRecord("msdyn_agreement", id, "?$select=lam_contractnumber,lam_contracttype,lam_commercialmodel,msdyn_systemstatus,msdyn_startdate,msdyn_enddate,lam_icertisid,lam_icertisstatus," +
-      "lam_icertisevents,lam_activationtrigger,lam_activationstatus,lam_renewalleaddays,lam_renewalwindowstart,lam_ponumber,lam_pocontractref,lam_poamount,lam_bookingchecklist,lam_s4contract,lam_legalreview,lam_activatedon,_lam_quote_value")
+      "lam_icertisevents,lam_activationtrigger,lam_activationstatus,lam_renewalleaddays,lam_renewalwindowstart,lam_ponumber,lam_pocontractref,lam_poamount,lam_bookingchecklist,lam_s4contract,lam_legalreview,lam_activatedon,_lam_quote_value,_msdyn_serviceaccount_value")
       .then(function (a) {
         return LK.get("entitlement", "?$select=entitlementid,name,startdate,enddate,statecode,lam_approvedexceptions,description&$expand=lam_asset($select=lam_equipmentid)&$filter=_lam_agreement_value eq " + id + "&$orderby=name asc")
           .then(function (ents) { drawAgreement(a, ents); });
@@ -275,7 +275,7 @@
     var trigOpts = ["On signature", "On PO received", "On start date", "Manual"].map(function (t) { return "<option" + (t === trig ? " selected" : "") + ">" + t + "</option>"; }).join("");
     app.innerHTML =
       '<div class="lk-card box"><h3>' + LK.icon("file-text", { size: 15 }) + " Contract " + esc(a.lam_contractnumber) + '<span class="lk-grow"></span><span class="lk-pill ' + (active ? "ok" : "warn") + '"><span class="lk-dot"></span>' +
-      esc(LK.fv(a, "msdyn_systemstatus")) + "</span></h3>" +
+      esc(LK.fv(a, "msdyn_systemstatus")) + '</span><button class="lk-btn" id="console">Service Contract Console</button></h3>' +
       '<div class="kv"><div><div class="k">Type / model</div><div class="v">' + esc(LK.fv(a, "lam_contracttype")) + " &middot; " + esc(LK.fv(a, "lam_commercialmodel") || "-") + '</div></div><div><div class="k">Term</div><div class="v">' +
       d10(a.msdyn_startdate) + " &rarr; " + d10(a.msdyn_enddate) + '</div></div><div><div class="k">Icertis</div><div class="v">' + esc((a.lam_icertisid || "-") + " " + (a.lam_icertisstatus || "")) +
       '</div></div><div><div class="k">SAP S/4 contract</div><div class="v">' + esc(a.lam_s4contract || "-") + "</div></div></div>" +
@@ -302,6 +302,21 @@
       '<button class="lk-btn ai" id="sweep">' + LK.icon("sparkles", { size: 14 }) + " Run renewal sweep</button></div></div>";
     Array.prototype.forEach.call(app.querySelectorAll("a[data-entitlement]"), function (el) {
       el.onclick = function (event) { event.preventDefault(); LK.open("entitlement", el.getAttribute("data-entitlement")); };
+    });
+    on("#console", function () {
+      if (!a._msdyn_serviceaccount_value || !a.lam_contractnumber) {
+        LK.toast("This agreement needs a service account and contract number before opening the Service Contract Console.", 6000);
+        return;
+      }
+      var button = LK.$("#console");
+      button.disabled = true;
+      return X().Navigation.navigateTo({
+        pageType: "webresource", webresourceName: "lam_/html/gap_fix3_console.html",
+        data: JSON.stringify({ accountId: a._msdyn_serviceaccount_value, tab: "trace", contract: a.lam_contractnumber })
+      }, {
+        target: 2, position: 1, width: { value: 94, unit: "%" }, height: { value: 90, unit: "%" }, title: "Service Contract Console"
+      }).then(function () { button.disabled = false; })
+        .catch(function (e) { button.disabled = false; LK.toast(e.message, 6000); });
     });
     on("#save", function () { run(SYS.engine, "ContractSettings", "Saving activation trigger and renewal lead time", { trigger: val("#trig"), leadDays: val("#lead") }, "lam_agreement@odata.bind"); });
     on("#neg", function () { run(SYS.icertis, "NegotiatedChange", "Icertis: negotiated change on " + a.lam_contractnumber, { clause: val("#clause") }, "lam_agreement@odata.bind"); });

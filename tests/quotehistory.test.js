@@ -30,7 +30,7 @@ const lines = [
 ];
 
 function harness(overrides = {}) {
-    const nodes = {}, calls = [], writes = [], downloads = [], buttons = [], entitlementLinks = [], opened = [];
+    const nodes = {}, calls = [], writes = [], downloads = [], buttons = [], entitlementLinks = [], opened = [], navigation = [], notifications = [];
     const esc = text => String(text ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
     const element = selector => nodes[selector] ||= {
         innerHTML: "", textContent: "", style: {}, value: "",
@@ -85,16 +85,23 @@ function harness(overrides = {}) {
     const context = vm.createContext({
         document: { querySelectorAll: () => [] },
         LK: {
-            X: () => ({ WebApi: api, Navigation: { openFile: async (...args) => { downloads.push(args); } } }),
+            X: () => ({ WebApi: api, Navigation: {
+                openFile: async (...args) => { downloads.push(args); },
+                navigateTo: async (page, options) => {
+                    navigation.push({ page, options });
+                    if (overrides.navigationError) { throw new Error(overrides.navigationError); }
+                }
+            } }),
             $: element, esc, money: value => "$" + value, recordId: () => overrides.agreement?.msdyn_agreementid || row.quoteid,
             param: () => overrides.agreement ? "msdyn_agreement" : "quote",
             icon: () => "", fv: (r, key) => r[key] ?? "", day: value => value || "", ago: () => "recently",
             open: (entity, id) => opened.push({ entity, id }),
+            toast: message => notifications.push(message),
             get: async (entity, query) => (await api.retrieveMultipleRecords(entity, query)).entities
         }
     });
     vm.runInContext(historyScript, context);
-    return { context, helper: context.LQH, row, element, calls, writes, downloads, buttons, api, entitlementLinks, opened };
+    return { context, helper: context.LQH, row, element, calls, writes, downloads, buttons, api, entitlementLinks, opened, navigation, notifications };
 }
 
 test("family history is scoped, version-labelled and available on V2 without opening V1", async () => {
@@ -204,6 +211,45 @@ test("quote Contract Desk without a linked agreement explains its absence withou
     assert.equal(h.element("#agreement").onclick, undefined);
     assert.deepEqual(h.opened, []);
     assert.deepEqual(h.writes, []);
+});
+
+test("active agreement opens its own account-scoped Contract trace in the Service Contract Console", async () => {
+    const h = harness({ agreement: {
+        msdyn_agreementid: "agreement-current", lam_contractnumber: "345346", msdyn_systemstatus: "Active",
+        _msdyn_serviceaccount_value: "customer-2"
+    } });
+    vm.runInContext(inline("gap_s3_desk.html"), h.context);
+    await settle();
+    assert.match(h.calls.find(call => call.entity === "msdyn_agreement").query, /_msdyn_serviceaccount_value/);
+    assert.match(h.element("#app").innerHTML, /id="console">Service Contract Console/);
+    const pending = h.element("#console").onclick();
+    assert.equal(h.element("#console").disabled, true);
+    await pending;
+    assert.equal(h.element("#console").disabled, false);
+    assert.equal(h.navigation.length, 1);
+    const { page, options } = h.navigation[0];
+    assert.equal(page.pageType, "webresource");
+    assert.equal(page.webresourceName, "lam_/html/gap_fix3_console.html");
+    assert.deepEqual(JSON.parse(page.data), { accountId: "customer-2", tab: "trace", contract: "345346" });
+    assert.equal(options.target, 2);
+    assert.deepEqual(h.notifications, []);
+    assert.deepEqual(h.writes, []);
+});
+
+test("agreement console reports missing context and navigation errors without unscoped fallback", async () => {
+    for (const navigationError of [null, "Console unavailable"]) {
+        const h = harness({ agreement: {
+            msdyn_agreementid: "agreement-current", lam_contractnumber: "345346", msdyn_systemstatus: "Active",
+            _msdyn_serviceaccount_value: navigationError ? "customer-2" : null
+        }, navigationError });
+        vm.runInContext(inline("gap_s3_desk.html"), h.context);
+        await settle();
+        await h.element("#console").onclick();
+        assert.equal(h.navigation.length, navigationError ? 1 : 0);
+        assert.match(h.notifications[0], navigationError ? /Console unavailable/ : /needs a service account and contract number/);
+        if (navigationError) { assert.equal(h.element("#console").disabled, false); }
+        assert.deepEqual(h.writes, []);
+    }
 });
 
 test("agreement entitlement names open their own records without changing business data", async () => {
