@@ -2225,7 +2225,7 @@ _whole_word_logs = set()
 
 def _done(log_id, outcome, response=None, failed=False):
     short = outcome[:400]
-    if log_id in _whole_word_logs and len(outcome) > 400:
+    if len(outcome) > 400 and log_id in _whole_word_logs:
         # end at a whole word; the full text stays in lam_response
         short = outcome[:399].rsplit(" ", 1)[0].rstrip(" ,;:") + "\u2026"
         if response is None:
