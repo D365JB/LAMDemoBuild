@@ -145,7 +145,7 @@ class IsolatedSparesTests(unittest.TestCase):
 
     def test_missing_tool_product_prevents_partial_chain_creation(self):
         del self.ctx["prod"]["FLEX-HX"]
-        with self.assertRaisesRegex(RuntimeError, "spares/tool products"):
+        with self.assertRaisesRegex(RuntimeError, "missing or inaccessible: FLEX-HX"):
             self.seed()
         self.assertEqual(self.api.writes, [])
 

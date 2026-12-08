@@ -31,8 +31,12 @@ def seed(L, ctx):
     unit = products[0].get("_defaultuomid_value") if products else None
     tool_products = {sku: ctx["prod"].get(sku) or L.find("products", "productid", "productnumber", sku)
                      for sku in ("KIYO-GX", "FLEX-HX")}
-    if not all((account, fab, ship, product, price, unit, *tool_products.values())):
-        raise RuntimeError("Scene 3.3a requires Customer 1, Fab 1, ship-to 300145, spares/tool products, price list and unit")
+    required = {"Customer 1 (100245)": account, "Fab 1 (FAB-1)": fab, "ship-to 300145": ship,
+                "SVC-SPARES-FCST": product, M.PRICE_LIST: price, "spares product default unit": unit,
+                **tool_products}
+    missing = [name for name, value in required.items() if not value]
+    if missing:
+        raise RuntimeError("Scene 3.3a prerequisites missing or inaccessible: " + ", ".join(missing))
 
     def write(es, pk, rid, body):
         if rid:
