@@ -52,7 +52,9 @@ SUBMIT_FSP = "Lam Integration payloads - submit only (restricted)"
 SUBMIT_PERMS = {("lam_integrationlog", "lam_request"): (0, 4, 0), ("lam_integrationlog", "lam_response"): (0, 0, 0)}
 AUDIT_TABLES = ["lam_agentaction", "lam_integrationlog", "incident", "quote", "quotedetail", "entitlement", "opportunity",
                 "salesorder", "salesorderdetail", "lam_booking", "msdyn_workorder", "msdyn_customerasset", "msdyn_agreement",
-                "knowledgearticle", "product"]
+                "knowledgearticle", "product",
+                # Scenario 5 (POC 9.7): approvals, IB changes and claims must be auditable
+                "lam_ibchangereview", "lam_warrantyclaim", "lam_fieldchange", "lam_wocharge"]
 
 PIE = ('<Chart Palette="None" PaletteCustomColors="16,124,16; 0,120,212; 202,80,16; 135,100,184; 196,49,75; 0,153,188; 255,185,0; 118,118,118;">'
        '<Series><Series ShadowOffset="0" IsValueShownAsLabel="true" Font="{0}, 9.5px" LabelForeColor="59, 59, 59" '

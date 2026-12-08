@@ -98,7 +98,7 @@ var wid = LK.recordId();
 var WO = "msdyn_name,msdyn_workordersummary,lam_schedulestatus,lam_partshortages,lam_releasedby,lam_moveindate,lam_procedureref,lam_entitlementstatus," +
   "lam_billingbasis,lam_costlimit,lam_customerauth,msdyn_systemstatus,msdyn_datewindowend,msdyn_timefrompromised,msdyn_timetopromised," +
   "_msdyn_servicerequest_value,_msdyn_workordertype_value,_msdyn_customerasset_value,_msdyn_serviceaccount_value,_msdyn_parentworkorder_value," +
-  "_lam_entitlement_value,_msdyn_agreement_value,lam_travelhours,lam_otherexpenses";
+  "_lam_entitlement_value,_msdyn_agreement_value,lam_travelhours,lam_otherexpenses,msdyn_instructions";
 var SCHED = { 520000000: "AI draft", 520000001: "In review", 520000002: "Released", 520000003: "Re-plan proposed" };
 var PHASES = [["Move-in & facilities", [1, 2, 3]], ["Build & configure", [4, 5, 6]], ["Qualify & sign-off", [7, 8]]];
 var RATE = 350, CALLOUT = 1500, BILLABLE = 520000002, DONE = [690970003, 690970004], EST_TRAVEL_H = 4, EST_EXPENSES = 2000;
@@ -214,13 +214,31 @@ function plan(d) {
       if (r) { moves[+r[1]] = utc(r[2]); }
     });
   }
+  /* released task WOs: click target, and a slip when a task WO's promised window is later than its planned dates (page-only detection) */
+  var kidOf = {}, late = {};
+  function dd(ms) { return Math.floor(ms / DAY); }
+  d.kids.forEach(function (k) {
+    var n = taskOf(k), t = tasks.filter(function (z) { return z.n === n; })[0], a = utc(k.msdyn_timefrompromised), b = utc(k.msdyn_timetopromised);
+    if (!t) { return; }
+    kidOf[n] = k.msdyn_workorderid;
+    if (d.w.lam_schedulestatus !== 520000002 || !a || DONE.indexOf(k.msdyn_systemstatus) >= 0) { return; }
+    var s = Math.max(dd(a) - dd(t.s), b ? dd(b) - dd(t.e) : 0);
+    if (s > 0) { late[n] = s; }
+  });
   var maxX = 0;
-  tasks.forEach(function (t) { t.x0 = x(t.s); t.x1 = x(t.e); if (moves[t.n]) { t.g0 = x(moves[t.n]); t.g1 = t.g0 + (t.x1 - t.x0); } maxX = Math.max(maxX, t.x1, t.g1 || 0); });
+  tasks.forEach(function (t) {
+    t.x0 = x(t.s); t.x1 = x(t.e); t.kid = kidOf[t.n] || null;
+    if (moves[t.n]) { t.g0 = x(moves[t.n]); t.g1 = t.g0 + (t.x1 - t.x0); }
+    if (late[t.n]) { t.slip = late[t.n]; t.g0 = t.x0; t.g1 = t.x1; t.x0 += t.slip * SHIFT; t.x1 += t.slip * SHIFT; }
+    maxX = Math.max(maxX, t.x1, t.g1 || 0);
+  });
+  var basis = (/Plan basis: move-in (\d{4}-\d\d-\d\d); (\S+) v(\d+) step/.exec((d.tasks.filter(function (t) { return /Plan basis:/.test(t.msdyn_description || ""); })[0] || {}).msdyn_description || "") || []);
   var kitAt = null;
   tasks.forEach(function (t) { if (t.kit) { kitAt = t.kit; } });
   var days = Math.max(1, Math.ceil(maxX / SHIFT), kitAt ? Math.floor(x(kitAt.at) / SHIFT) + 1 : 0);
   var finish = tasks.length ? Math.max.apply(null, tasks.map(function (t) { return t.e; })) : null;
-  return { tasks: tasks, m0: m0, x: x, days: days, finish: finish, kit: kitAt, micro: micro, moves: moves };
+  return { tasks: tasks, m0: m0, x: x, days: days, finish: finish, kit: kitAt, micro: micro, moves: moves, late: late,
+    moveIn: basis[1] || null, proc: basis[2] || null, ver: basis[3] || null };
 }
 
 function installView(d) {
@@ -256,7 +274,25 @@ function installView(d) {
   }
   var h = '<div class="sect"><span class="lk-eyebrow">Micro-schedule \u00b7 10-hour shifts from move-in</span><div class="legend">' +
     PHASES.map(function (ph, i) { return '<span><i style="background:' + ["#0f6cbd", "#6b4fd8", "#00a3a8"][i] + '"></i>' + ph[0] + '</span>'; }).join("") +
-    (Object.keys(p.moves).length ? '<span><i style="border:1.5px dashed var(--ink3)"></i>Previous plan</span>' : "") + '</div></div>';
+    (Object.keys(p.moves).length || Object.keys(p.late).length ? '<span><i style="border:1.5px dashed var(--ink3)"></i>' + (Object.keys(p.late).length ? "Released plan" : "Previous plan") + '</span>' : "") + '</div></div>';
+  /* provenance of the released plan: the micro-schedule agent action, procedure revision and reviewer edits */
+  var decided = d.acts.filter(function (a) { return a.lam_agent === 520000005 && (a.lam_humandecision === 520000001 || a.lam_humandecision === 520000002); })[0] || p.micro;
+  if (w.lam_releasedby && d.kids.length) {
+    var kept = d.tasks.filter(function (t) { return !t.lam_changedbyreviewer; }).length;
+    h += '<div class="lk-small lk-muted"' + (decided ? ' id="microprov" style="cursor:pointer;margin:-4px 0 8px"' : ' style="margin:-4px 0 8px"') + '>' + LK.icon("sparkles", { size: 12 }) + ' ' +
+      LK.esc(["AI micro-schedule", p.proc ? "built from " + p.proc + (p.ver ? " rev " + p.ver : "") : "", kept + " of " + d.tasks.length + " tasks released without change",
+        "reviewed and released by " + w.lam_releasedby].filter(Boolean).join(" \u00b7 ")) + (decided ? " " + LK.icon("chevron-right", { size: 12 }) : "") + '</div>';
+  }
+  var lateN = Object.keys(p.late).map(Number).sort(function (a, b) { return a - b; })[0];
+  if (lateN) {
+    h += '<div class="lk-card hl-warn" style="margin-bottom:12px"><div class="lk-row">' + LK.icon("alert", { size: 16 }) + '<b class="lk-grow">Task ' + lateN + ' slipped ' +
+      p.late[lateN] + ' day' + (p.late[lateN] > 1 ? "s" : "") + '. Propose a re-plan?</b><span id="slipacts"></span></div></div>';
+  }
+  var moveNow = (w.lam_moveindate || "").slice(0, 10);
+  if (d.kids.length && p.moveIn && moveNow && moveNow !== p.moveIn && w.lam_schedulestatus === 520000002) {
+    h += '<div class="lk-card hl-warn" style="margin-bottom:12px"><div class="lk-row">' + LK.icon("calendar", { size: 16 }) + '<b class="lk-grow">Customer move-in changed from ' +
+      LK.esc(dlab(utc(p.moveIn), { year: "numeric" })) + ' to ' + LK.esc(dlab(utc(moveNow), { year: "numeric" })) + '. Propose a re-plan?</b><span id="moveacts"></span></div></div>';
+  }
   h += '<div class="lk-card gantt" style="--days:' + p.days + '">';
   var axis = "";
   for (var i = 0; i < p.days; i++) {
@@ -274,13 +310,18 @@ function installView(d) {
     if (t.kit) { bd.push(pill("Waits for kit", "warn", "package")); }
     if (t.edit) { bd.push(pill("Reviewer edit", "warn", "pencil")); }
     if (/COBOT/i.test(t.safety || "")) { bd.push(pill("Cobot lift", "info", "bot")); }
-    if (p.moves[t.n]) { bd.push(pill("Moved", "warn", "arrow-right")); }
-    h += '<div class="g-row"><div class="g-lab" title="' + LK.esc([t.skills, t.safety, t.qc].filter(Boolean).join("\n")) + '"><div class="n"><b>' + t.n + '</b>' + LK.esc(t.name) +
+    if (p.moves[t.n] && !t.slip) { bd.push(pill("Moved", "warn", "arrow-right")); }
+    if (t.slip) { bd.push(pill("Slipped +" + t.slip + " day" + (t.slip > 1 ? "s" : ""), "bad", "alert")); }
+    var tip = LK.esc(["Parts: " + (t.parts || "none"), "Headcount: " + (t.hc || "-"), "Skills: " + (t.skills || "-"), "Safety: " + (t.safety || "none"), "QC: " + (t.qc || "-")].join("\n") +
+      (t.kid ? "\nClick to open the task work order" : ""));
+    var kid = t.kid ? ' data-kid="' + t.kid + '" style="cursor:pointer"' : "";
+    h += '<div class="g-row"><div class="g-lab"' + kid + ' title="' + tip + '"><div class="n"><b>' + t.n + '</b>' + LK.esc(t.name) +
       '</div><div class="s">' + LK.esc([t.h + " h", t.hc ? t.hc + " engineer" + (t.hc > 1 ? "s" : "") : "", t.skills].filter(Boolean).join(" \u00b7 ")) + '</div>' +
       (bd.length ? '<div class="bd">' + bd.join("") + '</div>' : "") + '</div><div class="g-track">' + marks +
       (t.g0 != null ? '<div class="gbar" style="left:' + (100 * t.g0 / W) + '%;width:' + (100 * (t.g1 - t.g0) / W) + '%"></div>' : "") +
-      '<div class="bar p' + ph + (t.edit ? " edit" : "") + '" style="left:' + (100 * t.x0 / W) + '%;width:' + (100 * (t.x1 - t.x0) / W) + '%;animation-delay:' +
-      (0.04 * (t.seq || t.n)) + 's" title="' + LK.esc(t.name + " \u00b7 " + dlab(t.s) + " " + new Date(t.s).toISOString().slice(11, 16) + "\u2013" + new Date(t.e).toISOString().slice(11, 16) + " UTC") + '">' +
+      '<div class="bar p' + ph + (t.edit ? " edit" : "") + '"' + (t.kid ? ' data-kid="' + t.kid + '"' : "") + ' style="left:' + (100 * t.x0 / W) + '%;width:' + (100 * (t.x1 - t.x0) / W) + '%;animation-delay:' +
+      (0.04 * (t.seq || t.n)) + 's' + (t.kid ? ';cursor:pointer' : "") + '" title="' + LK.esc(t.name + " \u00b7 " + dlab(t.s) + " " + new Date(t.s).toISOString().slice(11, 16) + "\u2013" + new Date(t.e).toISOString().slice(11, 16) + " UTC" +
+        (t.slip ? " (planned; task WO is " + t.slip + " day" + (t.slip > 1 ? "s" : "") + " later)" : "")) + "\n" + tip + '">' +
       (t.x1 - t.x0 >= 5 ? t.h + " h" : "") + '</div></div></div>';
   });
   /* crew lanes from the released phase work orders */
@@ -322,6 +363,16 @@ function installView(d) {
   h += '<div class="lk-grid c' + Math.min(Math.max(side.length, 1), 3) + '" style="margin-top:12px">' + side.join("") + '</div>';
   LK.$("#body").innerHTML = h;
   Array.prototype.forEach.call(document.querySelectorAll(".cand[data-id]"), function (c) { c.onclick = function () { LK.open("msdyn_workorder", c.getAttribute("data-id")); }; });
+  Array.prototype.forEach.call(document.querySelectorAll(".gantt [data-kid]"), function (c) { c.onclick = function () { LK.open("msdyn_workorder", c.getAttribute("data-kid")); }; });
+  if (decided && LK.$("#microprov")) { LK.$("#microprov").onclick = function () { LK.open("lam_agentaction", decided.lam_agentactionid); }; }
+  if (lateN && fc && window.S5A && LK.$("#slipacts")) {
+    LK.buttons(LK.$("#slipacts"), [{ label: "Propose re-plan", cls: "primary", icon: "refresh", fn: function () {
+      S5A.run(wid, "TaskSlip", { step: lateN, days: p.late[lateN] }, "Propose re-plan: task " + lateN + " slipped " + p.late[lateN] + " day(s)", function () { render(); });
+    } }]);
+  }
+  if (fc && ix && LK.$("#moveacts") && ix.canBuildMicroSchedule(fc)) {
+    LK.buttons(LK.$("#moveacts"), [{ label: "Propose re-plan", cls: "primary", icon: "refresh", fn: function () { ix.buildMicroSchedule(fc); } }]);
+  }
 }
 
 /* ---------------- Phase (child) WO ---------------- */
@@ -338,7 +389,9 @@ function phaseView(d) {
     stat("Shift bookings", String(d.bks.length), Object.keys(who).join(", ")), stat("Steps", String((w.msdyn_workordersummary || "").split(";").length), "From the micro-schedule")].join("");
   LK.$("#body").innerHTML = '<div class="sect"><span class="lk-eyebrow">Steps in this ' + (tn ? "task" : "phase") + '</span></div><div class="lk-card">' +
     (w.msdyn_workordersummary || "").replace(tn ? /^.*? - Task \d+: [^:]*:\s*/ : /^[^:]*:\s*/, "").split(/;\s*/).map(function (s) {
-      return '<div class="task lk-row">' + LK.icon("circle", { size: 14 }) + '<b>' + LK.esc(s) + '</b></div>'; }).join("") + '</div>';
+      return '<div class="task lk-row">' + LK.icon("circle", { size: 14 }) + '<b>' + LK.esc(s) + '</b></div>'; }).join("") + '</div>' +
+    (tn && /\nTask \d+:/.test(w.msdyn_instructions || "") ? '<div class="sect"><span class="lk-eyebrow">Parts, crew, safety and QC \u00b7 from the procedure</span></div><div class="lk-card lk-small" style="white-space:pre-line">' +
+      LK.esc(w.msdyn_instructions.split("\n").slice(1).join("\n")) + '</div>' : "");
 }
 
 /* ---------------- Service WO: billable calculator / entitlement / crew decision (Scenes 5.2, 5.3) ---------------- */
@@ -353,7 +406,8 @@ function estimate(d) {
   // billable estimates include planned travel and expenses so the customer's PO (NTE) covers the full invoice
   var bill = d.w.lam_billingbasis === BILLABLE;
   var th = bill ? (d.w.lam_travelhours != null ? +d.w.lam_travelhours : EST_TRAVEL_H) : 0, ex = bill ? (d.w.lam_otherexpenses != null ? +d.w.lam_otherexpenses : EST_EXPENSES) : 0;
-  return { hours: hours, labor: hours * RATE, parts: parts, partsTotal: pt, travelH: th, travel: th * RATE, expenses: ex, total: hours * RATE + CALLOUT + pt + th * RATE + ex };
+  // a covered WO has no call-out fee: its list value is labour + parts (travel and expenses are only planned on billable WOs)
+  return { hours: hours, labor: hours * RATE, parts: parts, partsTotal: pt, travelH: th, travel: th * RATE, expenses: ex, total: hours * RATE + (bill ? CALLOUT : 0) + pt + th * RATE + ex };
 }
 function trail(d) {
   var a = d.acts.filter(function (x) { return /^Scheduling:/.test(x.lam_name || ""); })[0];
@@ -410,7 +464,7 @@ function serviceView(d) {
   var pays = review ? stat("Customer pays", "Pending", "Coverage unresolved: entitlement review", "warn") : chg.n && !billable
     ? stat("Customer pays", money(chg.bill), (chg.war ? "Warranty " + money(chg.war) : "") + (chg.war && chg.cov ? " \u00b7 " : "") + (chg.cov ? "Entitled " + money(chg.cov) : "") +
         (chg.bill ? " \u00b7 billable lines invoiced" : " \u00b7 nothing invoiced"), chg.bill ? "warn" : "ok")
-    : stat(billable ? "Estimate" : "Customer pays", billable ? money(est.total) : "$0", billable ? est.hours + " h labor \u00b7 " + est.parts.length + " part(s)" : "List value " + money(est.total) + " absorbed by contract", over ? "bad" : "");
+    : stat(billable ? "Estimate" : "Customer pays", billable ? money(est.total) : "$0", billable ? est.hours + " h labor \u00b7 " + est.parts.length + " part(s)" : "List price " + money(est.total) + " absorbed by contract", over ? "bad" : "");
   LK.$("#stats").innerHTML = [
     stat("Coverage", review ? "Entitlement review" : ent || "-", LK.esc(review ? "Contract link missing: coordinator resolves" : lk(w, "_msdyn_agreement_value") || lk(w, "_lam_entitlement_value") || (billable ? "No active contract" : "")), billable || review ? "warn" : "ok"),
     pays,
@@ -482,11 +536,11 @@ function wireWhatIf(d, est, limit) {
   paint();
 }
 function entitledCard(d, est) {
-  var w = d.w;
+  var w = d.w, lv = (d.charges || []).length ? (d.charges || []).reduce(function (s, c) { return s + (c.lam_coverage === 520000001 ? 0 : +c.lam_amountusd || 0); }, 0) : est.total;
   return '<div class="lk-card hl-ok"><div class="lk-row" style="margin-bottom:10px">' + LK.icon("shield-check", { size: 16 }) + '<b class="lk-grow">Covered by contract</b>' +
     pill(lk(w, "lam_entitlementstatus") || "Entitled", "ok") + '</div><div class="lk-row" style="align-items:flex-end;gap:18px"><div><div class="big" style="color:var(--ok)">$0</div>' +
-    '<div class="lk-small lk-muted">to the customer \u00b7 no PO, no invoice</div></div><div class="lk-grow"></div><div style="text-align:right"><div class="lk-h2">' + money(est.total) +
-    '</div><div class="lk-small lk-faint">list value absorbed</div></div></div><dl class="lk-kv" style="margin-top:14px">' +
+    '<div class="lk-small lk-muted">to the customer \u00b7 no PO, no invoice</div></div><div class="lk-grow"></div><div style="text-align:right"><div class="lk-h2">' + money(lv) +
+    '</div><div class="lk-small lk-faint">list price absorbed by the contract</div></div></div><dl class="lk-kv" style="margin-top:14px">' +
     (lk(w, "_msdyn_agreement_value") ? '<dt>Contract</dt><dd>' + LK.esc(lk(w, "_msdyn_agreement_value")) + '</dd>' : "") +
     (lk(w, "_lam_entitlement_value") ? '<dt>Entitlement</dt><dd>' + LK.esc(lk(w, "_lam_entitlement_value")) + '</dd>' : "") +
     '<dt>Labor</dt><dd>' + est.hours + ' h \u00b7 ' + money(est.labor) + '</dd><dt>Parts</dt><dd>' +

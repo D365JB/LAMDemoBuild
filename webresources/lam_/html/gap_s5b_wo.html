@@ -153,7 +153,7 @@ function engOpts(sel, def) { sel.innerHTML = ENG.map(function (r) { return "<opt
 function render() {
   if (!id) { LK.$("#ttl").textContent = "Save the work order first."; return; }
   LK.X().WebApi.retrieveRecord("msdyn_workorder", id, "?$select=msdyn_name,msdyn_systemstatus,lam_billingbasis,lam_servicelevel,lam_entitlementstatus,lam_committedshipdate,lam_corereturn," +
-    "lam_billingrequest,lam_cqreference,lam_travelhours,lam_otherexpenses,msdyn_instructions,_msdyn_workordertype_value,_msdyn_priority_value,_lam_entitlement_value,_msdyn_customerasset_value,_msdyn_serviceaccount_value,_msdyn_functionallocation_value").then(function (w) {
+    "lam_billingrequest,lam_cqreference,lam_travelhours,lam_otherexpenses,msdyn_instructions,_msdyn_workordertype_value,_msdyn_priority_value,_lam_entitlement_value,_msdyn_customerasset_value,_msdyn_serviceaccount_value,_msdyn_functionallocation_value,_lam_fieldchange_value,lam_procedureref").then(function (w) {
     W = w;
     LK.$("#ttl").textContent = "WO " + w.msdyn_name + " \u00b7 " + (LK.fv(w, "_msdyn_customerasset_value") || "");
     LK.$("#sub").textContent = [LK.fv(w, "_msdyn_serviceaccount_value"), LK.fv(w, "_msdyn_functionallocation_value"), /resident engineer/.test(w.msdyn_instructions || "") ? "created at the tool by the resident engineer" : ""].filter(Boolean).join(" \u00b7 ");
@@ -162,6 +162,7 @@ function render() {
     var kv = [["Service level", w.lam_servicelevel], ["Entitlement", LK.fv(w, "_lam_entitlement_value") || LK.fv(w, "lam_entitlementstatus")], ["Committed delivery", w.lam_committedshipdate ? LK.day(w.lam_committedshipdate) : ""],
       ["Core return", w.lam_corereturn], ["SAP billing request", w.lam_billingrequest], ["Quality record", w.lam_cqreference]].filter(function (r) { return r[1]; });
     LK.$("#kv").innerHTML = '<div class="lk-kv">' + kv.map(function (r) { return "<div><span class=\"lk-muted\">" + E(r[0]) + "</span> " + E(r[1]) + "</div>"; }).join("") + "</div>";
+    if (w._lam_fieldchange_value) { notice(w); }
     return Promise.all([
       q("lam_wocharge", "?$select=lam_name,lam_linetype,lam_coverage,lam_chargestatus,lam_qty,lam_hours,lam_amountusd,lam_resource,lam_serialremoved,lam_serialnew,lam_commitdate,lam_extref,lam_ibrule,lam_reason,_lam_product_value&$filter=_lam_workorder_value eq " + id + "&$orderby=createdon asc"),
       LK.X().WebApi.retrieveRecord("msdyn_customerasset", w._msdyn_customerasset_value, "?$select=lam_equipmentid,lam_toolstatus,_msdyn_functionallocation_value,lam_configasmaintained").catch(function () { return {}; }),
@@ -212,6 +213,20 @@ function siblings() {
     }).join("") : '<div class="lk-small lk-faint">No other tools at this site.</div>';
   });
 }
+function notice(w) {
+  // 5.F campaign WO: show the field change notice it executes (PCN, FCO, title) with a link to the notice
+  LK.X().WebApi.retrieveRecord("lam_fieldchange", w._lam_fieldchange_value, "?$select=lam_name,lam_pcn,lam_criteria").then(function (f) {
+    var c = String(f.lam_criteria || ""), fco = w.lam_procedureref || (/FCO-[\d-]+/.exec(c) || [""])[0];
+    var tm = /FCO-[\d-]+\s*(?:\(synthetic\)\s*)?([^.\n]+)/.exec(c), title = tm ? tm[1].trim() : "";
+    var el = document.createElement("div");
+    el.className = "lk-row wrap";
+    el.style.cssText = "gap:6px;margin-top:6px";
+    el.innerHTML = '<span class="lk-muted">Field change notice</span><b style="cursor:pointer;color:var(--brand)" data-fcn="1">' + LK.icon("flag", { size: 12 }) + " " +
+      E(f.lam_pcn || f.lam_name) + "</b>" + (fco ? pill(fco, "info") : "") + (title ? '<span class="lk-small">' + E(title) + "</span>" : "");
+    el.querySelector("[data-fcn]").onclick = function () { LK.open("lam_fieldchange", w._lam_fieldchange_value); };
+    LK.$("#kv").appendChild(el);
+  }).catch(function () { });
+}
 function fieldChanges() {
   var eq = A && A.lam_equipmentid;
   if (!eq) { LK.$("#fcs").innerHTML = ""; return; }
@@ -258,6 +273,16 @@ LK.buttons(LK.$("#pdacts"), [{ label: "Confirm pass-down", cls: "primary", icon:
 } }]);
 q("bookableresource", "?$select=name,lam_resourcekey&$filter=startswith(lam_resourcekey,'ENG-')&$orderby=name").then(function (rs) {
   ENG = rs; engOpts(LK.$("#dbw"), "ENG-AK"); engOpts(LK.$("#pdf"), "ENG-AK"); engOpts(LK.$("#pdt"), "ENG-SK");
+  // the debrief is confirmed by the engineer who did the work: the resident engineer, else the first booking's engineer
+  if (id) {
+    Promise.all([q("msdyn_workorder", "?$select=msdyn_instructions&$filter=msdyn_workorderid eq " + id),
+      q("bookableresourcebooking", "?$select=starttime&$expand=Resource($select=name,lam_resourcekey)&$filter=_msdyn_workorder_value eq " + id + "&$orderby=starttime asc")]).then(function (r) {
+      var m = /resident engineer .*?\((ENG-[A-Z0-9]+)\)/.exec(((r[0] || [])[0] || {}).msdyn_instructions || "");
+      var b = (r[1] || []).filter(function (x) { return x.Resource && /^ENG-/.test(x.Resource.lam_resourcekey || ""); })[0];
+      var key = m ? m[1] : b ? b.Resource.lam_resourcekey : null;
+      if (key) { engOpts(LK.$("#dbw"), key); }
+    });
+  }
 });
 render();
 </script>

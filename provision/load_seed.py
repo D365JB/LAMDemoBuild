@@ -1419,14 +1419,14 @@ STEPS = [("config", load_config), ("accounts", load_accounts), ("fabs", load_fab
          ("fieldservice", load_fieldservice)]
 
 
-def load_gaps(L, ctx):
-    """Seed for the POC-gap builds: every provision/seed_ext/*.py with a load(L, ctx) function, in file-name order.
-    One failing extension is recorded and the rest still run."""
+def load_gaps(L, ctx, only=None):
+    """Seed for the POC-gap builds: every provision/seed_ext/*.py with a load(L, ctx) function, in file-name order
+    (or only the extensions named in `only`). One failing extension is recorded and the rest still run."""
     import glob
     import importlib.util
     for p in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "seed_ext", "*.py"))):
         name = os.path.splitext(os.path.basename(p))[0]
-        if name.startswith("_"):
+        if name.startswith("_") or (only is not None and name not in only):
             continue
         print(f"== seed_ext {name}")
         try:
@@ -1440,6 +1440,16 @@ def load_gaps(L, ctx):
 
 
 STEPS.append(("gaps", load_gaps))
+
+
+def load_s5(L, ctx):
+    """Scenario 5-only reset: the Scenario 5 seed extensions, without the other scenarios' ones that `gaps` also runs."""
+    load_gaps(L, ctx, only=("s5a", "s5b"))
+
+
+STEPS.append(("s5", load_s5))
+# Steps that run only when named (--only / reset groups): s5 is already part of gaps in a full run.
+NAMED_ONLY = {"s5"}
 
 
 def prime(L, ctx):
@@ -1490,7 +1500,7 @@ def main():
     ctx["acctcur"].update({r["key"]: r["currency"] for r in rows("accounts")})
     prime(L, ctx)
     for name, fn in STEPS:
-        if not only or name in only:
+        if name in only or (not only and name not in NAMED_ONLY):
             fn(L, ctx)
     print(f"\n{L.ok} records upserted, {len(L.fail)} failures")
     for f in L.fail:

@@ -23,6 +23,12 @@ FC_SKILL = "Akara BX L2+; ESC / helium"
 FC_SAFETY = "LOTO on RF and gas; helium line purge before opening the manifold"
 FC_QC = "Helium leak rate below 1e-9 mbar l/s on every PM; CD within 0.3 nm on the qualification wafer"
 FS_SIG = "Created by Field Service Agent"
+# 5.4 start (O, SB30): WO 34560 = the 5.2 work order on 21345 when the turbo pump turns out not to be on site. Own case SNP-5401 (not ALM-:
+# the live 5.2 alarm numbers itself from the ALM- cases); alarm time > 10 min from the live 5.2 alarm (2027-01-10 02:14Z) so it is no duplicate.
+# Booking outside the live 5.2 slot (alarm + 2 h) so 5.2 scheduling is unchanged.
+SNAP_WO, SNAP_CASE, SNAP_TOOL, SNAP_AGR, SNAP_ENG = "34560", "SNP-5401", "21345", "456743", "ENG-PN"
+SNAP_ALARM, SNAP_START, SNAP_END, SNAP_ARRIVE = "2027-01-09T22:40:00Z", "2027-01-10T14:00:00Z", "2027-01-10T22:00:00Z", "2027-01-10T14:20:00Z"
+SNAP_NOTE = "Turbo pump 853-55120-001 failed (TMP-VIB-HIGH); replacement not on site"
 WO_COMPLETED, WO_POSTED = 690970003, 690970004
 OPS = ("S5bREWorkOrder", "S5bPartsRequest", "S5bPartsStatus", "S5bExpertAsk", "S5bPassdown", "S5bCore", "S5bCaptureLine", "S5bWarrantyDebrief",
        "S5bCloseClaim", "S5bFCPrioritize", "S5bFCWindow", "S5bFCVerify", "WarrantyCredit", "ValidateWarranty")
@@ -80,41 +86,18 @@ def load(L, ctx):
 
     # ---------------- reset: WO 34534 and everything hanging off it (the resident engineer creates it live)
     cid = L.find("lam_warrantyclaims", "lam_warrantyclaimid", "lam_name", "WC-5501")
-    for w in L.q(f"msdyn_workorders?$select=msdyn_workorderid&$filter=msdyn_name eq '{WO}'"):
-        wid = w["msdyn_workorderid"]
-        if cid:
-            try:
-                api.call("DELETE", f"lam_warrantyclaims({cid})/{L.nav('lam_warrantyclaim', 'lam_workorder')}/$ref", solution=False)
-            except RuntimeError:
-                pass
-        for c in L.q(f"incidents?$select=incidentid&$filter=contains(description,'field parts for WO {WO}')"):
-            for so in L.q(f"salesorders?$select=salesorderid&$filter=_lam_case_value eq {c['incidentid']}"):
-                delete("salesorders", so["salesorderid"], "field parts SO")
-            for g in L.q(f"lam_integrationlogs?$select=lam_integrationlogid&$filter=_lam_incident_value eq {c['incidentid']}"):
-                delete("lam_integrationlogs", g["lam_integrationlogid"], "FP case log")
-            for tk in L.q(f"tasks?$select=activityid&$filter=_regardingobjectid_value eq {c['incidentid']}"):
-                delete("tasks", tk["activityid"], "FP task")
-            delete("incidents", c["incidentid"], "field parts case")
-        for es, pk, col in (("bookableresourcebookings", "bookableresourcebookingid", "_msdyn_workorder_value"),
-                            ("msdyn_workorderservicetasks", "msdyn_workorderservicetaskid", "_msdyn_workorder_value"),
-                            ("msdyn_workorderproducts", "msdyn_workorderproductid", "_msdyn_workorder_value"),
-                            ("msdyn_workorderservices", "msdyn_workorderserviceid", "_msdyn_workorder_value"),
-                            ("lam_wocharges", "lam_wochargeid", "_lam_workorder_value"),
-                            ("lam_ibchangereviews", "lam_ibchangereviewid", "_lam_workorder_value"),
-                            ("lam_agentactions", "lam_agentactionid", "_lam_workorder_value"),
-                            ("knowledgearticles", "knowledgearticleid", "_lam_workorder_value"),
-                            ("lam_integrationlogs", "lam_integrationlogid", "_lam_workorder_value"),
-                            ("msdyn_actuals", "msdyn_actualid", "_msdyn_workorder_value"),
-                            ("tasks", "activityid", "_regardingobjectid_value")):
-            try:
-                xs = L.q(f"{es}?$select={pk}&$filter={col} eq {wid}")
-            except RuntimeError:
-                xs = []
-            for x in xs:
-                delete(es, x[pk], f"WO {WO} {es}")
-        delete("msdyn_workorders", wid, f"WO {WO}")
+    if cid and L.q(f"msdyn_workorders?$select=msdyn_workorderid&$filter=msdyn_name eq '{WO}'"):
+        try:
+            api.call("DELETE", f"lam_warrantyclaims({cid})/{L.nav('lam_warrantyclaim', 'lam_workorder')}/$ref", solution=False)
+        except RuntimeError:
+            pass
+    if drop_wo(L, delete, WO):
         ctx["wo"].pop(WO, None)
         print(f"  deleted WO {WO} (re-created live by the resident engineer at 54645)")
+
+    # ---------------- reset + seed: WO 34560, the 5.2 work order when the turbo pump turns out not to be on site (5.4 start, O / SB30)
+    drop_wo(L, delete, SNAP_WO)
+    snapshot(L, ctx, delete)
 
     # ---------------- reset: claim WC-5501 back to Draft on tool 54645, no WO, no quality record
     aid = ctx["asset"].get("54645") or L.find("msdyn_customerassets", "msdyn_customerassetid", "lam_equipmentid", "54645")
@@ -248,3 +231,110 @@ def pilot(L, ctx, fid):
         return L._failed("PCN-6001 pilot", ex)
     L.ok += 1
     print(f"  PCN-6001 pilot WO {wno} on {PILOT_TOOL}: booking {PILOT_ENG} {PILOT_DAY} Completed, kit Used, debrief rev {FC_BOM}; awaiting verification")
+
+
+def drop_wo(L, delete, wno):
+    """Delete work order wno and everything hanging off it (field-parts cases with their sales orders, bookings, lines, charges,
+    reviews, agent actions, KB drafts, logs, actuals, tasks, notes). Returns True if it existed."""
+    found = False
+    for w in L.q(f"msdyn_workorders?$select=msdyn_workorderid&$filter=msdyn_name eq '{wno}'"):
+        found, wid, WO = True, w["msdyn_workorderid"], wno
+        for c in L.q(f"incidents?$select=incidentid&$filter=contains(description,'field parts for WO {WO}')"):
+            for so in L.q(f"salesorders?$select=salesorderid&$filter=_lam_case_value eq {c['incidentid']}"):
+                delete("salesorders", so["salesorderid"], "field parts SO")
+            for g in L.q(f"lam_integrationlogs?$select=lam_integrationlogid&$filter=_lam_incident_value eq {c['incidentid']}"):
+                delete("lam_integrationlogs", g["lam_integrationlogid"], "FP case log")
+            for tk in L.q(f"tasks?$select=activityid&$filter=_regardingobjectid_value eq {c['incidentid']}"):
+                delete("tasks", tk["activityid"], "FP task")
+            delete("incidents", c["incidentid"], "field parts case")
+        for es, pk, col in (("bookableresourcebookings", "bookableresourcebookingid", "_msdyn_workorder_value"),
+                            ("msdyn_workorderservicetasks", "msdyn_workorderservicetaskid", "_msdyn_workorder_value"),
+                            ("msdyn_workorderproducts", "msdyn_workorderproductid", "_msdyn_workorder_value"),
+                            ("msdyn_workorderservices", "msdyn_workorderserviceid", "_msdyn_workorder_value"),
+                            ("lam_wocharges", "lam_wochargeid", "_lam_workorder_value"),
+                            ("lam_ibchangereviews", "lam_ibchangereviewid", "_lam_workorder_value"),
+                            ("lam_agentactions", "lam_agentactionid", "_lam_workorder_value"),
+                            ("knowledgearticles", "knowledgearticleid", "_lam_workorder_value"),
+                            ("lam_integrationlogs", "lam_integrationlogid", "_lam_workorder_value"),
+                            ("msdyn_actuals", "msdyn_actualid", "_msdyn_workorder_value"),
+                            ("tasks", "activityid", "_regardingobjectid_value")):
+            try:
+                xs = L.q(f"{es}?$select={pk}&$filter={col} eq {wid}")
+            except RuntimeError:
+                xs = []
+            for x in xs:
+                delete(es, x[pk], f"WO {WO} {es}")
+        for n in L.q(f"annotations?$select=annotationid&$filter=_objectid_value eq {wid}"):
+            delete("annotations", n["annotationid"], f"WO {WO} note")
+        delete("msdyn_workorders", wid, f"WO {WO}")
+    return found
+
+
+def snapshot(L, ctx, delete):
+    """O (SB30): seed WO 34560 in the state of the 5.2 work order when the turbo pump turns out not to be on site: its own 5.2-style alarm case,
+    Corrective Maintenance on 21345 with the 5.2 coverage (Spares Forecast 456743: Covered / Entitled), In Progress / Released, one booking for
+    Priya Nair In Progress and checked in, one note. No parts request, no parts case. drop_wo(SNAP_WO) runs first, so a reset recreates it."""
+    api, t, ti = L.api, "msdyn_workorder", "incident"
+    for c in L.q(f"incidents?$select=incidentid&$filter=lam_caseid eq '{SNAP_CASE}'"):
+        for es, pk, col in (("lam_integrationlogs", "lam_integrationlogid", "_lam_incident_value"), ("tasks", "activityid", "_regardingobjectid_value"),
+                            ("emails", "activityid", "_regardingobjectid_value"), ("lam_agentactions", "lam_agentactionid", "_lam_case_value")):
+            try:
+                xs = L.q(f"{es}?$select={pk}&$filter={col} eq {c['incidentid']}")
+            except RuntimeError:
+                xs = []
+            for x in xs:
+                delete(es, x[pk], f"case {SNAP_CASE} {es}")
+        delete("incidents", c["incidentid"], f"case {SNAP_CASE}")
+    a = L.q("msdyn_customerassets?$select=msdyn_customerassetid,msdyn_name,_msdyn_account_value,_msdyn_functionallocation_value"
+            f"&$filter=lam_equipmentid eq '{SNAP_TOOL}'")
+    agr = ctx["agr"].get(SNAP_AGR) or L.find("msdyn_agreements", "msdyn_agreementid", "lam_contractnumber", SNAP_AGR)
+    res = ctx["res"].get(SNAP_ENG) or L.find("bookableresources", "bookableresourceid", "lam_resourcekey", SNAP_ENG)
+    st = {b["msdyn_fieldservicestatus"]: b["bookingstatusid"] for b in L.q("bookingstatuses?$select=bookingstatusid,msdyn_fieldservicestatus"
+                                                                          "&$filter=msdyn_fieldservicestatus eq 690970000 or msdyn_fieldservicestatus eq 690970003")}
+    if not (a and agr and res and 690970000 in st and 690970003 in st):
+        return L._failed(f"WO {SNAP_WO}", RuntimeError(f"missing tool {SNAP_TOOL}, agreement {SNAP_AGR}, resource {SNAP_ENG} or booking status Scheduled/In Progress"))
+    a = a[0]
+    acct, fl = a["_msdyn_account_value"], a.get("_msdyn_functionallocation_value")
+    pl = L.q(f"msdyn_agreements?$select=_msdyn_pricelist_value&$filter=msdyn_agreementid eq {agr}")[0].get("_msdyn_pricelist_value")
+    cur = L.q(f"pricelevels?$select=_transactioncurrencyid_value&$filter=pricelevelid eq {pl}")[0]["_transactioncurrencyid_value"] if pl else None
+    wot = L.find("msdyn_workordertypes", "msdyn_workordertypeid", "msdyn_name", "Corrective Maintenance")
+    inc = L.find("msdyn_incidenttypes", "msdyn_incidenttypeid", "msdyn_name", "Corrective Maintenance")
+    try:
+        body = {"title": f"ALARM TMP-VIB-HIGH - {a['msdyn_name']} (Critical)"[:200], "lam_caseid": SNAP_CASE,
+                "caseorigincode": 700610000, "lam_casetype": 520000005, "lam_urgency": 520000000, "prioritycode": 1,  # IoT, Alarm, Machine Down
+                "lam_intent": "Equipment alarm", "lam_alarmid": SNAP_CASE, "lam_alarmcode": "TMP-VIB-HIGH", "lam_alarmtime": SNAP_ALARM,
+                "description": (f"(synthetic) Equipment Intelligence alarm {SNAP_CASE} from EI-01 via Event Hub.\n"
+                                f"Code TMP-VIB-HIGH, severity Critical, at {SNAP_ALARM}. PM4 turbo pump vibration above limit.\n"
+                                f"Coverage at alarm time: Covered - Spares Forecast contract {SNAP_AGR}"),
+                "customerid_account@odata.bind": f"/accounts({acct})", "lam_asset@odata.bind": f"/msdyn_customerassets({a['msdyn_customerassetid']})"}
+        L.bind(body, ti, "msdyn_functionallocation", "msdyn_functionallocations", fl)
+        cid = api.call("POST", "incidents?$select=incidentid", body, solution=False, prefer=True)["incidentid"]
+        api.call("PATCH", f"incidents({cid})", {"statuscode": 1}, solution=False)  # In Progress, as after 5.2 ProposeWO
+        body = {"msdyn_name": SNAP_WO, "msdyn_workordersummary": (f"ALARM TMP-VIB-HIGH - {a['msdyn_name']}. PM4 turbo pump vibration above limit; "
+                                                                  "replace the turbo pump per KB-2002. Coverage: Covered (Spares Forecast "
+                                                                  f"contract {SNAP_AGR})."),
+                "msdyn_instructions": f"From case {SNAP_CASE}", "lam_entitlementstatus": 520000000, "lam_billingbasis": 520000000,  # Covered, Entitled
+                "lam_schedulestatus": 520000002, "lam_procedureref": "KB-2002", "msdyn_timefrompromised": SNAP_START[:10]}  # Released
+        for attr, es, rid in (("msdyn_serviceaccount", "accounts", acct), ("msdyn_billingaccount", "accounts", acct), ("msdyn_pricelist", "pricelevels", pl),
+                              ("transactioncurrencyid", "transactioncurrencies", cur), ("msdyn_workordertype", "msdyn_workordertypes", wot),
+                              ("msdyn_primaryincidenttype", "msdyn_incidenttypes", inc),
+                              ("msdyn_customerasset", "msdyn_customerassets", a["msdyn_customerassetid"]),
+                              ("msdyn_functionallocation", "msdyn_functionallocations", fl), ("msdyn_servicerequest", "incidents", cid),
+                              ("msdyn_agreement", "msdyn_agreements", agr)):
+            L.bind(body, t, attr, es, rid)
+        wid = api.call("POST", "msdyn_workorders?$select=msdyn_workorderid", body, solution=False, prefer=True)["msdyn_workorderid"]
+        bid = api.call("POST", "bookableresourcebookings?$select=bookableresourcebookingid", {
+            "name": f"{SNAP_WO} {SNAP_ENG}", "starttime": SNAP_START, "endtime": SNAP_END, "duration": 480,
+            "Resource@odata.bind": f"/bookableresources({res})", "msdyn_workorder@odata.bind": f"/msdyn_workorders({wid})",
+            "BookingStatus@odata.bind": f"/bookingstatuses({st[690970000]})"}, solution=False, prefer=True)["bookableresourcebookingid"]
+        api.call("PATCH", f"bookableresourcebookings({bid})", {"BookingStatus@odata.bind": f"/bookingstatuses({st[690970003]})",
+                                                              "msdyn_actualarrivaltime": SNAP_ARRIVE}, solution=False)
+        api.call("POST", "annotations", {"subject": SNAP_NOTE, "notetext": SNAP_NOTE,
+                                         f"{L.nav('annotation', 'objectid', 'msdyn_workorder')}@odata.bind": f"/msdyn_workorders({wid})"}, solution=False)
+    except RuntimeError as ex:
+        return L._failed(f"WO {SNAP_WO}", ex)
+    if api.call("GET", f"msdyn_workorders({wid})?$select=msdyn_systemstatus", solution=False).get("msdyn_systemstatus") != 690970002:
+        L.soft_patch(f"WO {SNAP_WO} In Progress", "msdyn_workorders", wid, {"msdyn_systemstatus": 690970002})
+    ctx["wo"][SNAP_WO] = wid
+    L.ok += 1
+    print(f"  WO {SNAP_WO} on {SNAP_TOOL} (case {SNAP_CASE}): In Progress / Released, {SNAP_ENG} checked in {SNAP_ARRIVE}, note '{SNAP_NOTE}'")

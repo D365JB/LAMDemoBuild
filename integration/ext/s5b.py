@@ -888,6 +888,8 @@ def s5b_fcverify(log_id, log):
     fc_id = dv("GET", f"msdyn_workorders({wid})?$select=_lam_fieldchange_value").get("_lam_fieldchange_value")
     if not fc_id:
         return _done(log_id, f"WO {wo} is not a field change work order.", failed=True)
+    # the notice's integration trail reads logs linked to the notice: show refusals and verifications there too
+    dv("PATCH", f"lam_integrationlogs({log_id})", {"lam_fieldchange@odata.bind": f"/lam_fieldchanges({fc_id})"})
     fc = _fc(fc_id)
     ch = FIXTURES["teamcenter.whereused"]["changes"][fc["lam_name"]]
     a = dv("GET", f"msdyn_customerassets({w['_msdyn_customerasset_value']})?$select=msdyn_customerassetid,lam_equipmentid,lam_installedupgrades")

@@ -97,7 +97,7 @@
 (function () {
   "use strict";
   var ORG = /\.dynamics\.com$/.test(location.hostname) ? location.origin : "https://lamdemo.crm3.dynamics.com";
-  var ORDER = ["accounts,leads", "opportunities,processes,quotes", "bookings", "services", "spares", "fieldservice", "fieldchanges", "gaps"];
+  var ORDER = ["accounts,leads", "opportunities,processes,quotes", "bookings", "services", "spares", "fieldservice", "fieldchanges", "s5", "gaps"];
   var DC = 520000021, LOGST = { sent: 520000000, ack: 520000001, failed: 520000002, retry: 520000003, done: 520000004 }, CAN = false, ACTIVE = null, POLL = null;
   var NOTE = { bookings: "~10 min", fieldservice: "run after spares" };
   function opp(id) { return { e: "opportunity", set: "opportunities", f: "lam_oppid eq '" + id + "'" }; }
@@ -206,8 +206,8 @@
         { t: "No alarm cases yet", q: ["incident", "startswith(lam_caseid,'ALM-')", "lam_caseid"], want: function (r) { return !r.length; }, got: function (r) { return r.length + " found"; }, cmd: "fieldservice" },
         { t: "Tool 12545 has no open case (5.3 starts in MyLam)", q: ["incident", "_lam_asset_value eq 1ed76faf-88e7-f111-84ea-7ced8d6f7afa and statecode eq 0", "lam_caseid"], want: function (r) { return !r.length; }, got: function (r) { return r.length ? r.map(function (x) { return x.lam_caseid; }).join(", ") + " open" : "none"; }, cmd: "fieldservice" },
         { t: "Case SR-5302 (tool 33671) is open for 5.3.E1", q: ["incident", "lam_caseid eq 'SR-5302'", "statecode"], want: field("statecode", "Active"), got: shows("statecode"), cmd: "fieldservice" },
-        { t: "Claim WC-5501 is Draft (5.5b submits it)", q: ["lam_warrantyclaim", "lam_name eq 'WC-5501'", "lam_claimstatus"], want: field("lam_claimstatus", "Draft"), got: shows("lam_claimstatus"), cmd: "gaps" }],
-      rs: ["fieldservice", "fieldchanges", "gaps"],
+        { t: "Claim WC-5501 is Draft (5.5b submits it)", q: ["lam_warrantyclaim", "lam_name eq 'WC-5501'", "lam_claimstatus"], want: field("lam_claimstatus", "Draft"), got: shows("lam_claimstatus"), cmd: "s5" }],
+      rs: ["fieldservice", "s5"],
       scenes: [].concat(
         U("5.1", "Install planning and scheduling of the Scenario 1 tool", "p45", "From the confirmed shipment: install planned as a project with a parent install WO and task WOs, an AI micro-schedule the lead reviews, closed with customer sign-off.", [
           { no: "5.1a", ref: "5.1", tk: "s5.1", t: "Install micro-schedule", who: "Install Lead", c: "WO 34536 \u2192 Build micro-schedule \u2192 Release", go: wo("34536"), ai: "\u00a79.4 AI step \u00b7 p49" },
@@ -432,7 +432,7 @@
     else if (e.key === "r" || e.key === "R") { checkAll(); }
   });
   LK.$("#recheck").onclick = checkAll;
-  LK.$("#resetall").onclick = function () { startReset(ORDER, "all demo data"); };
+  LK.$("#resetall").onclick = function () { startReset(ORDER.filter(function (o) { return o !== "s5"; }), "all demo data"); };
   LK.$("#home").onclick = function () { LK.page("commandcenter"); };
   setAct(cur);
   checkAll();
