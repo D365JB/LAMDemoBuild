@@ -230,6 +230,7 @@ test("renewal quote opens its source agreement before a new agreement has been c
     assert.match(h.calls.find(call => call.entity === "opportunity" && call.id === "cid").query, /_lam_existingagreement_value/);
     assert.match(h.element("#app").innerHTML, /id="sourceAgreement">Open Source Agreement<\/button>/);
     assert.doesNotMatch(h.element("#app").innerHTML, /No related agreement yet|id="agreement"/);
+    assert.match(h.element("#app").innerHTML, /No new agreement linked yet.*Customer accepted.*automatically/);
     h.element("#sourceAgreement").onclick();
     assert.deepEqual(h.opened, [{ entity: "msdyn_agreement", id: "source-agreement" }]);
     assert.deepEqual(h.writes, []);
@@ -264,6 +265,75 @@ test("quote does not duplicate agreement buttons when both relationships identif
     assert.equal(h.element("#sourceAgreement").onclick, undefined);
     h.element("#agreement").onclick();
     assert.deepEqual(h.opened, [{ entity: "msdyn_agreement", id: "same-agreement" }]);
+    assert.deepEqual(h.writes, []);
+});
+
+test("Contract Desk discovers a newly assembled agreement without redrawing the quote or losing entered text", async () => {
+    const h = harness({ cid: { _lam_existingagreement_value: "source-agreement" } });
+    vm.runInContext(inline("gap_s3_desk.html"), h.context);
+    await settle();
+    const originalBody = h.element("#app").innerHTML;
+    const originalDoc = h.element("#qdoc").innerHTML;
+    h.element("#rnote").value = "Keep this reason";
+    h.row._lam_agreement_value = "created-agreement";
+    h.timers.shift()();
+    await settle();
+    assert.match(h.element("#agreementLinks").innerHTML, /id="agreement">Open Agreement/);
+    assert.match(h.element("#agreementLinks").innerHTML, /id="sourceAgreement"/);
+    h.element("#agreement").onclick();
+    assert.deepEqual(h.opened, [{ entity: "msdyn_agreement", id: "created-agreement" }]);
+    assert.equal(h.element("#app").innerHTML, originalBody);
+    assert.equal(h.element("#qdoc").innerHTML, originalDoc);
+    assert.equal(h.element("#rnote").value, "Keep this reason");
+    const poll = h.calls.filter(call => call.entity === "quote" && call.query === "?$select=_lam_agreement_value");
+    assert.equal(poll.length, 1);
+    assert.equal(poll[0].id, h.row.quoteid);
+    assert.deepEqual(h.writes, []);
+});
+
+test("agreement-link updates handle replacement, deduplication and removal without leaving a stale destination", async () => {
+    const h = harness({
+        cid: { _lam_existingagreement_value: "source-agreement" },
+        current: { _lam_agreement_value: "first-agreement" }
+    });
+    vm.runInContext(inline("gap_s3_desk.html"), h.context);
+    await settle();
+    for (const agreement of ["replacement-agreement", "source-agreement", null]) {
+        h.row._lam_agreement_value = agreement;
+        h.timers.shift()();
+        await settle();
+        const links = h.element("#agreementLinks").innerHTML;
+        assert.equal(links.includes('id="agreement"'), !!agreement);
+        assert.equal(links.includes('id="sourceAgreement"'), agreement !== "source-agreement");
+        if (agreement) {
+            h.element("#agreement").onclick();
+            assert.equal(h.opened.at(-1).id, agreement);
+        } else {
+            assert.match(links, /No new agreement linked yet/);
+        }
+    }
+    assert.deepEqual(h.writes, []);
+});
+
+test("agreement-link polling reports read failures without hiding existing navigation or redrawing the quote", async () => {
+    const h = harness({ current: { _lam_agreement_value: "created-agreement" } });
+    vm.runInContext(inline("gap_s3_desk.html"), h.context);
+    await settle();
+    const originalBody = h.element("#app").innerHTML;
+    const retrieveRecord = h.api.retrieveRecord;
+    h.api.retrieveRecord = async () => { throw new Error("Dataverse unavailable"); };
+    h.timers.shift()();
+    await settle();
+    assert.match(h.notifications[0], /Could not update agreement links: Dataverse unavailable/);
+    assert.equal(h.element("#app").innerHTML, originalBody);
+    h.element("#agreement").onclick();
+    assert.deepEqual(h.opened, [{ entity: "msdyn_agreement", id: "created-agreement" }]);
+    h.api.retrieveRecord = retrieveRecord;
+    h.row._lam_agreement_value = "updated-agreement";
+    h.timers.shift()();
+    await settle();
+    h.element("#agreement").onclick();
+    assert.equal(h.opened.at(-1).id, "updated-agreement");
     assert.deepEqual(h.writes, []);
 });
 

@@ -1415,6 +1415,7 @@ Numbers (70005 / 12351 / 400312) are the next free ones, so they move up if Scen
 - Current live source terms are **Net 30**. Expect Services Finance, Services Business Development Executive and Services VP APAC for the reference value above $5M. Treasury applies only if payment terms exceed 60 days; do not change terms or rules merely to match an older screenshot.
 - The sweep already prices the co-termed renewal and publishes its forecast. Do not rerun Configure service / Run cost model just to view its prices.
 - A saved service configuration identifies the renewal as a service quote even though its description says **Created from renewal sweep**, not **Created from Account 360**. Studio uses the shared service-quote classification for its badge and acceptance workflow, including retries while agreement assembly is incomplete.
+- Quote Contract Desk checks the created-agreement link every eight seconds. After assembly, **Open Agreement** appears automatically alongside **Open Source Agreement** without refreshing the form, redrawing the quote document or clearing entered text. Until then, the desk explicitly says that no new agreement is linked yet.
 
 ### Click path and one-sentence talk track
 Slides **476-488** are the 13 screens; slide 475 is the introduction. Close the Service Contract Console dialog to return to the Agreement. Use the generated record buttons, Quote Studio's **Open Deal**, and **Open Agreement** rather than searching by the deck's example numbers.

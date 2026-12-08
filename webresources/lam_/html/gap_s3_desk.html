@@ -78,6 +78,41 @@
   function val(sel) { var el = LK.$(sel); return el ? el.value.trim() : ""; }
 
   /* ------------------------------------------------------------ quote mode */
+  var quoteLinksGeneration = 0;
+  function quoteAgreementLinks(sourceAgreement, agreement) {
+    return (sourceAgreement || agreement ? '<div class="row">' +
+      (sourceAgreement && sourceAgreement !== agreement ? '<button class="lk-btn" id="sourceAgreement">Open Source Agreement</button>' : "") +
+      (agreement ? '<button class="lk-btn" id="agreement">Open Agreement</button>' : "") + '</div>' : "") +
+      (!agreement ? '<div class="mut" style="margin-top:8px">' + (sourceAgreement ? "No new agreement linked yet." : "No related agreement yet.") +
+        ' Use Studio &rarr; Customer accepted to start contract creation, then check Agent run. The agreement link appears here automatically.</div>' : "");
+  }
+  function bindQuoteAgreementLinks(sourceAgreement, agreement) {
+    if (sourceAgreement && sourceAgreement !== agreement) { on("#sourceAgreement", function () { LK.open("msdyn_agreement", sourceAgreement); }); }
+    if (agreement) { on("#agreement", function () { LK.open("msdyn_agreement", agreement); }); }
+  }
+  function watchQuoteAgreement(sourceAgreement, agreement) {
+    var generation = ++quoteLinksGeneration, readFailed = false;
+    function tick() {
+      if (generation !== quoteLinksGeneration) { return; }
+      if (document.hidden) { setTimeout(tick, 8000); return; }
+      X().WebApi.retrieveRecord("quote", id, "?$select=_lam_agreement_value").then(function (q) {
+        if (generation !== quoteLinksGeneration) { return; }
+        readFailed = false;
+        if ((q._lam_agreement_value || null) !== (agreement || null)) {
+          agreement = q._lam_agreement_value;
+          LK.$("#agreementLinks").innerHTML = quoteAgreementLinks(sourceAgreement, agreement);
+          bindQuoteAgreementLinks(sourceAgreement, agreement);
+        }
+        setTimeout(tick, 8000);
+      }, function (e) {
+        if (generation !== quoteLinksGeneration) { return; }
+        if (!readFailed) { LK.toast("Could not update agreement links: " + e.message + ". Retrying automatically.", 6000); }
+        readFailed = true;
+        setTimeout(tick, 8000);
+      });
+    }
+    setTimeout(tick, 8000);
+  }
   function loadQuote() {
     return X().WebApi.retrieveRecord("quote", id, "?$select=lam_quoteversionid,lam_quoterelease,lam_quotereleasedby,lam_quotereleasedon,effectivefrom,effectiveto," +
       "quoteid,totalamount,paymenttermscode,_customerid_value,_opportunityid_value,_lam_priorquote_value,_lam_agreement_value,lam_versiontype&$expand=lam_priorquote($select=lam_quoteversionid)").then(function (q) {
@@ -118,10 +153,7 @@
       '<div class="row"><button class="lk-btn primary" id="rel">Release to customer</button><input class="w" id="rnote" placeholder="Reason (for reject or revise)" />' +
       '<button class="lk-btn" id="rej">Reject</button><select id="chg"><option value="">Revise: no term change</option><option value="Net 60">Revise: Net 60</option><option value="Net 90">Revise: Net 90</option></select>' +
       '<button class="lk-btn" id="rev">Revise (new version)</button></div>' +
-      (agreement || sourceAgreement ? '<div class="row">' +
-        (sourceAgreement && sourceAgreement !== agreement ? '<button class="lk-btn" id="sourceAgreement">Open Source Agreement</button>' : "") +
-        (agreement ? '<button class="lk-btn" id="agreement">Open Agreement</button>' : "") + '</div>' :
-        '<div class="mut" style="margin-top:8px">No related agreement yet. It will be available here after contract creation.</div>') + '</div>' +
+      '<div id="agreementLinks">' + quoteAgreementLinks(sourceAgreement, agreement) + '</div></div>' +
       '<div class="grid2"><div class="lk-card box"><h3>' + LK.icon("receipt", { size: 15 }) + " Lines: commercial model, effective dates, price source</h3>" +
       '<table class="t"><tr><th>#</th><th>Tool / item</th><th>Model</th><th>Effective</th><th>Net</th><th>Price source</th></tr>' + (ln || '<tr><td colspan="6" class="mut">Not priced yet.</td></tr>') + "</table></div>" +
       '<div class="lk-card box"><h3>' + LK.icon("chart-line", { size: 15 }) + " Service demand forecast</h3>" +
@@ -140,8 +172,8 @@
     on("#docS", function () { doc(q, lines, cid, false); });
     doc(q, lines, cid, true);
     LQH.mount("#history", q);
-    if (sourceAgreement && sourceAgreement !== agreement) { on("#sourceAgreement", function () { LK.open("msdyn_agreement", sourceAgreement); }); }
-    if (agreement) { on("#agreement", function () { LK.open("msdyn_agreement", agreement); }); }
+    bindQuoteAgreementLinks(sourceAgreement, agreement);
+    watchQuoteAgreement(sourceAgreement, agreement);
     on("#prior", function () { LK.open("quote", q._lam_priorquote_value); });
     on("#rel", function () { run(SYS.engine, "QuoteRelease", "Quote Approver: release " + q.lam_quoteversionid, { decision: "Release", approver: me() }, "lam_quote@odata.bind"); });
     on("#rej", function () { run(SYS.engine, "QuoteRelease", "Quote Approver: reject " + q.lam_quoteversionid, { decision: "Reject", approver: me(), note: val("#rnote") }, "lam_quote@odata.bind"); });
