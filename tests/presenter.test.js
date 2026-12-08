@@ -8,8 +8,8 @@ const html = fs.readFileSync(path.join(__dirname, "..", "webresources", "lam_", 
 const script = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1]).find(source => source.includes("var ACTS ="));
 
-test("Scene 2.3a opens the PO Intake Board without looking up the opportunity", async () => {
-    const elements = {}, pages = [], queries = [], notifications = [];
+async function presenter(agreement = null) {
+    const elements = {}, pages = [], queries = [], notifications = [], navigation = [];
     const window = {};
     vm.runInNewContext(script, {
         window,
@@ -18,14 +18,19 @@ test("Scene 2.3a opens the PO Intake Board without looking up the opportunity", 
         document: { querySelectorAll: () => [], addEventListener() {} },
         LK: {
             $: selector => elements[selector] ||= { innerHTML: "", textContent: "" },
-            get: async (entity, query) => { queries.push({ entity, query }); return []; },
+            get: async (entity, query) => { queries.push({ entity, query }); return entity === "msdyn_agreement" && agreement ? [agreement] : []; },
             esc: String, icon: () => "", fv: (row, field) => row[field],
-            page: name => pages.push(name), toast: message => notifications.push(message)
+            page: name => pages.push(name), toast: message => notifications.push(message),
+            X: () => ({ Navigation: { navigateTo: input => navigation.push(input) } })
         }
     });
     await new Promise(resolve => setImmediate(resolve));
     queries.length = 0;
+    return { window, elements, pages, queries, notifications, navigation };
+}
 
+test("Scene 2.3a opens the PO Intake Board without looking up the opportunity", async () => {
+    const { window, elements, pages, queries, notifications } = await presenter();
     assert.equal(window.lamShow("2.3a"), true);
     await new Promise(resolve => setImmediate(resolve));
 
@@ -33,4 +38,30 @@ test("Scene 2.3a opens the PO Intake Board without looking up the opportunity", 
     assert.deepEqual(queries, []);
     assert.deepEqual(notifications, []);
     assert.match(elements["#scenes"].innerHTML, /PO Intake Board \u2192 PO 4500098775/);
+});
+
+test("Scene 3.2c opens Agreement 345346 directly on its embedded Contract Desk", async () => {
+    const h = await presenter({ msdyn_agreementid: "agreement-345346" });
+    assert.equal(h.window.lamShow("3.2c"), true);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(h.queries, [{
+        entity: "msdyn_agreement",
+        query: "?$select=msdyn_agreementid&$filter=lam_contractnumber eq '345346'&$top=1"
+    }]);
+    assert.equal(h.navigation.length, 1);
+    assert.deepEqual(JSON.parse(JSON.stringify(h.navigation[0])), {
+        pageType: "entityrecord", entityName: "msdyn_agreement", entityId: "agreement-345346", tabName: "gaps3_desk"
+    });
+    assert.deepEqual(h.pages, []);
+    assert.deepEqual(h.notifications, []);
+    assert.match(h.elements["#scenes"].innerHTML, /Agreement 345346 \u2192 Contract Desk/);
+});
+
+test("Scene 3.2c reports the missing prerequisite instead of opening a context-free Contract Desk", async () => {
+    const h = await presenter();
+    h.window.lamShow("3.2c");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(h.pages, []);
+    assert.deepEqual(h.navigation, []);
+    assert.deepEqual(h.notifications, ["Agreement 345346 was not found. Complete Scene 3.2b before opening its Contract Desk."]);
 });
