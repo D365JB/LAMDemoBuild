@@ -46,7 +46,7 @@ window.TELL_STORIES = (function () {
       [["Price requests by email", "Yes", "0: typed task"]], [["d365", "ok", "1,500 → SAP"]]],
     "s4.4": ["Shortfall solved from supply, commit revised", [["check", "Singapore lateral transfer", "arrives Nov 25 instead of Dec 9.", "Integration"], ["gear", "Machine-down policy approved it", "no phone calls.", "Rules"], ["mail", "Revised commit drafted", "to the buyer.", "Rules"]],
       [["Supply found by", "Phone", "Kinaxis check"]], [["spares", "ok", "Nov 25"]]],
-    "s5.1": ["Install plan generated from the procedure, released by a person", [["check", "Tasks cite KB-2001 v7", "step 6 pulled ahead for the short kit.", "Rules"], ["users", "The install lead released it", "3 phase WOs, 18 bookings.", "Person"], ["refresh", "A 2-day slip re-planned", "not moved by hand.", "Rules"]],
+    "s5.1": ["Install plan generated from the procedure, released by a person", [["check", "Tasks cite KB-2001 v7", "step 6 pulled ahead for the short kit.", "Rules"], ["users", "The install lead released it", "one work order per micro-schedule task.", "Person"], ["refresh", "A 2-day slip re-planned", "not moved by hand.", "Rules"]],
       [["Install plan built", "By hand", "Generated, then released"]], [["field", "ok", "Finish Jan 18"]]],
     "s5.2": ["Alarm to an entitled case and the right engineer", [["check", "Two alarms, one case", "coverage checked at alarm time.", "Rules"], ["users", "Priya, and why", "others ruled out on export control, badge and skills.", "Rules"], ["spark", "Troubleshooting from governed knowledge", "KB-2002 cited; the debrief updates IB, CQ and SAP.", "AI"]],
       [["Alarm to work order", "Calls + lookup", "Automatic"], ["Installed base after debrief", "Updated separately", "In the debrief"]], [["d365", "ok", "ALM-5001 · Entitled"]]],
@@ -495,14 +495,14 @@ window.TELL_STORIES = (function () {
         b: [["doc", "Plan by hand", "steps, skills, headcount, parts, safety, QC.", "Today"],
                 ["alert", "Shortages found on the day", "the crew waits for a kit.", "Today"],
                 ["refresh", "Date slips", "every booking moved by hand.", "Today"]], n: "" },
-      { t: "Plan from the published procedure", sh: { f: ["d365", "kin", "field", "fab"], h: ["field"], fl: [["d365", "kin", "f", "Supply check"], ["d365", "field", "ok", "Phase WOs"]] },
+      { t: "Plan from the published procedure", sh: { f: ["d365", "kin", "field", "fab"], h: ["field"], fl: [["d365", "kin", "f", "Supply check"],       ["d365", "field", "ok", "Task WOs"]] },
         b: [["gear", "Tasks from KB-2001 v7", "on 10-hour shifts from move-in, each citing its step.", "Rules"],
                 ["link", "Kinaxis supply check", "a short kit pulls later steps ahead.", "Integration"],
                 ["users", "Nothing goes to the crew", "until the install lead releases it.", "Person"]], n: "Honest: the sequencer is rules today; the model-backed procedure reading is not in the Dec 17 scope." },
       { t: "Watch for", sh: { f: ["d365", "field"], h: ["field"], m: [["field", "ok", "Finish Jan 18"]] },
         b: [["eye", "WO 34536", "Build micro-schedule.", ""],
                 ["eye", "Step 6 pulled ahead", "the kit is short until Jan 15.", ""],
-                ["eye", "Release", "3 phase WOs, 18 bookings; then re-plan a 2-day slip.", ""]], n: "" }
+                ["eye", "Release", "one work order per micro-schedule task; then re-plan a 2-day slip.", ""]], n: "" }
     ]),
     story("s5.2", "Act V", "5.2", "EI alarm to covered break-fix", "Coordinator · Engineer", SC, [
       { t: "An alarm at 2:14 AM", sh: { f: ["fab", "field", "sales"], h: ["tool"], fl: [["fab", "sales", "p", "Phone call"]], m: [["tool", "p", "Turbo pump vibration"]] },

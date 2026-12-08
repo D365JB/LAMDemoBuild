@@ -268,6 +268,7 @@
     "changes": {
       "PCN-6001": {
         "fco": "FCO-2026-131",
+        "released": "2026-11-02",
         "title": "(synthetic) Akara BX ESC helium manifold retrofit",
         "reason": "Gate-etch CD drift traced to a backside-helium leak at the revision C ESC manifold; the revision D manifold and seals fix it.",
         "appliesTo": {
@@ -287,7 +288,9 @@
     },
     "asMaintained": {
       "435234": {
-        "bom": "C"
+        "bom": "C",
+        "note": "CD drift excursion on qualification wafer 2026-11-28",
+        "riskScore": 2
       },
       "324345": {
         "bom": "C"

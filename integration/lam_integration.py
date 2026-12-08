@@ -2219,11 +2219,21 @@ def _months(a, b):
     return round((b.year - a.year) * 12 + b.month - a.month + (b.day - a.day) / 30.0, 2)
 
 
+WHOLE_WORD_OPS = ("fsagent.", "ei.")  # Scenario 5 internal operations: messages end at a whole word
+_whole_word_logs = set()
+
+
 def _done(log_id, outcome, response=None, failed=False):
+    short = outcome[:400]
+    if len(outcome) > 400 and log_id in _whole_word_logs:
+        # end at a whole word; the full text stays in lam_response
+        short = outcome[:399].rsplit(" ", 1)[0].rstrip(" ,;:") + "\u2026"
+        if response is None:
+            response = {"outcome": outcome}
+        elif isinstance(response, dict):
+            response = {"outcome": outcome, **response}
     body = {"lam_logstatus": LOG["Failed" if failed else "Completed"], "lam_httpstatus": 422 if failed else 200,
-            "lam_businessstate": outcome[:400]}
-    if response is None and len(outcome) > 400:
-        response = {"outcome": outcome}
+            "lam_businessstate": short}
     if response is not None:
         body["lam_response"] = json.dumps(response, indent=1, default=str)[:100000]
     dv("PATCH", f"lam_integrationlogs({log_id})", body)
@@ -4731,7 +4741,7 @@ FTF = {"ENG-KM": 0.96, "ENG-AS": 0.93, "ENG-PN": 0.91, "ENG-JA": 0.88, "ENG-MK":
 EXPORT_REQ = {"Kiyo GX": "EC-2", "Flex HX": "EC-2", "Vantex DX": "EC-2", "Akara BX": "EC-2"}
 PART_KG = {"853-55120-001": 32, "831-87374-086": 41, "P-10001": 38}
 KIT_SUPPLY = {"716-98900-001": {"onHand": 0, "nextSupply": "2027-01-15", "plant": "4100", "reason": "kit shipped with the tool was damaged in transit"}}
-KIT_SHORT_TOOLS = {"ZZT003"}   # equipment ids whose install has the damaged kit (5.1.E2, "Tool B"). Tool A (54645) has none.
+KIT_SHORT_TOOLS = {"ZZT003"}   # equipment ids whose install has the damaged kit (5.1.E2, "Tool B"). Tool A (54645) has none. Also in provision/seed_ext/s5a.py.
 PART_LIFE = {"716-23989-009": {"rated": 1200, "actual": 380, "unit": "RF-hours", "laborHours": 4}}
 MODEL_RE = re.compile(r"(Kiyo GX|Flex HX|Vantex DX|Akara BX)", re.I)
 STEP_RE = re.compile(r"Step\s+(\d+)\s*\|\s*([^|]+)\|\s*([^|]+)\|\s*(\d+)\s*\|\s*([\d.]+)\s*\|\s*([^|]+)\|\s*([^|]+)\|\s*(.+)")
@@ -5252,7 +5262,7 @@ def fs_releaseschedule(log_id, log):
         for b in _q(f"bookableresourcebookings?$select=bookableresourcebookingid,name&$filter=_msdyn_workorder_value eq {cid}"):
             if b["name"] not in keep_names:
                 dv("DELETE", f"bookableresourcebookings({b['bookableresourcebookingid']})")
-        lines.append(f"{name} {phase} {start:%Y-%m-%d}..{end:%Y-%m-%d} ({len(slots)} shift days)")
+        lines.append(f"{name} {phase} {start:%Y-%m-%d}" + (f"..{end:%Y-%m-%d}" if end.date() != start.date() else "") + f" ({len(slots)} shift days)")
     for b in parent_bk:
         if fv(b, "_bookingstatus_value") != "Canceled":
             dv("PATCH", f"bookableresourcebookings({b['bookableresourcebookingid']})", {"BookingStatus@odata.bind": f"/bookingstatuses({_bstatus('Canceled')})"})
@@ -5784,7 +5794,9 @@ def _a13_check(d, src):
     return f"unknown source id in text: {sorted(bad)}" if bad else None
 
 
-def fs_debrief(log_id, log):
+def fs_debrief(log_id, log, perpart=None):
+    """perpart (5.4 multi-part requests, from ext/s5b): {"ib": [...], "open": [...], "cq": {part, serial, reason, failureMode, engineer}}
+    replaces the fixed turbo pump steward review and the fixed failure record. None = the 5.2 path."""
     w = _wo(log["_lam_workorder_value"])
     wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
     asset = _asset(w["_msdyn_customerasset_value"])
@@ -5800,17 +5812,26 @@ def fs_debrief(log_id, log):
     eq = asset["lam_equipmentid"]
     newser = f"TP-{stable_num(wo, eq, digits=6):06d}"
     pn = parts[0]["productnumber"] if parts else "Turbo pump"
-    dv("POST", "lam_ibchangereviews", {
-        "lam_name": f"{eq}: {pn} replaced (WO {wo})"[:100], "lam_workorder@odata.bind": f"/msdyn_workorders({wid})",
-        "lam_asset@odata.bind": f"/msdyn_customerassets({asset['msdyn_customerassetid']})", "lam_reviewstatus": IB_PENDING,
-        "lam_proposedchange": f"As-maintained BOM: {pn} removed and replaced with new serial {newser} on {eq} (debrief WO {wo}).",
-        "lam_conflict": (f"Steward review: the debrief's removed serial does not match the as-maintained BOM ({asset.get('lam_configasmaintained') or 'BOM'}"
-                         " lists a different turbo pump serial). Confirm before the change is written to the installed base / Teamcenter.")})
+    if not perpart:
+        dv("POST", "lam_ibchangereviews", {
+            "lam_name": f"{eq}: {pn} replaced (WO {wo})"[:100], "lam_workorder@odata.bind": f"/msdyn_workorders({wid})",
+            "lam_asset@odata.bind": f"/msdyn_customerassets({asset['msdyn_customerassetid']})", "lam_reviewstatus": IB_PENDING,
+            "lam_proposedchange": f"As-maintained BOM: {pn} removed and replaced with new serial {newser} on {eq} (debrief WO {wo}).",
+            "lam_conflict": (f"Steward review: the debrief's removed serial does not match the as-maintained BOM ({asset.get('lam_configasmaintained') or 'BOM'}"
+                             " lists a different turbo pump serial). Confirm before the change is written to the installed base / Teamcenter.")})
     dv("PATCH", f"msdyn_customerassets({asset['msdyn_customerassetid']})", {"lam_toolstatus": TOOL_UP})
     cq = f"CQ-FR-{stable_num(wo, 'cq', digits=5):05d}"
-    audit_log("ComplianceQuest", "FailureRecord", {"lam_workorder": ("msdyn_workorders", wid)},
-              {"workOrder": wo, "equipment": eq, "part": pn, "failureMode": "bearing wear", "alarm": case.get("lam_alarmid")},
-              {"recordId": cq, "status": "Open", "returnToFactory": True}, f"WO {wo}: failure record {cq} for {pn} (bearing wear); RMA to factory.")
+    if perpart:
+        fr = perpart["cq"]
+        audit_log("ComplianceQuest", "FailureRecord", {"lam_workorder": ("msdyn_workorders", wid)},
+                  {"workOrder": wo, "equipment": eq, "part": fr["part"], "removedSerial": fr["serial"], "reasonForReplacement": fr["reason"],
+                   "failureMode": fr["failureMode"], "engineer": fr.get("engineer"), "alarm": case.get("lam_alarmid")},
+                  {"recordId": cq, "status": "Open", "returnToFactory": True},
+                  f"WO {wo}: failure record {cq} for {fr['part']} s/n {fr['serial'] or '-'} ({fr['failureMode']})"[:390] + "; RMA to factory.")
+    else:
+        audit_log("ComplianceQuest", "FailureRecord", {"lam_workorder": ("msdyn_workorders", wid)},
+                  {"workOrder": wo, "equipment": eq, "part": pn, "failureMode": "bearing wear", "alarm": case.get("lam_alarmid")},
+                  {"recordId": cq, "status": "Open", "returnToFactory": True}, f"WO {wo}: failure record {cq} for {pn} (bearing wear); RMA to factory.")
     cost = labor * LABOR_RATE + sum(float(p.get("standardcost") or 0) for p in parts)
     billable = w.get("lam_billingbasis") == BILL["Billable"]
     sc = f"SC-{stable_num(wo, 'sc', digits=7):07d}"
@@ -5822,7 +5843,12 @@ def fs_debrief(log_id, log):
     cite = f"{kb['lam_articleid']} {_kb_ver(kb)}" if kb else "none"
     tasks = _q(f"msdyn_workorderservicetasks?$select=msdyn_name,msdyn_description,lam_parts,lam_safety,lam_qccheckpoint"
                f"&$filter=_msdyn_workorder_value eq {wid}&$orderby=msdyn_lineorder")
-    open_items = [f"steward review of the installed base change ({pn} new serial {newser})", f"{cq} RMA of the removed {pn} to the factory"]
+    if perpart:
+        open_items = perpart["open"] + [f"{cq} RMA of the removed {perpart['cq']['part']} to the factory"]
+        ib_txt = "installed base per part: " + "; ".join(perpart["ib"])
+    else:
+        open_items = [f"steward review of the installed base change ({pn} new serial {newser})", f"{cq} RMA of the removed {pn} to the factory"]
+        ib_txt = f"installed base change {pn} -> {newser} sent to steward review"
     draft, path, res = _a13_draft(log, w, asset, case, kb, tasks, parts, pn, labor, open_items)
     model_name = _model(asset)
     article = (["Symptom: " + draft["symptom"], "Cause: " + draft["cause"], "Resolution:"]
@@ -5851,7 +5877,7 @@ def fs_debrief(log_id, log):
         dv("PATCH", f"msdyn_workorders({wid})", {"msdyn_systemstatus": WO_SYS["Completed"]})
     except RuntimeError as e:
         logging.warning("WO complete failed: %s", e)
-    _done(log_id, f"Debrief WO {wo}: {len(bks)} booking(s) completed, {labor:g} h labor; installed base change {pn} -> {newser} sent to steward review; "
+    _done(log_id, f"Debrief WO {wo}: {len(bks)} booking(s) completed, {labor:g} h labor; {ib_txt}; "
                   f"ComplianceQuest {cq}; SAP {sc} ({'invoiced' if billable else 'entitled, no invoice'}); knowledge candidate drafted citing {cite} "
                   "(validator required); pass-down note; tool Up.")
 
@@ -5903,7 +5929,7 @@ def fs_validatewarranty(log_id, log):
              "evidence": [ln for ln in lines if ln.startswith("COVERED") and "labor" not in ln],
              "safetyEvent": safety.group(0) if safety else None, "disposition": "Decon, then return to factory for quality investigation"},
             state=f"Claim {cl['lam_name']} {decision}: raising the non-conformance in ComplianceQuest.")
-    _done(log_id, f"Claim {cl['lam_name']} validated on WO {wo} actuals: {text.replace(chr(10), ' | ')}"[:400])
+    _done(log_id, f"Claim {cl['lam_name']} validated on WO {wo} actuals: {text.replace(chr(10), ' | ')}")
 
 
 def mock_cq_createncr(req, fx):
@@ -5971,7 +5997,7 @@ def mock_teamcenter_whereused(req, fx):
         else:
             row.update(status="AFFECTED", reason=f"BOM revision {bom} has the old part; change needed (fixed in revision {ap['fixedInBom']})." + (f" {rec['note']}" if rec.get("note") else ""))
         out.append(row)
-    return 200, {"change": req["change"], "fco": ch["fco"], "title": ch["title"], "reason": ch["reason"], "kit": ch["kit"],
+    return 200, {"change": req["change"], "fco": ch["fco"], "released": ch.get("released"), "title": ch["title"], "reason": ch["reason"], "kit": ch["kit"],
                  "hoursPerTool": ch["hoursPerTool"], "engineers": ch["engineers"], "appliesTo": ap, "tools": out}
 
 
@@ -6468,10 +6494,14 @@ def orchestrate(log_id):
         try:
             if dv("GET", f"lam_integrationlogs({log_id})?$select=lam_logstatus").get("lam_logstatus") != LOG["Sent"]:
                 return
+            if key.startswith(WHOLE_WORD_OPS):
+                _whole_word_logs.add(log_id)
             INTERNAL[key](log_id, log)
         except Exception as e:
             logging.exception("internal %s failed", key)
             dv("PATCH", f"lam_integrationlogs({log_id})", {"lam_logstatus": LOG["Failed"], "lam_businessstate": f"{key} failed: {e}"[:400]})
+        finally:
+            _whole_word_logs.discard(log_id)
         return
     if key not in BUILDERS:
         dv("PATCH", f"lam_integrationlogs({log_id})", {"lam_logstatus": LOG["Failed"], "lam_response": f"No handler for {key}"})

@@ -200,8 +200,8 @@
           { no: "4.5a", ref: "4.5", tk: "s4.4", t: "Shortfall solved from supply, commit revised", who: "Order admin", c: "Case 1235 \u2192 shipment 8013896-10-X1 \u2192 revised commit", go: cas("1235"), dep: "Run after 4.1a (same agent run as 4.4a)" },
           { no: "4.5b", ref: "4.9", t: "Shipments, delivery, invoice, close-out, quality block", who: "Spares CSR", c: "Case 1235 \u2192 Shipments \u2192 778700", page: "gap_s4_console" }])) },
     { n: "5", t: "Field service", s: "Scenario 5 \u00b7 PDF p44\u201350", checks: [
-        { t: "WO 34536 has no plan and no phase WOs", q: ["msdyn_workorder", "startswith(msdyn_name,'34536')", "msdyn_name,lam_schedulestatus"],
-          want: function (r) { return r.length === 1 && r[0].lam_schedulestatus == null; }, got: function (r) { return r.length > 1 ? (r.length - 1) + " phase WO(s)" : r.length ? LK.fv(r[0], "lam_schedulestatus") : "missing"; }, cmd: "fieldservice" },
+        { t: "WO 34536 not created yet (the SAP shipment button creates it)", q: ["msdyn_workorder", "startswith(msdyn_name,'34536')", "msdyn_name,lam_schedulestatus"],
+          want: function (r) { return r.length === 0; }, got: function (r) { return r.length ? r.length + " WO(s) named 34536*" : "none"; }, cmd: "fieldservice" },
         { t: "Tool 21345 is Up", q: ["msdyn_customerasset", "msdyn_name eq '21345 - Kiyo GX'", "lam_toolstatus"], want: field("lam_toolstatus", "Up"), got: shows("lam_toolstatus"), cmd: "fieldservice" },
         { t: "No alarm cases yet", q: ["incident", "startswith(lam_caseid,'ALM-')", "lam_caseid"], want: function (r) { return !r.length; }, got: function (r) { return r.length + " found"; }, cmd: "fieldservice" },
         { t: "Tool 12545 has no open case (5.3 starts in MyLam)", q: ["incident", "_lam_asset_value eq 1ed76faf-88e7-f111-84ea-7ced8d6f7afa and statecode eq 0", "lam_caseid"], want: function (r) { return !r.length; }, got: function (r) { return r.length ? r.map(function (x) { return x.lam_caseid; }).join(", ") + " open" : "none"; }, cmd: "fieldservice" },

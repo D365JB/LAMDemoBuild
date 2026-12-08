@@ -2,7 +2,7 @@
 Runs after the Act V fieldservice reset (load_seed --only fieldservice,gaps or --only gaps):
 - sign-off signer role per contract; install tool 97325 (workbook: Customer 3); historical turbo-pump WOs 34511/34512
 - tool 33671 + contract 456744 whose covered-tools list misses it + portal case SR-5302 (entitlement review demo)
-- SAP pre-shipment shortage on install WO 34536
+- SAP pre-shipment shortage on Tool B's install WO (5.1.E2; KIT_SHORT_TOOLS, only if that WO exists: the SAP shipment button creates it)
 - reset of everything the s5a operations change (close-out, sign-off, core return, settle, acceptance, visibility case, 34537)."""
 import json
 import sys
@@ -22,6 +22,7 @@ NOTE_PREFIX = ("Service report WO", "Customer sign-off", "Entitlement confirmed 
                "Debrief (confirmed", "Extra scope denied", "Entitlement review", "Held: awaiting customer authorization", "Customer authorization",
                "Scope change held", "Extra scope declined", "Sent for customer sign-off", "Entitlement resolution")
 U53_TOOL = "12545"  # UC5.3 starts live in MyLam on this tool: no open case or work order
+KIT_SHORT_TOOLS = ("ZZT003",)  # Tool B (5.1.E2): keep in step with KIT_SHORT_TOOLS in integration/lam_integration.py
 WO_SYS = {"Scheduled": 690970001, "Completed": 690970003, "Closed": 690970004}
 
 
@@ -29,9 +30,42 @@ def _rows(name):
     return S.rows(name)
 
 
+# 5.1 substitute engineer: Tool A crew skills, Fab 1 badge, EC-2, never booked by the seed, so "Resolve conflicts (substitute crew)" finds him.
+# Not in the shared resources.csv and not in the integration's first-time-fix table, so the 5.2 dispatch never ranks him; his key sorts after the
+# other Kiyo GX L3 engineers, so the 5.4 crew backfill picks are unchanged.
+SUB_ENG = {"key": "ENG-WC", "name": "Wei-Chen Lin", "role": "Employee", "skills": "Kiyo GX L3;Install Lead;Install", "exportclass": "EC-2",
+           "badges": "Fab 1", "location": "Taipei"}
+
+
+def _substitute_engineer(L, ctx):
+    r, t = SUB_ENG, "bookableresource"
+    body = {"name": r["name"], "lam_resourcekey": r["key"], "lam_resourcerole": S.ch(t, "lam_resourcerole", r["role"]), "lam_location": r["location"],
+            "timezone": S.TIMEZONE_TAIPEI}
+    rid = L.upsert(f"resource {r['key']}", t, "bookableresources", "bookableresourceid", "lam_resourcekey", r["key"], body,
+                   create_only={"resourcetype": 1})
+    if not rid:
+        return
+    ctx.setdefault("res", {})[r["key"]] = rid
+    chars = [(s, 1) for s in r["skills"].split(";")] + [(f"Badge-{b}", 2) for b in r["badges"].split(";")] + [(f"ExportControl-{r['exportclass']}", 2)]
+    for name, ctype in chars:
+        cid = S.characteristic(L, ctx, name, ctype)
+        if cid:
+            L.upsert_where(f"  {r['key']} {name}", "bookableresourcecharacteristics", "bookableresourcecharacteristicid",
+                           f"_resource_value eq {rid} and _characteristic_value eq {cid}",
+                           {"name": f"{r['name']} - {name}", "Resource@odata.bind": f"/bookableresources({rid})",
+                            "Characteristic@odata.bind": f"/characteristics({cid})"})
+    # free on every date: drop anything a previous run booked (only the 5.1 substitution books him)
+    for b in L.q(f"bookableresourcebookings?$select=bookableresourcebookingid&$filter=_resource_value eq {rid}"):
+        try:
+            L.api.call("DELETE", f"bookableresourcebookings({b['bookableresourcebookingid']})", solution=False)
+        except RuntimeError as ex:
+            L._failed(f"delete {r['key']} booking", ex)
+
+
 def load(L, ctx):
     print("s5a: Scenario 5 close-out seed + reset")
     api = L.api
+    _substitute_engineer(L, ctx)
 
     def delete(es, rid, label):
         try:
@@ -280,21 +314,24 @@ def load(L, ctx):
             L.soft_patch(f"WO {wo} completed", "msdyn_workorders", wid, {"msdyn_systemstatus": WO_SYS["Completed"]})
             L.soft_patch(f"WO {wo} closed", "msdyn_workorders", wid, {"msdyn_systemstatus": WO_SYS["Closed"], "lam_lamstatus": 520000001})
 
-    # ---------------- seed: SAP pre-shipment shortage on install 34536 (UC5.1-05/18, SE-02)
-    wid = ctx["wo"].get("34536")
-    if wid:
-        req = {"salesOrder": "1020045678", "equipment": "54645", "check": "SO BOM vs available stock before shipment",
-               "shortages": [{"part": "716-98900-001", "description": "Gas box weldment kit", "qty": 1, "projectedShipDate": "2027-01-15",
-                              "neededForTask": "Step 5: gas and facilities hook-up"},
-                             {"part": "853-55120-001", "description": "Turbo pump (replacement for transit damage)", "qty": 1,
-                              "projectedShipDate": "2027-01-06", "neededForTask": "Step 4: mount process modules"}]}
-        L.upsert_where("34536 pre-shipment shortage log", "lam_integrationlogs", "lam_integrationlogid",
+    # ---------------- seed: SAP pre-shipment shortage on Tool B's install WO (5.1.E2, UC5.1-05/18, SE-02); Tool A (54645, WO 34536) ships complete.
+    # Skipped while Tool B has no open install WO; the SAP shipment button writes the same log when it creates one.
+    for eq in KIT_SHORT_TOOLS:
+        aid = L.find("msdyn_customerassets", "msdyn_customerassetid", "lam_equipmentid", eq)
+        ws = L.q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name&$filter=_msdyn_customerasset_value eq {aid} and _msdyn_parentworkorder_value eq null"
+                 f" and msdyn_systemstatus ne {WO_SYS['Closed']} and msdyn_name ne '34590'&$orderby=createdon&$top=1") if aid else []
+        if not ws:
+            continue
+        wid = ws[0]["msdyn_workorderid"]
+        req = {"salesOrder": "1020045678", "equipment": eq, "check": "SO BOM vs available stock before shipment",
+               "shortages": [{"part": "716-98900-001", "description": "Install kit component", "qty": 6, "projectedShipDate": "2027-01-15",
+                              "neededForTask": "Step 4: Install process module kits", "reason": "kit shipped with the tool was damaged in transit"}]}
+        L.upsert_where(f"{ws[0]['msdyn_name']} pre-shipment shortage log", "lam_integrationlogs", "lam_integrationlogid",
                        f"lam_operation eq 'PreShipmentShortage' and _lam_workorder_value eq {wid}",
                        {"lam_name": "SAP S/4HANA PreShipmentShortage", "lam_system": 520000000, "lam_operation": "PreShipmentShortage",
                         "lam_direction": 520000001, "lam_logstatus": 520000004, "lam_retrycount": 0,
-                        "lam_request": json.dumps(req, indent=1), "lam_response": json.dumps({"backorders": 2}),
-                        "lam_businessstate": "SO 1020045678: 2 BOM lines short before shipment (716-98900-001 ETA 2027-01-15, 853-55120-001 ETA 2027-01-06); "
-                                             "linked to install tasks 5 and 4.",
+                        "lam_request": json.dumps(req, indent=1), "lam_response": json.dumps({"backorders": 1}),
+                        "lam_businessstate": "SO 1020045678: 1 BOM line short before shipment (716-98900-001 ETA 2027-01-15); linked to install step 4.",
                         "lam_workorder@odata.bind": f"/msdyn_workorders({wid})"})
 
     # ---------------- seed: ENG-MK is on a certification course 2027-03-04..06 (UC5.1-15: a 7-day slip of the 97325 install collides with it)

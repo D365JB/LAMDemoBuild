@@ -6,9 +6,16 @@ Reset removes everything the offline client synced (products used, notes, time, 
 three service tasks, re-dates the booking to today and puts KB-2003 back to v2 (the 5.15 stale-content case publishes v3 while offline).
 """
 import datetime as dt
+import sys
+
+S = sys.modules.get("__main__")
+if not hasattr(S, "ch"):  # in the reset service __main__ is the host, not load_seed
+    import load_seed as S  # noqa: E402
 
 WO = "34590"
-SRC_WO = "34536"
+# tool, site and commercial values (what the seeded install WO 34536 carried before it became a shipment-created WO)
+TOOL, FAB, ENTITLEMENT, WO_TYPE, BILLING = "54645", "FAB-1", "ENT-54645-WAR", "Tool Install", "Entitled"
+PRICE_LISTS = ("Lam Demo Price List (TWD)", "Lam Demo Price List")  # account 100245 bills in TWD; base list if TWD isn't set up
 OFF_TAG = "[Offline]"
 SUMMARY = ("Follow-up verification visit after release of 54645 (Kiyo GX): RF match check and software configuration per KB-2001 rev 7, "
            "step 6.2. Fab 1 cleanroom bay has no Wi-Fi - work package downloaded before entry.")
@@ -35,27 +42,35 @@ def load(L, ctx):
             if "404" not in str(ex) and "Does Not Exist" not in str(ex):
                 L._failed(f"delete {label}", ex)
 
-    src = L.q(f"msdyn_workorders?$filter=msdyn_name eq '{SRC_WO}'&$top=1")
-    if not src:
-        print(f"  WO {SRC_WO} missing; offline WO not seeded")
+    # same values 34590 always took from the seeded install WO 34536, now read from tool 54645 and by name: 34536 only exists after the
+    # SAP shipment confirmation
+    a = L.q(f"msdyn_customerassets?$select=msdyn_customerassetid,_msdyn_account_value&$filter=lam_equipmentid eq '{TOOL}'&$top=1")
+    if not a:
+        print(f"  tool {TOOL} missing; offline WO not seeded")
         return
-    s = src[0]
-
-    def b(nav, es, attr):
-        v = s.get(f"_{attr}_value")
-        return {f"{nav}@odata.bind": f"/{es}({v})"} if v else {}
+    asset, acct = a[0]["msdyn_customerassetid"], a[0].get("_msdyn_account_value")
+    fl = L.q(f"msdyn_functionallocations?$select=msdyn_functionallocationid,msdyn_address1,msdyn_city,msdyn_country,msdyn_latitude,msdyn_longitude"
+             f"&$filter=lam_code eq '{FAB}'&$top=1")
+    fl = fl[0] if fl else {}
+    pl = next((p for p in (L.q(f"pricelevels?$select=pricelevelid,_transactioncurrencyid_value&$filter=name eq '{n}'&$top=1") for n in PRICE_LISTS) if p), [{}])[0]
+    ids = {"acct": acct, "pl": pl.get("pricelevelid"), "cur": pl.get("_transactioncurrencyid_value"), "fl": fl.get("msdyn_functionallocationid"),
+           "wot": L.find("msdyn_workordertypes", "msdyn_workordertypeid", "msdyn_name", WO_TYPE),
+           "ent": L.find("entitlements", "entitlementid", "name", ENTITLEMENT)}
+    inc = L.find("msdyn_incidenttypes", "msdyn_incidenttypeid", "msdyn_name", WO_TYPE)
 
     body = {"msdyn_name": WO, "msdyn_systemstatus": 690970001, "msdyn_workordersummary": SUMMARY,
             "msdyn_instructions": INSTRUCTIONS,
             "lam_procedureref": "KB-2001", "lam_signoffrequired": True, "lam_customersignoff": 520000001, "lam_otherexpenses": 0,
-            "lam_billingbasis": s.get("lam_billingbasis"), "msdyn_address1": s.get("msdyn_address1"), "msdyn_city": s.get("msdyn_city"),
-            "msdyn_country": s.get("msdyn_country"), "msdyn_latitude": s.get("msdyn_latitude"), "msdyn_longitude": s.get("msdyn_longitude")}
-    for nav, es, attr in [("msdyn_serviceaccount", "accounts", "msdyn_serviceaccount"), ("msdyn_billingaccount", "accounts", "msdyn_billingaccount"),
-                          ("msdyn_pricelist", "pricelevels", "msdyn_pricelist"), ("transactioncurrencyid", "transactioncurrencies", "transactioncurrencyid"),
-                          ("msdyn_workordertype", "msdyn_workordertypes", "msdyn_workordertype"),
-                          ("msdyn_FunctionalLocation", "msdyn_functionallocations", "msdyn_functionallocation"),
-                          ("msdyn_customerasset", "msdyn_customerassets", "msdyn_customerasset"), ("lam_entitlement", "entitlements", "lam_entitlement")]:
-        body.update(b(nav, es, attr))
+            "lam_billingbasis": S.ch("msdyn_workorder", "lam_billingbasis", BILLING)}
+    # address as Field Service filled it on the install WO (from the Fab 1 functional location); unset values are left alone
+    body.update({k: fl[k] for k in ("msdyn_address1", "msdyn_city", "msdyn_country", "msdyn_latitude", "msdyn_longitude") if fl.get(k) is not None})
+    for nav, es, key in [("msdyn_serviceaccount", "accounts", "acct"), ("msdyn_billingaccount", "accounts", "acct"),
+                         ("msdyn_pricelist", "pricelevels", "pl"), ("transactioncurrencyid", "transactioncurrencies", "cur"),
+                         ("msdyn_workordertype", "msdyn_workordertypes", "wot"), ("msdyn_FunctionalLocation", "msdyn_functionallocations", "fl"),
+                         ("lam_entitlement", "entitlements", "ent")]:
+        if ids[key]:
+            body[f"{nav}@odata.bind"] = f"/{es}({ids[key]})"
+    body["msdyn_customerasset@odata.bind"] = f"/msdyn_customerassets({asset})"
     wid = L.find("msdyn_workorders", "msdyn_workorderid", "msdyn_name", WO)
     if wid:
         # what the offline client created last run
@@ -78,8 +93,8 @@ def load(L, ctx):
         L.soft_patch("34590 status", "msdyn_workorders", wid, {"msdyn_systemstatus": 690970001})
     for f in L.q(f"feedback?$select=feedbackid&$filter=startswith(title,'{OFF_TAG}')"):
         delete("feedback", f["feedbackid"], "offline KB feedback")
-    if not wid and s.get("_msdyn_primaryincidenttype_value"):
-        body.update(b("msdyn_primaryincidenttype", "msdyn_incidenttypes", "msdyn_primaryincidenttype"))
+    if not wid and inc:
+        body["msdyn_primaryincidenttype@odata.bind"] = f"/msdyn_incidenttypes({inc})"
     wid = L.upsert(f"WO {WO}", "msdyn_workorder", "msdyn_workorders", "msdyn_workorderid", "msdyn_name", WO, body)
     if not wid:
         return
@@ -88,7 +103,6 @@ def load(L, ctx):
         for x in L.q(f"{es}?$select={pk}&$filter=_msdyn_workorder_value eq {wid}"):
             delete(es, x[pk], f"34590 generated {es}")
     tt = L.find("msdyn_servicetasktypes", "msdyn_servicetasktypeid", "msdyn_name", "Install Step")
-    asset = s.get("_msdyn_customerasset_value")
     for i, (name, mins) in enumerate(TASKS):
         t = {"msdyn_name": name, "msdyn_lineorder": i + 1, "msdyn_estimatedduration": mins, "msdyn_percentcomplete": 0,
              "msdyn_workorder@odata.bind": f"/msdyn_workorders({wid})"}

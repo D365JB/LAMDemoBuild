@@ -15,7 +15,7 @@ import provision_schema as ps  # noqa: E402
 from provision_schema import Api, ensure_column, ensure_table  # noqa: E402
 from provision_ui import gid, webres_cell, esc  # noqa: E402
 from gaplock import lock  # noqa: E402
-from mobile_wo import is_mobile_wo, mobile_wo_extras  # noqa: E402
+from mobile_wo import is_embedded_wo, is_mobile_wo, mobile_wo_extras  # noqa: E402
 
 ps.SOLUTION = "LamSales"
 
@@ -97,6 +97,9 @@ def add_tab(api, entity, tab, label, wr, after_tabs):
         forms = api.call("GET", f"systemforms?$select=formid,name,formxml&$filter=objecttypecode eq '{entity}' and type eq 2", solution=False)["value"]
         ids = []
         for f in forms:
+            if is_embedded_wo(f["formid"], f["name"]):
+                print(f"  skip form {f['name']}: embedded in the FS Mobile booking form, kept as is")
+                continue
             xml = f["formxml"]
             xml = re.sub(rf'<tab name="{tab}".*?</tab>(?=<tab |</tabs>)', "", xml, flags=re.S)
             pos = -1

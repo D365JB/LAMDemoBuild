@@ -68,9 +68,9 @@ function render() {
   });
 }
 function shipment() {
-  LK.toast("SAP shipment confirmation for 97325...");
-  var body = { lam_name: "SAP S/4HANA ShipmentConfirmed 97325", lam_system: 520000018, lam_operation: "ShipmentConfirmed", lam_direction: 520000000, lam_logstatus: 520000000,
-    lam_retrycount: 0, lam_businessstate: "Shipment confirmation 97325", lam_request: JSON.stringify({ equipment: "97325", delivery: "80012345", shipDate: "2027-02-01" }) };
+  LK.toast("SAP shipment confirmation for 54645...");
+  var body = { lam_name: "SAP S/4HANA ShipmentConfirmed 54645", lam_system: 520000018, lam_operation: "ShipmentConfirmed", lam_direction: 520000000, lam_logstatus: 520000000,
+    lam_retrycount: 0, lam_businessstate: "Shipment confirmation 54645", lam_request: JSON.stringify({ equipment: "54645", delivery: "80012345", shipDate: "2026-12-15" }) };
   LK.X().WebApi.createRecord("lam_integrationlog", body).then(function (r) {
     (function poll() {
       LK.X().WebApi.retrieveRecord("lam_integrationlog", r.id, "?$select=lam_logstatus,lam_businessstate").then(function (g) {
@@ -82,7 +82,7 @@ function shipment() {
     })();
   });
 }
-LK.buttons(LK.$("#acts"), [{ label: "Simulate SAP shipment confirmation 97325", icon: "truck", cls: "primary", fn: shipment }, { label: "Refresh", icon: "refresh", fn: render }]);
+LK.buttons(LK.$("#acts"), [{ label: "Simulate SAP shipment confirmation 54645", icon: "truck", cls: "primary", fn: shipment }, { label: "Refresh", icon: "refresh", fn: render }]);
 render();
 </script>
 </body>

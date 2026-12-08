@@ -22,6 +22,7 @@ from provision_schema import Api, STD_COLS, T
 
 SEED = os.path.join(os.path.dirname(__file__), "..", "data", "seed")
 UNIT_GROUP, PRICE_LIST = "Lam Units", "Lam Demo Price List"
+SHIPMENT_WO = "34536"  # Scenario 5.1 install WO: created by the SAP shipment confirmation, never by the seed
 
 # OOB option values (Lam label -> D365 value)
 FORECAST = {"Commit": 100000003, "Committed": 100000003, "Upside": 100000002, "Forecast": 100000001}  # msdyn_forecastcategory
@@ -850,6 +851,8 @@ def load_workorders(L, ctx):
     t = "msdyn_workorder"
     for r in rows("work_orders"):
         g = r.get
+        if r["wo"] == SHIPMENT_WO:
+            continue
         try:
             wot = L.by_name("msdyn_workordertypes", "msdyn_workordertypeid", r["type"],
                             {"msdyn_name": r["type"], "msdyn_incidentrequired": False})
@@ -882,6 +885,8 @@ def load_workorders(L, ctx):
         if g("status") == "Closed":
             L.soft_patch(f"WO {r['wo']} status", "msdyn_workorders", rid, {"msdyn_systemstatus": WO_STATUS["Closed"]})
     for r in rows("work_order_parts"):
+        if r["wo"] == SHIPMENT_WO:
+            continue
         wid, pid = ctx["wo"].get(r["wo"]), ctx["prod"].get(r["part"])
         if wid and pid:
             L.upsert_where(f"WO part {r['wo']} {r['part']}", "msdyn_workorderproducts", "msdyn_workorderproductid",
@@ -894,6 +899,8 @@ def load_workorders(L, ctx):
         status[s] = L.find("bookingstatuses", "bookingstatusid", "name", s)
     wos = {r["wo"]: r for r in rows("work_orders")}
     for r in rows("work_order_labor"):
+        if r["wo"] == SHIPMENT_WO:
+            continue
         wid, res = ctx["wo"].get(r["wo"]), ctx["res"].get(r["engineer"])
         if not (wid and res):
             continue
@@ -934,16 +941,22 @@ def load_fieldchanges(L, ctx):
         fid = L.find("lam_fieldchanges", "lam_fieldchangeid", "lam_name", r["id"])
         if not fid:
             continue
-        for w in L.q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name&$filter=_lam_fieldchange_value eq {fid}"):
+        for w in L.q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name,msdyn_systemstatus&$filter=_lam_fieldchange_value eq {fid}"):
             wid = w["msdyn_workorderid"]
-            for es, pk, col in (("bookableresourcebookings", "bookableresourcebookingid", "_msdyn_workorder_value"),
-                                ("msdyn_workorderservicetasks", "msdyn_workorderservicetaskid", "_msdyn_workorder_value"),
-                                ("msdyn_workorderproducts", "msdyn_workorderproductid", "_msdyn_workorder_value"),
-                                ("lam_agentactions", "lam_agentactionid", "_lam_workorder_value")):
-                for x in L.q(f"{es}?$select={pk}&$filter={col} eq {wid}"):
-                    api.call("DELETE", f"{es}({x[pk]})", solution=False)
-            api.call("DELETE", f"msdyn_workorders({wid})", solution=False)
-            print(f"  deleted campaign WO {w['msdyn_name']}")
+            if w.get("msdyn_systemstatus") == 690970004:  # verified campaign WOs are posted; step back to Completed so they can be deleted
+                L.soft_patch(f"campaign WO {w['msdyn_name']} unpost", "msdyn_workorders", wid, {"msdyn_systemstatus": 690970003})
+            try:  # a WO left here is retried by seed_ext/s5b (PCN-6001), which records any failure
+                for es, pk, col in (("bookableresourcebookings", "bookableresourcebookingid", "_msdyn_workorder_value"),
+                                    ("msdyn_workorderservicetasks", "msdyn_workorderservicetaskid", "_msdyn_workorder_value"),
+                                    ("msdyn_workorderproducts", "msdyn_workorderproductid", "_msdyn_workorder_value"),
+                                    ("lam_agentactions", "lam_agentactionid", "_lam_workorder_value"),
+                                    ("msdyn_actuals", "msdyn_actualid", "_msdyn_workorder_value")):
+                    for x in L.q(f"{es}?$select={pk}&$filter={col} eq {wid}"):
+                        api.call("DELETE", f"{es}({x[pk]})", solution=False)
+                api.call("DELETE", f"msdyn_workorders({wid})", solution=False)
+                print(f"  deleted campaign WO {w['msdyn_name']}")
+            except RuntimeError as e:
+                print(f"  warn campaign WO {w['msdyn_name']} not deleted: {str(e)[:160]}")
         for es, pk in (("lam_agentactions", "lam_agentactionid"), ("lam_integrationlogs", "lam_integrationlogid")):
             for x in L.q(f"{es}?$select={pk}&$filter=_lam_fieldchange_value eq {fid}"):
                 api.call("DELETE", f"{es}({x[pk]})", solution=False)
@@ -1294,7 +1307,8 @@ FS_SIG = "Created by Field Service Agent"
 
 def load_fieldservice(L, ctx):
     """Act V demo reset: remove everything the Field Service agents produced (micro-schedule, alarm cases / WOs, debrief,
-    warranty validation), put WO 34536 / asset 21345 / claim WC-5501 back to the seed and (re)create portal case SR-5301."""
+    warranty validation), delete WO 34536 and its tree (the SAP shipment button creates it), put asset 21345 / claim WC-5501 back to the
+    seed and (re)create portal case SR-5301."""
     print("field service reset (Act V)")
     api = L.api
 
@@ -1321,27 +1335,16 @@ def load_fieldservice(L, ctx):
         delete("msdyn_workorders", wid, label)
         print(f"  deleted WO {label}")
 
-    seed_wo = {r["wo"]: r for r in rows("work_orders")}
-    # 5.1: child WOs, service tasks, schedule state on 34536
-    for w in L.q("msdyn_workorders?$select=msdyn_workorderid,msdyn_name&$filter=startswith(msdyn_name,'34536-')"):
-        drop_wo(w["msdyn_workorderid"], w["msdyn_name"])
-    wid = L.find("msdyn_workorders", "msdyn_workorderid", "msdyn_name", "34536")
-    if wid:
-        for x in L.q(f"msdyn_workorderservicetasks?$select=msdyn_workorderservicetaskid&$filter=_msdyn_workorder_value eq {wid}"):
-            delete("msdyn_workorderservicetasks", x["msdyn_workorderservicetaskid"], "34536 task")
-        sched = L.find("bookingstatuses", "bookingstatusid", "name", "Scheduled")
-        for b in L.q(f"bookableresourcebookings?$select=bookableresourcebookingid,name&$filter=_msdyn_workorder_value eq {wid}"):
-            if b["name"].startswith("34536 "):
-                L.soft_patch("34536 booking", "bookableresourcebookings", b["bookableresourcebookingid"],
-                             {"BookingStatus@odata.bind": f"/bookingstatuses({sched})"})
-            else:
-                delete("bookableresourcebookings", b["bookableresourcebookingid"], "34536 extra booking")
-        r = seed_wo["34536"]
-        L.soft_patch("reset 34536", "msdyn_workorders", wid,
-                     {"lam_schedulestatus": None, "lam_releasedby": None, "lam_moveindate": d(r["movein"]),
-                      "lam_partshortages": r["shortages"]})
-        L.soft_patch("34536 status", "msdyn_workorders", wid, {"msdyn_systemstatus": 690970001})
-        print("  reset WO 34536")
+    # 5.1: the install WO 34536 is created live by the SAP shipment confirmation; the reset removes it with its whole tree
+    drop = L.q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name&$filter=startswith(msdyn_name,'{SHIPMENT_WO}-')")
+    drop += L.q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name&$filter=msdyn_name eq '{SHIPMENT_WO}'")
+    for w in drop:
+        wid = w["msdyn_workorderid"]
+        for es, pk, col in (("annotations", "annotationid", "_objectid_value"), ("lam_integrationlogs", "lam_integrationlogid", "_lam_workorder_value")):
+            for x in L.q(f"{es}?$select={pk}&$filter={col} eq {wid}"):
+                delete(es, x[pk], f"{w['msdyn_name']} {es}")
+        drop_wo(wid, w["msdyn_name"])
+    ctx["wo"].pop(SHIPMENT_WO, None)
     # 5.2 / 5.3: agent-created WOs and the seeded 34537 (the live alarm demo creates its own)
     wos = L.q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name&$filter=startswith(msdyn_instructions,'{FS_SIG}') or msdyn_name eq '34537'")
     for w in wos:
