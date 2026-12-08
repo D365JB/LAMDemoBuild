@@ -1081,6 +1081,8 @@ Seed run. It deletes later 400134 versions and restores 70004 to Approved $6.0M.
 **Customer acceptance and agreement navigation (slides 389-391):** Generate or regenerate the customer proposal before acceptance, not after. **Customer accepted** starts Icertis contract assembly/e-signature followed by SAP service contract, service order and customer project creation; it does not require another proposal generation. Once the quote is Accepted, its linked agreement is **Executed**, and all three SAP references have returned, the **Studio** header shows **Open Agreement: [actual contract number]** beside the existing relationship links. Open that agreement to continue on **Lam Contract** / **Contract Desk**. The link stays hidden while signing or SAP creation is incomplete. An agreement in **Estimate** is expected here: activation and the clean-booking checklist come later. Refresh the quote after integration completion if it was already open.
 **Entitlement navigation (slide 396):** After activation, open the agreement's **Contract Desk** and scroll to **Entitlements**. Each entitlement name is a hyperlink to its own D365 entitlement record; dates, state and approved exceptions remain visible in the list.
 
+**Sequential deal approvals:** After recording a decision, use **Review next approval** to continue in the same card when another role is pending. The card waits for the recorded backend result, without an extra post-decision delay; backend failures remain visible and do not display a successful approval.
+
 > **PDF:** Use case 3.1, p31 · **AI step:** §7.4 deal desk agent · p34
 
 ### Before the demo
