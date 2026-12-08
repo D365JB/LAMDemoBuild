@@ -45,7 +45,10 @@ def apply_quick_find(api):
     view = opportunity_quick_find(api)
     patch = quick_find_patch(view)
     if patch:
-        api.call("PATCH", f"savedqueries({view['savedqueryid']})", patch)
+        # Dataverse validates Quick Find's FetchXML against the saved layout.
+        for field in ("layoutxml", "fetchxml"):
+            if field in patch:
+                api.call("PATCH", f"savedqueries({view['savedqueryid']})", {field: patch[field]})
         api.call("POST", "PublishXml", {
             "ParameterXml": "<importexportxml><entities><entity>opportunity</entity></entities></importexportxml>"
         }, solution=False)

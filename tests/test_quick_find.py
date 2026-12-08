@@ -64,12 +64,14 @@ class QuickFindTests(unittest.TestCase):
                     return {"value": [copy.deepcopy(view)]}
                 if method == "PATCH":
                     self_test.assertEqual(path, "savedqueries(quick-find)")
+                    if "fetchxml" in body:
+                        self_test.assertIsNotNone(ET.fromstring(view["layoutxml"]).find(".//cell[@name='lam_oppid']"))
                     view.update(body)
 
         self_test = self
         self.assertTrue(quick_find.apply_quick_find(Api()))
         self.assertFalse(quick_find.apply_quick_find(Api()))
-        self.assertEqual([method for method, _, _ in calls if method != "GET"], ["PATCH", "POST"])
+        self.assertEqual([method for method, _, _ in calls if method != "GET"], ["PATCH", "PATCH", "POST"])
 
 
 if __name__ == "__main__":
