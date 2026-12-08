@@ -30,10 +30,11 @@ const lines = [
 ];
 
 function harness(overrides = {}) {
-    const nodes = {}, calls = [], writes = [], downloads = [], buttons = [], entitlementLinks = [], opened = [], navigation = [], notifications = [];
+    const nodes = {}, calls = [], writes = [], downloads = [], buttons = [], entitlementLinks = [], opened = [], navigation = [], notifications = [], timers = [], renewalLinks = [];
     const esc = text => String(text ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
     const element = selector => nodes[selector] ||= {
         innerHTML: "", textContent: "", style: {}, value: "",
+        insertAdjacentHTML: function (where, html) { this.innerHTML += html; },
         querySelector: child => element(selector + " " + child),
         querySelectorAll: child => {
             if (child === "a[data-entitlement]") {
@@ -58,6 +59,7 @@ function harness(overrides = {}) {
             if (entity === "annotation") { return { documentbody: "aHRtbA==", filename: "V1.html", mimetype: "text/html" }; }
             if (entity === "quote") { return row; }
             if (entity === "msdyn_agreement") { return overrides.agreement; }
+            if (entity === "lam_integrationlog" && overrides.log) { return overrides.log; }
             return id === "deal" ? { lam_dealstatus: 520000002, lam_oppid: "70005" } :
                 { lam_oppid: "12350", estimatedvalue: 4015400, _lam_deal_value: "deal", lam_serviceproduct: { productnumber: "SVC-FLEET-MATCH" } };
         },
@@ -83,7 +85,15 @@ function harness(overrides = {}) {
         updateRecord: async (...args) => { writes.push(args); }
     };
     const context = vm.createContext({
-        document: { querySelectorAll: () => [] },
+        document: { querySelectorAll: selector => {
+            if (selector !== "#run [data-e]") { return []; }
+            renewalLinks.length = 0;
+            for (const match of element("#run").innerHTML.matchAll(/data-e="([^"]+)" data-id="([^"]+)"/g)) {
+                renewalLinks.push({ getAttribute: name => name === "data-e" ? match[1] : match[2] });
+            }
+            return renewalLinks;
+        } },
+        setTimeout: fn => timers.push(fn),
         LK: {
             X: () => ({ WebApi: api, Navigation: {
                 openFile: async (...args) => { downloads.push(args); },
@@ -101,7 +111,7 @@ function harness(overrides = {}) {
         }
     });
     vm.runInContext(historyScript, context);
-    return { context, helper: context.LQH, row, element, calls, writes, downloads, buttons, api, entitlementLinks, opened, navigation, notifications };
+    return { context, helper: context.LQH, row, element, calls, writes, downloads, buttons, api, entitlementLinks, opened, navigation, notifications, timers, renewalLinks };
 }
 
 test("family history is scoped, version-labelled and available on V2 without opening V1", async () => {
@@ -286,6 +296,33 @@ test("agreement without entitlements keeps the activation placeholder and has no
     assert.match(h.element("#app").innerHTML, /Created when the contract is activated/);
     assert.equal(h.entitlementLinks.length, 0);
     assert.deepEqual(h.writes, []);
+});
+
+test("Agreement renewal sweep shows direct record buttons on completion and keeps them through the desk's automatic update", async () => {
+    const h = harness({
+        agreement: { msdyn_agreementid: "agreement-current", lam_contractnumber: "456800", msdyn_systemstatus: "Active" },
+        log: { lam_logstatus: 520000004, lam_response: JSON.stringify({ renewals: [{
+            deal: { id: "new-deal", oppid: "new-deal-number" }, cid: { id: "new-cid", oppid: "new-cid-number" },
+            quote: { id: "new-quote", version: "new-quote_v1" }
+        }] }) }
+    });
+    vm.runInContext(inline("gap_s3_desk.html"), h.context);
+    await settle();
+    h.element("#asof").value = "2027-10-01";
+    h.element("#coterm").value = "2028-12-31";
+    h.element("#sweep").onclick();
+    await settle();
+    assert.match(h.element("#run").innerHTML, /<button[^>]*>Renewal Deal new-deal-number<\/button>/);
+    assert.match(h.element("#run").innerHTML, /<button[^>]*>Renewal CID new-cid-number<\/button>/);
+    assert.match(h.element("#run").innerHTML, /<button[^>]*>Renewal Quote new-quote_v1<\/button>/);
+    h.renewalLinks.forEach(link => link.onclick());
+    assert.deepEqual(h.opened, [
+        { entity: "opportunity", id: "new-deal" }, { entity: "opportunity", id: "new-cid" },
+        { entity: "quote", id: "new-quote" }
+    ]);
+    h.timers[0]();
+    await settle();
+    assert.match(h.element("#run").innerHTML, /Renewal Quote new-quote_v1/);
 });
 
 test("Proposal shows the inherited draft on existing V2, with current terms and release disabled", async () => {

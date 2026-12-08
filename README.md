@@ -33,6 +33,18 @@ push instead, put `[deploy integration]` in the commit message.
 The workflow signs in as the managed identity `id-lamdemo-github-deploy` (rg-lamdemo-integration; Dataverse application
 user with System Customizer). It trusts only this repository's `main` branch, so branches and pull requests never deploy.
 
+### Opportunity Quick Find
+
+**Lam Opportunity ID** (`lam_oppid`) must remain both a search field and a displayed result column in
+**Quick Find Open Opportunities**. The saved view is captured in `solution/LamSales/Entities/Opportunity/SavedQueries/`.
+Every deployment's drift check and the weekday check report missing settings as failures; they do **not** silently repair them.
+Only a push changing that saved Quick Find definition or `provision/quick_find.py` applies the additive repair through
+GitHub Actions. Existing columns, search fields, filters and sorting are preserved.
+
+Read-only check: `python provision\quick_find.py --org https://forge-lam.crm.dynamics.com`.
+For an approved repair, ship the Quick Find source change through `main`; no broad UI rebuild or data reset is needed.
+Other administrators and solution imports can still change a view; the alert detects removal rather than locking the view.
+
 ## Morning readout of changes made directly in forge
 
 Forms, views, flows, the app menu and other solution components are not deployed by the pipeline, so an edit made in the

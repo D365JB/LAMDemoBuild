@@ -10,6 +10,7 @@
       <grid name="resultset" jump="name" select="1" icon="1" preview="1">
         <row name="result" id="opportunityid">
           <cell name="name" width="300" />
+          <cell name="lam_oppid" width="140" />
           <cell name="customerid" width="150" />
           <cell name="estimatedvalue" width="100" />
           <cell name="estimatedclosedate" width="125" />
@@ -21,6 +22,7 @@
       <fetch version="1.0" output-format="xml-platform" mapping="logical">
         <entity name="opportunity">
           <attribute name="name" />
+          <attribute name="lam_oppid" />
           <attribute name="estimatedvalue" />
           <attribute name="estimatedclosedate" />
           <order attribute="name" descending="false" />

@@ -185,21 +185,27 @@
   /* ---------- Renewal ---------- */
   function renewal() {
     var q, prior, agr, lines, sweep;
-    return api("quotes?$select=quoteid,lam_quoteversionid,totalamount,effectivefrom,effectiveto,description,lam_configuration,_lam_priorquote_value,_lam_agreement_value,_opportunityid_value,lam_versiontype&$filter=lam_quoteversionid eq '400314_v1'" +
-      (ACCOUNT ? " and _customerid_value eq " + ACCOUNT : ""))
+    return api("msdyn_agreements?$select=msdyn_agreementid,lam_contractnumber,msdyn_enddate,lam_renewalleaddays,lam_renewalwindowstart&$filter=lam_contractnumber eq '" +
+      CONTRACT.replace(/'/g, "''") + "'" + (ACCOUNT ? " and _msdyn_serviceaccount_value eq " + ACCOUNT : ""))
     .then(function (r) {
-      q = r[0]; if (!q) { throw new Error("Renewal quote 400314_v1 not generated yet (run the 3.8 renewal sweep)"); }
+      if (r.length !== 1) { throw new Error("Select an existing agreement before viewing its renewal."); }
+      agr = r[0];
+      return api("opportunities?$select=opportunityid&$filter=_lam_existingagreement_value eq " + agr.msdyn_agreementid +
+        " and startswith(description,'Created from renewal')");
+    }).then(function (cids) {
+      if (!cids.length) { throw new Error("No renewal generated for agreement " + agr.lam_contractnumber + ". Run its renewal sweep first."); }
+      return api("quotes?$select=quoteid,lam_quoteversionid,totalamount,effectivefrom,effectiveto,description,lam_configuration,_lam_priorquote_value,_lam_agreement_value,_opportunityid_value,lam_versiontype&$filter=(" +
+        cids.map(function (c) { return "_opportunityid_value eq " + c.opportunityid; }).join(" or ") + ")" +
+        (ACCOUNT ? " and _customerid_value eq " + ACCOUNT : "") + "&$orderby=lam_isprimary desc,createdon desc&$top=1");
+    }).then(function (r) {
+      q = r[0]; if (!q) { throw new Error("No renewal quote is available for agreement " + agr.lam_contractnumber + " yet."); }
       return Promise.all([q._lam_priorquote_value ? api("quotes(" + q._lam_priorquote_value + ")?$select=quoteid,lam_quoteversionid,totalamount,effectivefrom,effectiveto,_lam_agreement_value") : null,
         api("quotedetails?$select=lineitemnumber,productname,quotedetailname,lam_equipmentids,lam_servicestart,lam_serviceend,extendedamount,lam_listprice,lam_waterfall,description&$filter=_quoteid_value eq " + q.quoteid + "&$orderby=lineitemnumber"),
         api("lam_integrationlogs?$select=lam_request,lam_businessstate,createdon,_lam_agreement_value&$filter=lam_operation eq 'RenewalSweep'" +
-          (ACCOUNT ? " and (" + (contracts.map(function (c) { return "_lam_agreement_value eq " + c.msdyn_agreementid; }).join(" or ") ||
-            "_lam_agreement_value eq 00000000-0000-0000-0000-000000000000") + ")" : "") + "&$orderby=createdon desc&$top=1")]);
+          " and lam_logstatus eq 520000004 and _lam_agreement_value eq " + agr.msdyn_agreementid +
+          " and _lam_opportunity_value eq " + q._opportunityid_value + "&$orderby=createdon desc&$top=1")]);
     }).then(function (r) {
       prior = r[0]; lines = r[1]; sweep = r[2][0];
-      var aid = prior && prior._lam_agreement_value;
-      return aid ? api("msdyn_agreements(" + aid + ")?$select=msdyn_agreementid,lam_contractnumber,msdyn_enddate,lam_renewalleaddays,lam_renewalwindowstart") : null;
-    }).then(function (a) {
-      agr = a || {};
       var req = {}; try { req = JSON.parse(sweep && sweep.lam_request || "{}"); } catch (e) { /* not json */ }
       var inWin = req.asOf && agr.lam_renewalwindowstart && req.asOf >= agr.lam_renewalwindowstart && req.asOf <= d10(agr.msdyn_enddate);
       var kv = [["Renewal quote", link("quote", q.quoteid, q.lam_quoteversionid) + ' <span class="lk-pill info">' + E(F(q, "lam_versiontype") || "Renewal") + "</span>"],

@@ -109,3 +109,27 @@ test("Scene 3.3b reports a missing account instead of opening the standalone Con
         "Customer 1 APAC Ltd. was not found. Restore the Scenario 3 customer before starting Scene 3.3b."
     ]);
 });
+
+test("Scene 3.4b opens Agreement 456800 on Overview rather than a context-free Contract Desk", async () => {
+    const h = await presenter({ msdyn_agreementid: "agreement-456800" });
+    h.window.lamShow("3.4b");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(h.queries, [{
+        entity: "msdyn_agreement",
+        query: "?$select=msdyn_agreementid&$filter=lam_contractnumber eq '456800'&$top=1"
+    }]);
+    assert.deepEqual(JSON.parse(JSON.stringify(h.navigation)), [{
+        pageType: "entityrecord", entityName: "msdyn_agreement", entityId: "agreement-456800", tabName: "lam_gtab_story"
+    }]);
+    assert.deepEqual(h.pages, []);
+    assert.match(h.elements["#scenes"].innerHTML, /Agreement 456800/);
+});
+
+test("Scene 3.4b reports its missing prerequisite instead of falling back to another agreement", async () => {
+    const h = await presenter();
+    h.window.lamShow("3.4b");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(h.navigation, []);
+    assert.deepEqual(h.pages, []);
+    assert.deepEqual(h.notifications, ["Agreement 456800 was not found. Complete Scene 3.1a before starting Scene 3.4b."]);
+});

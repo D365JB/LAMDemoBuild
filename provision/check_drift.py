@@ -2,6 +2,7 @@
 
   web resources : every file under webresources/ compared byte-for-byte with the published web resource in Dataverse
   integration   : the code hash deploy.ps1 would stamp (CODE_HASH) compared with the running container app's CODE_HASH
+  Quick Find    : Lam Opportunity ID remains searchable and visible on Opportunity Quick Find
 
 Usage: python provision/check_drift.py --org https://<org>.crm.dynamics.com [--rg rg-lamdemo-integration] [--skip-app]
 Exit code 1 when anything differs, so a scheduled GitHub run shows as failed.
@@ -18,6 +19,7 @@ import tempfile
 import provision_schema as ps
 from provision_schema import Api
 from provision_ui import WR_DIR, WR_TYPES
+from quick_find import opportunity_quick_find, quick_find_patch
 
 ROOT = os.path.dirname(WR_DIR)
 INFRA = os.path.join(ROOT, "infra")
@@ -72,16 +74,22 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--org", required=True)
     ap.add_argument("--rg", default="rg-lamdemo-integration")
-    ap.add_argument("--skip-app", action="store_true", help="web resources only (no Azure read access needed)")
+    ap.add_argument("--skip-app", action="store_true", help="web resources and Quick Find only (no Azure read access needed)")
     a = ap.parse_args()
     ps.SOLUTION = "LamSales"
     drift = False
 
-    n, changed = web_resources(Api(a.org, False))
+    api = Api(a.org, False)
+    n, changed = web_resources(api)
     print(f"Web resources: {n} in repo, {len(changed)} out of line with forge")
     for kind, name in changed:
         print(f"  {kind:13} {name}")
     drift |= any(k != "only in forge" for k, _ in changed)
+
+    missing = quick_find_patch(opportunity_quick_find(api))
+    print("Opportunity Quick Find: " + ("OUT OF LINE: missing Lam Opportunity ID in " + ", ".join(missing)
+                                        if missing else "Lam Opportunity ID searchable and visible"))
+    drift |= bool(missing)
 
     if not a.skip_app:
         want = repo_code_hash()

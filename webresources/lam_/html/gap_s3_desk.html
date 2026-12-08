@@ -329,8 +329,8 @@
         var o = {}; try { o = JSON.parse(l.lam_response || "{}"); } catch (e) { o = {}; }
         var r = (o.renewals || [])[0];
         if (r) {
-          LK.$("#run").insertAdjacentHTML("beforeend", '<div class="row"><span class="lnk" data-e="opportunity" data-id="' + r.deal.id + '">Deal ' + esc(r.deal.oppid) + '</span><span class="lnk" data-e="opportunity" data-id="' + r.cid.id + '">CID ' + esc(r.cid.oppid) +
-            '</span><span class="lnk" data-e="quote" data-id="' + r.quote.id + '">Quote ' + esc(r.quote.version) + "</span></div>");
+          LK.$("#run").insertAdjacentHTML("beforeend", '<div class="row"><button class="lk-btn" data-e="opportunity" data-id="' + r.deal.id + '">Renewal Deal ' + esc(r.deal.oppid) + '</button><button class="lk-btn" data-e="opportunity" data-id="' + r.cid.id + '">Renewal CID ' + esc(r.cid.oppid) +
+            '</button><button class="lk-btn" data-e="quote" data-id="' + r.quote.id + '">Renewal Quote ' + esc(r.quote.version) + "</button></div>");
           Array.prototype.forEach.call(document.querySelectorAll("#run [data-e]"), function (el) { el.onclick = function () { LK.open(el.getAttribute("data-e"), el.getAttribute("data-id")); }; });
         }
       });

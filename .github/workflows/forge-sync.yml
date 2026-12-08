@@ -20,6 +20,7 @@ on:
       - "provision/**"
       - "data/**"
       - ".github/workflows/forge-sync.yml"
+      - "solution/LamSales/Entities/Opportunity/SavedQueries/{3f6d889e-6549-4025-9ce0-4c4103efb6a3}.xml"
   workflow_dispatch:
     inputs:
       web_resources:
@@ -63,6 +64,7 @@ jobs:
       pack: ${{ steps.p.outputs.pack }}
       spares: ${{ steps.p.outputs.spares }}
       base: ${{ steps.p.outputs.base }}
+      quick_find: ${{ steps.p.outputs.quick_find }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -87,6 +89,7 @@ jobs:
             echo "app=$app" >> "$GITHUB_OUTPUT"
             echo "pack=$(has '^(provision/(load_seed|provision_schema|provision_processes|build_reset_pack|prepare_s3_spares)\.py|provision/seed_ext/|data/(seed|seed_ext|notices|po)/|agents/A07-change-assessment/tests\.jsonl)')" >> "$GITHUB_OUTPUT"
             echo "spares=$(has '^provision/(prepare_s3_spares\.py|seed_ext/s3_spares\.py)$')" >> "$GITHUB_OUTPUT"
+            echo "quick_find=$(has '^(provision/quick_find\.py|solution/LamSales/Entities/Opportunity/SavedQueries/)')" >> "$GITHUB_OUTPUT"
           else
             echo "web=${{ inputs.web_resources == true }}" >> "$GITHUB_OUTPUT"
             echo "web_all=${{ inputs.web_resources == true }}" >> "$GITHUB_OUTPUT"
@@ -189,5 +192,8 @@ jobs:
           client-id: ${{ env.AZURE_CLIENT_ID }}
           tenant-id: ${{ env.AZURE_TENANT_ID }}
           subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+      - name: Publish explicitly changed Opportunity Quick Find settings
+        if: needs.plan.outputs.quick_find == 'true'
+        run: python provision/quick_find.py --org ${{ env.FORGE_URL }} --apply
       - name: Compare forge with main
         run: python provision/check_drift.py --org ${{ env.FORGE_URL }}

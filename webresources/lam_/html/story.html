@@ -155,17 +155,21 @@ function render() {
   mod(rid).then(draw, function (e) { LK.$("#hero").innerHTML = '<div class="lk-empty">' + LK.esc(e.message) + '</div>'; });
 }
 
-function draw(v) {
+function drawActions(v) {
   var top = [];
   if (v.next && fc) { top.push(v.next); }
   (v.links || []).forEach(function (l) { if (l) { top.push({ label: l[0], cls: "ghost", icon: l[3] || "external", fn: l[1] === "page" ? l[2] : function () { LK.open(l[1], l[2]); } }); } });
+  LK.buttons(LK.$("#acts"), top);
+}
+
+function draw(v) {
   LK.$("#hero").innerHTML = '<div class="lk-row wrap" style="align-items:flex-start"><div class="lk-grow"><div class="lk-row wrap" style="gap:6px;margin-bottom:6px">' +
     (v.pills || []).join("") + '<span class="lk-faint lk-small">' + LK.esc(v.eyebrow || "") + '</span></div><div class="ttl">' + LK.esc(v.title || "") +
     '</div><div class="meta">' + LK.esc(v.meta || "") + '</div></div><div class="acts" id="acts"></div></div>' +
     (v.ch ? '<div class="rail">' + v.ch.map(function (k, i) {
       return '<div class="c ' + k.st + '" data-i="' + i + '"><div class="n">' + LK.icon(k.st === "done" ? "check" : k.ic, { size: 15 }) + '</div><div class="l">' + LK.esc(k.t) + '</div></div>';
     }).join("") + '</div>' : "");
-  LK.buttons(LK.$("#acts"), top);
+  drawActions(v);
   LK.$("#alerts").innerHTML = (v.alerts || []).map(function (a) {
     return '<div class="alert ' + a[0] + '">' + LK.icon(a[2] || (a[0] === "ok" ? "check-circle" : a[0] === "info" ? "info" : "alert-triangle"), { size: 15 }) +
       '<span>' + LK.esc(a[1]) + (a[3] ? ' <span class="lk-small">' + LK.esc(a[3]) + '</span>' : "") + '</span></div>';
@@ -203,7 +207,8 @@ function draw(v) {
     r.onclick = function () { var el = LK.$("#ch" + r.getAttribute("data-i")); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); } };
   });
   clearTimeout(poll);
-  if (v.wait) { poll = setTimeout(function () { if (fc) { fc.data.refresh(false); } else { render(); } }, 8000); }
+  if (v.watchRenewals) { watchAgreementRenewals(v); }
+  else if (v.wait) { poll = setTimeout(function () { if (fc) { fc.data.refresh(false); } else { render(); } }, 8000); }
 }
 
 /* ===== Account: customer 360 ===== */
@@ -368,6 +373,24 @@ M.msdyn_customerasset = function (id) {
 };
 
 /* ===== Contract (agreement): lifecycle + 360 ===== */
+function watchAgreementRenewals(v) {
+  var timer = setTimeout(function () {
+    if (document.hidden) { watchAgreementRenewals(v); return; }
+    agreementRenewalLinks(rid).then(function (renewals) {
+      if (poll !== timer) { return; }
+      var links = (v.links || []).filter(function (l) { return l && l[0].indexOf("Renewal ") !== 0; }).concat(renewals);
+      if (JSON.stringify(links) !== JSON.stringify(v.links || [])) {
+        v.links = links;
+        drawActions(v);
+      }
+      watchAgreementRenewals(v);
+    }, function (e) {
+      if (poll === timer) { poll = null; LK.toast("Could not update renewal links: " + e.message, 6000); }
+    });
+  }, 8000);
+  poll = timer;
+}
+
 function agreementRenewalLinks(id) {
   return LK.get("opportunity", "?$select=opportunityid,lam_oppid,_lam_deal_value&$filter=_lam_existingagreement_value eq " + id +
     " and startswith(description,'Created from renewal')&$orderby=createdon desc").then(function (cids) {
@@ -434,6 +457,7 @@ M.msdyn_agreement = function (id) {
         eyebrow: ["Contract", g.lam_contractnumber, g.lam_s4contract ? "SAP " + g.lam_s4contract : ""].filter(Boolean).join(" \u00b7 "), title: g.msdyn_name,
         meta: [lk(g, "_msdyn_serviceaccount_value"), lk(g, "_lam_serviceproduct_value"), g.msdyn_startdate ? LK.day(g.msdyn_startdate) + " \u2013 " + LK.day(g.msdyn_enddate) : ""].filter(Boolean).join(" \u00b7 "),
         links: [g._msdyn_serviceaccount_value ? ["Customer", "account", g._msdyn_serviceaccount_value, "building"] : null].concat(r[4]),
+        watchRenewals: active,
         alerts: al,
         stats: [["Covered tools", String(tools.length || tokens.length), down.length ? down.length + " down" : "", down.length ? "bad" : ""],
           ["Term end", g.msdyn_enddate ? LK.day(g.msdyn_enddate) : "-", g.msdyn_enddate && active ? days(new Date(), g.msdyn_enddate) + " days left" : ""],

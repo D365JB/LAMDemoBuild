@@ -1364,7 +1364,7 @@ Note: Account 360 still shows 21345/98754 Uncovered – spares is not service co
 - **Numbers:** the generated renewal takes the next free deal and quote numbers (70005 / 400312 → 345346 in the verified run), not 70003 / 400131_v1. Read them off the screen. The workbook renewal of **456800** (co-term, proration, add tool, remove service) is Scene 3.4b.
 - Check **Settings → Approval Rules → "Renewal price outside band"**: dimension *Price Band*, threshold **0**, role Services Finance. Keep "Results-based contract" at 10.
 - Presenter mode → Scenario 3 → scene 3.4a opens agreement **345345** (it opens on the **Overview** tab: contract lifecycle, tools covered, and a Generate Renewal button).
-- After generation, the Agreement's **Overview** header shows **Renewal Deal [number]**, **Renewal CID [number]** and **Renewal Quote [version]** buttons. These use the actual related records, label the primary quote, and retain links to earlier quote versions. They appear when the form refreshes after the run; if needed, refresh the Agreement. No renewal links appear before records exist.
+- After generation, the Agreement's **Overview** header shows **Renewal Deal [number]**, **Renewal CID [number]** and **Renewal Quote [version]** buttons. These use the actual related records, label the primary quote, and retain links to earlier quote versions. The header checks for changes every eight seconds and updates only its buttons, without reloading the page or refreshing the form. No renewal links appear before records exist.
 
 ### Click path and talk track
 | # | Click | Say |
@@ -1407,25 +1407,38 @@ Numbers (70005 / 12351 / 400312) are the next free ones, so they move up if Scen
 
 ### Before the demo
 - Contract **456800** must be Active (Scene 3.1a).
-- Agreement 456800 → **Contract Desk** → **Renewal sweep** panel.
+- Presenter **Scenario 3 → 3.4b** opens **Agreement 456800 → Overview**, not a standalone Contract Desk.
+- Open the Agreement's **Contract Desk** tab and scroll to **Renewal sweep**. Use **Run renewal sweep**, not the **Generate Renewal** ribbon command used for 345345 in Scene 3.4a.
+- The sweep's result card immediately supplies **Renewal Deal**, **Renewal CID** and **Renewal Quote** buttons. The Agreement Overview also detects them automatically within eight seconds, including when records are deleted and regenerated; no page refresh is needed.
+- Use the actual numbers on those buttons. The deck's 70007 / 12353 / 400314_v1 are examples, not fixed destinations; 400314 may belong to Scene 3.4a.
+- The source quote is **400311_v2**. The Renewal console follows the selected contract's related renewal and its current primary quote, not a hardcoded quote number.
+- Current live source terms are **Net 30**. Expect Services Finance, Services Business Development Executive and Services VP APAC for the reference value above $5M. Treasury applies only if payment terms exceed 60 days; do not change terms or rules merely to match an older screenshot.
+- The sweep already prices the co-termed renewal and publishes its forecast. Do not rerun Configure service / Run cost model just to view its prices.
 
-### Click path
+### Click path and one-sentence talk track
+Slides **476-488** are the 13 screens; slide 475 is the introduction. Close the Service Contract Console dialog to return to the Agreement. Use the generated record buttons, Quote Studio's **Open Deal**, and **Open Agreement** rather than searching by the deck's example numbers.
 
-| # | Click | Say |
+| Slide | Click | Say |
 |---|---|---|
-| 1 | Run the **Renewal sweep** with as-of **2027-10-01** and co-term **2028-12-31** → Deal **70007**, CID **12353**, quote **400314_v1** | "The renewal window opens 120 days before the contract ends, on 2 September 2027. On 1 October we're inside it, so the sweep opens the renewal with the deal, CID and quote ready." [S3-UC3.4-01, S3-UC3.4-04, S3-UC3.4-E01] |
-| 1.1 | Presenter → Scenario 3 → *Services contract console* (web resource **lam_/html/gap_fix3_console.html**) → tab **Renewal** (shot 3.8-1.1): expiring **456800** → renewal quote **400314_v1** with the **earlier quote 400311_v2** for reference, window **120 days, opens 2027-09-02**, sweep as of 2027-10-01 *inside window*, and per line the dates, proration rule and calculation (54645 prorated from 2028-01-06, CP-100245-FLEET-2028 at 20,600, uptime service removed, 8% volume discount on 24 PMs) | "The renewal is linked to the contract it renews and keeps the earlier quote for reference. Every line shows how its prorated price was calculated." [S3-UC3.4-06, S3-UC3.4-09, S3-D-21] |
-| 2 | Quote **Contract Desk**: lines co-termed to 2028-12-31, net **$5,849,516.40** at 37.2%. **54645** is added, prorated from 2028-01-06, and the Uptime service is removed. The price moves from the expired CP-2027 band (20,000, struck out) to **CP-100245-FLEET-2028 (20,600)** | "Each line is co-termed and prorated. The warranty-ending tool converts into the contract, a service is dropped, and the current customer price applies because the old band has expired." [S3-UC3.4-06, S3-UC3.4-09, S3-UC3.4-10, S3-UC3.4-11, S3-UC3.4-12, S3-UC3.4-E02, S3-UC3.4-E04] |
-| 3 | *Detailed* document: **Tool health** pricing step – 23435 94.1% (+0%), 64567 91.8% (+3% risk), 567658 97.2% (−2% credit) | "The renewal price reflects how each tool actually ran: risk where uptime slipped, credit where it excelled." [S3-UC3.4-13] |
-| 4 | Workday forecast: **USD 5,849,516** for 2027-Q4. The owner is notified | "The renewal value is in the forecast and the owner has a task." [S3-UC3.4-15, S3-D-21] |
-| 5 | Submit → Services Finance, BD Exec, **Services VP APAC** (region rule) and Treasury → approve → release → accept → **456801** (2028-01-01..2028-12-31, 4 tools, SAP 4100068641) | "The region rule brings in the APAC VP; the renewal goes through the same gates." [S3-UC3.1-E06, S3-V-16] |
-| 6 | **Receive PO** *PO-C1-90410*, ref 456801, **$5,849,516** → **Active** | "Books clean." [S3-D-17] |
-| 7 | **456801** Contract Desk: checklist passed; 4 entitlements, 54645 from 2028-01-06 | "Entitlements follow the prorated dates." [S3-D-19] |
-| 8 | Customer 1 → Account 360, *As of* 2028-01-10: 23435/54645/567658/64567 Covered by 456801 to 2028-12-31 | "Coverage reflects the renewal straight away." [S3-UC3.4-16] |
+| 476 | Presenter **3.4b → Agreement 456800 → Contract Desk → Renewal sweep**; set **As of 2027-10-01**, **Co-term to 2028-12-31**. | "We are inside the renewal window and will align the next contract to one end date." |
+| 477 | Click **Run renewal sweep** once; wait for **Done** and the three generated-record buttons. | "The sweep creates the linked deal, opportunity and priced quote without rekeying the contract." |
+| 478 | On the Agreement's Contract Desk, click **Service Contract Console → Renewal**; inspect the source contract, earlier quote and generated quote, then close the dialog. | "The renewal keeps a direct trail back to the expiring contract and earlier quote." |
+| 479 | Click **Renewal Quote → Contract Desk**; inspect the effective dates, tool **54645**, removed Uptime service and reference net **$5,849,516.40** at about **37.2%** margin. | "The renewal adds the warranty-ending tool, removes Uptime and prorates coverage to the common end date." |
+| 480 | In the Quote's Contract Desk, inspect **Customer price list** and **Quote document → Detailed**: expired **20,000** versus current **20,600**. | "The expired customer price is replaced by the current agreed price." |
+| 481 | In **Detailed**, inspect each **Tool health** pricing step: 23435 **0%**, 64567 **+3%**, 567658 **-2%**. | "Tool health adds risk where performance slipped and gives credit where it improved." |
+| 482 | On the same Quote's Contract Desk, inspect **Service demand forecast → Workday Adaptive**, reference **$5,849,516** in **2027-Q4**. | "The renewal updates the forecast automatically and notifies its owner." |
+| 483 | Quote **Studio → Open Deal → Overview → Submit for approval → Review & decide**; approve each pending role in order until **Approved**. | "Finance, business development and the APAC VP review this renewal under the configured rules." |
+| 484 | Return to the generated Quote: **Contract Desk → Release to customer**, then **Studio → Customer accepted**; wait for assembly, then **Contract Desk → Open Agreement**. | "The approved quote is released, accepted and assembled into the renewal agreement." |
+| 485 | New Agreement **Contract Desk**: set **Activation trigger = On PO received → Save settings**; **Execute in Icertis**; enter **PO-C1-90410**, the **new agreement's number**, and the **exact generated quote total**; click **Receive PO** and wait for activation. | "The signed renewal activates when the matching purchase order arrives." |
+| 486 | On the new Agreement's Contract Desk, inspect **Services clean booking checklist = Passed** and its **four entitlements**, with 54645 starting **2028-01-06**. | "Each entitlement uses its own prorated coverage dates." |
+| 487 | New Agreement **Overview → Customer → Service Coverage (Account 360)**; set **As of 2028-01-10 → Scan coverage**. | "We check coverage after the renewed term and the added tool's warranty have started." |
+| 488 | Inspect **23435, 64567, 567658 and 54645** covered by the **new agreement** through **2028-12-31**. | "All four tools now show the renewed coverage and the common end date." |
 
 ### Expected outcome
 - 456800 runs to 2027-12-31.
 - 456801 is Active from 2028-01-01.
+- 456801 is the deck's example new agreement number; use **Open Agreement** and read the actual generated number.
+- New agreements default to **Manual** activation. Setting **On PO received** before receiving the PO is required for the automatic activation shown in the click path.
 
 ### Reset
 Run the s3 reset (above).

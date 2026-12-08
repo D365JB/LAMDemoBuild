@@ -16,17 +16,21 @@ const deal = { opportunityid: "renewal-deal", lam_oppid: "different-deal" };
 const quote = { quoteid: "renewal-v2", lam_quoteversionid: "different_v2", lam_isprimary: true, _opportunityid_value: "renewal-cid" };
 
 async function agreementStory(options = {}) {
-    const nodes = {}, calls = [], opened = [], rows = options.opportunities || [], quotes = options.quotes || [];
-    let onLoad;
+    const nodes = {}, calls = [], opened = [], timers = new Map(), notifications = [];
+    const rows = options.opportunities || [], quotes = options.quotes || [];
+    let onLoad, timerId = 0, formRefreshes = 0;
     const element = selector => nodes[selector] ||= { innerHTML: "", children: [] };
     const context = vm.createContext({
         document: { querySelectorAll: () => [] },
-        clearTimeout() {},
+        clearTimeout: id => timers.delete(id),
+        setTimeout: fn => { timers.set(++timerId, fn); return timerId; },
         LK: {
             recordId: () => null, param: () => "msdyn_agreement", $: element,
             X: () => ({ WebApi: { retrieveRecord: async () => ({
-                msdyn_name: "345345", lam_contractnumber: "345345", msdyn_systemstatus: 690970001,
-                lam_renewalwindowstart: "2026-10-01", _msdyn_serviceaccount_value: "customer"
+                msdyn_name: options.contract || "345345", lam_contractnumber: options.contract || "345345",
+                msdyn_systemstatus: 690970001,
+                lam_renewalwindowstart: options.contract === "456800" ? "2027-09-02" : "2026-10-01",
+                _msdyn_serviceaccount_value: "customer"
             }) } }),
             get: async (entity, query) => {
                 calls.push({ entity, query });
@@ -47,21 +51,30 @@ async function agreementStory(options = {}) {
             fv: (row, field) => row[field] || "", esc: value => String(value ?? ""),
             icon: () => "", tone: () => "", day: value => value || "", ago: () => "",
             buttons: (el, list) => { el.children = list; },
-            open: (entity, id) => opened.push({ entity, id })
+            open: (entity, id) => opened.push({ entity, id }),
+            toast: message => notifications.push(message)
         }
     });
     vm.runInContext(script, context);
     context.setContext({
         data: {
             entity: { getEntityName: () => "msdyn_agreement", getId: () => "agreement" },
-            addOnLoad: callback => { onLoad = callback; }
+            addOnLoad: callback => { onLoad = callback; },
+            refresh: () => { formRefreshes++; }
         }
     }, { Integration: { canGenerateRenewal: () => true } });
     await settle();
     return {
-        calls, opened, rows, quotes, nodes,
+        calls, opened, rows, quotes, nodes, timers, notifications,
+        formRefreshes: () => formRefreshes,
         buttons: () => element("#acts").children,
-        refresh: async () => { onLoad(); await settle(); }
+        refresh: async () => { onLoad(); await settle(); },
+        tick: async () => {
+            const [id, fn] = timers.entries().next().value;
+            timers.delete(id);
+            fn();
+            await settle();
+        }
     };
 }
 
@@ -112,3 +125,33 @@ for (const [fail, message] of [["renewals", "Renewal opportunities unavailable"]
         assert.equal(h.buttons().length, 0);
     });
 }
+
+for (const contract of ["345345", "456800"]) {
+    test(`Agreement ${contract} adds late renewal buttons automatically without refreshing the form or story body`, async () => {
+        const h = await agreementStory({ contract });
+        const body = h.nodes["#body"].innerHTML;
+        h.rows.push(cid, deal);
+        await h.tick();
+        assert.equal(h.buttons().filter(button => button.label.startsWith("Renewal ")).length, 2);
+        h.quotes.push(quote);
+        await h.tick();
+        assert.equal(h.buttons().filter(button => button.label.startsWith("Renewal ")).length, 3);
+        assert.equal(h.formRefreshes(), 0);
+        assert.equal(h.nodes["#body"].innerHTML, body);
+        h.buttons().find(button => button.label === "Renewal Quote different_v2 (Primary)").fn();
+        assert.deepEqual(h.opened, [{ entity: "quote", id: "renewal-v2" }]);
+        h.rows.length = 0;
+        h.quotes.length = 0;
+        await h.tick();
+        assert.equal(h.buttons().filter(button => button.label.startsWith("Renewal ")).length, 0);
+    });
+}
+
+test("Automatic renewal lookup failures notify the presenter instead of silently stopping", async () => {
+    const options = {};
+    const h = await agreementStory(options);
+    options.fail = "renewals";
+    await h.tick();
+    assert.deepEqual(h.notifications, ["Could not update renewal links: Renewal opportunities unavailable"]);
+    assert.equal(h.timers.size, 0);
+});
