@@ -112,7 +112,9 @@ function checkPart() {
     var p = r[0], sup = LK.fv(p, "_lam_supersededby_value");
     LK.$("#pchkr").innerHTML = "<b>" + E(p.productnumber) + "</b> " + E(p.name) + " \u00b7 " + usd(p.price) +
       (sup ? '<div style="margin-top:4px">' + pill("Superseded by " + sup, "warn", "shuffle") + ' <span class="lk-small">order the successor (KB-2004); the request swaps it automatically</span></div>' : "") +
-      '<div class="lk-small lk-faint" style="margin-top:4px">Approved alternates: ' + E(p.lam_alternates || "none") + " \u00b7 stocked at: " + E(p.lam_plants || "-") + "</div>";
+      '<div class="lk-small lk-faint" style="margin-top:4px">Approved alternates: ' + E(p.lam_alternates || "none") + " \u00b7 stocked at: " + E(p.lam_plants || "-") + "</div>" +
+      '<div id="pchka" style="margin-top:6px"></div>';
+    LK.buttons(LK.$("#pchka"), [{ label: "Add to request", cls: "ghost", icon: "plus", fn: function () { addLine(p.productnumber); } }]);
   });
 }
 function requestParts() {
@@ -121,6 +123,30 @@ function requestParts() {
     return { pn: i[0].value.trim(), qty: Number(i[1].value) || 1, removedSerial: i[2].value.trim() || null, serialised: !!i[2].value.trim() };
   }).filter(function (l) { return l.pn; });
   run("S5bPartsRequest", { lines: lines, urgency: LK.$("#urg").value, reason: LK.$("#why").value, condition: LK.$("#cond").value }, LK.$("#pres"), "Sending the field parts request to the spares flow...");
+}
+// First load only: the prefilled HER / cover-ring request is the 5.5 story, so it stays on warranty-basis (Warranty / Mixed) WOs only.
+var DEF = false;
+function defaults() {
+  if (DEF) { return; }
+  DEF = true;
+  if (W.lam_billingbasis !== 520000001 && W.lam_billingbasis !== 520000003) {
+    Array.prototype.forEach.call(document.querySelectorAll("#lines tr"), function (tr) {
+      var i = tr.querySelectorAll("input"); i[0].value = ""; i[1].value = "1"; i[2].value = "";
+    });
+    LK.$("#why").value = ""; LK.$("#cond").value = "";
+  }
+  var down = A && A.lam_toolstatus === 520000001, pri = LK.fv(W, "_msdyn_priority_value") || "";
+  LK.$("#urg").value = down || /Emerg|Critical/i.test(pri) ? "Machine Down" : "Standard";
+}
+function addLine(pn) {
+  var rows = document.querySelectorAll("#lines tr"), free = null;
+  Array.prototype.some.call(rows, function (tr) { var i = tr.querySelectorAll("input"); if (!i[0].value.trim()) { free = i; return true; } return false; });
+  if (!free) {
+    var tr = document.createElement("tr");
+    tr.innerHTML = '<td><input /></td><td class="n"><input value="1" style="width:50px" /></td><td><input value="" /></td>';
+    LK.$("#lines").appendChild(tr); free = tr.querySelectorAll("input");
+  }
+  free[0].value = pn; free[1].value = free[1].value || "1";
 }
 function engOpts(sel, def) { sel.innerHTML = ENG.map(function (r) { return "<option>" + E(r.name) + "</option>"; }).join(""); var m = ENG.filter(function (r) { return r.lam_resourcekey === def; })[0]; if (m) { sel.value = m.name; } }
 
@@ -138,12 +164,13 @@ function render() {
     LK.$("#kv").innerHTML = '<div class="lk-kv">' + kv.map(function (r) { return "<div><span class=\"lk-muted\">" + E(r[0]) + "</span> " + E(r[1]) + "</div>"; }).join("") + "</div>";
     return Promise.all([
       q("lam_wocharge", "?$select=lam_name,lam_linetype,lam_coverage,lam_chargestatus,lam_qty,lam_hours,lam_amountusd,lam_resource,lam_serialremoved,lam_serialnew,lam_commitdate,lam_extref,lam_ibrule,lam_reason,_lam_product_value&$filter=_lam_workorder_value eq " + id + "&$orderby=createdon asc"),
-      LK.X().WebApi.retrieveRecord("msdyn_customerasset", w._msdyn_customerasset_value, "?$select=lam_equipmentid,_msdyn_functionallocation_value,lam_configasmaintained").catch(function () { return {}; }),
+      LK.X().WebApi.retrieveRecord("msdyn_customerasset", w._msdyn_customerasset_value, "?$select=lam_equipmentid,lam_toolstatus,_msdyn_functionallocation_value,lam_configasmaintained").catch(function () { return {}; }),
       q("lam_fsrule", "?$select=lam_ruleid,lam_name,lam_ruletype,lam_ruleoutcome,lam_condition,lam_ruleactive&$orderby=lam_ruleid")
     ]);
   }).then(function (r) {
     if (!r) { return; }
     A = r[1];
+    defaults();
     charges(r[0]);
     LK.$("#rules").innerHTML = r[2].length ? "<table><tbody>" + r[2].map(function (x) {
       return "<tr><td><b>" + E(x.lam_ruleid) + "</b></td><td>" + E(x.lam_name) + '<div class="lk-small lk-faint">' + E(RT[idx(x.lam_ruletype)] || "") + (x.lam_condition ? " \u00b7 " + E(x.lam_condition) : "") + "</div></td><td>" +

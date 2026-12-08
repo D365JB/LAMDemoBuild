@@ -17,6 +17,7 @@ import uuid
 
 import provision_schema as ps
 from provision_schema import Api
+from mobile_wo import is_embedded_wo
 
 ps.SOLUTION = "LamSales"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -439,6 +440,9 @@ def patch_quote_forms(api, dry, wrids):
         for f in forms:
             if not re.search(r"<tabs[\s>]", f["formxml"] or ""):
                 print(f"  skipped {entity} '{f['name']}' (no tabs)")
+                continue
+            if is_embedded_wo(f["formid"], f["name"]):
+                print(f"  skipped {entity} '{f['name']}' (embedded in the FS Mobile booking form; configured in forge, kept as is)")
                 continue
             xml = patch_generic(f["formxml"], cfg.get("lib", QUOTE_LIB), cfg["handler"], tabs, f["formid"], hero_xml, cfg.get("extra_libs", ()))
             if dry:

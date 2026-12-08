@@ -22,8 +22,23 @@ FEEDBACK_SECTION = (
     '<EnableViewPicker>true</EnableViewPicker><RecordsPerPage>10</RecordsPerPage></parameters></control></cell></row></rows></section>')
 
 
+# Work order forms embedded in the FS Mobile booking form, which shows only the first tab of an embedded form. They are
+# configured by hand in forge-lam (2026-12-07): no lam_* tab may be added, and "Work Order - Service" keeps its sections
+# lam_wosec_feedback_svc / lam_wosec_signoff_svc (with lam_customercomments) on tab fstab_service. Provision scripts skip them.
+EMBEDDED_WO_FORMS = {
+    "c0ebdf20-f27f-4acc-8c9f-a9a202a5e917": "Work Order - Customer",
+    "613513a1-322d-4ecc-81bd-bd65640d834c": "Work Order - Service",
+    "7fac7159-31a5-4869-8f2f-ee88dd6c0f3a": "Work Order - Notes",
+}
+
+
 def is_mobile_wo(formid):
     return str(formid or "").strip("{}").lower() == WO_MOBILE_FORM
+
+
+def is_embedded_wo(formid, name=""):
+    fid = str(formid or "").strip("{}").lower()
+    return fid in EMBEDDED_WO_FORMS or name in EMBEDDED_WO_FORMS.values()
 
 
 def _phone_off(xml, kind, name):

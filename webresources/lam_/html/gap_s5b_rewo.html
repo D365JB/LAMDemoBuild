@@ -75,7 +75,7 @@ function engineers() {
   q("bookableresource", "?$select=name,lam_resourcekey&$filter=startswith(lam_resourcekey,'ENG-')&$orderby=name").then(function (rs) {
     var o = rs.map(function (r) { return '<option value="' + E(r.lam_resourcekey) + '">' + E(r.name + " (" + r.lam_resourcekey + ")") + "</option>"; }).join("");
     LK.$("#eng").innerHTML = o; LK.$("#eng2").innerHTML = '<option value="">-</option>' + o;
-    LK.$("#eng").value = "ENG-AK"; LK.$("#eng2").value = "ENG-SK";
+    LK.$("#eng").value = "ENG-PN"; LK.$("#eng2").value = "ENG-JA";
   });
 }
 function create() {

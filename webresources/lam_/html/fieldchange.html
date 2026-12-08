@@ -121,6 +121,10 @@ function scope(logs) {
 
 function draw(d) {
   var f = d.f, I = Lam && Lam.Integration, tc = scope(d.logs), st = lk(f, "lam_fcstatus") || "Draft";
+  // aging counts from the notice release in Teamcenter (where-used result), else from the notice record
+  var relAt = (tc && tc.released) || f.createdon, relAge = ageDays(relAt);
+  function toStart(w) { return w.msdyn_timefrompromised ? Math.ceil((dd(w.msdyn_timefrompromised).getTime() - Date.now()) / 864e5) : null; }
+  function startTxt(n) { return n == null ? "" : n >= 0 ? "window starts in " + n + " d" : "window started " + (-n) + " d ago"; }
   var running = d.logs.some(function (l) { return l.lam_logstatus !== 520000004 && l.lam_logstatus !== 520000002; });
   var woBy = {};
   d.wos.forEach(function (w) { woBy[eqOf(lk(w, "_msdyn_customerasset_value"))] = w; });
@@ -154,7 +158,7 @@ function draw(d) {
     btns.push({ label: f.lam_priorityrank ? "Re-rank tools" : "Prioritize tools", cls: f.lam_priorityrank ? "" : "ai", icon: "target",
       fn: function () { s5bRun("S5bFCPrioritize", {}, fb, "Ranking affected tools by criticality and risk..."); } });
     btns.push({ label: "Confirm customer window", icon: "calendar", fn: function () {
-      s5bRun("S5bFCWindow", { window: "Q2 2027 (Apr-Jun, weekend tool-down slots)", contact: "(synthetic) Customer 2 fab manager, Fab 3", date: new Date().toISOString().slice(0, 10) },
+      s5bRun("S5bFCWindow", { window: "Q2 2027 (Apr-Jun, weekend tool-down slots)", contact: "(synthetic) Customer 2 fab manager, Fab 12A", date: new Date().toISOString().slice(0, 10) },
         fb, "Recording the customer's confirmed window...");
     } });
   }
@@ -183,7 +187,7 @@ function draw(d) {
           '<span class="lk-small lk-faint">' + LK.esc(fmt(dd(w.msdyn_timefrompromised)) + " - " + fmt(dd(w.msdyn_timetopromised))) + '</span>' +
           pill(isDone ? (w.lam_fcverified ? "Verified" : "Done") : w.msdyn_systemstatus === WO_INPROG ? "In progress" : "Planned", isDone ? "ok" : "info", isDone && w.lam_fcverified ? "shield-check" : "") +
           (isDone ? (w.lam_fcverified ? '<span class="lk-small lk-faint">' + LK.esc(w.lam_fcverified) + '</span>' : "")
-            : '<span class="lk-small ' + (ageDays(w.createdon) > 30 ? "lk-bad" : "lk-faint") + '">Open ' + ageDays(w.createdon) + ' d</span>' +
+            : '<span class="lk-small ' + (relAge > 30 ? "lk-bad" : "lk-faint") + '">Open ' + relAge + ' d since release' + (toStart(w) != null ? " \u00b7 " + startTxt(toStart(w)) : "") + '</span>' +
               '<span class="lk-btn sm" data-verify="' + w.msdyn_workorderid + '" style="cursor:pointer;font-size:12px;color:var(--brand)">' + LK.icon("shield-check", { size: 12 }) + ' Verify &amp; close</span>')
           : pill("Needs change", "warn");
       } else {
@@ -207,11 +211,11 @@ function draw(d) {
   var open = d.wos.filter(function (w) { return WO_DONE.indexOf(w.msdyn_systemstatus) < 0; });
   if (open.length) {
     R += '<div class="lk-card" style="margin-bottom:12px"><div class="h">' + LK.icon("timer", { size: 16 }) + '<span class="lk-grow">Open field-change WOs: aging</span>' +
-      '<span class="lk-small lk-faint">' + open.length + ' open</span></div>' + open.map(function (w) {
-        var a = ageDays(w.createdon), toGo = w.msdyn_timefrompromised ? Math.ceil((new Date(w.msdyn_timefrompromised).getTime() - Date.now()) / 864e5) : null;
+      '<span class="lk-small lk-faint">' + open.length + ' open \u00b7 released ' + LK.esc(fmt(dd(relAt))) + '</span></div>' + open.map(function (w) {
+        var a = relAge, toGo = toStart(w);
         return '<div class="lk-row" style="padding:3px 0"><span class="wo" data-wo="' + w.msdyn_workorderid + '">WO ' + LK.esc(w.msdyn_name) + '</span><span class="lk-small lk-grow" style="margin-left:8px">' +
           LK.esc(eqOf(lk(w, "_msdyn_customerasset_value"))) + '</span>' + pill("Open " + a + " d", a > 30 ? "bad" : a > 14 ? "warn" : "") +
-          (toGo != null ? '<span class="lk-small lk-faint" style="margin-left:6px">' + (toGo >= 0 ? "starts in " + toGo + " d" : "overdue " + (-toGo) + " d") + '</span>' : "") + '</div>';
+          (toGo != null ? '<span class="lk-small lk-faint" style="margin-left:6px">' + startTxt(toGo) + '</span>' : "") + '</div>';
       }).join("") + '</div>';
   }
   if (!tc) {

@@ -566,6 +566,8 @@ STD_COLS = {
                         ("lam_committedshipdate", "date", "Manufacturing Committed Ship Date", None),
                         ("lam_moveindate", "date", "Customer Move-in Date", None),
                         ("lam_partshortages", "memo", "Part Shortages", None),
+                        # 5.A offline customer sign-off (on "Work Order - Service", section lam_wosec_signoff_svc)
+                        ("lam_customercomments", "memo", "Customer Comments", 2000),
                         ("lam_lamstatus", "choice", "Work Order Status (Lam)", ["Open", "Closed"])],
     # Micro-tasks
     "msdyn_workorderservicetask": [("lam_skills", "text", "Skills", None), ("lam_headcount", "int", "Headcount", None),
@@ -701,7 +703,8 @@ def attr_body(name, typ, display, extra):
     if typ == "text":
         return {**base, "@odata.type": "Microsoft.Dynamics.CRM.StringAttributeMetadata", "MaxLength": 400, "FormatName": {"Value": "Text"}}
     if typ == "memo":
-        return {**base, "@odata.type": "Microsoft.Dynamics.CRM.MemoAttributeMetadata", "MaxLength": 100000, "Format": "TextArea"}
+        return {**base, "@odata.type": "Microsoft.Dynamics.CRM.MemoAttributeMetadata", "MaxLength": extra if isinstance(extra, int) else 100000,
+                "Format": "TextArea"}
     if typ == "int":
         return {**base, "@odata.type": "Microsoft.Dynamics.CRM.IntegerAttributeMetadata", "MinValue": -2147483648, "MaxValue": 2147483647, "Format": "None"}
     if typ == "decimal":

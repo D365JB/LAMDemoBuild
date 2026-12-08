@@ -21,6 +21,7 @@ S5B_ANSWER = ("Early HER cracking with worn quartz cover rings is a known intera
               "Replace the HER and both quartz cover rings together, torque the clamp ring to the procedure value, and return the cracked HER "
               "for failure analysis under the warranty claim. Use the two-hand ring tool to keep fingers clear of the clamp.")
 _s5b_orig_lines, _s5b_orig_close, _s5b_orig_validate = _s5_lines, _s5_close, fs_validatewarranty
+_s5b_orig_debrief = s5_debrief
 _s5b_orig_cq_apply, _s5b_orig_sap_apply = APPLY["cq.createncr"], APPLY["sap.createsparesorder"]
 
 
@@ -148,24 +149,28 @@ def s5b_partsrequest(log_id, log):
         p = _s5b_prod(ln["pn"])
         if not p:
             return _done(log_id, f"Part {ln['pn']} not found.", failed=True)
+        sup = None
         if p.get("_lam_supersededby_value"):
             s = dv("GET", f"products({p['_lam_supersededby_value']})?$select={PROD_COLS}")
-            notes.append(f"{p['productnumber']} superseded by {s['productnumber']} (KB-2004); successor ordered")
+            sup = f"{p['productnumber']} superseded by {s['productnumber']}"
+            notes.append(f"{sup} (KB-2004); successor ordered")
             p = s
-        parts.append((p, float(ln.get("qty") or 1), ln))
+        parts.append((p, float(ln.get("qty") or 1), ln, sup))
     if not parts:
         return _done(log_id, "No parts in the request.", failed=True)
     need = rq.get("needBy") or (dt.date.today() + dt.timedelta(days=1 if urgency == "Machine Down" else 3)).isoformat()
     why = f"Reason: {reason}" + (f" Removed: {rq['condition']}" if rq.get("condition") else "") + (f" ({'; '.join(notes)})" if notes else "")
-    cno, created = _field_parts(w, [(p, int(q)) for p, q, _ in parts], urgency, need, why)
-    for p, q, ln in parts:
+    cno, created = _field_parts(w, [(p, int(q)) for p, q, _, _ in parts], urgency, need, why)
+    entitled = w.get("lam_billingbasis") == BILL["Entitled"]
+    for p, q, ln, sup in parts:
         _add_part(wid, p, q)
         _s5b_charge(wid, f"{wo} Part {p['productnumber']}", {
             "lam_linetype": S5B_LINE["Part"], "lam_chargestatus": S5B_ST["Requested"], "lam_qty": q, "lam_amountusd": round(float(p.get("price") or 0) * q, 2),
-            "lam_reason": (reason + (f" | Removed part: {rq['condition']}" if rq.get("condition") else ""))[:4000],
+            "lam_reason": (reason + (f" | Removed part: {rq['condition']}" if rq.get("condition") else "") + (f" | {sup}" if sup else ""))[:4000],
+            "lam_coverage": S5B_COV["Entitled"] if entitled else None,
             "lam_serialremoved": (ln.get("removedSerial") or rq.get("removedSerial")) if ln.get("serialised", True) else None,
             "lam_extref": f"{cno} ({urgency})", "lam_commitdate": need}, p["productid"])
-    lines = ", ".join(f"{p['productnumber']} x{q:g}" for p, q, _ in parts)
+    lines = ", ".join(f"{p['productnumber']} x{q:g}" for p, q, _, _ in parts)
     _s5_note(wid, f"Field parts request {cno} ({urgency})", f"Requested from WO {wo}: {lines}. Need by {need}. {why}")
     _done(log_id, f"WO {wo}: field parts request {cno} ({urgency}) for {lines}" + (" sent to the spares flow; SAP order being created." if created
                                                                                  else " already open; lines added to the WO.")
@@ -305,6 +310,12 @@ def _s5b_capture(w, rq):
                                                               "lam_amountusd": round(float(pr.get("price") or 0) * q, 2), "lam_ibrule": f"{rid}: {why}"[:100]},
                     pr["productid"])
     bks = _q(f"bookableresourcebookings?$select=name,duration,starttime,_resource_value&$filter=_msdyn_workorder_value eq {wid}&$orderby=starttime asc,name asc")
+    if warranty_basis:
+        # the resident engineer who created the WO (its first booking) replaced the part: warranty hours go to them first
+        ins = dv("GET", f"msdyn_workorders({wid})?$select=msdyn_instructions").get("msdyn_instructions") or ""
+        m = re.search(r"resident engineer .*?\((ENG-[A-Z0-9]+)\)", ins)
+        if m:
+            bks.sort(key=lambda b: (b.get("name") or "") != f"{wo} {m.group(1)}")
     left = war_h if "R-WAR-02" in rules else 0
     for b in bks:
         if "COBOT" in (b.get("name") or ""):
@@ -408,6 +419,80 @@ def _s5b_ib(w, asset, rq):
     return done, add
 
 
+def _s5b_multipart(w):
+    """5.4 scope: service WO (not Tool Install, basis not Warranty/Mixed) whose field parts request has more than one part line or swapped a
+    superseded part -> its Part charge lines, else None (the 5.2 single-part debrief stays as it is)."""
+    if w.get("lam_billingbasis") in (BILL["Warranty"], BILL["Mixed"]) or _s5_install(w):
+        return None
+    ch = _s5b_charges(w["msdyn_workorderid"], ["Part"])
+    if len(ch) > 1 or any("superseded" in (g.get("lam_reason") or "").lower() for g in ch):
+        return ch
+    return None
+
+
+def _s5b_reason(g):
+    """Engineer's words on a parts-request line -> (reason, removed-part condition)."""
+    bits = [b.strip() for b in (g.get("lam_reason") or "").split(" | ")]
+    cond = next((b[len("Removed part:"):].strip() for b in bits if b.startswith("Removed part:")), "")
+    return bits[0] if bits else "", cond
+
+
+# ---- UC5.4-05/06, 5.4.E4, SB33: debrief of a multi-part field parts request; every part through the installed-base rules
+def s5b_debrief(log_id, log):
+    w = _wo(log["_lam_workorder_value"])
+    ch = _s5b_multipart(w)
+    if not ch:
+        return _s5b_orig_debrief(log_id, log)
+    wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
+    rq = _s5_req(log)
+    patch = {}
+    if rq.get("travel") is not None:
+        patch["lam_travelhours"] = float(rq["travel"])
+    if rq.get("expenses") is not None:
+        patch["lam_otherexpenses"] = float(rq["expenses"])
+    if patch:
+        dv("PATCH", f"msdyn_workorders({wid})", patch)
+    asset = _asset(w["_msdyn_customerasset_value"])
+    eq = asset["lam_equipmentid"]
+    who = rq.get("confirmedBy")
+    if not who or who == "engineer":
+        bks = _q(f"bookableresourcebookings?$select=name,_resource_value&$filter=_msdyn_workorder_value eq {wid}&$orderby=starttime asc")
+        who = next((fv(b, "_resource_value") for b in bks if "COBOT" not in (b.get("name") or "")), None) or "the engineer"
+    sup = lambda g: "superseded" in (g.get("lam_reason") or "").lower()  # noqa: E731
+    rem = next((g for g in ch if g.get("lam_serialremoved") and not sup(g)), None) or next((g for g in ch if g.get("lam_serialremoved")), None)
+    src = rem or ch[0]
+    rpn, rser = src["lam_name"].split(" Part ", 1)[-1], (rem or {}).get("lam_serialremoved")
+    why, cond = _s5b_reason(src)
+    ib, applied = _s5b_ib(w, asset, rq)
+    steward = [x for x in ib if "Steward review" in x]
+    pp = {"ib": ib, "open": [f"steward review: {x}" for x in steward],
+          "cq": {"part": rpn, "serial": rser, "reason": why or "-", "failureMode": cond or why or "-", "engineer": who}}
+    base = _s5_deferred(lambda lid, lg: fs_debrief(lid, lg, perpart=pp), log_id, log)
+    if not base:
+        return
+    tc = f"TC-AM-{stable_num(wo, 'tc', digits=6):06d}"
+    audit_log("Teamcenter", "AsMaintainedUpdate", {"lam_workorder": ("msdyn_workorders", wid)},
+              {"equipment": eq, "workOrder": wo, "applied": applied, "rules": ib, "pendingSteward": steward},
+              {"changeNotice": tc, "status": "Released"},
+              f"WO {wo}: {len(applied)} as-maintained change(s) on {eq} released in Teamcenter ({tc}); {len(steward)} held for the steward.")
+    ehs = f"EHS-{stable_num(wo, 'ehs', digits=5):05d}"
+    audit_log("ComplianceQuest", "SafetyRecord", {"lam_workorder": ("msdyn_workorders", wid)},
+              {"workOrder": wo, "equipment": eq, "controls": ["LOTO on all energy sources"], "incidents": [], "reportedBy": who},
+              {"recordId": ehs, "type": "Work safety record (no incident)"}, f"WO {wo}: safety record {ehs} (LOTO; no incident).")
+    core = (_s5b_core(w, "start", rpn, rser, f"Exchange core return: {why}"[:4000]) if rem
+            else "no core return (no part line with a removed serial)")
+    _s5_note(wid, f"Debrief (confirmed by {who}) - WO {wo}",
+             "Installed base by rule, per part:\n" + "\n".join(f"- {x}" for x in ib)
+             + f"\nTeamcenter {tc}. Quality record on {rpn} s/n {rser or '-'}: {cond or why}. {core[:1].upper() + core[1:]}.")
+    agent_action(f"Debrief installed base: WO {wo}", AGENT_WOGEN, {"workOrder": wo, "equipment": eq, "parts": [g["lam_name"] for g in ch]},
+                 "\n".join(ib), 0.9, wo_id=wid, human=None, ref=f"WO {wo}")
+    sfx = f" Confirmed by {who}. Teamcenter {tc}; EHS {ehs}; {core}."
+    head = base[0]
+    if len(head) + len(sfx) > 400:
+        head = head[:400 - len(sfx) - 4].rsplit(";", 1)[0] + " ..."
+    _done(log_id, head + sfx, base[1])
+
+
 def s5b_warrantydebrief(log_id, log):
     w = _wo(log["_lam_workorder_value"])
     wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
@@ -438,7 +523,10 @@ def s5b_warrantydebrief(log_id, log):
     core = ""
     if her and not re.search(r"RMA-\d+", _s5_ext(wid).get("lam_corereturn") or ""):
         core = _s5b_core(w, "start", pn, serial, "Failed part returned for warranty failure analysis")
-    cl = _q("lam_warrantyclaims?$select=lam_warrantyclaimid,lam_name&$filter=lam_name eq 'WC-5501'&$top=1")
+    cl = _q(f"lam_warrantyclaims?$select=lam_warrantyclaimid,lam_name&$filter=_lam_workorder_value eq {wid}&$orderby=createdon asc&$top=1")
+    if not cl and wo == "34534":
+        # the hero keeps the demo number WC-5501 while it is not linked to another work order
+        cl = _q("lam_warrantyclaims?$select=lam_warrantyclaimid,lam_name&$filter=lam_name eq 'WC-5501' and _lam_workorder_value eq null&$top=1")
     war_h = sum(float(g.get("lam_hours") or 0) for g in _s5b_charges(wid, ["Labor"]) if g.get("lam_coverage") == S5B_COV["Warranty"])
     cbody = {"lam_parts": f"{pn} {fv(her, '_lam_product_value') or ''}, serial {serial}"[:400] if her else None, "lam_laborhours": war_h,
              "lam_failurecontext": notes, "lam_claimstatus": CLAIM_STATUS["Submitted"], "lam_decision": CLAIM_DECISION["Pending"],
@@ -448,7 +536,7 @@ def s5b_warrantydebrief(log_id, log):
         cid, cname = cl[0]["lam_warrantyclaimid"], cl[0]["lam_name"]
         dv("PATCH", f"lam_warrantyclaims({cid})", cbody)
     else:
-        cname = "WC-5501"
+        cname = "WC-{}".format(_next_free("lam_warrantyclaims", "lam_name", 5502, "WC-{}"))
         cid = dv("POST", "lam_warrantyclaims?$select=lam_warrantyclaimid", {"lam_name": cname, **{k: v for k, v in cbody.items() if v is not None}})["lam_warrantyclaimid"]
     safety = re.search(r"pinch\w* fingers|injur\w+", notes, re.I)
     new_log("ComplianceQuest", "CreateNCR", {"lam_warrantyclaim": ("lam_warrantyclaims", cid), "lam_workorder": ("msdyn_workorders", wid)},
@@ -650,6 +738,9 @@ def s5b_fcprioritize(log_id, log):
     if not tc:
         return _done(log_id, f"{fc['lam_name']}: find the affected tools first.", failed=True)
     note = FIXTURES.get("teamcenter.whereused", {}).get("asMaintained", {})
+    ch = FIXTURES.get("teamcenter.whereused", {}).get("changes", {}).get(fc["lam_name"])
+    wos = {w["_msdyn_customerasset_value"]: w for w in
+           _q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name,lam_fcverified,_msdyn_customerasset_value&$filter=_lam_fieldchange_value eq {fc_id}")}
     ranked = []
     for t in [t for t in tc["tools"] if t["status"] == "AFFECTED"]:
         a = _q(f"msdyn_customerassets?$select={ASSET_COLS}&$filter=lam_equipmentid eq '{_s(t['equipmentId'])}'&$top=1")
@@ -662,13 +753,19 @@ def s5b_fcprioritize(log_id, log):
         if cases:
             score += len(cases)
             why.append(f"{len(cases)} open case(s) {', '.join(c.get('lam_caseid') or '' for c in cases)}")
-        if (note.get(t["equipmentId"]) or {}).get("note"):
-            score += 1
-            why.append(note[t["equipmentId"]]["note"].rstrip("."))
-        ranked.append((score, t["equipmentId"], why))
-    ranked.sort(key=lambda r: (-r[0], r[1]))
-    text = "\n".join(f"{i}. {eq} (score {s}): {'; '.join(w)}" for i, (s, eq, w) in enumerate(ranked, 1))
-    dv("PATCH", f"lam_fieldchanges({fc_id})", {"lam_priorityrank": text})
+        rec = note.get(t["equipmentId"]) or {}
+        if rec.get("note"):
+            score += int(rec.get("riskScore") or 1)
+            why.append(rec["note"].rstrip("."))
+        w = wos.get(a.get("msdyn_customerassetid"))
+        waiting = bool(w and ch and not w.get("lam_fcverified") and not _s5b_fc_recorded(w["msdyn_workorderid"], ch)[0])
+        if waiting:
+            why.append(f"work recorded on WO {w['msdyn_name']}, awaiting verification")
+        ranked.append((score, t["equipmentId"], why, waiting))
+    ranked.sort(key=lambda r: (r[3], -r[0], r[1]))
+    text = "\n".join(f"{i}. {eq} (score {s}): {'; '.join(w)}" for i, (s, eq, w, _) in enumerate(ranked, 1))
+    # campaign windows are handed out in lam_affectedtools order: keep it in priority order
+    dv("PATCH", f"lam_fieldchanges({fc_id})", {"lam_priorityrank": text, "lam_affectedtools": " ".join(r[1] for r in ranked)})
     agent_action(f"Field change priority: {fc['lam_name']}", AGENT_FIELDCHANGE, {"change": fc["lam_name"], "criteria": ["tool down", "open cases", "risk", "combine with PM"]},
                  text, 0.9, human=None, ref=fc["lam_name"], fc_id=fc_id)
     _done(log_id, f"{fc['lam_name']}: {len(ranked)} affected tools ranked by criticality and risk: " + ", ".join(r[1] for r in ranked) + ".", {"ranked": text})
@@ -679,17 +776,33 @@ def s5b_fcwindow(log_id, log):
     fc = _fc(fc_id)
     rq = _s5_req(log)
     window = (rq.get("window") or "Q2 2027").strip()
-    who = rq.get("contact") or "Customer 2 fab manager"
+    who = rq.get("contact") or "Customer 2 fab manager, Fab 12A"
     when = rq.get("date") or dt.date.today().isoformat()
-    text = f"Customer 2 confirmed {window} window - {who}, {when}"
+    text = f"Customer 2 confirmed {window} window - {who}, {when}; recorded by {_who(log)}"
     dv("PATCH", f"lam_fieldchanges({fc_id})", {"lam_customertiming": text[:400]})
-    wos = _q(f"msdyn_workorders?$select=msdyn_workorderid&$filter=_lam_fieldchange_value eq {fc_id}")
+    # priority 1 gets the earliest slot: same slots as campaign WO creation, in lam_affectedtools (= priority) order
+    eqs = (fc.get("lam_affectedtools") or "").split()
+    start, end = _quarter(text)
+    slot = max(7, ((end - start).days - 14) // max(len(eqs), 1))
+    ch = FIXTURES.get("teamcenter.whereused", {}).get("changes", {}).get(fc["lam_name"]) or {}
+    days = max(2, int(float(ch.get("hoursPerTool") or 8) // 8) + 1)
+    wos = _q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name,lam_fcverified,_msdyn_customerasset_value&$filter=_lam_fieldchange_value eq {fc_id}")
+    moved = []
     for w in wos:
-        dv("PATCH", f"msdyn_workorders({w['msdyn_workorderid']})", {"lam_customerwindow": text[:400]})
+        body = {"lam_customerwindow": text[:400]}
+        eq = dv("GET", f"msdyn_customerassets({w['_msdyn_customerasset_value']})?$select=lam_equipmentid").get("lam_equipmentid") if w.get("_msdyn_customerasset_value") else None
+        booked = _q(f"bookableresourcebookings?$select=bookableresourcebookingid&$filter=_msdyn_workorder_value eq {w['msdyn_workorderid']}&$top=1")
+        if eq in eqs and not w.get("lam_fcverified") and not booked:
+            ws = start + dt.timedelta(days=7 + eqs.index(eq) * slot)
+            body.update(msdyn_timefrompromised=ws.isoformat(), msdyn_timetopromised=(ws + dt.timedelta(days=days)).isoformat())
+            moved.append(f"{eqs.index(eq) + 1}. {eq} WO {w['msdyn_name']} from {ws:%d %b %Y}")
+        dv("PATCH", f"msdyn_workorders({w['msdyn_workorderid']})", body)
+    moved.sort()
     agent_action(f"Customer window confirmed: {fc['lam_name']}", AGENT_FIELDCHANGE, {"change": fc["lam_name"], "window": window, "contact": who},
-                 f"{text}; recorded by {_who(log)}" + (f"; {len(wos)} campaign WO(s) updated." if wos else "; campaign WOs will use this window."), 0.95,
+                 text + (f"; {len(wos)} campaign WO(s) updated." if wos else "; campaign WOs will use this window, in priority order.")
+                 + ("\nSlots in priority order:\n" + "\n".join(moved) if moved else ""), 0.95,
                  human=None, ref=fc["lam_name"], fc_id=fc_id)
-    _done(log_id, f"{fc['lam_name']}: {text}" + (f"; {len(wos)} campaign WO(s) updated." if wos else "."))
+    _done(log_id, f"{fc['lam_name']}: {text}" + (f"; {len(wos)} campaign WO(s) updated" + (", slots in priority order" if moved else "") + "." if wos else "."))
 
 
 def _s5b_kit_prod(pn, label):
@@ -749,6 +862,26 @@ def _s5b_fc_execute(w, ch, kit):
     return f"Crew {', '.join(c for c in crew if c)} ({hrs:g} h each), kit {kit} x{qty:g} used, debrief recorded."
 
 
+def _s5b_fc_recorded(wid, ch):
+    """Decision D2: work recorded on a campaign WO -> (missing, completed bookings, Used kit lines). Nothing is created here."""
+    kit, bom = ch["kit"].replace("(synthetic) ", ""), ch["appliesTo"]["fixedInBom"]
+    missing = []
+    bks = [b for b in _q(f"bookableresourcebookings?$select=name,_resource_value,_bookingstatus_value&$filter=_msdyn_workorder_value eq {wid}")
+           if fv(b, "_bookingstatus_value") == "Completed"]
+    if not bks:
+        missing.append("no completed booking")
+    p = _s5b_prod(kit)
+    used = _q(f"msdyn_workorderproducts?$select=msdyn_quantity&$filter=_msdyn_workorder_value eq {wid} and _msdyn_product_value eq {p['productid']}"
+              " and msdyn_linestatus eq 690970001") if p else []
+    if not used:
+        missing.append(f"kit {kit} not consumed")
+    notes = [n for n in _q(f"annotations?$select=subject,notetext&$filter=_objectid_value eq {wid} and startswith(subject,'Debrief')")
+             if re.search(rf"\b(BOM )?rev(ision)? {re.escape(bom)}\b", n.get("notetext") or "", re.I)]
+    if not notes:
+        missing.append(f"no debrief note recording BOM revision {bom}")
+    return missing, bks, used
+
+
 def s5b_fcverify(log_id, log):
     w = _wo(log["_lam_workorder_value"])
     wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
@@ -760,7 +893,11 @@ def s5b_fcverify(log_id, log):
     a = dv("GET", f"msdyn_customerassets({w['_msdyn_customerasset_value']})?$select=msdyn_customerassetid,lam_equipmentid,lam_installedupgrades")
     eq = a["lam_equipmentid"]
     kit = ch["kit"].replace("(synthetic) ", "")
-    done_txt = _s5b_fc_execute(w, ch, kit)
+    missing, bks, used = _s5b_fc_recorded(wid, ch)
+    if missing:
+        return _done(log_id, f"WO {wo} not verified: {'; '.join(missing)}.", {"missing": missing}, failed=True)
+    crew = sorted({fv(b, "_resource_value") or "" for b in bks} - {""})
+    done_txt = f"Recorded work: {len(bks)} completed booking(s) ({', '.join(crew)}), kit {kit} x{sum(float(u.get('msdyn_quantity') or 0) for u in used):g} used, debrief recorded."
     tc = f"TC-VF-{stable_num(wo, 'verify', digits=6):06d}"
     audit_log("Teamcenter", "VerifyAsMaintained", {"lam_workorder": ("msdyn_workorders", wid), "lam_fieldchange": ("lam_fieldchanges", fc_id)},
               {"equipment": eq, "fco": ch["fco"], "kit": kit, "expectedBom": ch["appliesTo"]["fixedInBom"]},
@@ -790,4 +927,4 @@ INTERNAL.update({"fsagent.s5breworkorder": s5b_reworkorder, "fsagent.s5bpartsreq
                  "fsagent.s5bexpertask": s5b_expertask, "fsagent.s5bpassdown": s5b_passdown, "fsagent.s5bcore": s5b_core,
                  "fsagent.s5bcaptureline": s5b_captureline, "fsagent.s5bwarrantydebrief": s5b_warrantydebrief, "fsagent.s5bcloseclaim": s5b_closeclaim,
                  "fsagent.s5bfcprioritize": s5b_fcprioritize, "fsagent.s5bfcwindow": s5b_fcwindow, "fsagent.s5bfcverify": s5b_fcverify,
-                 "fsagent.validatewarranty": s5b_validatewarranty})
+                 "fsagent.validatewarranty": s5b_validatewarranty, "fsagent.debrief": s5b_debrief})

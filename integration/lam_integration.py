@@ -5794,7 +5794,9 @@ def _a13_check(d, src):
     return f"unknown source id in text: {sorted(bad)}" if bad else None
 
 
-def fs_debrief(log_id, log):
+def fs_debrief(log_id, log, perpart=None):
+    """perpart (5.4 multi-part requests, from ext/s5b): {"ib": [...], "open": [...], "cq": {part, serial, reason, failureMode, engineer}}
+    replaces the fixed turbo pump steward review and the fixed failure record. None = the 5.2 path."""
     w = _wo(log["_lam_workorder_value"])
     wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
     asset = _asset(w["_msdyn_customerasset_value"])
@@ -5810,17 +5812,26 @@ def fs_debrief(log_id, log):
     eq = asset["lam_equipmentid"]
     newser = f"TP-{stable_num(wo, eq, digits=6):06d}"
     pn = parts[0]["productnumber"] if parts else "Turbo pump"
-    dv("POST", "lam_ibchangereviews", {
-        "lam_name": f"{eq}: {pn} replaced (WO {wo})"[:100], "lam_workorder@odata.bind": f"/msdyn_workorders({wid})",
-        "lam_asset@odata.bind": f"/msdyn_customerassets({asset['msdyn_customerassetid']})", "lam_reviewstatus": IB_PENDING,
-        "lam_proposedchange": f"As-maintained BOM: {pn} removed and replaced with new serial {newser} on {eq} (debrief WO {wo}).",
-        "lam_conflict": (f"Steward review: the debrief's removed serial does not match the as-maintained BOM ({asset.get('lam_configasmaintained') or 'BOM'}"
-                         " lists a different turbo pump serial). Confirm before the change is written to the installed base / Teamcenter.")})
+    if not perpart:
+        dv("POST", "lam_ibchangereviews", {
+            "lam_name": f"{eq}: {pn} replaced (WO {wo})"[:100], "lam_workorder@odata.bind": f"/msdyn_workorders({wid})",
+            "lam_asset@odata.bind": f"/msdyn_customerassets({asset['msdyn_customerassetid']})", "lam_reviewstatus": IB_PENDING,
+            "lam_proposedchange": f"As-maintained BOM: {pn} removed and replaced with new serial {newser} on {eq} (debrief WO {wo}).",
+            "lam_conflict": (f"Steward review: the debrief's removed serial does not match the as-maintained BOM ({asset.get('lam_configasmaintained') or 'BOM'}"
+                             " lists a different turbo pump serial). Confirm before the change is written to the installed base / Teamcenter.")})
     dv("PATCH", f"msdyn_customerassets({asset['msdyn_customerassetid']})", {"lam_toolstatus": TOOL_UP})
     cq = f"CQ-FR-{stable_num(wo, 'cq', digits=5):05d}"
-    audit_log("ComplianceQuest", "FailureRecord", {"lam_workorder": ("msdyn_workorders", wid)},
-              {"workOrder": wo, "equipment": eq, "part": pn, "failureMode": "bearing wear", "alarm": case.get("lam_alarmid")},
-              {"recordId": cq, "status": "Open", "returnToFactory": True}, f"WO {wo}: failure record {cq} for {pn} (bearing wear); RMA to factory.")
+    if perpart:
+        fr = perpart["cq"]
+        audit_log("ComplianceQuest", "FailureRecord", {"lam_workorder": ("msdyn_workorders", wid)},
+                  {"workOrder": wo, "equipment": eq, "part": fr["part"], "removedSerial": fr["serial"], "reasonForReplacement": fr["reason"],
+                   "failureMode": fr["failureMode"], "engineer": fr.get("engineer"), "alarm": case.get("lam_alarmid")},
+                  {"recordId": cq, "status": "Open", "returnToFactory": True},
+                  f"WO {wo}: failure record {cq} for {fr['part']} s/n {fr['serial'] or '-'} ({fr['failureMode']})"[:390] + "; RMA to factory.")
+    else:
+        audit_log("ComplianceQuest", "FailureRecord", {"lam_workorder": ("msdyn_workorders", wid)},
+                  {"workOrder": wo, "equipment": eq, "part": pn, "failureMode": "bearing wear", "alarm": case.get("lam_alarmid")},
+                  {"recordId": cq, "status": "Open", "returnToFactory": True}, f"WO {wo}: failure record {cq} for {pn} (bearing wear); RMA to factory.")
     cost = labor * LABOR_RATE + sum(float(p.get("standardcost") or 0) for p in parts)
     billable = w.get("lam_billingbasis") == BILL["Billable"]
     sc = f"SC-{stable_num(wo, 'sc', digits=7):07d}"
@@ -5832,7 +5843,12 @@ def fs_debrief(log_id, log):
     cite = f"{kb['lam_articleid']} {_kb_ver(kb)}" if kb else "none"
     tasks = _q(f"msdyn_workorderservicetasks?$select=msdyn_name,msdyn_description,lam_parts,lam_safety,lam_qccheckpoint"
                f"&$filter=_msdyn_workorder_value eq {wid}&$orderby=msdyn_lineorder")
-    open_items = [f"steward review of the installed base change ({pn} new serial {newser})", f"{cq} RMA of the removed {pn} to the factory"]
+    if perpart:
+        open_items = perpart["open"] + [f"{cq} RMA of the removed {perpart['cq']['part']} to the factory"]
+        ib_txt = "installed base per part: " + "; ".join(perpart["ib"])
+    else:
+        open_items = [f"steward review of the installed base change ({pn} new serial {newser})", f"{cq} RMA of the removed {pn} to the factory"]
+        ib_txt = f"installed base change {pn} -> {newser} sent to steward review"
     draft, path, res = _a13_draft(log, w, asset, case, kb, tasks, parts, pn, labor, open_items)
     model_name = _model(asset)
     article = (["Symptom: " + draft["symptom"], "Cause: " + draft["cause"], "Resolution:"]
@@ -5861,7 +5877,7 @@ def fs_debrief(log_id, log):
         dv("PATCH", f"msdyn_workorders({wid})", {"msdyn_systemstatus": WO_SYS["Completed"]})
     except RuntimeError as e:
         logging.warning("WO complete failed: %s", e)
-    _done(log_id, f"Debrief WO {wo}: {len(bks)} booking(s) completed, {labor:g} h labor; installed base change {pn} -> {newser} sent to steward review; "
+    _done(log_id, f"Debrief WO {wo}: {len(bks)} booking(s) completed, {labor:g} h labor; {ib_txt}; "
                   f"ComplianceQuest {cq}; SAP {sc} ({'invoiced' if billable else 'entitled, no invoice'}); knowledge candidate drafted citing {cite} "
                   "(validator required); pass-down note; tool Up.")
 
@@ -5981,7 +5997,7 @@ def mock_teamcenter_whereused(req, fx):
         else:
             row.update(status="AFFECTED", reason=f"BOM revision {bom} has the old part; change needed (fixed in revision {ap['fixedInBom']})." + (f" {rec['note']}" if rec.get("note") else ""))
         out.append(row)
-    return 200, {"change": req["change"], "fco": ch["fco"], "title": ch["title"], "reason": ch["reason"], "kit": ch["kit"],
+    return 200, {"change": req["change"], "fco": ch["fco"], "released": ch.get("released"), "title": ch["title"], "reason": ch["reason"], "kit": ch["kit"],
                  "hoursPerTool": ch["hoursPerTool"], "engineers": ch["engineers"], "appliesTo": ap, "tools": out}
 
 
