@@ -30,12 +30,19 @@ const lines = [
 ];
 
 function harness(overrides = {}) {
-    const nodes = {}, calls = [], writes = [], downloads = [], buttons = [];
+    const nodes = {}, calls = [], writes = [], downloads = [], buttons = [], entitlementLinks = [], opened = [];
     const esc = text => String(text ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
     const element = selector => nodes[selector] ||= {
         innerHTML: "", textContent: "", style: {}, value: "",
         querySelector: child => element(selector + " " + child),
         querySelectorAll: child => {
+            if (child === "a[data-entitlement]") {
+                entitlementLinks.length = 0;
+                for (const match of element(selector).innerHTML.matchAll(/data-entitlement="([^"]+)"/g)) {
+                    entitlementLinks.push({ getAttribute: () => match[1] });
+                }
+                return entitlementLinks;
+            }
             if (child !== "[data-history-note]") { return []; }
             buttons.length = 0;
             for (const match of element(selector).innerHTML.matchAll(/data-history-note="([^"]+)"/g)) {
@@ -50,6 +57,7 @@ function harness(overrides = {}) {
             calls.push({ entity, id });
             if (entity === "annotation") { return { documentbody: "aHRtbA==", filename: "V1.html", mimetype: "text/html" }; }
             if (entity === "quote") { return row; }
+            if (entity === "msdyn_agreement") { return overrides.agreement; }
             return id === "deal" ? { lam_dealstatus: 520000002, lam_oppid: "70005" } :
                 { lam_oppid: "12350", estimatedvalue: 4015400, _lam_deal_value: "deal", lam_serviceproduct: { productnumber: "SVC-FLEET-MATCH" } };
         },
@@ -78,13 +86,15 @@ function harness(overrides = {}) {
         document: { querySelectorAll: () => [] },
         LK: {
             X: () => ({ WebApi: api, Navigation: { openFile: async (...args) => { downloads.push(args); } } }),
-            $: element, esc, money: value => "$" + value, recordId: () => row.quoteid, param: () => "quote",
+            $: element, esc, money: value => "$" + value, recordId: () => overrides.agreement?.msdyn_agreementid || row.quoteid,
+            param: () => overrides.agreement ? "msdyn_agreement" : "quote",
             icon: () => "", fv: (r, key) => r[key] ?? "", day: value => value || "", ago: () => "recently",
+            open: (entity, id) => opened.push({ entity, id }),
             get: async (entity, query) => (await api.retrieveMultipleRecords(entity, query)).entities
         }
     });
     vm.runInContext(historyScript, context);
-    return { context, helper: context.LQH, row, element, calls, writes, downloads, buttons, api };
+    return { context, helper: context.LQH, row, element, calls, writes, downloads, buttons, api, entitlementLinks, opened };
 }
 
 test("family history is scoped, version-labelled and available on V2 without opening V1", async () => {
@@ -171,6 +181,42 @@ test("Contract Desk opens Detailed immediately, supports Summary and renders ful
     h.element("#docS").onclick();
     assert.match(h.element("#qdoc").innerHTML, /Summary quote 400311_v2/);
     assert.doesNotMatch(h.element("#qdoc").innerHTML, /Current price steps/);
+    assert.deepEqual(h.writes, []);
+});
+
+test("agreement entitlement names open their own records without changing business data", async () => {
+    const entitlements = ["23435", "567658", "64567"].map(tool => ({
+        entitlementid: "ent-" + tool, name: "ENT-456800-" + tool, lam_asset: { lam_equipmentid: tool },
+        startdate: "2027-01-01", enddate: "2027-12-31", statecode: "Waiting"
+    }));
+    entitlements[2].name += ' <review & "confirm">';
+    const h = harness({
+        agreement: { msdyn_agreementid: "agreement-current", lam_contractnumber: "456800", msdyn_systemstatus: "Active" },
+        read: entity => entity === "entitlement" ? { entities: entitlements } : undefined
+    });
+    vm.runInContext(inline("gap_s3_desk.html"), h.context);
+    await settle();
+    assert.match(h.element("#app").innerHTML, /Entitlements \(3\)/);
+    assert.match(h.element("#app").innerHTML, /<a class="lnk" href="#" data-entitlement="ent-23435">ENT-456800-23435<\/a>/);
+    assert.match(h.element("#app").innerHTML, /&lt;review &amp; &quot;confirm&quot;>/);
+    const query = h.calls.find(call => call.entity === "entitlement").query;
+    assert.match(query, /\$select=entitlementid,/);
+    assert.match(query, /_lam_agreement_value eq agreement-current/);
+    let prevented = 0;
+    h.entitlementLinks.forEach(link => link.onclick({ preventDefault: () => prevented++ }));
+    assert.equal(prevented, 3);
+    assert.deepEqual(h.opened, entitlements.map(entitlement => ({ entity: "entitlement", id: entitlement.entitlementid })));
+    assert.deepEqual(h.writes, []);
+});
+
+test("agreement without entitlements keeps the activation placeholder and has no dead links", async () => {
+    const h = harness({
+        agreement: { msdyn_agreementid: "agreement-current", lam_contractnumber: "456800", msdyn_systemstatus: "Estimate" }
+    });
+    vm.runInContext(inline("gap_s3_desk.html"), h.context);
+    await settle();
+    assert.match(h.element("#app").innerHTML, /Created when the contract is activated/);
+    assert.equal(h.entitlementLinks.length, 0);
     assert.deepEqual(h.writes, []);
 });
 

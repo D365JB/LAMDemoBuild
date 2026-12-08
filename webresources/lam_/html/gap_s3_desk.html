@@ -260,7 +260,7 @@
     return X().WebApi.retrieveRecord("msdyn_agreement", id, "?$select=lam_contractnumber,lam_contracttype,lam_commercialmodel,msdyn_systemstatus,msdyn_startdate,msdyn_enddate,lam_icertisid,lam_icertisstatus," +
       "lam_icertisevents,lam_activationtrigger,lam_activationstatus,lam_renewalleaddays,lam_renewalwindowstart,lam_ponumber,lam_pocontractref,lam_poamount,lam_bookingchecklist,lam_s4contract,lam_legalreview,lam_activatedon,_lam_quote_value")
       .then(function (a) {
-        return LK.get("entitlement", "?$select=name,startdate,enddate,statecode,lam_approvedexceptions,description&$expand=lam_asset($select=lam_equipmentid)&$filter=_lam_agreement_value eq " + id + "&$orderby=name asc")
+        return LK.get("entitlement", "?$select=entitlementid,name,startdate,enddate,statecode,lam_approvedexceptions,description&$expand=lam_asset($select=lam_equipmentid)&$filter=_lam_agreement_value eq " + id + "&$orderby=name asc")
           .then(function (ents) { drawAgreement(a, ents); });
       });
   }
@@ -291,12 +291,15 @@
       '<div class="row"><button class="lk-btn" id="chk">Run booking checklist</button><button class="lk-btn primary" id="act"' + (active ? " disabled" : "") + '>Activate contract</button></div></div>' +
       '<div class="lk-card box"><h3>' + LK.icon("badge-check", { size: 15 }) + " Entitlements (" + ents.length + ")</h3>" +
       (ents.length ? '<table class="t"><tr><th>Entitlement</th><th>Tool</th><th>Dates</th><th>State</th><th>Approved exceptions</th></tr>' + ents.map(function (e) {
-        return "<tr><td>" + esc(e.name) + "</td><td>" + esc((e.lam_asset || {}).lam_equipmentid || "account") + "</td><td>" + d10(e.startdate) + " &rarr; " + d10(e.enddate) + "</td><td>" + esc(LK.fv(e, "statecode")) +
+        return '<tr><td><a class="lnk" href="#" data-entitlement="' + esc(e.entitlementid) + '">' + esc(e.name) + "</a></td><td>" + esc((e.lam_asset || {}).lam_equipmentid || "account") + "</td><td>" + d10(e.startdate) + " &rarr; " + d10(e.enddate) + "</td><td>" + esc(LK.fv(e, "statecode")) +
           '</td><td class="mut">' + esc(e.lam_approvedexceptions || "-").replace(/\n/g, "<br>") + "</td></tr>";
       }).join("") + "</table>" : '<div class="mut">Created when the contract is activated.</div>') + "</div>" +
       '<div class="lk-card box"><h3>' + LK.icon("refresh", { size: 15 }) + " Renewal sweep</h3><div class=\"mut\">Generates the renewal deal, CID and quote when the window is open: per-line co-term and proration, removed services, warranty-ending tools added, current customer price.</div>" +
       '<div class="row"><label class="mut">As of</label><input id="asof" type="date" value="2027-10-01" /><label class="mut">Co-term to</label><input id="coterm" type="date" value="2028-12-31" />' +
       '<button class="lk-btn ai" id="sweep">' + LK.icon("sparkles", { size: 14 }) + " Run renewal sweep</button></div></div>";
+    Array.prototype.forEach.call(app.querySelectorAll("a[data-entitlement]"), function (el) {
+      el.onclick = function (event) { event.preventDefault(); LK.open("entitlement", el.getAttribute("data-entitlement")); };
+    });
     on("#save", function () { run(SYS.engine, "ContractSettings", "Saving activation trigger and renewal lead time", { trigger: val("#trig"), leadDays: val("#lead") }, "lam_agreement@odata.bind"); });
     on("#neg", function () { run(SYS.icertis, "NegotiatedChange", "Icertis: negotiated change on " + a.lam_contractnumber, { clause: val("#clause") }, "lam_agreement@odata.bind"); });
     on("#exe", function () { run(SYS.icertis, "Execute", "Icertis: execute " + a.lam_contractnumber, null, "lam_agreement@odata.bind"); });
