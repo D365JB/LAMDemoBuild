@@ -16,11 +16,19 @@ function quote(id, version, opportunity, total) {
     };
 }
 
-async function studio(current, quotes, opportunity = { name: "Tool opportunity" }, agreement = null) {
+async function studio(current, quotes, opportunity = { name: "Tool opportunity" }, agreement = null, options = {}) {
     const elements = {}, cards = [], opened = [], queries = [], related = [], actionButtons = [], notifications = [];
+    const navigation = [], forecastButtons = [], lineCards = [], requests = [];
     const element = selector => elements[selector] ||= {
-        innerHTML: "", textContent: "", style: {},
+        innerHTML: "", textContent: "", style: {}, scrollIntoView() {},
         querySelectorAll: child => {
+            if (selector === "#forecastRecords" && child === "[data-forecast]") {
+                forecastButtons.length = 0;
+                for (const match of element(selector).innerHTML.matchAll(/data-forecast="([^"]+)"/g)) {
+                    forecastButtons.push({ getAttribute: () => match[1] });
+                }
+                return forecastButtons;
+            }
             if (selector !== "#acts" || child !== "button") { return []; }
             actionButtons.length = 0;
             for (const match of element("#acts").innerHTML.matchAll(/data-i="(\d+)"/g)) {
@@ -32,6 +40,13 @@ async function studio(current, quotes, opportunity = { name: "Tool opportunity" 
     const context = {
         document: {
             querySelectorAll: selector => {
+                if (selector === "[data-l]") {
+                    lineCards.length = 0;
+                    for (const match of element("#lines").innerHTML.matchAll(/data-l="([^"]+)"/g)) {
+                        lineCards.push({ getAttribute: () => match[1], classList: { add() {} } });
+                    }
+                    return lineCards;
+                }
                 if (selector === "button[data-opp]") {
                     for (const match of element("#head").innerHTML.matchAll(/data-opp="([^"]+)"/g)) {
                         related.push({ getAttribute: () => match[1] });
@@ -56,9 +71,20 @@ async function studio(current, quotes, opportunity = { name: "Tool opportunity" 
                         return agreement;
                     }
                     return opportunity;
+                } },
+                Navigation: { navigateTo: async (page, settings) => {
+                    navigation.push({ page, settings });
+                    if (options.navigationError) { throw new Error(options.navigationError); }
                 } }
             }),
             get: async (entity, query) => {
+                if (entity === "quotedetail") { return options.lines || []; }
+                if (entity === "lam_sparesforecastline") {
+                    requests.push({ entity, query });
+                    if (options.forecastError) { throw new Error(options.forecastError); }
+                    const scope = /_lam_quote_value eq ([^& ]+)/.exec(query);
+                    return (options.forecasts || []).filter(row => !scope || row._lam_quote_value === scope[1]);
+                }
                 if (entity !== "quote") { return []; }
                 queries.push(query);
                 const family = /startswith\(lam_quoteversionid,'([^']+)'\)/.exec(query);
@@ -77,8 +103,73 @@ async function studio(current, quotes, opportunity = { name: "Tool opportunity" 
     vm.runInNewContext(script, context);
     await new Promise(resolve => setImmediate(resolve));
     assert.doesNotMatch(element("#head").innerHTML, /lk-empty/);
-    return { head: element("#head").innerHTML, cards, opened, queries, related, elements, context, actionButtons, notifications };
+    return { head: element("#head").innerHTML, cards, opened, queries, related, elements, context, actionButtons, notifications,
+        navigation, forecastButtons, lineCards, requests };
 }
+
+const sparesLine = {
+    quotedetailid: "actual-service-line", quantity: 1, priceperunit: 100, extendedamount: 100,
+    productid: { productnumber: "SVC-SPARES-FCST", name: "Spares forecast contract" }
+};
+
+test("spares navigation shows only this quote's persisted forecast records and opens related forms without leaving Studio", async () => {
+    const current = { ...quote("quote-current", "different_v3", "cid-current", 100), _customerid_value: "customer-current" };
+    const page = await studio(current, [current], undefined, null, {
+        lines: [sparesLine], forecasts: [
+            { lam_sparesforecastlineid: "forecast-current", _lam_quote_value: current.quoteid, lam_name: "Current part",
+                lam_historyqty: 833, lam_forecastqty: 1000, lam_contractprice: 2000, lam_unitcost: 1150, lam_onsiteconsignment: true },
+            { lam_sparesforecastlineid: "forecast-other", _lam_quote_value: "another-version", lam_name: "Other version part" }
+        ]
+    });
+    assert.match(page.head, /Spares forecast lines/);
+    assert.match(page.elements["#notes"].innerHTML, /Service agreement not created yet/);
+    await page.elements["#forecasts"].onclick();
+    assert.match(page.elements["#forecastRecords"].innerHTML, /Current part/);
+    assert.doesNotMatch(page.elements["#forecastRecords"].innerHTML, /Other version part/);
+    assert.match(page.elements["#forecastRecords"].innerHTML, /833.*1000.*2000.*1150/);
+    assert.equal(page.forecastButtons.length, 1);
+    await page.forecastButtons[0].onclick();
+    assert.equal(page.navigation[0].page.entityName, "lam_sparesforecastline");
+    assert.equal(page.navigation[0].page.entityId, "forecast-current");
+    assert.equal(page.navigation[0].settings.target, 2);
+    assert.match(page.elements["#lines"].innerHTML, /Contract price terms/);
+    await page.lineCards[0].onclick({ target: { closest: selector => selector === "[data-terms]" } });
+    assert.equal(page.navigation[1].page.entityName, "quotedetail");
+    assert.equal(page.navigation[1].page.entityId, sparesLine.quotedetailid);
+    assert.equal(page.navigation[1].page.tabName, "lam_qltab");
+    assert.equal(page.navigation[1].settings.target, 2);
+    assert.deepEqual(page.opened, []);
+});
+
+test("empty or failed forecast reads give actionable feedback rather than invented forecast rows", async () => {
+    const current = quote("quote-current", "different_v3", "cid-current", 100);
+    for (const error of [null, "Forecast access denied"]) {
+        const page = await studio(current, [current], undefined, null, { lines: [sparesLine], forecastError: error });
+        await page.elements["#forecasts"].onclick();
+        assert.match(page.elements["#forecastRecords"].innerHTML, error ? /Forecast access denied/ : /Configure service &gt; Build forecast/);
+        assert.equal(page.elements["#forecasts"].disabled, false);
+        assert.equal(page.forecastButtons.length, 0);
+        if (error) { assert.deepEqual(page.notifications, [error]); }
+    }
+});
+
+test("Studio opens the console for the actual customer and CID, and reports missing context or navigation errors", async () => {
+    const current = { ...quote("quote-current", "different_v3", "cid-current", 100), _customerid_value: "customer-current" };
+    const page = await studio(current, [current], undefined, null, { lines: [sparesLine] });
+    await page.elements["#serviceConsole"].onclick();
+    assert.equal(page.navigation[0].page.webresourceName, "lam_/html/gap_fix3_console.html");
+    assert.deepEqual(JSON.parse(page.navigation[0].page.data), {
+        accountId: "customer-current", opportunityId: "cid-current", tab: "cids"
+    });
+    assert.equal(page.navigation[0].settings.target, 2);
+    for (const [changes, error] of [[{ _customerid_value: null }, null], [{}, "Console unavailable"]]) {
+        const failed = await studio({ ...current, ...changes }, [current], undefined, null, { lines: [sparesLine], navigationError: error });
+        await failed.elements["#serviceConsole"].onclick();
+        assert.match(failed.notifications[0], error ? /Console unavailable/ : /needs a customer account and CID/);
+        if (error) { assert.equal(failed.elements["#serviceConsole"].disabled, false); }
+        else { assert.equal(failed.navigation.length, 0); }
+    }
+});
 
 test("version rail excludes other quote families and opportunities, preserving navigation and comparison", async () => {
     const v1 = quote("quote-1", "400123_v1", "opp-1", 12500000);

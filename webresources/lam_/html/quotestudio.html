@@ -88,6 +88,7 @@
 <div class="lk-card head" id="head"><div class="lk-shimmer"></div></div>
 <div class="lk-grid c4 kpis" id="kpis"></div>
 <div id="notes"></div>
+<div class="lk-card notes" id="forecastRecords" style="display:none"></div>
 <div class="sect"><span class="lk-h2" style="font-weight:600">Lines</span><span class="lk-link lk-small" id="wf">Detailed waterfall &rsaquo;</span></div>
 <div id="lines"></div>
 <script src="lamkit.js"></script>
@@ -101,13 +102,13 @@ function setContext(formContext, lam) {
   load();
 }
 var VT = { Configured: 520000000, Customer: 520000001, Accepted: 520000002 }, CFG = { NotChecked: 520000000, Valid: 520000001, Invalid: 520000002 };
-var qid = LK.recordId(), esc = LK.esc, money = LK.money;
+var qid = LK.recordId(), esc = LK.esc, money = LK.money, forecastOpen = false;
 function umoney(v) { return v && Math.abs(v) < 100 && v % 1 ? "$" + v.toFixed(2) : money(v); }
 
 function load() {
   if (!LK.X() || !qid) { LK.$("#head").innerHTML = '<div class="lk-empty">Save the quote to open the studio.</div>'; return; }
   LK.X().WebApi.retrieveRecord("quote", qid, "?$select=name,quotenumber,lam_quoteversionid,totalamount,totallineitemamount,lam_versiontype,lam_isprimary,lam_configstatus," +
-    "lam_configresult,lam_changesfromprevious,lam_configuration,statecode,description,lam_serviceconfig,lam_quoterelease,_lam_agreement_value,lam_icertisresult,lam_serviceorderno,lam_customerproject,_opportunityid_value,createdon,effectivefrom,effectiveto")
+    "lam_configresult,lam_changesfromprevious,lam_configuration,statecode,description,lam_serviceconfig,lam_quoterelease,_lam_agreement_value,lam_icertisresult,lam_serviceorderno,lam_customerproject,_opportunityid_value,_customerid_value,createdon,effectivefrom,effectiveto")
     .then(function (q) {
       var base = (q.lam_quoteversionid || q.quotenumber || "").split("_v")[0].split("-")[0];
       var vf = "startswith(lam_quoteversionid,'" + base + "_v')" + (q._opportunityid_value ? " and _opportunityid_value eq " + q._opportunityid_value : "");
@@ -140,6 +141,7 @@ function lineModel(l) {
 
 function render(q, vers, lines, opp, agreement) {
   var M = lines.map(lineModel), listT = 0, netT = 0, costT = 0, costKnown = true;
+  var spares = lines.some(function (l, i) { return isSparesLine(l, M[i]); });
   M.forEach(function (m) { listT += m.list * m.qty; netT += m.net; if (m.cost == null) { costKnown = false; } else { costT += m.cost; } });
   var total = q.totalamount != null ? q.totalamount : netT, disc = listT ? (1 - netT / listT) * 100 : 0;
   var margin = costKnown && netT ? (netT - costT) / netT * 100 : null, target = opp && opp.lam_margintarget;
@@ -164,6 +166,10 @@ function render(q, vers, lines, opp, agreement) {
     return '<button type="button" class="lk-btn" data-opp="' + esc(opp[item[0]]) + '">' + LK.icon("external", { size: 14 }) + " " +
       item[1] + ": " + esc(LK.fv(opp, item[0])) + '</button>';
   }).join("") : "";
+  if (spares) {
+    navigation += '<button type="button" class="lk-btn" id="forecasts">Spares forecast lines</button>' +
+      '<button type="button" class="lk-btn" id="serviceConsole">Service Contract Console</button>';
+  }
   if (q.lam_versiontype === VT.Accepted && q._lam_agreement_value && agreement && agreement.lam_icertisstatus === "Executed" &&
       agreement.lam_s4contract && q.lam_serviceorderno && q.lam_customerproject) {
     navigation += '<button type="button" class="lk-btn" id="agreement">' + LK.icon("external", { size: 14 }) +
@@ -183,6 +189,29 @@ function render(q, vers, lines, opp, agreement) {
   });
   var agreementLink = LK.$("#agreement");
   if (agreementLink) { agreementLink.onclick = function () { LK.open("msdyn_agreement", q._lam_agreement_value); }; }
+  LK.$("#forecastRecords").style.display = spares && forecastOpen ? "" : "none";
+  if (spares) {
+    LK.$("#forecasts").onclick = function () {
+      forecastOpen = !forecastOpen;
+      LK.$("#forecastRecords").style.display = forecastOpen ? "" : "none";
+      if (forecastOpen) { return showForecasts(q); }
+    };
+    LK.$("#serviceConsole").onclick = function () {
+      if (!q._customerid_value || !q._opportunityid_value) {
+        LK.toast("This quote needs a customer account and CID before opening the Service Contract Console.", 6000); return;
+      }
+      var button = LK.$("#serviceConsole");
+      button.disabled = true;
+      return LK.X().Navigation.navigateTo({
+        pageType: "webresource", webresourceName: "lam_/html/gap_fix3_console.html",
+        data: JSON.stringify({ accountId: q._customerid_value, opportunityId: q._opportunityid_value, tab: "cids" })
+      }, {
+        target: 2, position: 1, width: { value: 94, unit: "%" }, height: { value: 90, unit: "%" }, title: "Service Contract Console"
+      }).then(function () { button.disabled = false; })
+        .catch(function (e) { button.disabled = false; LK.toast(e.message, 6000); });
+    };
+    if (forecastOpen) { showForecasts(q); }
+  }
   actions(q, service);
 
   /* ---- KPIs ---- */
@@ -203,6 +232,11 @@ function render(q, vers, lines, opp, agreement) {
 
   /* ---- what changed / SAP VC / Icertis ---- */
   var n = "";
+  if (spares && !q._lam_agreement_value) {
+    n += '<div class="lk-card notes"><div class="lk-eyebrow">Service agreement not created yet</div>' +
+      '<div class="lk-small lk-muted" style="margin-top:6px">Forecast lines and contract price terms are available now. ' +
+      'Use Contract Desk to continue the acceptance workflow; signing and activation are separate steps.</div></div>';
+  }
   if (q.lam_changesfromprevious) { n += '<div class="lk-card notes"><div class="lk-eyebrow">What changed in this version</div><pre>' + esc(q.lam_changesfromprevious) + "</pre></div>"; }
   if (q.lam_configresult) { n += '<div class="lk-card notes ' + (cs === CFG.Invalid ? "hl-bad" : "hl-ok") + '"><div class="lk-eyebrow">SAP Variant Configuration</div><pre>' + esc(q.lam_configresult) + "</pre></div>"; }
   if (q.lam_icertisresult) { n += '<div class="lk-card notes hl-ok"><div class="lk-eyebrow">Icertis terms check</div><pre>' + esc(q.lam_icertisresult) + "</pre></div>"; }
@@ -227,12 +261,16 @@ function render(q, vers, lines, opp, agreement) {
       (m.rounds.length ? "<span><b>" + m.rounds.length + "</b> offer round" + (m.rounds.length > 1 ? "s" : "") + "</span>" : "") +
       (l.lam_pricemethod != null ? "<span>" + esc(LK.fv(l, "lam_pricemethod")) + (l.lam_overrideapprover ? " by " + esc(l.lam_overrideapprover) : "") + "</span>" : "") +
       (lm != null ? '<span>Margin <b style="color:var(--' + (target != null && lm < target ? "bad" : "ok") + ')">' + lm.toFixed(1) + "%</b></span>" : "") +
+      (isSparesLine(l, m) ? '<button type="button" class="lk-btn" data-terms="1">Contract price terms</button>' : "") +
       '<span class="wfbtn" data-wf="1">Waterfall <span class="chev">&rsaquo;</span></span></div>' +
       '<div class="wf">' + waterfall(l, m, target) + "</div></div>";
   }).join("") : '<div class="lk-card lk-empty">No lines yet &mdash; add products on the Summary tab' + (service ? " or Configure service" : "") + ".</div>";
   Array.prototype.forEach.call(document.querySelectorAll("[data-l]"), function (el) {
     if (openLines[el.getAttribute("data-l")]) { el.classList.add("open"); }
     el.onclick = function (e) {
+      if (e.target.closest("[data-terms]")) {
+        return openRelatedRecord("quotedetail", el.getAttribute("data-l"), "Contract price terms", "lam_qltab");
+      }
       if (e.target.closest(".wf")) { return; }
       if (e.target.closest("[data-wf]")) {
         var o = el.classList.toggle("open"); openLines[el.getAttribute("data-l")] = o; syncWfLink(); return;
@@ -241,6 +279,44 @@ function render(q, vers, lines, opp, agreement) {
     };
   });
   syncWfLink();
+}
+
+function isSparesLine(l, m) {
+  return (l.productid && l.productid.productnumber === "SVC-SPARES-FCST") || (m.wf && m.wf.kind === "spares");
+}
+function openRelatedRecord(entity, id, title, tabName) {
+  var page = { pageType: "entityrecord", entityName: entity, entityId: id };
+  if (tabName) { page.tabName = tabName; }
+  return LK.X().Navigation.navigateTo(page, {
+    target: 2, position: 1, width: { value: 90, unit: "%" }, height: { value: 90, unit: "%" }, title: title
+  }).catch(function (e) { LK.toast(e.message, 6000); });
+}
+function showForecasts(q) {
+  var section = LK.$("#forecastRecords"), button = LK.$("#forecasts");
+  button.disabled = true;
+  section.innerHTML = '<div class="lk-eyebrow">Spares forecast lines - ' + esc(q.lam_quoteversionid || q.name) +
+    '</div><div class="lk-small lk-muted" style="margin-top:6px">Loading forecast records...</div>';
+  return LK.get("lam_sparesforecastline", "?$select=lam_sparesforecastlineid,lam_name,lam_historyqty,lam_forecastqty,lam_currentprice,lam_contractprice,lam_unitcost," +
+    "lam_onsiteconsignment,_lam_product_value,_lam_shipto_value,_lam_asset_value&$filter=_lam_quote_value eq " + qid + "&$orderby=lam_name asc")
+    .then(function (rows) {
+      section.innerHTML = '<div class="lk-eyebrow">Spares forecast lines - ' + esc(q.lam_quoteversionid || q.name) + " (" + rows.length + ")</div>" +
+        (rows.length ? '<div style="overflow-x:auto"><table class="wt"><thead><tr><th>Forecast record / part</th><th>History/yr</th><th>Forecast/yr</th>' +
+          '<th>Current price</th><th>Contract price</th><th>Unit cost</th><th>Consignment</th><th>Ship-to</th><th>Top-consuming tool</th></tr></thead><tbody>' +
+          rows.map(function (r) {
+            return '<tr><td><button type="button" class="lk-btn" data-forecast="' + esc(r.lam_sparesforecastlineid) + '">' + esc(r.lam_name) +
+              '</button><div class="lk-muted">' + esc(LK.fv(r, "_lam_product_value") || "-") + "</div></td><td>" + esc(r.lam_historyqty == null ? "-" : r.lam_historyqty) +
+              "</td><td>" + esc(r.lam_forecastqty == null ? "-" : r.lam_forecastqty) + "</td><td>" + money(r.lam_currentprice, 1) +
+              "</td><td>" + money(r.lam_contractprice, 1) + "</td><td>" + money(r.lam_unitcost, 1) + "</td><td>" +
+              (r.lam_onsiteconsignment == null ? "-" : r.lam_onsiteconsignment ? "Yes" : "No") + "</td><td>" +
+              esc(LK.fv(r, "_lam_shipto_value") || "-") + "</td><td>" + esc(LK.fv(r, "_lam_asset_value") || "-") + "</td></tr>";
+          }).join("") + "</tbody></table></div>" :
+          '<div class="lk-small lk-muted" style="margin-top:6px">No forecast lines for this quote version. Select Configure service &gt; Build forecast.</div>');
+      Array.prototype.forEach.call(section.querySelectorAll("[data-forecast]"), function (el) {
+        el.onclick = function () { return openRelatedRecord("lam_sparesforecastline", el.getAttribute("data-forecast"), "Spares forecast line"); };
+      });
+      section.scrollIntoView({ behavior: "smooth", block: "start" });
+    }).catch(function (e) { section.innerHTML = '<div class="lk-empty">' + esc(e.message) + "</div>"; LK.toast(e.message, 6000); })
+    .then(function () { button.disabled = false; });
 }
 
 /* ---- detailed waterfall (same rules as the "Lam Version & Pricing" tab, drawn as floating steps) ---- */

@@ -220,6 +220,27 @@ test("account with no service CIDs or contracts shows empty results without unfi
     assert.match(trace.$("#out").innerHTML, /No contracts on this account/);
 });
 
+test("quote-launched console scopes the CID row and explicitly distinguishes a forecast quote from an agreement", async () => {
+    const opportunityId = "11111111-2222-3333-4444-555555555555";
+    const page = await consolePage("cids", query => {
+        if (query.startsWith("accounts(")) { return accountResponse(query); }
+        if (query.startsWith("opportunities?")) {
+            return { value: [{ opportunityid: opportunityId, lam_oppid: "12363" }] };
+        }
+        if (query.startsWith("quotes?")) {
+            return { value: [{ quoteid: "current-quote", lam_quoteversionid: "400144_v1", _opportunityid_value: opportunityId }] };
+        }
+        return { value: [] };
+    }, { accountId, opportunityId });
+    assert.ok(page.requests.some(query => query.startsWith("opportunities?") &&
+        query.includes("_parentaccountid_value eq " + accountId) && query.includes("and opportunityid eq " + opportunityId)));
+    assert.match(page.$("#out").innerHTML, /400144_v1/);
+    assert.match(page.$("#out").innerHTML, /No agreement yet/);
+    const invalid = await consolePage("cids", accountResponse, { accountId, opportunityId: "invalid" });
+    assert.equal(invalid.requests.length, 0);
+    assert.match(invalid.$("#out").innerHTML, /Invalid CID reference/);
+});
+
 test("contract trace selects only a contract belonging to the launch account", async () => {
     const page = await consolePage("trace", query => {
         if (query.startsWith("accounts(")) { return accountResponse(query); }

@@ -44,6 +44,7 @@
 (function () {
   var D = LK.data(), TAB = D.tab || LK.param("tab") || "cids", CONTRACT = D.contract || "456800";
   var ACCOUNT = (D.accountId || "").replace(/[{}]/g, "").toLowerCase(), account = null, contracts = [];
+  var OPPORTUNITY = (D.opportunityId || "").replace(/[{}]/g, "").toLowerCase();
   var TABS = [["cids", "Services CIDs & references"], ["trace", "Contract trace"], ["renewal", "Renewal"], ["portfolio", "Portfolio"],
               ["strategic", "Strategic (services)"], ["base", "Installed base"]];
   var CIDS = ["12345", "67891", "78689", "12350", "12351", "12352", "12353", "12360", "12361", "12363"];
@@ -82,7 +83,8 @@
     var opps, quotes = {}, agrs = {}, assets = {}, orders = {};
     return api("opportunities?$select=opportunityid,lam_oppid,name,_customerid_value,_lam_functionallocation_value,_lam_shipto_value,lam_contracttype," +
       "msdyn_forecastcategory,lam_publishedcategory,estimatedvalue,lam_orderreference,lam_contractref,_lam_parentopportunity_value,_lam_deal_value&$filter=" +
-      (ACCOUNT ? "(" + inList("lam_oppid", CIDS) + " or _lam_serviceproduct_value ne null) and _parentaccountid_value eq " + ACCOUNT : inList("lam_oppid", CIDS)))
+      (ACCOUNT ? "(" + inList("lam_oppid", CIDS) + " or _lam_serviceproduct_value ne null) and _parentaccountid_value eq " + ACCOUNT : inList("lam_oppid", CIDS)) +
+      (OPPORTUNITY ? " and opportunityid eq " + OPPORTUNITY : ""))
     .then(function (r) {
       opps = r.sort(function (a, b) { return CIDS.indexOf(a.lam_oppid) - CIDS.indexOf(b.lam_oppid); });
       var ids = opps.map(function (o) { return "_opportunityid_value eq " + o.opportunityid; }).join(" or ");
@@ -114,7 +116,7 @@
           tl || '<span class="none">none yet</span>', E(F(o, "lam_contracttype") || "-"),
           '<span class="lk-pill info">' + E(o.lam_publishedcategory || F(o, "msdyn_forecastcategory") || "-") + "</span>",
           q.quoteid ? link("quote", q.quoteid, q.lam_quoteversionid) + '<div class="mut">' + money(q.totalamount) + "</div>" : '<span class="none">no quote</span>',
-          a.msdyn_agreementid ? link("msdyn_agreement", a.msdyn_agreementid, a.lam_contractnumber) + '<div class="mut">' + E(F(a, "msdyn_systemstatus")) + (a.lam_s4contract ? " - SAP " + E(a.lam_s4contract) : "") + "</div>" : '<span class="none">-</span>',
+          a.msdyn_agreementid ? link("msdyn_agreement", a.msdyn_agreementid, a.lam_contractnumber) + '<div class="mut">' + E(F(a, "msdyn_systemstatus")) + (a.lam_s4contract ? " - SAP " + E(a.lam_s4contract) : "") + "</div>" : '<span class="none">' + (q.quoteid ? "No agreement yet" : "-") + "</span>",
           E(q.lam_serviceorderno || o.lam_orderreference || "-"), E(q.lam_customerproject || "-"),
           orders[o.opportunityid] ? '<span class="lk-pill bad">' + orders[o.opportunityid] + "</span>" : '<span class="lk-pill ok">None</span>'];
       });
@@ -325,6 +327,9 @@
   if (!LK.X()) { showError(new Error("Open the Service Contract Console from an account's Service Coverage tab in Dynamics 365.")); return; }
   if (ACCOUNT && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(ACCOUNT)) {
     showError(new Error("Invalid account reference. Reopen the console from Service Coverage.")); return;
+  }
+  if (OPPORTUNITY && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(OPPORTUNITY)) {
+    showError(new Error("Invalid CID reference. Reopen the console from Quote Studio.")); return;
   }
   var ready = ACCOUNT ? Promise.all([
     api("accounts(" + ACCOUNT + ")?$select=accountid,name"),
