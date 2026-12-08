@@ -1335,12 +1335,13 @@ Presenter **Scenario 3 reset** / **Reset all**, or CLI `--only services`, `--onl
 ### Before the demo
 - Customer 1 tools 23435 and 567658.
 - **456743** is pre-seeded as *Estimate* (6 tools). This scene executes and activates it (the reset restores it).
+- Deal, CID and quote numbers are generated from the next free values; use the actual links rather than assuming the slide's example numbers.
 
 ### Click path
 
 | # | Click | Say |
 |---|---|---|
-| 1 | Create the spares deal **70006** / CID **12352** / quote **400313_v1** (SVC-SPARES-FCST, Customer 1, Fab 1, ship-to 300145, tools 23435 / 567658) → **Service Contract** tab → *Spares forecast*: **Upload** the customer's parts list (CSV saved from their Excel file), or paste it (716-23455-021 ×120, 831-87374-086 ×40, 999-00000-001 ×5); uplift 20%, discount 5% | "This is a separate two-tool spares deal built from the customer's own parts list, so it's 1,056,000, not the 2.96M five-tool forecast from Scene 3.3a. The Excel list goes straight in as forecast lines." [S3-UC3.3-01, S3-UC3.3-02, S3-D-12] |
+| 1 | **Presenter → Scene 3.3b** opens **Customer 1 APAC Ltd. → Service Coverage (Account 360)**. **Scan coverage** if needed, **Clear** any prior selection, select only tools **23435 / 567658**, choose **Spares forecast → Create services opportunity**, then open the generated **Quote → Studio → Configure service**. Use **Services deals & opportunities** to reopen an existing two-tool spares quote instead of creating duplicates. **Upload** the customer's parts list (CSV saved from their Excel file), or paste it (716-23455-021 ×120, 831-87374-086 ×40, 999-00000-001 ×5); uplift 20%, discount 5%. | "This is a separate two-tool spares deal built from the customer's own parts list, so it's 1,056,000, not the 2.96M five-tool forecast from Scene 3.3a. The Excel list goes straight in as forecast lines." [S3-UC3.3-01, S3-UC3.3-02, S3-D-12] |
 | 2 | *Build forecast*: **$1,056,000 at 43.7%**; 999-00000-001 is flagged *no SAP history* | "Spares demand by tool, priced from the forecast, with unknown parts flagged." [S3-UC3.3-03] |
 | 3 | Spares card: SAP unit cost (e.g. $1,150 / $52K line), part match and consumption against forecast | "Cost and consumption come from SAP, part by part." [S3-UC3.3-08, S3-D-12] |
 | 4 | *Publish to forecast*: Workday is updated; Contract Desk shows the parts table | "Service demand is published to the financial forecast as soon as it is quoted." [S3-UC3.3-14, S3-V-10, S3-D-21] |

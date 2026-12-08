@@ -8,7 +8,7 @@ const html = fs.readFileSync(path.join(__dirname, "..", "webresources", "lam_", 
 const script = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1]).find(source => source.includes("var ACTS ="));
 
-async function presenter(agreement = null, quote = null) {
+async function presenter(agreement = null, quote = null, account = null) {
     const elements = {}, pages = [], queries = [], notifications = [], navigation = [];
     const window = {};
     vm.runInNewContext(script, {
@@ -20,7 +20,8 @@ async function presenter(agreement = null, quote = null) {
             $: selector => elements[selector] ||= { innerHTML: "", textContent: "" },
             get: async (entity, query) => {
                 queries.push({ entity, query });
-                return entity === "msdyn_agreement" && agreement ? [agreement] : entity === "quote" && quote ? [quote] : [];
+                return entity === "msdyn_agreement" && agreement ? [agreement] : entity === "quote" && quote ? [quote] :
+                    entity === "account" && account ? [account] : [];
             },
             esc: String, icon: () => "", fv: (row, field) => row[field],
             page: name => pages.push(name), toast: message => notifications.push(message),
@@ -81,4 +82,30 @@ test("Scene 3.3a opens the current primary quote in its isolated family directly
     }]);
     assert.doesNotMatch(JSON.stringify(h.queries), /400124/);
     assert.deepEqual(h.pages, []);
+});
+
+test("Scene 3.3b opens Customer 1 directly on Service Coverage without a quote prerequisite", async () => {
+    const h = await presenter(null, null, { accountid: "customer-1" });
+    h.window.lamShow("3.3b");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(h.queries, [{
+        entity: "account", query: "?$select=accountid&$filter=name eq 'Customer 1 APAC Ltd.'&$top=1"
+    }]);
+    assert.deepEqual(JSON.parse(JSON.stringify(h.navigation)), [{
+        pageType: "entityrecord", entityName: "account", entityId: "customer-1", tabName: "lam_atab_svc"
+    }]);
+    assert.deepEqual(h.pages, []);
+    assert.deepEqual(h.notifications, []);
+    assert.match(h.elements["#scenes"].innerHTML, /Customer 1 APAC Ltd\. \u2192 Service Coverage \(Account 360\) \u2192 tools 23435 \/ 567658 \u2192 Spares forecast/);
+});
+
+test("Scene 3.3b reports a missing account instead of opening the standalone Contract Desk", async () => {
+    const h = await presenter();
+    h.window.lamShow("3.3b");
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(h.pages, []);
+    assert.deepEqual(h.navigation, []);
+    assert.deepEqual(h.notifications, [
+        "Customer 1 APAC Ltd. was not found. Restore the Scenario 3 customer before starting Scene 3.3b."
+    ]);
 });
