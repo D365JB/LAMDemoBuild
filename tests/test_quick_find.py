@@ -55,6 +55,7 @@ class QuickFindTests(unittest.TestCase):
     def test_apply_targets_only_quick_find_and_is_idempotent(self):
         calls = []
         view = self.view
+        pending = {}
 
         class Api:
             def call(self, method, path, body=None, solution=True):
@@ -66,12 +67,32 @@ class QuickFindTests(unittest.TestCase):
                     self_test.assertEqual(path, "savedqueries(quick-find)")
                     if "fetchxml" in body:
                         self_test.assertIsNotNone(ET.fromstring(view["layoutxml"]).find(".//cell[@name='lam_oppid']"))
-                    view.update(body)
+                    pending.update(body)
+                if method == "POST":
+                    view.update(pending)
+                    pending.clear()
 
         self_test = self
         self.assertTrue(quick_find.apply_quick_find(Api()))
         self.assertFalse(quick_find.apply_quick_find(Api()))
-        self.assertEqual([method for method, _, _ in calls if method != "GET"], ["PATCH", "PATCH", "POST"])
+        self.assertEqual([method for method, _, _ in calls if method != "GET"], ["PATCH", "POST", "PATCH", "POST"])
+
+    def test_rechecks_published_layout_before_trying_to_update_generated_fetchxml(self):
+        complete = {**self.view, **quick_find.quick_find_patch(self.view)}
+        calls = []
+        view = self.view
+
+        class Api:
+            def call(self, method, path, body=None, solution=True):
+                calls.append((method, body))
+                if method == "GET":
+                    return {"value": [copy.deepcopy(view)]}
+                if method == "POST":
+                    view.update(complete)
+
+        self.assertTrue(quick_find.apply_quick_find(Api()))
+        writes = [body for method, body in calls if method == "PATCH"]
+        self.assertEqual(writes, [{"layoutxml": complete["layoutxml"]}])
 
 
 if __name__ == "__main__":

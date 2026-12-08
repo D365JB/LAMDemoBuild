@@ -1409,7 +1409,7 @@ Numbers (70005 / 12351 / 400312) are the next free ones, so they move up if Scen
 - Contract **456800** must be Active (Scene 3.1a).
 - Presenter **Scenario 3 → 3.4b** opens **Agreement 456800 → Overview**, not a standalone Contract Desk.
 - Open the Agreement's **Contract Desk** tab and scroll to **Renewal sweep**. Use **Run renewal sweep**, not the **Generate Renewal** ribbon command used for 345345 in Scene 3.4a.
-- The sweep's result card immediately supplies **Renewal Deal**, **Renewal CID** and **Renewal Quote** buttons. The Agreement Overview also detects them automatically within eight seconds, including when records are deleted and regenerated; no page refresh is needed.
+- The sweep's result card immediately supplies **Renewal Deal**, **Renewal CID** and **Renewal Quote** buttons. The Agreement Overview checks for them every eight seconds, including when records are deleted and regenerated; no page refresh is needed.
 - Use the actual numbers on those buttons. The deck's 70007 / 12353 / 400314_v1 are examples, not fixed destinations; 400314 may belong to Scene 3.4a.
 - The source quote is **400311_v2**. The Renewal console follows the selected contract's related renewal and its current primary quote, not a hardcoded quote number.
 - Current live source terms are **Net 30**. Expect Services Finance, Services Business Development Executive and Services VP APAC for the reference value above $5M. Treasury applies only if payment terms exceed 60 days; do not change terms or rules merely to match an older screenshot.
