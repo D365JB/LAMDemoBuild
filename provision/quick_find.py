@@ -25,9 +25,6 @@ def quick_find_patch(view):
         raise ValueError("Opportunity Quick Find must have one OR search filter")
 
     patch = {}
-    if entity.find("attribute[@name='lam_oppid']") is None:
-        ET.SubElement(entity, "attribute", name="lam_oppid")
-        patch["fetchxml"] = ""
     search = filters[0]
     if not any(c.get("attribute") == "lam_oppid" and c.get("operator") == "like" and c.get("value") == "{0}"
                for c in search.findall("condition")):

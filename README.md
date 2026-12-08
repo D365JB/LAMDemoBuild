@@ -37,6 +37,8 @@ user with System Customizer). It trusts only this repository's `main` branch, so
 
 **Lam Opportunity ID** (`lam_oppid`) must remain both a search field and a displayed result column in
 **Quick Find Open Opportunities**. The saved view is captured in `solution/LamSales/Entities/Opportunity/SavedQueries/`.
+The guard checks the Quick Find search condition and the displayed layout column separately. A display-only repair
+does not rewrite the managed view's FetchXML merely to duplicate its layout columns.
 Every deployment's drift check and the weekday check report missing settings as failures; they do **not** silently repair them.
 Only a push changing that saved Quick Find definition or `provision/quick_find.py` applies the additive repair through
 GitHub Actions. Existing columns, search fields, filters and sorting are preserved.

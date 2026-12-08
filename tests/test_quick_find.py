@@ -32,20 +32,23 @@ class QuickFindTests(unittest.TestCase):
         self.assertIsNotNone(fetch.find(".//order[@attribute='estimatedvalue'][@descending='true']"))
         self.assertIsNotNone(fetch.find(".//condition[@attribute='statecode'][@value='0']"))
         self.assertIsNotNone(fetch.find(".//condition[@attribute='custom_reference']"))
-        self.assertIsNotNone(fetch.find(".//attribute[@name='lam_oppid']"))
         self.assertIsNotNone(fetch.find(".//filter[@isquickfindfields='1']/condition[@attribute='lam_oppid'][@value='{0}']"))
         self.assertEqual([(c.get("name"), c.get("width")) for c in layout.findall("./row/cell")],
                          [("name", "300"), ("lam_oppid", "140"), ("custom_reference", "190")])
         self.assertEqual(quick_find.quick_find_patch({**self.view, **patch}), {})
 
-    def test_preserves_an_existing_search_field_and_column_width(self):
+    def test_preserves_managed_fetchxml_when_search_and_display_are_already_protected(self):
         patch = quick_find.quick_find_patch(self.view)
         protected = {**self.view, **patch}
         protected["layoutxml"] = protected["layoutxml"].replace('width="140"', 'width="215"')
-        protected["fetchxml"] = protected["fetchxml"].replace('<attribute name="lam_oppid" />', "")
         repair = quick_find.quick_find_patch(protected)
-        self.assertEqual(list(repair), ["fetchxml"])
-        self.assertEqual(len(ET.fromstring(repair["fetchxml"]).findall(".//condition[@attribute='lam_oppid']")), 1)
+        self.assertEqual(repair, {})
+        self.assertEqual(len(ET.fromstring(protected["fetchxml"]).findall(".//condition[@attribute='lam_oppid']")), 1)
+
+    def test_restores_only_layout_when_the_managed_find_condition_already_exists(self):
+        self.view["fetchxml"] = quick_find.quick_find_patch(self.view)["fetchxml"]
+        repair = quick_find.quick_find_patch(self.view)
+        self.assertEqual(list(repair), ["layoutxml"])
 
     def test_rejects_an_ambiguous_search_filter_instead_of_changing_search_semantics(self):
         self.view["fetchxml"] = self.view["fetchxml"].replace('type="or"', 'type="and"')

@@ -22,7 +22,6 @@
       <fetch version="1.0" output-format="xml-platform" mapping="logical">
         <entity name="opportunity">
           <attribute name="name" />
-          <attribute name="lam_oppid" />
           <attribute name="estimatedvalue" />
           <attribute name="estimatedclosedate" />
           <order attribute="name" descending="false" />
