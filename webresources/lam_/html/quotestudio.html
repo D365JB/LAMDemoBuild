@@ -12,6 +12,9 @@
 <link rel="stylesheet" href="lamkit.css" />
 <style>
   .head { padding: 18px 20px; }
+  .spares-head { flex-wrap: wrap; }
+  .spares-head > .lk-grow { flex-basis: 320px; }
+  .spares-head > .tot { flex: 1 1 320px; }
   .vid { font-size: 26px; font-weight: 600; letter-spacing: -.025em; }
   .tot { text-align: right; }
   .tot .v { font-size: 30px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; }
@@ -175,7 +178,7 @@ function render(q, vers, lines, opp, agreement) {
     navigation += '<button type="button" class="lk-btn" id="agreement">' + LK.icon("external", { size: 14 }) +
       " Open Agreement: " + esc(agreement.lam_contractnumber || LK.fv(q, "_lam_agreement_value")) + '</button>';
   }
-  LK.$("#head").innerHTML = '<div class="lk-row" style="align-items:flex-start"><div class="lk-grow"><div class="lk-eyebrow">Quote studio' +
+  LK.$("#head").innerHTML = '<div class="lk-row' + (spares ? ' spares-head' : '') + '" style="align-items:flex-start"><div class="lk-grow"><div class="lk-eyebrow">Quote studio' +
     (opp ? " &middot; " + esc(opp.name) : "") + '</div><div class="vid">' + esc(q.lam_quoteversionid || q.name) + '</div><div class="lk-row wrap" style="margin-top:8px;gap:6px">' + pills +
     '</div>' + (navigation ? '<div class="lk-row wrap" style="margin-top:10px;gap:8px">' + navigation + '</div>' : "") +
     '</div><div class="tot"><div class="lk-eyebrow">Quote total</div><div class="v">' + money(total) + "</div>" +
