@@ -107,7 +107,7 @@ function umoney(v) { return v && Math.abs(v) < 100 && v % 1 ? "$" + v.toFixed(2)
 function load() {
   if (!LK.X() || !qid) { LK.$("#head").innerHTML = '<div class="lk-empty">Save the quote to open the studio.</div>'; return; }
   LK.X().WebApi.retrieveRecord("quote", qid, "?$select=name,quotenumber,lam_quoteversionid,totalamount,totallineitemamount,lam_versiontype,lam_isprimary,lam_configstatus," +
-    "lam_configresult,lam_changesfromprevious,lam_configuration,statecode,description,lam_serviceconfig,_lam_agreement_value,lam_icertisresult,_opportunityid_value,createdon,effectivefrom,effectiveto")
+    "lam_configresult,lam_changesfromprevious,lam_configuration,statecode,description,lam_serviceconfig,_lam_agreement_value,lam_icertisresult,lam_serviceorderno,lam_customerproject,_opportunityid_value,createdon,effectivefrom,effectiveto")
     .then(function (q) {
       var base = (q.lam_quoteversionid || q.quotenumber || "").split("_v")[0].split("-")[0];
       var vf = "startswith(lam_quoteversionid,'" + base + "_v')" + (q._opportunityid_value ? " and _opportunityid_value eq " + q._opportunityid_value : "");
@@ -117,9 +117,10 @@ function load() {
         LK.get("quotedetail", "?$select=lineitemnumber,quantity,priceperunit,extendedamount,baseamount,lam_listprice,lam_targetprice,lam_targetpricesource,lam_offeredprice,lam_finalprice," +
           "lam_pricemethod,lam_pricerounds,lam_discountpct,lam_creditamount,lam_credittype,lam_pricereason,lam_waterfall,lam_equipmentids,productdescription,lam_overrideapprover" +
           "&$expand=productid($select=name,standardcost,productnumber)&$filter=_quoteid_value eq " + qid + "&$orderby=lineitemnumber asc"),
-        q._opportunityid_value ? LK.X().WebApi.retrieveRecord("opportunity", q._opportunityid_value, "?$select=name,lam_margintarget,lam_marginlow,lam_marginhigh,lam_discountmin,lam_discountmax,lam_dealstatus,_lam_parentopportunity_value,_lam_deal_value") : null
+        q._opportunityid_value ? LK.X().WebApi.retrieveRecord("opportunity", q._opportunityid_value, "?$select=name,lam_margintarget,lam_marginlow,lam_marginhigh,lam_discountmin,lam_discountmax,lam_dealstatus,_lam_parentopportunity_value,_lam_deal_value") : null,
+        q._lam_agreement_value ? LK.X().WebApi.retrieveRecord("msdyn_agreement", q._lam_agreement_value, "?$select=lam_contractnumber,lam_icertisstatus,lam_s4contract") : null
       ]);
-    }).then(function (r) { render(r[0], r[1], r[2], r[3]); })
+    }).then(function (r) { render(r[0], r[1], r[2], r[3], r[4]); })
     .catch(function (e) { LK.$("#head").innerHTML = '<div class="lk-empty">' + esc(e.message) + "</div>"; });
 }
 
@@ -137,7 +138,7 @@ function lineModel(l) {
     name: (l.productid && l.productid.name) || l.productdescription || "Line " + l.lineitemnumber };
 }
 
-function render(q, vers, lines, opp) {
+function render(q, vers, lines, opp, agreement) {
   var M = lines.map(lineModel), listT = 0, netT = 0, costT = 0, costKnown = true;
   M.forEach(function (m) { listT += m.list * m.qty; netT += m.net; if (m.cost == null) { costKnown = false; } else { costT += m.cost; } });
   var total = q.totalamount != null ? q.totalamount : netT, disc = listT ? (1 - netT / listT) * 100 : 0;
@@ -157,13 +158,21 @@ function render(q, vers, lines, opp) {
       esc((v.lam_quoteversionid || v.name).replace(/^Quote /, "")) + (v.lam_isprimary ? ' <span class="star">' + LK.icon("star", { size: 12, fill: true }) + '</span>' : "") + '</div><div class="a">' + money(v.totalamount) +
       '</div><div class="t">' + esc(LK.fv(v, "lam_versiontype") || "Draft") + " &middot; " + esc(LK.day(v.createdon)) + "</div></div>";
   }).join("") + "</div>" : "";
+  var navigation = opp ? [["_lam_deal_value", "Open Deal"], ["_lam_parentopportunity_value", "Open Strategic Opportunity"]].filter(function (item) {
+    return !!opp[item[0]];
+  }).map(function (item) {
+    return '<button type="button" class="lk-btn" data-opp="' + esc(opp[item[0]]) + '">' + LK.icon("external", { size: 14 }) + " " +
+      item[1] + ": " + esc(LK.fv(opp, item[0])) + '</button>';
+  }).join("") : "";
+  if (q.lam_versiontype === VT.Accepted && q._lam_agreement_value && agreement && agreement.lam_icertisstatus === "Executed" &&
+      agreement.lam_s4contract && q.lam_serviceorderno && q.lam_customerproject) {
+    navigation += '<button type="button" class="lk-btn" id="agreement">' + LK.icon("external", { size: 14 }) +
+      " Open Agreement: " + esc(agreement.lam_contractnumber || LK.fv(q, "_lam_agreement_value")) + '</button>';
+  }
   LK.$("#head").innerHTML = '<div class="lk-row" style="align-items:flex-start"><div class="lk-grow"><div class="lk-eyebrow">Quote studio' +
     (opp ? " &middot; " + esc(opp.name) : "") + '</div><div class="vid">' + esc(q.lam_quoteversionid || q.name) + '</div><div class="lk-row wrap" style="margin-top:8px;gap:6px">' + pills +
-    '</div>' + (opp ? '<div class="lk-row wrap" style="margin-top:10px;gap:8px">' +
-      [["_lam_deal_value", "Open Deal"], ["_lam_parentopportunity_value", "Open Strategic Opportunity"]].filter(function (item) { return !!opp[item[0]]; }).map(function (item) {
-        return '<button type="button" class="lk-btn" data-opp="' + esc(opp[item[0]]) + '">' + LK.icon("external", { size: 14 }) + " " +
-          item[1] + ": " + esc(LK.fv(opp, item[0])) + '</button>';
-      }).join("") + '</div>' : "") + '</div><div class="tot"><div class="lk-eyebrow">Quote total</div><div class="v">' + money(total) + "</div>" +
+    '</div>' + (navigation ? '<div class="lk-row wrap" style="margin-top:10px;gap:8px">' + navigation + '</div>' : "") +
+    '</div><div class="tot"><div class="lk-eyebrow">Quote total</div><div class="v">' + money(total) + "</div>" +
     (d != null && Math.abs(d) > 0.5 ? '<div class="delta ' + (d < 0 ? "dn" : "up") + '">' + (LK.icon(d < 0 ? "arrow-down" : "arrow-up", { size: 12 }) + " ") + money(Math.abs(d)) + " (" + (d / prev.totalamount * 100).toFixed(1) +
       "%) vs " + esc((prev.lam_quoteversionid || "").replace(/^.*_/, "")) + "</div>" : "") + '<div class="acts" id="acts"></div></div></div>' + rail;
   Array.prototype.forEach.call(document.querySelectorAll(".ver[data-q]"), function (el) {
@@ -172,6 +181,8 @@ function render(q, vers, lines, opp) {
   Array.prototype.forEach.call(document.querySelectorAll("button[data-opp]"), function (el) {
     el.onclick = function () { LK.open("opportunity", el.getAttribute("data-opp")); };
   });
+  var agreementLink = LK.$("#agreement");
+  if (agreementLink) { agreementLink.onclick = function () { LK.open("msdyn_agreement", q._lam_agreement_value); }; }
   actions(q, service);
 
   /* ---- KPIs ---- */

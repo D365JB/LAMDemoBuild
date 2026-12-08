@@ -16,7 +16,7 @@ function quote(id, version, opportunity, total) {
     };
 }
 
-async function studio(current, quotes, opportunity = { name: "Tool opportunity" }) {
+async function studio(current, quotes, opportunity = { name: "Tool opportunity" }, agreement = null) {
     const elements = {}, cards = [], opened = [], queries = [], related = [];
     const element = selector => elements[selector] ||= { innerHTML: "", textContent: "", style: {}, querySelectorAll: () => [] };
     const context = {
@@ -39,7 +39,14 @@ async function studio(current, quotes, opportunity = { name: "Tool opportunity" 
         LK: {
             recordId: () => current.quoteid,
             X: () => ({
-                WebApi: { retrieveRecord: async entity => entity === "quote" ? current : opportunity }
+                WebApi: { retrieveRecord: async (entity, id) => {
+                    if (entity === "quote") { return current; }
+                    if (entity === "msdyn_agreement") {
+                        assert.equal(id, current._lam_agreement_value);
+                        return agreement;
+                    }
+                    return opportunity;
+                } }
             }),
             get: async (entity, query) => {
                 if (entity !== "quote") { return []; }
@@ -60,7 +67,7 @@ async function studio(current, quotes, opportunity = { name: "Tool opportunity" 
     vm.runInNewContext(script, context);
     await new Promise(resolve => setImmediate(resolve));
     assert.doesNotMatch(element("#head").innerHTML, /lk-empty/);
-    return { head: element("#head").innerHTML, cards, opened, queries, related };
+    return { head: element("#head").innerHTML, cards, opened, queries, related, elements };
 }
 
 test("version rail excludes other quote families and opportunities, preserving navigation and comparison", async () => {
@@ -100,6 +107,43 @@ test("missing deal or strategic relationships do not create dead navigation butt
     const result = await studio(current, [current]);
     assert.equal(result.related.length, 0);
     assert.doesNotMatch(result.head, /Open Deal|Open Strategic Opportunity/);
+});
+
+test("completed signature and SAP creation expose the actual agreement in the header before activation", async () => {
+    const current = {
+        ...quote("quote-current", "400311_v2", "cid-current", 4015400),
+        lam_versiontype: 520000002, _lam_agreement_value: "signed-agreement",
+        lam_serviceorderno: "8091261", lam_customerproject: "CP-456800"
+    };
+    const result = await studio(current, [current], null, {
+        lam_contractnumber: "456800", lam_icertisstatus: "Executed", lam_s4contract: "4100091261",
+        msdyn_systemstatus: 690970000
+    });
+    assert.match(result.head, /Open Agreement: 456800/);
+    result.elements["#agreement"].onclick();
+    assert.deepEqual(result.opened, [{ entity: "msdyn_agreement", id: "signed-agreement" }]);
+});
+
+test("agreement navigation stays hidden until acceptance, signature and every SAP reference exist", async () => {
+    const complete = {
+        ...quote("quote-current", "400311_v2", "cid-current", 4015400),
+        lam_versiontype: 520000002, _lam_agreement_value: "signed-agreement",
+        lam_serviceorderno: "8091261", lam_customerproject: "CP-456800"
+    };
+    const signed = { lam_contractnumber: "456800", lam_icertisstatus: "Executed", lam_s4contract: "4100091261" };
+    for (const [changes, agreementChanges] of [
+        [{ lam_versiontype: 520000001 }, {}],
+        [{ _lam_agreement_value: null }, {}],
+        [{}, { lam_icertisstatus: "In Review" }],
+        [{}, { lam_icertisstatus: "Out for Signature" }],
+        [{}, { lam_s4contract: null }],
+        [{ lam_serviceorderno: null }, {}],
+        [{ lam_customerproject: null }, {}]
+    ]) {
+        const current = { ...complete, ...changes };
+        const result = await studio(current, [current], undefined, { ...signed, ...agreementChanges });
+        assert.doesNotMatch(result.head, /Open Agreement|id="agreement"/);
+    }
 });
 
 test("a separate tools-and-services quote shows only its own versions", async () => {
