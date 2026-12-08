@@ -57,7 +57,7 @@ def s5c_questionset(log_id, log):
                  text + "".join(f"\n{'PASS' if r['pass'] else 'FAIL'} | {r['question'][:70]} | {', '.join(r['cited']) or '-'}" for r in rows),
                  0.95 if nc + ng == len(rows) else 0.5, wo_id=wid, case_id=w.get("_msdyn_servicerequest_value"), human=None, ref=f"WO {wo}",
                  citations=sorted({c for r in rows for c in r["cited"]}) or None)
-    _done(log_id, text[:400], {"rows": rows, "answered": nc, "answerable": len(cite), "withheld": ng, "governed": len(gov)},
+    _done(log_id, text, {"rows": rows, "answered": nc, "answerable": len(cite), "withheld": ng, "governed": len(gov)},
           failed=nc + ng != len(rows))
 
 

@@ -571,8 +571,8 @@ Lam.Integration = (function () {
     }
 
     function releaseSchedule(fc) {
-        fsCall(fc, "ReleaseSchedule", "lam_workorder", "msdyn_workorders", "Release the reviewed micro-schedule: phases, crew bookings, field parts.",
-            "Releasing the schedule: phase work orders, crew bookings and field parts request...", 120);
+        fsCall(fc, "ReleaseSchedule", "lam_workorder", "msdyn_workorders", "Release the reviewed micro-schedule: task work orders, crew bookings, field parts.",
+            "Releasing the schedule: task work orders, crew bookings and field parts request...", 120);
     }
 
     function canReleaseSchedule(fc) {

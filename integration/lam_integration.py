@@ -2219,11 +2219,21 @@ def _months(a, b):
     return round((b.year - a.year) * 12 + b.month - a.month + (b.day - a.day) / 30.0, 2)
 
 
+WHOLE_WORD_OPS = ("fsagent.", "ei.")  # Scenario 5 internal operations: messages end at a whole word
+_whole_word_logs = set()
+
+
 def _done(log_id, outcome, response=None, failed=False):
+    short = outcome[:400]
+    if log_id in _whole_word_logs and len(outcome) > 400:
+        # end at a whole word; the full text stays in lam_response
+        short = outcome[:399].rsplit(" ", 1)[0].rstrip(" ,;:") + "\u2026"
+        if response is None:
+            response = {"outcome": outcome}
+        elif isinstance(response, dict):
+            response = {"outcome": outcome, **response}
     body = {"lam_logstatus": LOG["Failed" if failed else "Completed"], "lam_httpstatus": 422 if failed else 200,
-            "lam_businessstate": outcome[:400]}
-    if response is None and len(outcome) > 400:
-        response = {"outcome": outcome}
+            "lam_businessstate": short}
     if response is not None:
         body["lam_response"] = json.dumps(response, indent=1, default=str)[:100000]
     dv("PATCH", f"lam_integrationlogs({log_id})", body)
@@ -4731,7 +4741,7 @@ FTF = {"ENG-KM": 0.96, "ENG-AS": 0.93, "ENG-PN": 0.91, "ENG-JA": 0.88, "ENG-MK":
 EXPORT_REQ = {"Kiyo GX": "EC-2", "Flex HX": "EC-2", "Vantex DX": "EC-2", "Akara BX": "EC-2"}
 PART_KG = {"853-55120-001": 32, "831-87374-086": 41, "P-10001": 38}
 KIT_SUPPLY = {"716-98900-001": {"onHand": 0, "nextSupply": "2027-01-15", "plant": "4100", "reason": "kit shipped with the tool was damaged in transit"}}
-KIT_SHORT_TOOLS = {"ZZT003"}   # equipment ids whose install has the damaged kit (5.1.E2, "Tool B"). Tool A (54645) has none.
+KIT_SHORT_TOOLS = {"ZZT003"}   # equipment ids whose install has the damaged kit (5.1.E2, "Tool B"). Tool A (54645) has none. Also in provision/seed_ext/s5a.py.
 PART_LIFE = {"716-23989-009": {"rated": 1200, "actual": 380, "unit": "RF-hours", "laborHours": 4}}
 MODEL_RE = re.compile(r"(Kiyo GX|Flex HX|Vantex DX|Akara BX)", re.I)
 STEP_RE = re.compile(r"Step\s+(\d+)\s*\|\s*([^|]+)\|\s*([^|]+)\|\s*(\d+)\s*\|\s*([\d.]+)\s*\|\s*([^|]+)\|\s*([^|]+)\|\s*(.+)")
@@ -5252,7 +5262,7 @@ def fs_releaseschedule(log_id, log):
         for b in _q(f"bookableresourcebookings?$select=bookableresourcebookingid,name&$filter=_msdyn_workorder_value eq {cid}"):
             if b["name"] not in keep_names:
                 dv("DELETE", f"bookableresourcebookings({b['bookableresourcebookingid']})")
-        lines.append(f"{name} {phase} {start:%Y-%m-%d}..{end:%Y-%m-%d} ({len(slots)} shift days)")
+        lines.append(f"{name} {phase} {start:%Y-%m-%d}" + (f"..{end:%Y-%m-%d}" if end.date() != start.date() else "") + f" ({len(slots)} shift days)")
     for b in parent_bk:
         if fv(b, "_bookingstatus_value") != "Canceled":
             dv("PATCH", f"bookableresourcebookings({b['bookableresourcebookingid']})", {"BookingStatus@odata.bind": f"/bookingstatuses({_bstatus('Canceled')})"})
@@ -5903,7 +5913,7 @@ def fs_validatewarranty(log_id, log):
              "evidence": [ln for ln in lines if ln.startswith("COVERED") and "labor" not in ln],
              "safetyEvent": safety.group(0) if safety else None, "disposition": "Decon, then return to factory for quality investigation"},
             state=f"Claim {cl['lam_name']} {decision}: raising the non-conformance in ComplianceQuest.")
-    _done(log_id, f"Claim {cl['lam_name']} validated on WO {wo} actuals: {text.replace(chr(10), ' | ')}"[:400])
+    _done(log_id, f"Claim {cl['lam_name']} validated on WO {wo} actuals: {text.replace(chr(10), ' | ')}")
 
 
 def mock_cq_createncr(req, fx):
@@ -6468,10 +6478,14 @@ def orchestrate(log_id):
         try:
             if dv("GET", f"lam_integrationlogs({log_id})?$select=lam_logstatus").get("lam_logstatus") != LOG["Sent"]:
                 return
+            if key.startswith(WHOLE_WORD_OPS):
+                _whole_word_logs.add(log_id)
             INTERNAL[key](log_id, log)
         except Exception as e:
             logging.exception("internal %s failed", key)
             dv("PATCH", f"lam_integrationlogs({log_id})", {"lam_logstatus": LOG["Failed"], "lam_businessstate": f"{key} failed: {e}"[:400]})
+        finally:
+            _whole_word_logs.discard(log_id)
         return
     if key not in BUILDERS:
         dv("PATCH", f"lam_integrationlogs({log_id})", {"lam_logstatus": LOG["Failed"], "lam_response": f"No handler for {key}"})

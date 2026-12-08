@@ -200,7 +200,7 @@ var S5A = (function () {
                 (conf ? conf[1].split("; ").map(function (c) { return '<div class="cand"><div class="ic bad">' + LK.icon("alert-triangle", { size: 12 }) + '</div><div class="lk-grow lk-small">' + E(c) + "</div></div>"; }).join("") : "") +
                 (body[1] && i === 0 ? '<div class="lk-small lk-faint" style="margin-top:4px;white-space:pre-wrap">' + E(body.slice(1).join("\n").slice(0, 600)) + "</div>" : "") + "</div>";
         }).join("") + (blocked && rst === "Re-plan Proposed" ? '<div class="lk-card hl-bad" style="margin-top:8px;padding:10px">' + LK.icon("lock", { size: 14 }) + " " + E(blocked.lam_businessstate) + "</div>" : "") +
-            '<div class="lk-small" style="margin-top:6px">' + (perTask ? "Task" : "Phase") + ' WOs now: ' + kids.map(function (k) { return E(k.msdyn_name) + " " + E(LK.day(k.msdyn_timefrompromised)) + "\u2013" + E(LK.day(k.msdyn_timetopromised)); }).join(" \u00b7 ") + "</div>",
+            '<div class="lk-small" style="margin-top:6px">' + (perTask ? "Task" : "Phase") + ' WOs now: ' + kids.map(function (k) { var a = LK.day(k.msdyn_timefrompromised), b = LK.day(k.msdyn_timetopromised); return E(k.msdyn_name) + " " + E(a) + (b !== a ? "\u2013" + E(b) : ""); }).join(" \u00b7 ") + "</div>",
             rst === "Re-plan Proposed" ? "hl-warn" : "") : "";
         return '<div class="lk-grid c2">' + card("Install record (from SAP shipment confirmation)", "truck", rec) +
             card("Pre-shipment shortages (SO BOM check) against install tasks", "package", sht + (sh ? '<div class="lk-small lk-faint" style="margin-top:6px">' + E(sh.lam_businessstate) + "</div>" : ""),

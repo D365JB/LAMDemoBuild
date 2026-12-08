@@ -3,7 +3,8 @@
 1. Sets search keywords on the five Lam articles (while draft) and publishes them (suggestions only show published articles).
 2. Links them to incident types and products (Field Service shows incident-type articles on the work order Knowledge tab,
    web and mobile).
-3. Links KB-2001 and KB-2003 to install WO 34536 (Reference tab) and removes case-article links made live in a demo.
+3. Links KB-2001 and KB-2003 to install WO 34536 (Reference tab; skipped while 34536 doesn't exist - the SAP shipment button creates it
+   with incident type Tool Install, which brings the same articles) and removes case-article links made live in a demo.
 4. Adds a "Suggested knowledge" section with the built-in Knowledge Base Search control to the Case main form, first in
    the "Associated Knowledge Records" tab (UCI does not render a stand-alone tab holding only this control). Add-only and
    idempotent; backs up the form, verifies the tabs are unchanged, restores the backup on failure.

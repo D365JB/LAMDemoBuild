@@ -1,7 +1,8 @@
 """s4 (Scenario 4: spares order to cash): schema, configuration table, supply-request table and the case tab.
 Idempotent. Adds a "Spares Fulfilment" tab (fields: entitlement applied, validation results, fulfilment history,
-closure criteria, supply request) to the active incident main forms under lock form-incident. The tab name does not
-start with lam_ so provision_ui keeps it when it rebuilds its own tabs.
+closure criteria, supply request) to the active incident main forms under lock form-incident, followed by a
+"Spares Case Lens" tab (lam_/html/gap_fix4_case.html, bound to the open case). The tab names do not
+start with lam_ so provision_ui keeps them when it rebuilds its own tabs.
 
   python gap_s4.py --org https://forge-lam.crm.dynamics.com
 """
@@ -62,6 +63,15 @@ VIEW_COLS = {"lam_sparesconfig": ["lam_name", "lam_area", "lam_value", "lam_desc
 
 
 CONSOLE_WR = "lam_/html/gap_s4_console.html"
+LENS_WR = "lam_/html/gap_fix4_case.html"
+
+
+def lens_tab(lwrid):
+    from provision_ui import esc, gid, section, webres_cell
+    sec = section("gaps4_lens_sec", "Spares case lens", [webres_cell("WebResource_gaps4_lens", LENS_WR, lwrid, "Spares case lens", rowspan=60)])
+    return (f'<tab name="gaps4_lens" verticallayout="true" id="{{{gid("tab", "gaps4_lens", "incident")}}}" IsUserDefined="0" expanded="true" '
+            f'locklevel="0" showlabel="true"><labels><label description="{esc("Spares Case Lens")}" languagecode="1033" /></labels><columns>'
+            f'<column width="100%"><sections>{sec}</sections></column></columns></tab>')
 
 
 def case_tab(types, wrid=None):
@@ -83,6 +93,10 @@ def patch_case_form(api):
     wrid = wr[0]["webresourceid"] if wr else None
     if not wrid:
         print(f"WARNING {CONSOLE_WR} not uploaded: case tab built without the console (run upload_wr.py, then re-run)")
+    lw = api.call("GET", f"webresourceset?$select=webresourceid&$filter=name eq '{LENS_WR}'", solution=False)["value"]
+    lwrid = lw[0]["webresourceid"] if lw else None
+    if not lwrid:
+        print(f"WARNING {LENS_WR} not uploaded: Spares Case Lens tab skipped (run upload_wr.py, then re-run)")
     with lock("form-incident"):
         forms = api.call("GET", "systemforms?$select=formid,name,formxml&$filter=objecttypecode eq 'incident' and type eq 2 and formactivationstate eq 1",
                          solution=False)["value"]
@@ -90,8 +104,8 @@ def patch_case_form(api):
             xml = f["formxml"] or ""
             if "</tabs>" not in xml or 'name="lam_ctab_lam"' not in xml:
                 continue
-            xml2 = re.sub(r'<tab name="gaps4_fulfil".*?</tab>', "", xml, flags=re.S)
-            tab = case_tab(types, wrid)
+            xml2 = re.sub(r'<tab name="gaps4_(fulfil|lens)".*?</tab>', "", xml, flags=re.S)
+            tab = case_tab(types, wrid) + (lens_tab(lwrid) if lwrid else "")
             xml2 = xml2.replace('<tab name="lam_ctab_lam"', tab + '<tab name="lam_ctab_lam"', 1)
             if xml2 != xml:
                 api.call("PATCH", f"systemforms({f['formid']})", {"formxml": xml2})

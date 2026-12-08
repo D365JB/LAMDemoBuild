@@ -131,7 +131,7 @@ def s5b_reworkorder(log_id, log):
             + f". Billing basis {basis}; priority Emergency; service level {S5B_SL}.")
     _s5_note(wid, f"Created by resident engineer {eng['name']} at the tool", text + f"\nReason codes: {', '.join(decision['reasonCodes'])}")
     agent_action(f"Entitlement: resident-engineer WO {wo} -> {cov}", AGENT_ENTITLEMENT, decision, text, 0.95, wo_id=wid, human=None, ref=f"WO {wo}")
-    _done(log_id, text[:400], {"workOrderId": wid, "workOrder": wo, "coverage": cov, "basis": basis, "entitlement": ent and ent["name"], "decision": decision})
+    _done(log_id, text, {"workOrderId": wid, "workOrder": wo, "coverage": cov, "basis": basis, "entitlement": ent and ent["name"], "decision": decision})
 
 
 # ---- UC5.4-03/04/08/13, K-06, O-06: field parts request from the WO with parts knowledge, supersession, urgency and the reason
@@ -235,7 +235,7 @@ def s5b_expertask(log_id, log):
                      wo_id=wid, human=None, ref=f"WO {wo}")
         resp["escalation"] = {"expert": S5B_EXPERT, "answer": S5B_ANSWER}
         text += f" Escalated to {S5B_EXPERT}; answer on the WO and kept as a knowledge source."
-    _done(log_id, text[:400], resp)
+    _done(log_id, text, resp)
 
 
 def s5b_passdown(log_id, log):
@@ -486,7 +486,7 @@ def s5b_warrantydebrief(log_id, log):
     out = (f"Debrief WO {wo} ({who}): IB {'; '.join(ib)}; Teamcenter {tc}; claim {cname} submitted from the debrief; CQ NCR raised ({pn} s/n {serial}"
            f"{', EHS' if safety else ''}); SAP {sc}" + (f", billing request {br} {tot['billable']:,.0f} USD" if br else "") + f"; Workday {wd}; "
            + (core + "; " if core else "") + f"knowledge candidate ({kpath}).")
-    _done(log_id, out[:400], {"lines": lines, "totals": tot, "basis": basis, "claim": cname, "billingRequest": br, "ib": ib, "kb": kb})
+    _done(log_id, out, {"lines": lines, "totals": tot, "basis": basis, "claim": cname, "billingRequest": br, "ib": ib, "kb": kb})
 
 
 def _s5b_kb(w, asset, notes, pn):

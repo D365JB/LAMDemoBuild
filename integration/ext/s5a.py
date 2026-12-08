@@ -209,7 +209,7 @@ def s5_confirmentitlement(log_id, log):
                  case_id=w.get("_msdyn_servicerequest_value"), human=None, ref=f"WO {wo}")
     if not same:
         dv("PATCH", f"msdyn_workorders({wid})", {"lam_entitlementstatus": ENT_ST["Review"]})
-    _done(log_id, text[:400], {"coverage": cov, "matches": same, "decision": decision})
+    _done(log_id, text, {"coverage": cov, "matches": same, "decision": decision})
 
 
 # ---- UC5.2-38/39/40/41: shift-end pass-down drafted from WO activity, confirmed, incoming engineer booked, knowledge candidate
@@ -650,7 +650,7 @@ def s5_resolveentitlement(log_id, log):
         w = _wo(wid)
         slot, trail = _schedule(w, log)
         out += " " + (_after_schedule(w, slot, trail, log, "WO proceeds and is scheduled") if slot else "No qualified engineer free: " + " | ".join(trail))
-    _done(log_id, out[:400])
+    _done(log_id, out)
 
 
 # ---- V-12 / UC5.1-23/24/25: a case added to a direct WO for customer portal visibility only
@@ -689,14 +689,17 @@ def s5_shipmentconfirmed(log_id, log):
     if not a:
         return _done(log_id, f"Shipment confirmation: equipment {eq} not in the installed base.", failed=True)
     asset = a[0]
-    ex = _q(f"msdyn_workorders?$select=msdyn_name&$filter=_msdyn_customerasset_value eq {asset['msdyn_customerassetid']} and msdyn_systemstatus ne {S5A_WO_CLOSED}&$top=1")
+    wot = _by_name("msdyn_workordertypes", "msdyn_workordertypeid", "Tool Install")
+    # duplicate = an open top-level Tool Install WO on this tool; the 34590 offline follow-up and install child WOs don't count
+    ex = _q(f"msdyn_workorders?$select=msdyn_name&$filter=_msdyn_customerasset_value eq {asset['msdyn_customerassetid']} and msdyn_systemstatus ne {S5A_WO_CLOSED}"
+            f" and _msdyn_parentworkorder_value eq null and _msdyn_workordertype_value eq {wot} and msdyn_name ne '34590'&$top=1") if wot else []
     if ex:
         return _done(log_id, f"Shipment {eq}: install WO {ex[0]['msdyn_name']} already exists (no duplicate).", {"workOrder": ex[0]["msdyn_name"]})
     ship = _d(rq.get("shipDate")) or dt.date(2027, 2, 1)
     movein = ship + dt.timedelta(days=21)
     cur, pl = _usd(asset["_msdyn_account_value"])
-    wot = _by_name("msdyn_workordertypes", "msdyn_workordertypeid", "Tool Install")
-    wno = "34537" if not _q("msdyn_workorders?$select=msdyn_name&$filter=msdyn_name eq '34537'&$top=1") else str(_next_free("msdyn_workorders", "msdyn_name", 34590))
+    free = lambda n: not _q(f"msdyn_workorders?$select=msdyn_name&$filter=msdyn_name eq '{n}'&$top=1")
+    wno = next((n for n in (("34536",) if eq == "54645" else ()) + ("34537",) if free(n)), None) or str(_next_free("msdyn_workorders", "msdyn_name", 34590))
     wend = _d(asset.get("lam_warrantyend"))
     body = {"msdyn_name": wno, "msdyn_instructions": f"{FS_SIG}: install record from SAP shipment confirmation",
             "msdyn_workordersummary": (f"Install {asset['msdyn_name']} ({asset.get('lam_configasshipped') or 'as shipped'}) at {fv(asset, '_msdyn_functionallocation_value')}. "
@@ -704,8 +707,19 @@ def s5_shipmentconfirmed(log_id, log):
                                        f"Warranty entitlement from shipment" + (f" to {wend}" if wend else "") + ".")[:4000],
             "lam_moveindate": movein.isoformat(), "msdyn_datewindowend": f"{movein + dt.timedelta(days=45)}T23:59:00Z",
             "msdyn_timefrompromised": f"{movein}T00:00:00Z", "lam_procedureref": "KB-2001", "lam_entitlementstatus": ENT_ST["Warranty"],
-            "lam_billingbasis": BILL["Warranty"], "lam_customersignoff": S5A_SIGN["Open"], "lam_signoffrequired": True, "lam_lamstatus": 520000000,
-            "lam_partshortages": "No shortages"}
+            "lam_billingbasis": BILL["Warranty"], "lam_customersignoff": S5A_SIGN["Open"], "lam_signoffrequired": True, "lam_lamstatus": 520000000}
+    # 5.1.E2: SAP's pre-shipment BOM check finds the damaged install kit only on Tool B (KIT_SHORT_TOOLS); Tool A ships complete
+    short = []
+    if eq in KIT_SHORT_TOOLS:
+        kb = _kb("KB-2001")
+        for s in (_steps(kb) if kb else []):
+            fx = KIT_SUPPLY.get(s["part"])
+            if fx and fx["onHand"] < s["qty"]:
+                p = _q(f"products?$select=name&$filter=productnumber eq '{s['part']}'&$top=1")
+                short.append({"part": s["part"], "description": (p[0]["name"] if p else "Install kit"), "qty": s["qty"],
+                              "projectedShipDate": fx["nextSupply"], "neededForTask": f"Step {s['n']}: {s['title']}", "reason": fx["reason"]})
+    body["lam_partshortages"] = "; ".join(f"{x['part']} x{x['qty']} for {x['neededForTask'].split(':')[0].lower()}: {x['reason']}; "
+                                          f"next supply {x['projectedShipDate']}" for x in short) or "No shortages"
     for attr, es, rid in (("msdyn_serviceaccount", "accounts", asset["_msdyn_account_value"]), ("msdyn_billingaccount", "accounts", asset["_msdyn_account_value"]),
                           ("msdyn_pricelist", "pricelevels", pl), ("transactioncurrencyid", "transactioncurrencies", cur),
                           ("msdyn_workordertype", "msdyn_workordertypes", wot),
@@ -718,8 +732,18 @@ def s5_shipmentconfirmed(log_id, log):
               {"equipment": eq, "delivery": rq.get("delivery") or "80012345", "shipDate": str(ship), "soldTo": fv(asset, "_msdyn_account_value"),
                "config": asset.get("lam_configasshipped")},
               {"installWorkOrder": wno, "moveIn": str(movein)}, f"Shipment of {eq} confirmed in SAP: install WO {wno} created with warranty entitlement.")
+    if short:
+        so = rq.get("salesOrder") or f"10200{stable_num(eq, 'so', digits=5):05d}"
+        audit_log("SAP S/4HANA", "PreShipmentShortage", {"lam_workorder": ("msdyn_workorders", wid)},
+                  {"salesOrder": so, "equipment": eq, "check": "SO BOM vs available stock before shipment", "shortages": short},
+                  {"backorders": len(short)},
+                  f"SO {so}: {len(short)} BOM line(s) short before shipment ("
+                  + ", ".join(f"{x['part']} ETA {x['projectedShipDate']}" for x in short) + "); linked to install "
+                  + ", ".join(x["neededForTask"].split(":")[0].lower() for x in short) + ".")
     _done(log_id, f"SAP shipment confirmation for {eq} ({fv(asset, '_msdyn_account_value')}): install WO {wno} created - tool, configuration, site, "
-                  f"target window {movein}..{movein + dt.timedelta(days=45)}, warranty entitlement.", {"workOrder": wno, "workOrderId": wid})
+                  f"target window {movein}..{movein + dt.timedelta(days=45)}, warranty entitlement."
+                  + (f" SAP pre-shipment check: {', '.join(x['part'] + ' x' + str(x['qty']) for x in short)} short." if short else ""),
+          {"workOrder": wno, "workOrderId": wid})
 
 
 # ---- UC5.1-22: short part arrives -> Lam rule creates the WO to install it
@@ -991,7 +1015,7 @@ def s5_taskslip(log_id, log):
     finally:
         if inst:
             dv("PATCH", f"msdyn_workorders({wid})", {"lam_moveindate": old.isoformat()})
-    _done(log_id, txt[:400], {"conflicts": conf, "days": days})
+    _done(log_id, txt, {"conflicts": conf, "days": days})
 
 
 _s5_orig_release = fs_releaseschedule
@@ -1026,9 +1050,9 @@ def s5_releaseschedule(log_id, log):
         g["PHASES"] = [(f"Task {n}: {re.sub(r'^Step \d+: ', '', x['name'])}"[:80], (n,)) for n, x in sorted(win.items())]
 
         def _dv(method, path, body=None, *a, **k):
-            # a one-day task has from == to promised date, which Field Service rejects; promise to the next day
+            # a one-day task has from == to promised date, which Field Service rejects; end it late the same day (end date is inclusive)
             if isinstance(body, dict) and body.get("msdyn_timefrompromised") and body.get("msdyn_timefrompromised") == body.get("msdyn_timetopromised"):
-                body = {**body, "msdyn_timetopromised": (dt.date.fromisoformat(body["msdyn_timetopromised"][:10]) + dt.timedelta(days=1)).isoformat()}
+                body = {**body, "msdyn_timetopromised": f"{body['msdyn_timetopromised'][:10]}T15:59:00Z"}
             return orig_dv(method, path, body, *a, **k)
         g["dv"] = _dv
         try:
@@ -1083,7 +1107,7 @@ def s5_resolvereplan(log_id, log):
     txt = (f"Crew for the re-plan of {wo}: {', '.join(bad)} replaced by {', '.join(r['name'] + ' (' + r['lam_resourcekey'] + ')' for r in subs)} "
            f"after checking skill, badge, export class and availability ({'; '.join(trail)}). Still a PROPOSAL: approve to move the phase WOs.")
     _s5_note(wid, "Re-plan conflicts resolved (crew substitution)", txt)
-    _done(log_id, txt[:400])
+    _done(log_id, txt)
 
 
 def s5_microschedule(log_id, log):
@@ -1098,7 +1122,7 @@ def s5_microschedule(log_id, log):
     if not base:
         return
     w = _wo(wid)
-    m = re.match(r"RE-PLAN for the customer's move-in change (\S+) -> (\S+) ", base[0])
+    m = re.search(r"RE-PLAN for the customer's move-in change (\S+) -> (\S+) ", base[0])
     if w.get("lam_schedulestatus") != SCHED["Re-plan Proposed"] or not m:
         return _done(log_id, base[0], base[1])
     conf, _ = _s5_conflicts(w)

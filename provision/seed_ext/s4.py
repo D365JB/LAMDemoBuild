@@ -89,7 +89,7 @@ CONTACTS = [  # id, first, last, email, account mdm, sites, prefs
      "Email: acknowledgment, delay"),
 ]
 PREFS = {"C-5001": "Email: acknowledgment, shipped, delay, delivered, commit change",
-         "C-5002": "Email: acknowledgment, delay, delivered, commit change (no shipped notices)",
+         "C-5002": "Email: acknowledgment, shipped, delay, delivered, commit change",
          "C-5003": "Email: acknowledgment, commit change",
          "C-5101": "Email: acknowledgment, commit change",
          "C-5201": "Email: acknowledgment"}
