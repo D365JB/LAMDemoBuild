@@ -936,16 +936,22 @@ def load_fieldchanges(L, ctx):
         fid = L.find("lam_fieldchanges", "lam_fieldchangeid", "lam_name", r["id"])
         if not fid:
             continue
-        for w in L.q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name&$filter=_lam_fieldchange_value eq {fid}"):
+        for w in L.q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name,msdyn_systemstatus&$filter=_lam_fieldchange_value eq {fid}"):
             wid = w["msdyn_workorderid"]
-            for es, pk, col in (("bookableresourcebookings", "bookableresourcebookingid", "_msdyn_workorder_value"),
-                                ("msdyn_workorderservicetasks", "msdyn_workorderservicetaskid", "_msdyn_workorder_value"),
-                                ("msdyn_workorderproducts", "msdyn_workorderproductid", "_msdyn_workorder_value"),
-                                ("lam_agentactions", "lam_agentactionid", "_lam_workorder_value")):
-                for x in L.q(f"{es}?$select={pk}&$filter={col} eq {wid}"):
-                    api.call("DELETE", f"{es}({x[pk]})", solution=False)
-            api.call("DELETE", f"msdyn_workorders({wid})", solution=False)
-            print(f"  deleted campaign WO {w['msdyn_name']}")
+            if w.get("msdyn_systemstatus") == 690970004:  # verified campaign WOs are posted; step back to Completed so they can be deleted
+                L.soft_patch(f"campaign WO {w['msdyn_name']} unpost", "msdyn_workorders", wid, {"msdyn_systemstatus": 690970003})
+            try:  # a WO left here is retried by seed_ext/s5b (PCN-6001), which records any failure
+                for es, pk, col in (("bookableresourcebookings", "bookableresourcebookingid", "_msdyn_workorder_value"),
+                                    ("msdyn_workorderservicetasks", "msdyn_workorderservicetaskid", "_msdyn_workorder_value"),
+                                    ("msdyn_workorderproducts", "msdyn_workorderproductid", "_msdyn_workorder_value"),
+                                    ("lam_agentactions", "lam_agentactionid", "_lam_workorder_value"),
+                                    ("msdyn_actuals", "msdyn_actualid", "_msdyn_workorder_value")):
+                    for x in L.q(f"{es}?$select={pk}&$filter={col} eq {wid}"):
+                        api.call("DELETE", f"{es}({x[pk]})", solution=False)
+                api.call("DELETE", f"msdyn_workorders({wid})", solution=False)
+                print(f"  deleted campaign WO {w['msdyn_name']}")
+            except RuntimeError as e:
+                print(f"  warn campaign WO {w['msdyn_name']} not deleted: {str(e)[:160]}")
         for es, pk in (("lam_agentactions", "lam_agentactionid"), ("lam_integrationlogs", "lam_integrationlogid")):
             for x in L.q(f"{es}?$select={pk}&$filter=_lam_fieldchange_value eq {fid}"):
                 api.call("DELETE", f"{es}({x[pk]})", solution=False)

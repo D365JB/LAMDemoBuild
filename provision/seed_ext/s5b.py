@@ -3,7 +3,8 @@ Runs in reset step gaps after s5a:
 - Field Service rules (installed-base update, core-return closure, warranty attribution) read by the s5b operations
 - pass-down notes on the other tools at Customer 1 Fab 1 (context the engineer sees on the field desk)
 - WO 34534 removed (the resident engineer creates it live at tool 54645), claim WC-5501 back to Draft on 54645 with no WO
-- 54645 warranty dates cleared (filled from Icertis when the WO is created), PCN-6001 campaign reset (priority, window, verified closure)."""
+- 54645 warranty dates cleared (filled from Icertis when the WO is created), PCN-6001 campaign reset (priority, window, verified closure)
+- PCN-6001 pilot: one campaign WO on PILOT_TOOL with a Completed booking, kit Used and a BOM rev D debrief, awaiting verification (5.F)."""
 import sys
 
 S = sys.modules.get("__main__")
@@ -11,6 +12,18 @@ if not hasattr(S, "rows"):
     import load_seed as S  # noqa: E402
 
 WO = "34534"
+# 5.F pilot (agreed with the Scenario 3 owner): the one PCN-6001 campaign WO whose work is recorded before the demo. Another tool = change this line.
+PILOT_TOOL = "324345"
+PILOT_ENG, PILOT_DAY = "ENG-MB", "2026-12-10"  # Akara BX L3, Fab 12A badge: the top engineer for the campaign skill "Akara BX L2+"
+# PCN-6001 change, as in integration/mocks.json teamcenter.whereused.changes (that file is not in the reset pack)
+FC_FCO, FC_KIT, FC_QTY, FC_HOURS, FC_ENGINEERS, FC_BOM_FROM, FC_BOM = "FCO-2026-131", "UPG-ABX-HEM-01", 6, 10, 2, "C", "D"
+FC_TITLE = "(synthetic) Akara BX ESC helium manifold retrofit"
+FC_REASON = "Gate-etch CD drift traced to a backside-helium leak at the revision C ESC manifold; the revision D manifold and seals fix it."
+FC_SKILL = "Akara BX L2+; ESC / helium"
+FC_SAFETY = "LOTO on RF and gas; helium line purge before opening the manifold"
+FC_QC = "Helium leak rate below 1e-9 mbar l/s on every PM; CD within 0.3 nm on the qualification wafer"
+FS_SIG = "Created by Field Service Agent"
+WO_COMPLETED, WO_POSTED = 690970003, 690970004
 OPS = ("S5bREWorkOrder", "S5bPartsRequest", "S5bPartsStatus", "S5bExpertAsk", "S5bPassdown", "S5bCore", "S5bCaptureLine", "S5bWarrantyDebrief",
        "S5bCloseClaim", "S5bFCPrioritize", "S5bFCWindow", "S5bFCVerify", "WarrantyCredit", "ValidateWarranty")
 # (rule id, name, type, condition, outcome, note); outcome index into the lam_ruleoutcome choice
@@ -112,7 +125,13 @@ def load(L, ctx):
         if aid:
             body[f"{L.nav('lam_warrantyclaim', 'lam_asset')}@odata.bind"] = f"/msdyn_customerassets({aid})"
         L.soft_patch("WC-5501 draft on 54645", "lam_warrantyclaims", cid, body)
-        print("  WC-5501 back to Draft on 54645")
+        # no work order link either, so the hero WO 34534 picks WC-5501 up again (a stray link would hand it WC-5502+)
+        if L.q(f"lam_warrantyclaims?$select=lam_warrantyclaimid&$filter=lam_warrantyclaimid eq {cid} and _lam_workorder_value ne null"):
+            try:
+                api.call("DELETE", f"lam_warrantyclaims({cid})/{L.nav('lam_warrantyclaim', 'lam_workorder')}/$ref", solution=False)
+            except RuntimeError as ex:
+                L._failed("WC-5501 unlink WO", ex)
+        print("  WC-5501 back to Draft on 54645, no WO")
 
     # ---------------- reset: tool 54645 warranty dates (Icertis fills them when the resident engineer opens the WO)
     if aid:
@@ -131,8 +150,10 @@ def load(L, ctx):
     fc = next((r for r in S.rows("field_changes") if r["id"] == "PCN-6001"), None)
     fid = L.find("lam_fieldchanges", "lam_fieldchangeid", "lam_name", "PCN-6001")
     if fc and fid:
-        for w in L.q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name&$filter=_lam_fieldchange_value eq {fid}"):
+        for w in L.q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name,msdyn_systemstatus&$filter=_lam_fieldchange_value eq {fid}"):
             wid = w["msdyn_workorderid"]
+            if w.get("msdyn_systemstatus") == WO_POSTED:  # verified = closed (posted); posted WOs can't be deleted
+                L.soft_patch(f"campaign WO {w['msdyn_name']} unpost", "msdyn_workorders", wid, {"msdyn_systemstatus": WO_COMPLETED})
             for es, pk, col in (("bookableresourcebookings", "bookableresourcebookingid", "_msdyn_workorder_value"),
                                 ("msdyn_workorderservicetasks", "msdyn_workorderservicetaskid", "_msdyn_workorder_value"),
                                 ("msdyn_workorderproducts", "msdyn_workorderproductid", "_msdyn_workorder_value"),
@@ -153,3 +174,77 @@ def load(L, ctx):
                 a = ctx["asset"].get(r["equipmentid"]) or L.find("msdyn_customerassets", "msdyn_customerassetid", "lam_equipmentid", r["equipmentid"])
                 L.soft_patch(f"asset {r['equipmentid']} upgrades", "msdyn_customerassets", a, {"lam_installedupgrades": r.get("upgrades") or None})
         print("  PCN-6001 campaign reset (Draft, no scope, window from the CSV)")
+        pilot(L, ctx, fid)
+
+
+def pilot(L, ctx, fid):
+    """5.F pilot: one PCN-6001 campaign WO on PILOT_TOOL, worked before the demo and awaiting verification (Verify closes it live).
+    Same shape as fs_createcampaignwos (integration/lam_integration.py) plus what s5b_fcverify checks: a Completed booking, the kit line Used,
+    a 'Debrief...' note naming the new BOM revision. Not verified, not closed; no case; the tool record is left as the reset made it."""
+    api = L.api
+    a = L.q(f"msdyn_customerassets?$select=msdyn_customerassetid,_msdyn_account_value,_msdyn_functionallocation_value&$filter=lam_equipmentid eq '{PILOT_TOOL}'")
+    res = ctx["res"].get(PILOT_ENG) or L.find("bookableresources", "bookableresourceid", "lam_resourcekey", PILOT_ENG)
+    done = L.find("bookingstatuses", "bookingstatusid", "name", "Completed")
+    if not (a and res and done):
+        return L._failed("PCN-6001 pilot", RuntimeError(f"missing tool {PILOT_TOOL}, resource {PILOT_ENG} or booking status Completed"))
+    a = a[0]
+    acct = a["_msdyn_account_value"]
+    pl = S.pricelist_for(L, ctx, L.q(f"accounts?$select=lam_mdmid&$filter=accountid eq {acct}")[0].get("lam_mdmid"))
+    cur = L.q(f"pricelevels?$select=_transactioncurrencyid_value&$filter=pricelevelid eq {pl}")[0]["_transactioncurrencyid_value"] if pl else None
+    wot = L.by_name("msdyn_workordertypes", "msdyn_workordertypeid", "Field Change", {"msdyn_name": "Field Change", "msdyn_incidentrequired": False})
+    inc = L.by_name("msdyn_incidenttypes", "msdyn_incidenttypeid", "Field Change",
+                    {"msdyn_name": "Field Change", "msdyn_defaultworkordertype@odata.bind": f"/msdyn_workordertypes({wot})"})
+    tt = L.by_name("msdyn_servicetasktypes", "msdyn_servicetasktypeid", "Field Change Install", {"msdyn_name": "Field Change Install", "msdyn_estimatedduration": 60})
+    kit = L.find("products", "productid", "productnumber", FC_KIT)
+    if not kit:
+        kit = L.upsert(f"product {FC_KIT}", "product", "products", "productid", "productnumber", FC_KIT, {
+            "name": FC_TITLE, "productnumber": FC_KIT, "quantitydecimal": 0, "msdyn_fieldserviceproducttype": 690970000, "price": 0,
+            "defaultuomscheduleid@odata.bind": f"/uomschedules({ctx['uomschedule']})", "defaultuomid@odata.bind": f"/uoms({ctx['uom']})"})
+        try:
+            api.call("POST", f"products({kit})/Microsoft.Dynamics.CRM.PublishProductHierarchy", {}, solution=False)
+        except RuntimeError:
+            pass
+    uom = L.q(f"products?$select=_defaultuomid_value&$filter=productid eq {kit}")[0]["_defaultuomid_value"]
+    n = 36001  # campaign WO numbering (fs_createcampaignwos: next free from 36001)
+    while L.find("msdyn_workorders", "msdyn_workorderid", "msdyn_name", str(n)):
+        n += 1
+    wno, t = str(n), "msdyn_workorder"
+    body = {"msdyn_name": wno, "msdyn_workordersummary": f"PCN-6001 field change on {PILOT_TOOL}: {FC_TITLE}. {FC_REASON}"[:4000],
+            "msdyn_instructions": f"{FS_SIG} for campaign PCN-6001 ({FC_FCO}). Lam-funded; pilot tool, worked {PILOT_DAY}.",
+            "lam_entitlementstatus": 520000000, "lam_billingbasis": 520000000, "lam_schedulestatus": 520000002,  # Covered, Entitled, Released
+            "lam_procedureref": FC_FCO, "msdyn_timefrompromised": f"{PILOT_DAY}T00:00:00Z", "msdyn_timetopromised": f"{PILOT_DAY}T{FC_HOURS:02d}:00:00Z"}
+    for attr, es, rid in (("msdyn_serviceaccount", "accounts", acct), ("msdyn_billingaccount", "accounts", acct), ("msdyn_pricelist", "pricelevels", pl),
+                          ("transactioncurrencyid", "transactioncurrencies", cur), ("msdyn_workordertype", "msdyn_workordertypes", wot),
+                          ("msdyn_primaryincidenttype", "msdyn_incidenttypes", inc), ("msdyn_customerasset", "msdyn_customerassets", a["msdyn_customerassetid"]),
+                          ("msdyn_functionallocation", "msdyn_functionallocations", a.get("_msdyn_functionallocation_value")),
+                          ("lam_fieldchange", "lam_fieldchanges", fid)):
+        L.bind(body, t, attr, es, rid)
+    try:
+        wid = api.call("POST", "msdyn_workorders?$select=msdyn_workorderid", body, solution=False, prefer=True)["msdyn_workorderid"]
+        api.call("POST", "msdyn_workorderservicetasks", {
+            "msdyn_name": f"Install (synthetic) {FC_KIT} per {FC_FCO}"[:100], "msdyn_lineorder": 1, "msdyn_estimatedduration": FC_HOURS * 60,
+            "msdyn_description": FC_REASON, "lam_skills": FC_SKILL, "lam_headcount": FC_ENGINEERS, "lam_parts": f"(synthetic) {FC_KIT} x{FC_QTY}",
+            "lam_safety": FC_SAFETY, "lam_qccheckpoint": FC_QC, "msdyn_percentcomplete": 100.0,
+            "msdyn_workorder@odata.bind": f"/msdyn_workorders({wid})", "msdyn_tasktype@odata.bind": f"/msdyn_servicetasktypes({tt})"}, solution=False)
+        api.call("POST", "bookableresourcebookings", {
+            "name": f"{wno} {PILOT_ENG}", "starttime": f"{PILOT_DAY}T00:00:00Z", "endtime": f"{PILOT_DAY}T{FC_HOURS:02d}:00:00Z", "duration": FC_HOURS * 60,
+            "Resource@odata.bind": f"/bookableresources({res})", "msdyn_workorder@odata.bind": f"/msdyn_workorders({wid})",
+            "BookingStatus@odata.bind": f"/bookingstatuses({done})"}, solution=False)
+        # kit line added Estimated, then Used (consumed), as the line moves on a real work order
+        api.call("POST", "msdyn_workorderproducts", {
+            "msdyn_name": FC_KIT, "msdyn_quantity": float(FC_QTY), "msdyn_estimatequantity": float(FC_QTY), "msdyn_linestatus": 690970000,
+            "msdyn_workorder@odata.bind": f"/msdyn_workorders({wid})", "msdyn_product@odata.bind": f"/products({kit})",
+            "msdyn_unit@odata.bind": f"/uoms({uom})"}, solution=False)
+        for wp in L.q(f"msdyn_workorderproducts?$select=msdyn_workorderproductid&$filter=_msdyn_workorder_value eq {wid} and _msdyn_product_value eq {kit}"):
+            api.call("PATCH", f"msdyn_workorderproducts({wp['msdyn_workorderproductid']})", {"msdyn_linestatus": 690970001, "msdyn_quantity": float(FC_QTY)},
+                     solution=False)
+        api.call("POST", "annotations", {
+            "subject": f"Debrief - field change WO {wno}",
+            "notetext": (f"Field change {FC_FCO} installed on WO {wno} on {PILOT_DAY}: kit {FC_KIT} x{FC_QTY} fitted and consumed; {FC_HOURS} h, {PILOT_ENG} "
+                         f"(skill {FC_SKILL}). Safety: {FC_SAFETY}. QC: {FC_QC} - passed. Tool {PILOT_TOOL} now at BOM rev {FC_BOM} "
+                         f"(was {FC_BOM_FROM}). Lam-funded (entitled); no customer charge. Awaiting verification in Teamcenter."),
+            f"{L.nav('annotation', 'objectid', 'msdyn_workorder')}@odata.bind": f"/msdyn_workorders({wid})"}, solution=False)
+    except RuntimeError as ex:
+        return L._failed("PCN-6001 pilot", ex)
+    L.ok += 1
+    print(f"  PCN-6001 pilot WO {wno} on {PILOT_TOOL}: booking {PILOT_ENG} {PILOT_DAY} Completed, kit Used, debrief rev {FC_BOM}; awaiting verification")
