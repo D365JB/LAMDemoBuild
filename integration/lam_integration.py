@@ -871,8 +871,10 @@ def price_band(o):
                 "and lam_pricemax ne null"):
         lo, hi = c.get("lam_pricemin") or 0, c["lam_pricemax"]
         for qt in _q(f"quotes?$select=quoteid&$filter=_opportunityid_value eq {c['opportunityid']} and lam_isprimary eq true&$top=1"):
-            for ln in _q(f"quotedetails?$select=priceperunit&$filter=_quoteid_value eq {qt['quoteid']}"):
+            for ln in _q(f"quotedetails?$select=priceperunit,description&$filter=_quoteid_value eq {qt['quoteid']}"):
                 r = ln.get("priceperunit") or 0
+                if "(priced per 1,000 RF-min)" in (ln.get("description") or ""):
+                    r /= 1000
                 out = (lo - r) / lo * 100 if r < lo and lo else (r - hi) / hi * 100 if r > hi else 0.0
                 worst = max(worst or 0.0, round(out, 2))
     return worst

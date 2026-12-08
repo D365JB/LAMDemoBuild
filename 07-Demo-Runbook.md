@@ -1398,6 +1398,7 @@ Numbers (70005 / 12351 / 400312) are the next free ones, so they move up if Scen
 |---|---|
 | No **Generate Renewal** button | The contract isn't Active, or *Renewal Window Start* is in the future or empty. |
 | "no tool-health / usage history" | Only 345345 has a tool-health fixture in this demo. |
+| Original $278,100 renewal asks Finance to approve a huge price-band exception | RF-minute rates with more than two decimals are stored per 1,000 RF-minutes to preserve currency precision; approval compares the normalized per-minute rate. At $0.2575 the band exception is 0%, while $0.22 still gives an 8.33% exception. An approval submitted before the unit fix must be explicitly superseded and re-evaluated; do not approve the erroneous request or relax the rules. |
 
 ---
 

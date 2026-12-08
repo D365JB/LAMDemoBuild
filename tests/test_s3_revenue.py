@@ -285,5 +285,83 @@ class ServiceRevenueTests(unittest.TestCase):
         self.assertEqual(self.quote["lam_proposaldata"], '{"path":"AI"}')
 
 
+class RenewalApprovalTests(unittest.TestCase):
+    def setUp(self):
+        self.lines = [{"priceperunit": 257.5, "description": "1,080,000 RF-min/yr (priced per 1,000 RF-min)"}]
+        self.rules = [
+            {"lam_name": name, "lam_dimension": dimension, "lam_threshold": threshold,
+             "lam_approverrole": role, "lam_sequence": sequence, "lam_appliesto": "Services"}
+            for name, dimension, threshold, role, sequence in [
+                ("Services margin below floor", "Margin", 35, "Services Finance", 1),
+                ("Renewal price outside band", "Price Band", 0, "Services Finance", 1),
+                ("Services Finance review", "Deal Value", 0, "Services Finance", 1),
+                ("Services BD Executive", "Deal Value", 0, "Services BD Executive", 2),
+                ("Results-based contract", "Contract Type", 10, "Services Operations", 3),
+            ]
+        ]
+        self.env = {
+            "_q": self.query, "dv": lambda method, path: {"value": self.rules},
+            "fv": lambda row, field: row.get(field), "APPLIES": {"Services": "Services"},
+        }
+        source = ast.parse((ROOT / "integration" / "lam_integration.py").read_text(encoding="utf-8-sig"))
+        for name in ("price_band", "is_results", "rule_fires", "results_auto", "required_roles"):
+            fn = next(node for node in source.body if isinstance(node, ast.FunctionDef) and node.name == name)
+            exec(compile(ast.Module(body=[fn], type_ignores=[]), "lam_integration.py", "exec"), self.env)
+
+    def query(self, path):
+        if path.startswith("opportunities?"):
+            self.assertIn("_lam_deal_value eq deal", path)
+            return [{"opportunityid": "cid", "lam_pricemin": 0.24, "lam_pricemax": 0.28}]
+        if path.startswith("quotes?"):
+            self.assertIn("_opportunityid_value eq cid and lam_isprimary eq true", path)
+            return [{"quoteid": "quote"}]
+        if path.startswith("quotedetails?"):
+            self.assertIn("_quoteid_value eq quote", path)
+            return self.lines
+        raise AssertionError(path)
+
+    def approval(self, low=20.7, margin=43.1):
+        deal = {"opportunityid": "deal", "lam_dealtype": "Services"}
+        inputs = {
+            "Deal Value": 278100, "Contract Type": "Results-Based", "Low-Case Margin": low,
+            "Margin": margin, "Price Band": self.env["price_band"](deal),
+        }
+        auto = {}
+        roles = self.env["required_roles"](deal, inputs, auto)
+        return inputs, roles, auto
+
+    def test_subcent_renewal_and_band_boundaries_auto_approve_in_economic_units(self):
+        for rate in (240, 257.5, 280):
+            with self.subTest(stored_rate=rate):
+                self.lines[0]["priceperunit"] = rate
+                inputs, roles, auto = self.approval()
+                self.assertEqual(inputs["Price Band"], 0)
+                self.assertEqual(roles, [])
+                self.assertEqual(auto["threshold"], 10)
+
+    def test_022_request_still_routes_finance_bd_and_operations_scaled_or_unscaled(self):
+        for rate, description in [(220, "RF-min/yr (priced per 1,000 RF-min)"), (0.22, "RF-min/yr")]:
+            with self.subTest(stored_rate=rate):
+                self.lines[0].update(priceperunit=rate, description=description)
+                inputs, roles, auto = self.approval(low=7.2, margin=33.4)
+                self.assertEqual(inputs["Price Band"], 8.33)
+                self.assertEqual([role["role"] for role in roles],
+                                 ["Services Finance", "Services BD Executive", "Services Operations"])
+                self.assertIn("Renewal price outside band", roles[0]["rules"])
+                self.assertEqual(auto, {})
+
+    def test_unscaled_prices_are_not_divided_and_multiple_lines_keep_worst_exception(self):
+        self.lines.append({"priceperunit": 257.5, "description": "RF-min/yr"})
+        inputs, roles, _ = self.approval()
+        self.assertEqual(inputs["Price Band"], 91864.29)
+        self.assertEqual([role["role"] for role in roles], ["Services Finance"])
+
+    def test_in_band_rate_does_not_bypass_a_real_margin_exception(self):
+        inputs, roles, _ = self.approval(margin=34)
+        self.assertEqual(inputs["Price Band"], 0)
+        self.assertEqual([role["role"] for role in roles], ["Services Finance"])
+        self.assertEqual(roles[0]["rules"], ["Services margin below floor"])
+
+
 if __name__ == "__main__":
     unittest.main()
