@@ -14,7 +14,7 @@
   .hero { padding: 18px 20px; }
   .ttl { font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
   .meta { color: var(--ink2); margin-top: 3px; }
-  .acts { display: flex; gap: 8px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+  .acts { display: flex; gap: 8px; flex: none; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
   .rail { display: flex; margin-top: 18px; }
   .rail .c { flex: 1; min-width: 0; text-align: center; position: relative; cursor: pointer; }
   .rail .c::before { content: ""; position: absolute; top: 15px; left: -50%; right: 50%; height: 2px; background: var(--line); z-index: 0; }
@@ -159,7 +159,7 @@ function draw(v) {
   var top = [];
   if (v.next && fc) { top.push(v.next); }
   (v.links || []).forEach(function (l) { if (l) { top.push({ label: l[0], cls: "ghost", icon: l[3] || "external", fn: l[1] === "page" ? l[2] : function () { LK.open(l[1], l[2]); } }); } });
-  LK.$("#hero").innerHTML = '<div class="lk-row" style="align-items:flex-start"><div class="lk-grow"><div class="lk-row wrap" style="gap:6px;margin-bottom:6px">' +
+  LK.$("#hero").innerHTML = '<div class="lk-row wrap" style="align-items:flex-start"><div class="lk-grow"><div class="lk-row wrap" style="gap:6px;margin-bottom:6px">' +
     (v.pills || []).join("") + '<span class="lk-faint lk-small">' + LK.esc(v.eyebrow || "") + '</span></div><div class="ttl">' + LK.esc(v.title || "") +
     '</div><div class="meta">' + LK.esc(v.meta || "") + '</div></div><div class="acts" id="acts"></div></div>' +
     (v.ch ? '<div class="rail">' + v.ch.map(function (k, i) {
@@ -368,6 +368,27 @@ M.msdyn_customerasset = function (id) {
 };
 
 /* ===== Contract (agreement): lifecycle + 360 ===== */
+function agreementRenewalLinks(id) {
+  return LK.get("opportunity", "?$select=opportunityid,lam_oppid,_lam_deal_value&$filter=_lam_existingagreement_value eq " + id +
+    " and startswith(description,'Created from renewal')&$orderby=createdon desc").then(function (cids) {
+    if (!cids.length) { return []; }
+    var deals = cids.filter(function (c) { return c._lam_deal_value; }).map(function (c) {
+      return "opportunityid eq " + c._lam_deal_value;
+    }).join(" or ");
+    var quotes = cids.map(function (c) { return "_opportunityid_value eq " + c.opportunityid; }).join(" or ");
+    return Promise.all([
+      deals ? LK.get("opportunity", "?$select=opportunityid,lam_oppid&$filter=" + deals) : Promise.resolve([]),
+      LK.get("quote", "?$select=quoteid,lam_quoteversionid,name,lam_isprimary&$filter=" + quotes + "&$orderby=lam_isprimary desc,createdon desc")
+    ]).then(function (r) {
+      return r[0].map(function (d) { return ["Renewal Deal " + d.lam_oppid, "opportunity", d.opportunityid, "briefcase"]; })
+        .concat(cids.map(function (c) { return ["Renewal CID " + c.lam_oppid, "opportunity", c.opportunityid, "external"]; }))
+        .concat(r[1].map(function (q) {
+          return ["Renewal Quote " + (q.lam_quoteversionid || q.name) + (q.lam_isprimary ? " (Primary)" : ""), "quote", q.quoteid, "file-text"];
+        }));
+    });
+  });
+}
+
 M.msdyn_agreement = function (id) {
   return one("msdyn_agreement", id, "msdyn_name,lam_contractnumber,lam_contracttype,msdyn_systemstatus,msdyn_startdate,msdyn_enddate,lam_agreedstart,lam_renewalwindowstart,lam_commercialmodel," +
     "lam_coveredtools,lam_icertisid,lam_legalreview,lam_nonstandardclauses,lam_paymentterms,lam_s4contract,lam_servicelevel,lam_signoffrequired,_lam_quote_value,_msdyn_serviceaccount_value,_lam_serviceproduct_value").then(function (g) {
@@ -375,7 +396,8 @@ M.msdyn_agreement = function (id) {
       q("msdyn_customerasset", "?$select=msdyn_customerassetid,msdyn_name,lam_toolstatus,lam_coveragestatus&$filter=_lam_agreement_value eq " + id),
       q("msdyn_workorder", "?$select=msdyn_workorderid,msdyn_name,msdyn_systemstatus,_msdyn_workordertype_value,_msdyn_customerasset_value&$filter=_msdyn_agreement_value eq " + id + "&$orderby=createdon desc&$top=10"),
       q("salesorderdetail", "?$select=salesorderdetailid,productdescription,quantity,extendedamount,lam_linestatus,lam_entitlementresult,_productid_value,_salesorderid_value&$filter=_lam_agreement_value eq " + id + "&$top=10"),
-      q("lam_integrationlog", "?$select=lam_system,lam_operation,lam_businessstate,createdon&$filter=_lam_agreement_value eq " + id + "&$orderby=createdon desc&$top=6")
+      q("lam_integrationlog", "?$select=lam_system,lam_operation,lam_businessstate,createdon&$filter=_lam_agreement_value eq " + id + "&$orderby=createdon desc&$top=6"),
+      agreementRenewalLinks(id)
     ]).then(function (r) {
       var tools = r[0], wos = r[1], ol = r[2], logs = r[3];
       var st = g.msdyn_systemstatus, active = st === 690970001, ended = st === 690970002 || st === 690970003;
@@ -411,7 +433,7 @@ M.msdyn_agreement = function (id) {
         ch: ch, next: next, pills: [tpill(lk(g, "msdyn_systemstatus"), "file-text"), pill(lk(g, "lam_contracttype"), "info"), pill(lk(g, "lam_commercialmodel"))],
         eyebrow: ["Contract", g.lam_contractnumber, g.lam_s4contract ? "SAP " + g.lam_s4contract : ""].filter(Boolean).join(" \u00b7 "), title: g.msdyn_name,
         meta: [lk(g, "_msdyn_serviceaccount_value"), lk(g, "_lam_serviceproduct_value"), g.msdyn_startdate ? LK.day(g.msdyn_startdate) + " \u2013 " + LK.day(g.msdyn_enddate) : ""].filter(Boolean).join(" \u00b7 "),
-        links: [g._msdyn_serviceaccount_value ? ["Customer", "account", g._msdyn_serviceaccount_value, "building"] : null],
+        links: [g._msdyn_serviceaccount_value ? ["Customer", "account", g._msdyn_serviceaccount_value, "building"] : null].concat(r[4]),
         alerts: al,
         stats: [["Covered tools", String(tools.length || tokens.length), down.length ? down.length + " down" : "", down.length ? "bad" : ""],
           ["Term end", g.msdyn_enddate ? LK.day(g.msdyn_enddate) : "-", g.msdyn_enddate && active ? days(new Date(), g.msdyn_enddate) + " days left" : ""],
