@@ -1083,6 +1083,8 @@ Seed run. It deletes later 400134 versions and restores 70004 to Approved $6.0M.
 
 **Sequential deal approvals:** After recording a decision, use **Review next approval** to continue in the same card when another role is pending. The card waits for the recorded backend result, without an extra post-decision delay; backend failures remain visible and do not display a successful approval.
 
+**CoC Optimization creation (slide 429):** Scan coverage, select only the intended tools, and choose **CoC Optimization (results-based)** in the selection toolbar before **Create services opportunity**. Creation now runs the existing default cost model automatically after setting the contract term, including 1,000,000 RF-minutes/year, the applicable customer/catalog rate and the model's default features. It waits for pricing before returning success and record links. **Configure service** remains available to adjust the model afterward. Fleet Matching and Spares Forecast creation are unchanged. If default pricing fails, use the returned existing quote link and retry **Configure service** rather than creating duplicate records. Existing unpriced quotes are not changed by this update.
+
 > **PDF:** Use case 3.1, p31 · **AI step:** §7.4 deal desk agent · p34
 
 ### Before the demo

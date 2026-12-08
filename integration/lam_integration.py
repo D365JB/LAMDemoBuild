@@ -2306,7 +2306,7 @@ def services_coveragescan(log_id, log):
           {"asOf": today, "tools": rows, "renewalsDue": renewals})
 
 
-def services_createopportunity(log_id, log):
+def services_createopportunity(log_id, log, complete=True):
     aid = log["_lam_account_value"]
     rq = json.loads(log.get("lam_request") or "{}")
     ids = rq.get("assets") or []
@@ -2371,8 +2371,11 @@ def services_createopportunity(log_id, log):
     resp = {"deal": {"id": deal, "oppid": str(deal_no)}, "cid": {"id": cid, "oppid": str(cid_no)},
             "quote": {"id": qid, "version": f"{q_no}_v1"}, "tools": eqs.split(), "refused": refused}
     dv("PATCH", f"lam_integrationlogs({log_id})", {"lam_opportunity@odata.bind": f"/opportunities({cid})", "lam_quote@odata.bind": f"/quotes({qid})"})
-    _done(log_id, f"Created Deal {deal_no}, CID {cid_no} and quote {q_no}_v1 for tools {eqs}."
-          + (f" Not included: {'; '.join(refused)}." if refused else ""), resp)
+    state = (f"Created Deal {deal_no}, CID {cid_no} and quote {q_no}_v1 for tools {eqs}."
+             + (f" Not included: {'; '.join(refused)}." if refused else ""))
+    if complete:
+        _done(log_id, state, resp)
+    return state, resp
 
 
 def _pms(a):

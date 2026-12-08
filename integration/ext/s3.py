@@ -188,12 +188,11 @@ def services_createopportunity(log_id, log):
             _done(log_id, "No results-based opportunity: " + "; ".join(refused), {"refused": refused}, failed=True)
             return
         log = {**log, "lam_request": json.dumps({**rq, "assets": keep})}
-    _s3_prev_createopp(log_id, log)
-    lg = dv("GET", f"lam_integrationlogs({log_id})?$select=lam_logstatus,lam_response,lam_businessstate")
-    if lg.get("lam_logstatus") != LOG["Completed"]:
+    created = _s3_prev_createopp(log_id, log, complete=False)
+    if not created:
         return
+    state, resp = created
     try:
-        resp = json.loads(lg.get("lam_response") or "{}")
         kind = _s3_kind(prod)
         ctype = {"Service": 520000000, "Results-Based": 520000001, "Spares Forecast": 520000002}[kind]
         close = today + dt.timedelta(days=45)
@@ -220,10 +219,31 @@ def services_createopportunity(log_id, log):
             extra += " Not eligible: " + "; ".join(refused) + "."
         resp.update(kind=kind, refusedEligibility=refused, renews=lapsed.get("lam_contractnumber") if lapsed else None,
                     term=qpatch or None, forecast={"category": "Pipeline", "close": close})
-        _done(log_id, (lg.get("lam_businessstate") or "") + extra, resp)
+        if prod == "SVC-COC-OPT":
+            pricing = dv("POST", "lam_integrationlogs?$select=lam_integrationlogid", {
+                "lam_name": "Service Contract Engine CostModel", "lam_system": SYSTEM["Service Contract Engine"],
+                "lam_operation": "CostModel", "lam_direction": OUTBOUND, "lam_logstatus": LOG["Acknowledged"], "lam_retrycount": 0,
+                "lam_quote@odata.bind": f"/quotes({resp['quote']['id']})",
+                "lam_opportunity@odata.bind": f"/opportunities({resp['cid']['id']})",
+                "lam_request": "{}", "lam_businessstate": "Applying the default CoC Optimization cost model after creation."})
+            pricing_id = pricing["lam_integrationlogid"]
+            resp["pricingLogId"] = pricing_id
+            try:
+                services_costmodel(pricing_id, {"_lam_quote_value": resp["quote"]["id"], "lam_request": "{}"})
+            except Exception as exc:
+                _done(pricing_id, f"Default cost model failed: {exc}", failed=True)
+                raise
+            result = dv("GET", f"lam_integrationlogs({pricing_id})?$select=lam_logstatus,lam_businessstate,lam_response")
+            if result.get("lam_logstatus") != LOG["Completed"]:
+                _done(log_id, state + " Default pricing failed: " + (result.get("lam_businessstate") or "See the cost model log.")
+                      + " Open the existing quote and retry Configure service; do not create another deal.", resp, failed=True)
+                return
+            resp["pricing"] = json.loads(result.get("lam_response") or "{}")
+            extra = " Default CoC Optimization pricing completed. " + extra
+        _done(log_id, state + extra, resp)
     except Exception as e:
         logging.exception("s3 createopportunity post-step failed")
-        dv("PATCH", f"lam_integrationlogs({log_id})", {"lam_businessstate": ((lg.get("lam_businessstate") or "") + f" (post-step: {e})")[:400]})
+        _done(log_id, state + f" Setup failed: {e}. Open the existing quote; do not create another deal.", resp, failed=True)
 
 
 # ------------------------------------------------------------------ configure / cost model / spares: price source, extra lines, forecast
