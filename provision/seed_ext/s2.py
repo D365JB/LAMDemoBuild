@@ -7,7 +7,7 @@ Runs in reset step `gaps`; idempotent. Everything is synthetic demo data using t
   revision guardrails, material-change rules, software tiers, booking threshold, demo clock, transaction-type required fields.
 - lam_toolrequirement (net tool requirement on 90001), lam_legalreview LR-23463-01 (Pending).
 - 23465 liner kit (quote 400131_v1, PO 4500099133), 23466 evaluation clone (quote 400133_v1, zero-value PO 4500099132),
-  eval quote 400132_v1 on 23464, upgrade PO 4500099131 (RF2 only, quote 400128_v2 created live), historical BK-23462-01.
+  eval quote 400132_v1 on 23464, upgrade PO 4500099131 (RF2 only, quote 400128_v2 created live), isolated buy-out 23469.
 Reset removes what the s2 handlers created (orders, slot requests, quote versions, entitlements, child assets, logs, tasks).
 """
 import base64
@@ -23,11 +23,11 @@ if not hasattr(M, "ch"):
 HERE = os.path.dirname(os.path.abspath(__file__))
 PDFDIR = os.path.join(HERE, "..", "..", "data", "po")
 C1 = "100245"
-S2_OPPS = ("23468", "23461", "23462", "23463", "23464", "23465", "23466", "70004")
+S2_OPPS = ("23468", "23461", "23469", "23463", "23464", "23465", "23466", "70004")
 LIVE_OPPS = ("23467", "24567")  # created live by the s2 handlers / license booking
 LIVE_QUOTE_PREFIX = ("400134_v", "400128_v", "400131_v", "400132_v", "400133_v")
 KEEP_QUOTES = ("400134_v1", "400128_v1", "400131_v1", "400132_v1", "400133_v1")
-S2_POS = ("4500099130", "4500099131", "4500099132", "4500099133")
+S2_POS = ("4500099131", "4500099132", "4500099133", "4500099135", "4500099136")
 ENT_NAMES = ("ENT-21345-UPG-RF2", "ENT-21345-UPG-LINER", "ENT-23463-SW")
 OT = {"System": 520000000, "Upgrade": 520000001, "Evaluation": 520000002, "Software": 520000003}
 RT = {"Release": 520000000, "Booking Pass": 520000001, "Entitlement Check": 520000002, "Eval Auto-Category": 520000003,
@@ -99,6 +99,11 @@ POS = [
          lines=[{"line": 10, "material": "UPG-KGX-LINER", "description": "(synthetic) Kiyo GX chamber liner kit - without configuration",
                  "qty": 1, "unitPrice": 60000, "amount": 60000}], total=60000, notes="Upgrade kit, no configuration. Fit to tool 21345."),
 ]
+BUYOUT_PO = dict(PO_BASE, po="4500099136", quoteRef="", oppRef="FID 23469", requisition="REQ-7866",
+                lines=[{"line": 10, "material": "KIYO-GX", "description": "Kiyo GX evaluation tool EV-23469 buy-out",
+                        "qty": 1, "unitPrice": 9900000, "amount": 9900000}], total=9900000,
+                notes="Buy-out at the accepted evaluation price for FID 23469. Signed acceptance certificate ACC-23469-01.")
+POS.append(BUYOUT_PO)
 
 
 def _del(L, es, pk, flt):
@@ -126,14 +131,14 @@ def _del_quote(L, qid, label):
 
 
 EVAL_TOOLS = (  # (opp, install date) - Lam-owned evaluation tools; no customer account so account installed-base counts stay unchanged
-    ("23462", "2027-01-20"), ("23464", None), ("23466", "2027-01-25"))
+    ("23469", "2027-01-20"), ("23464", None), ("23466", "2027-01-25"))
 
 
-def _eval_tools(L, ctx):
-    print("  evaluation tool assets EV-23462 / EV-23464 / EV-23466 (Lam-owned, at Customer 1 Fab 1) linked to their opportunities")
+def _eval_tools(L, ctx, tools=EVAL_TOOLS):
+    print("  Lam-owned evaluation assets linked to their opportunities")
     ta, t = "msdyn_customerasset", "opportunity"
     ref = L.q("msdyn_customerassets?$select=_msdyn_functionallocation_value,_msdyn_product_value&$filter=lam_equipmentid eq '21345'")
-    for oppid, inst in EVAL_TOOLS:
+    for oppid, inst in tools:
         eq = f"EV-{oppid}"
         body = {"msdyn_name": f"{eq} - Kiyo GX evaluation tool (Lam-owned, FID {oppid})", "lam_equipmentid": eq,
                 "lam_serial": f"(synthetic) KGX-EV-{oppid}", "lam_originalfid": oppid, "lam_configasshipped": "L6, 6 PMs",
@@ -159,7 +164,8 @@ def cleanup(L, ctx):
     print("  cleanup: s2 orders, bookings, quote versions, slot requests, entitlements, child assets, logs, tasks")
     opp_ids = {o: L.find("opportunities", "opportunityid", "lam_oppid", o) for o in S2_OPPS + LIVE_OPPS}
     for so in L.q("salesorders?$select=salesorderid,lam_customerpo,description,_opportunityid_value,statecode"):
-        mine = (so.get("lam_customerpo") in S2_POS or "(s2)" in (so.get("description") or "")
+        mine = (so.get("lam_customerpo") in S2_POS or ("(s2)" in (so.get("description") or "")
+                and so.get("_opportunityid_value") in set(opp_ids.values()) - {None})
                 or (so.get("_opportunityid_value") in {opp_ids.get(o) for o in ("23468", "23461", "23465", "23466")}))
         if mine:
             if so.get("statecode") not in (0, None):
@@ -168,12 +174,12 @@ def cleanup(L, ctx):
     for b in L.q("lam_bookings?$select=lam_bookingid,lam_ponumber"):
         if (b.get("lam_ponumber") or "") in S2_POS:
             _del_booking(L, b["lam_bookingid"])
-    # Base-seed POs used by s2 (buy-out 4500099120, software 4500098776): keep the PO document, put them back in the inbox, drop their orders.
-    for so in L.q("salesorders?$select=salesorderid,statecode&$filter=lam_customerpo eq '4500099120' or lam_customerpo eq '4500098776'"):
+    # Keep the software PO document. Scenario 1 owns 4500099120 and must not be rewound here.
+    for so in L.q("salesorders?$select=salesorderid,statecode&$filter=lam_customerpo eq '4500098776'"):
         if so.get("statecode") not in (0, None):
             L.soft_patch("reopen so", "salesorders", so["salesorderid"], {"statecode": 0, "statuscode": 1})
         _del(L, "salesorders", "salesorderid", f"salesorderid eq {so['salesorderid']}")
-    for b in L.q("lam_bookings?$select=lam_bookingid,lam_ponumber&$filter=lam_ponumber eq '4500099120' or lam_ponumber eq '4500098776'"):
+    for b in L.q("lam_bookings?$select=lam_bookingid,lam_ponumber&$filter=lam_ponumber eq '4500098776'"):
         bid = b["lam_bookingid"]
         for es, pk, f in (("tasks", "activityid", "_regardingobjectid_value"), ("lam_agentactions", "lam_agentactionid", "_lam_booking_value"),
                           ("lam_integrationlogs", "lam_integrationlogid", "_lam_booking_value")):
@@ -206,10 +212,10 @@ def cleanup(L, ctx):
         _del(L, "lam_slotrequests", "lam_slotrequestid", f"_lam_opportunity_value eq {rid}")
         _del(L, "lam_legalreviews", "lam_legalreviewid", f"_lam_opportunity_value eq {rid}")
         _del(L, "lam_toolrequirements", "lam_toolrequirementid", f"_lam_opportunity_value eq {rid}")
-        if oid in ("23468", "23461", "23463", "23465", "23466", "70004"):
+        if oid in ("23468", "23461", "23469", "23463", "23465", "23466", "70004"):
             _del(L, "lam_integrationlogs", "lam_integrationlogid", f"_lam_opportunity_value eq {rid}")
             _del(L, "tasks", "activityid", f"_regardingobjectid_value eq {rid}")
-        else:  # 23462 / 23464 are also used by other scenes: only remove what the s2 handlers wrote
+        else:  # 23464 is also used by another scene: only remove what the s2 handlers wrote
             _del(L, "lam_integrationlogs", "lam_integrationlogid", f"_lam_opportunity_value eq {rid} and startswith(lam_operation,'S2')")
             _del(L, "tasks", "activityid", f"_regardingobjectid_value eq {rid} and startswith(subject,'(s2)')")
         _del(L, "annotations", "annotationid", f"_objectid_value eq {rid} and startswith(subject,'(s2)')")
@@ -354,26 +360,8 @@ def load(L, ctx):
                                                        **({"lam_isprimary": True, "lam_configstatus": M.ch("quote", "lam_configstatus", "Not Checked"),
                                                            "lam_configresult": None} if v == "400128_v1" else {})})
 
-    print("  23462 evaluation (buy-out): ownership, acceptance certificate, historical BK-23462-01")
-    L.soft_patch("23462 ownership", "opportunities", ctx["opp"].get("23462"), {
-        "lam_toolownership": OWN_LAM, "lam_ownershipdate": None, "lam_evaloverdue": False, "lam_forecastrisk": None})
-    if ctx["opp"].get("23462"):
-        L.api.call("POST", "annotations", {"subject": "(s2) Acceptance certificate ACC-23462-01 (signed)", "filename": "ACC-23462-01.txt",
-                                           "mimetype": "text/plain", "documentbody": base64.b64encode(
-                                               b"(synthetic) Acceptance certificate ACC-23462-01\nTool: Kiyo GX evaluation (FID 23462)\n"
-                                               b"Result: PASSED - all acceptance criteria met\nSigned: Customer 1 APAC Ltd. Fab 1 equipment manager\n").decode(),
-                                           "notetext": "Signed acceptance certificate received from the customer (required for the buy-out booking pass).",
-                                           f"{L.nav('annotation', 'objectid', 'opportunity')}@odata.bind": f"/opportunities({ctx['opp']['23462']})"},
-                   solution=False)
-    tb = "lam_booking"
-    hist = {"lam_name": "BK-23462-01", "lam_ponumber": "4500099130", "lam_bookingunit": "23462-01", "lam_poamount": 0, "lam_bookedvalue": 0,
-            "lam_bookingstatus": M.ch(tb, "lam_bookingstatus", "Released"), "lam_bookeddate": "2027-01-12", "lam_sapsoid": "1020046130",
-            "lam_approver": "PO Intake Agent (touchless)", "lam_touchless": True, "lam_pooppref": "FID 23462", "lam_language": "en",
-            "lam_agentfindings": "[OK] (synthetic history) Zero-value evaluation PO for 23462 booked at zero.\n"
-                                 "[OK] Release gates met: slotting and shipping approved; SAP evaluation order 1020046130 (ZEVL, no charge) released."}
-    L.bind(hist, tb, "lam_opportunity", "opportunities", ctx["opp"].get("23462"))
-    L.bind(hist, tb, "lam_account", "accounts", ctx["acct"].get(C1))
-    L.upsert("BK-23462-01", tb, "lam_bookings", "lam_bookingid", "lam_ponumber", "4500099130", hist)
+    from prepare_s2_eval import seed_chain
+    seed_chain(L.api, ctx, reset=True)
 
     print("  23464 evaluation: workbook window (end 2027-06-30, no extension yet), eval quote 400132_v1")
     L.soft_patch("23464 window", "opportunities", ctx["opp"].get("23464"), {
@@ -436,5 +424,6 @@ def load(L, ctx):
     from make_po_pdfs import cjk_font, render
     font = cjk_font()
     for p in POS:
-        _po(L, ctx, p, font, render)
+        if p["po"] != BUYOUT_PO["po"]:
+            _po(L, ctx, p, font, render)
     print("  s2 seed done")

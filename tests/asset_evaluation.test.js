@@ -10,8 +10,8 @@ const html = fs.readFileSync(path.join(root, "asset_evaluation.html"), "utf8");
 const script = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1]).find(source => source.includes("S2.mount("));
 
-async function evaluation(opportunity) {
-    const navigations = [], buttons = [];
+async function evaluation(opportunity, bookings = [], otherEvaluations = []) {
+    const navigations = [], buttons = [], actions = [];
     const body = {
         contents: "",
         set innerHTML(value) {
@@ -25,7 +25,7 @@ async function evaluation(opportunity) {
         querySelectorAll: selector => selector.includes("button[data-e]") ? buttons : []
     };
     const context = vm.createContext({
-        document: { body: { getAttribute: () => "false" }, getElementById: () => null },
+        document: { body: { getAttribute: () => "false" }, getElementById: id => body.contents.includes('id="' + id + '"') ? { id } : null },
         setTimeout() {},
         LK: {
             X: () => ({
@@ -34,14 +34,17 @@ async function evaluation(opportunity) {
             recordId: () => "asset-1", $: selector => selector === "#body" ? body : null,
             esc: value => String(value == null ? "" : value), icon: () => "", day: String, tone: () => "",
             fv: (record, field) => record[field] || "",
-            get: async entity => entity === "opportunity" && opportunity ? [opportunity] : [],
+            get: async (entity, query) => entity === "opportunity" && opportunity
+                ? (query.includes("_parentaccountid_value eq") ? otherEvaluations : [opportunity])
+                : entity === "lam_booking" ? bookings : [],
+            money: String, buttons: (element, items) => actions.push(...items),
             open: (entity, id) => navigations.push({ entity, id })
         }
     });
     vm.runInContext(kit, context);
     vm.runInContext(script, context);
     await new Promise(resolve => setImmediate(resolve));
-    return { body, buttons, navigations };
+    return { body, buttons, actions, navigations };
 }
 
 test("evaluation header opens its own opportunity even after the decline branch", async () => {
@@ -61,4 +64,21 @@ test("a tool without a linked evaluation has no dead opportunity button", async 
     const page = await evaluation(null);
     assert.match(page.body.innerHTML, /No evaluation opportunity references this tool/);
     assert.equal(page.buttons.length, 0);
+});
+
+test("isolated buy-out offers intake before booking and only its targeted reset afterwards", async () => {
+    const opportunity = {
+        opportunityid: "buyout", lam_oppid: "23469", name: "Scenario 2 buy-out",
+        lam_transactiontype: 520000004, lam_acceptanceresult: "Passed", _parentaccountid_value: "customer"
+    };
+    for (const status of [520000000, 520000004]) {
+        const page = await evaluation(opportunity, [{
+            lam_bookingid: "dedicated", lam_ponumber: "4500099136", lam_bookingstatus: status, lam_poamount: 9900000
+        }], [{ opportunityid: "old", lam_oppid: "23462", _lam_installedasset_value: "oldasset" },
+            { opportunityid: "other", lam_oppid: "23466", _lam_installedasset_value: "otherasset" }]);
+        assert.equal(page.actions.some(item => item.label === "PO Intake: 4500099136"), status === 520000000);
+        assert.ok(page.actions.some(item => item.label === "Reset this evaluation"));
+        assert.doesNotMatch(page.body.innerHTML, /FID 23462/);
+        assert.match(page.body.innerHTML, /FID 23466/);
+    }
 });

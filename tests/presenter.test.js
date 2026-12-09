@@ -8,29 +8,42 @@ const html = fs.readFileSync(path.join(__dirname, "..", "webresources", "lam_", 
 const script = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1]).find(source => source.includes("var ACTS ="));
 
-async function presenter(agreement = null, quote = null, account = null) {
-    const elements = {}, pages = [], queries = [], notifications = [], navigation = [];
+async function presenter(agreement = null, quote = null, account = null, reset = null) {
+    const elements = {}, pages = [], queries = [], notifications = [], navigation = [], writes = [], confirmations = [];
+    const refreshBuyout = {};
     const window = {};
     vm.runInNewContext(script, {
         window,
         location: { hostname: "forge-lam.crm.dynamics.com", origin: "https://forge-lam.crm.dynamics.com" },
         sessionStorage: { getItem: () => null, setItem() {} },
-        document: { querySelectorAll: () => [], addEventListener() {} },
+        document: { querySelectorAll: selector => selector === ".refresh-buyout" &&
+            elements["#scenes"]?.innerHTML.includes("refresh-buyout") ? [refreshBuyout] : [], addEventListener() {} },
+        clearTimeout() {}, setTimeout() {},
         LK: {
             $: selector => elements[selector] ||= { innerHTML: "", textContent: "" },
             get: async (entity, query) => {
                 queries.push({ entity, query });
+                if (entity === "webresource" && reset) { return [{ webresourceid: "pack" }]; }
                 return entity === "msdyn_agreement" && agreement ? [agreement] : entity === "quote" && quote ? [quote] :
                     entity === "account" && account ? [account] : [];
             },
-            esc: String, icon: () => "", fv: (row, field) => row[field],
+            esc: String, icon: () => "", fv: (row, field) => row[field], ago: String,
             page: name => pages.push(name), toast: message => notifications.push(message),
-            X: () => ({ Navigation: { navigateTo: input => navigation.push(input) } })
+            X: () => ({
+                Navigation: {
+                    navigateTo: input => navigation.push(input),
+                    openConfirmDialog: async input => { confirmations.push(input); return { confirmed: reset?.confirmed }; }
+                },
+                WebApi: {
+                    createRecord: async (entity, body) => { writes.push({ entity, body }); return { id: "reset-log" }; },
+                    retrieveRecord: async () => ({ lam_logstatus: 520000004, lam_httpstatus: 200 })
+                }
+            })
         }
     });
     await new Promise(resolve => setImmediate(resolve));
     queries.length = 0;
-    return { window, elements, pages, queries, notifications, navigation };
+    return { window, elements, pages, queries, notifications, navigation, refreshBuyout, writes, confirmations };
 }
 
 test("Scene 2.3a opens the PO Intake Board without looking up the opportunity", async () => {
@@ -42,6 +55,25 @@ test("Scene 2.3a opens the PO Intake Board without looking up the opportunity", 
     assert.deepEqual(queries, []);
     assert.deepEqual(notifications, []);
     assert.match(elements["#scenes"].innerHTML, /PO Intake Board \u2192 PO 4500098775/);
+});
+
+test("Scene 2.3b refresh requires confirmation and queues only its isolated buy-out reset", async () => {
+    for (const confirmed of [false, true]) {
+        const h = await presenter(null, null, null, { confirmed });
+        h.window.lamShow("2.3b");
+        await new Promise(resolve => setImmediate(resolve));
+        assert.match(h.elements["#scenes"].innerHTML, /EV-23469/);
+        assert.doesNotMatch(h.elements["#scenes"].innerHTML, /EV-23462/);
+        h.refreshBuyout.onclick({ stopPropagation() {} });
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(h.confirmations.length, 1);
+        assert.match(h.confirmations[0].title, /Scene 1 preserved/);
+        assert.equal(h.writes.length, confirmed ? 1 : 0);
+        if (confirmed) {
+            assert.deepEqual(JSON.parse(h.writes[0].body.lam_request), { groups: ["s2eval"] });
+            assert.equal(h.writes[0].body.lam_operation, "Reset");
+        }
+    }
 });
 
 test("Scene 3.2c opens Agreement 345346 directly on its embedded Contract Desk", async () => {

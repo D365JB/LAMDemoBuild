@@ -6447,9 +6447,9 @@ def mcp_rpc(msg):
 # ------------------------------------------------------------------ demo control: one-button data reset (Presenter mode)
 # The pack (provision/build_reset_pack.py) carries load_seed + seed data; its steps run here in-process with this identity.
 RESET_PACK = "lam_/reset/resetpack.js"
-RESET_GROUPS = ["accounts,leads", "opportunities,processes,quotes", "bookings", "services", "spares", "fieldservice", "fieldchanges", "s5", "gaps"]
+RESET_GROUPS = ["accounts,leads", "opportunities,processes,quotes", "bookings", "services", "spares", "fieldservice", "fieldchanges", "s5", "gaps", "s2eval"]
 # The default "all groups" reset: s5 is left out because gaps already runs the Scenario 5 seed extensions.
-DEFAULT_RESET_GROUPS = [g for g in RESET_GROUPS if g != "s5"]
+DEFAULT_RESET_GROUPS = [g for g in RESET_GROUPS if g not in ("s5", "s2eval")]
 _reset_lock = threading.Lock()
 
 
@@ -6507,8 +6507,9 @@ def _run_reset(log_id, groups):
     ok, fails, broken = 0, [], []
     try:
         root = _reset_pack()
-        for m in ("load_seed", "provision_schema", "provision_processes", "make_po_pdfs"):
-            sys.modules.pop(m, None)
+        for m in list(sys.modules):
+            if m in ("load_seed", "provision_schema", "provision_processes", "make_po_pdfs", "prepare_s2_eval") or m == "seed_ext" or m.startswith("seed_ext."):
+                sys.modules.pop(m, None)
         sys.path.insert(0, os.path.join(root, "provision"))
         import load_seed as ls
         import provision_schema as ps

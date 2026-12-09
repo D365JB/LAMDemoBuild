@@ -41,7 +41,7 @@ var LEAD = {
   software: "Software 23463: discount tier approval, legal review hold, SAP order 880145, license keys on the quote, entitlement and the renewal quote.",
   rules: "Configurable rules: release by order type, guardrail tolerances and material change on revisions of the approved refurb quote 400134 (deal 70004)."
 };
-var OPP = { "23468": 1, "23461": 1, "23462": 1, "23463": 1, "23464": 1, "23465": 1, "23466": 1, "70004": 1, "90001": 1, "24567": 1 };
+var OPP = { "23468": 1, "23461": 1, "23469": 1, "23463": 1, "23464": 1, "23465": 1, "23466": 1, "70004": 1, "90001": 1, "24567": 1 };
 var tab = (LK.param("data") || "refurb").replace(/[{}"]/g, ""), opps = {};
 if (!LEAD[tab]) { tab = "refurb"; }
 function E(s) { return LK.esc(s); }
@@ -215,8 +215,8 @@ function upgrade() {
 }
 
 function evalTab() {
-  var ids = ["23462", "23464", "23466"];
-  return Promise.all([bookings(["4500099120", "4500099130", "4500099132"]), orders(ids), slots(["23466"]),
+  var ids = ["23469", "23464", "23466"];
+  return Promise.all([bookings(["4500099136", "4500099135", "4500099132"]), orders(ids), slots(["23466"]),
     rules("lam_ordertype eq 'Evaluation' or lam_name eq 'DEMO-CLOCK'"), logs(ids, ["lam_operation eq 'Intake'"]), quotes("23464"), quotes("23466")]).then(function (r) {
     var rows = ids.map(function (i) {
       var o = oppOf(i);
@@ -232,7 +232,7 @@ function evalTab() {
         ["PO Intake: zero-value PO 4500099132", { action: "runIntake", po: "4500099132" }, "mail"], ["Slotting approved (releases the order)", { action: "setSlotting", oppid: "23466", value: "Approved" }, "check"],
         ["Tool fails acceptance: return (RMA)", { action: "evalReturn", oppid: "23466" }, "dismiss"]])) +
       card("23464 - extension and overdue clock", bar([["Extend evaluation to 2027-07-31", { action: "extension" }, "calendar"], ["Run overdue check (demo clock)", { action: "overdueCheck" }, "clock", "primary"]])) +
-      card("23462 - buy-out PO 4500099120 through PO intake", bar([["PO Intake: buy-out PO 4500099120", { action: "runIntake", po: "4500099120" }, "mail", "primary"]]) +
+      card("23469 - buy-out PO 4500099136 through PO intake", bar([["PO Intake: buy-out PO 4500099136", { action: "runIntake", po: "4500099136" }, "mail", "primary"]]) +
         '<div style="height:8px"></div>' + r[0]) +
       card("Orders and slots", orderTable(r[1]) + '<div style="height:8px"></div>' + r[2]) +
       card("Evaluation quotes - terms and ownership", quoteTable(r[5].concat(r[6]), ["Evaluation terms / ownership", function (x) {

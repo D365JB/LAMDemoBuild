@@ -1501,8 +1501,17 @@ def load_s5(L, ctx):
 
 
 STEPS.append(("s5", load_s5))
-# Steps that run only when named (--only / reset groups): s5 is already part of gaps in a full run.
-NAMED_ONLY = {"s5"}
+
+
+def load_s2eval(L, ctx):
+    """Replay only the isolated evaluation buy-out, preserving Scene 1 and other Scenario 2 branches."""
+    from prepare_s2_eval import seed_chain
+    seed_chain(L.api, ctx, reset=True)
+
+
+STEPS.append(("s2eval", load_s2eval))
+# These steps already run within gaps in a full reset.
+NAMED_ONLY = {"s5", "s2eval"}
 
 
 def prime(L, ctx):

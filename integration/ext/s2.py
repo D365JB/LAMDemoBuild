@@ -1,7 +1,7 @@
 # s2: Scenario 2 gaps (refurb, upgrade, evaluation, software, revisions): scenes 2.6-2.9 and inserts into 2.1-2.5.
 # Runs inside lam_integration's globals (exec'd by infra/pack_code.py after s1b, so the _s1b_ helpers are available).
-# Everything is scoped to the s2 demo records (FIDs 23461-23466/23468, deal 70004, quotes 400128-400134,
-# POs 4500099120/4500099131-134/4500098776, tool 21345) so Scenario 1 retains its own quote capacity.
+# Scenario 2 uses FIDs 23461/23463-23466/23468-23469, deal 70004, quotes 400128-400135,
+# POs 4500099131-136/4500098776 and tool 21345. Legacy Scene 1 PO 4500099120 retains its buy-out rules.
 #
 # Demo Control "S2Action" logs (posted by lam_/html/gap_s2_variants.html) carry {"action": ...}:
 #   vcCheck / stewardFix / newUpgradeVersion          upgrade 23461: SAP VC + IB check, IB data steward fix, RF2-only version 400128_v2
@@ -16,15 +16,16 @@
 
 import threading as _s2_threading
 
-S2_EVAL_OPPS = ("23462", "23464", "23466")
+S2_EVAL_OPPS = ("23462", "23464", "23466", "23469")
 S2_SLOT_OPPS = {"23468": "400134_v1", "23461": "400128_v2", "23466": "400133_v1"}
 S2_SW_PO, S2_SW_ORDER, S2_SW_KEY = "4500098776", "880145", "LISC098454"
-S2_BUYOUT_PO = "4500099120"
-S2_POS = ("4500099120", "4500099131", "4500099132", "4500099133", "4500099134", "4500098776")
+S2_BUYOUT_PO = "4500099136"
+# Retain the original Scene 1 buy-out's processing rules, but never seed/reset it from Scenario 2.
+S2_POS = ("4500099120", S2_BUYOUT_PO, "4500099131", "4500099132", "4500099133", "4500099134", "4500098776")
 S2_OT = {"System": 520000000, "Upgrade": 520000001, "Evaluation": 520000002, "Software": 520000003}
 S2_TXN_OT = {520000000: "System", 520000002: "System", 520000003: "Upgrade", 520000004: "Evaluation", 520000005: "Software"}
 S2_REL = {"23468": "REL-SYSTEM", "23461": "REL-UPGRADE-CFG", "23465": "REL-UPGRADE-KIT", "23466": "REL-EVAL", "23463": "REL-SOFTWARE",
-          "23462": "BKP-EVAL-2"}
+          "23462": "BKP-EVAL-2", "23469": "BKP-EVAL-2"}
 S2_GATE = {"Pending": 520000000, "Approved": 520000001, "Rejected": 520000002}
 S2_FC = {"Upside": 100000002, "Commit": 100000003, "Lost": 100000006}
 S2_ACCEPT_FAILED = 520000002
@@ -248,7 +249,7 @@ def apply_sap_createsalesorder_booking(log, req, res):
         if buyout:
             today = dt.date.today().isoformat()
             dv("PATCH", f"lam_bookings({bid})", {"lam_billingref": f"DM-{so}",
-                                                 "lam_requireddocs": "Acceptance certificate ACC-23462-01 (signed) - received; "
+                                                 "lam_requireddocs": f"Acceptance certificate ACC-{o['lam_oppid']}-01 (signed) - received; "
                                                                      f"Buy-out PO {po} at the accepted evaluation price - received (rule BKP-EVAL-2)"})
             dv("PATCH", f"opportunities({o['opportunityid']})", {
                 "lam_toolownership": f"Customer-owned: title transferred on buy-out PO {po} (SAP order {so}, debit memo DM-{so})",
@@ -279,10 +280,10 @@ def _s2_reference(self):
                       "the PO is re-run automatically when Legal approves.", "Legal")
             return ("Held", f"Legal review LR-23463-01 {st}: software order waits for Legal approval of the modified terms.")
     out = _s2_prev_reference(self)
-    if out is None and self.opp and p.get("po") == S2_BUYOUT_PO:
+    if out is None and self.opp and p.get("po") in (S2_BUYOUT_PO, "4500099120"):
         oid = self.opp["opportunityid"]
         docs = _q(f"annotations?$select=annotationid,subject,filename,mimetype,documentbody&$filter=_objectid_value eq {oid} "
-                  "and startswith(subject,'(s2) Acceptance certificate')&$top=1")
+                  "and (startswith(subject,'(s2) Acceptance certificate') or startswith(subject,'(s1) Acceptance certificate'))&$top=1")
         rule = _s2_rule("BKP-EVAL-2") or {}
         if not docs:
             self.note("HOLD", f"Second booking pass ({rule.get('lam_name', 'BKP-EVAL-2')}): {rule.get('lam_setting') or 'acceptance certificate'} - "
@@ -379,7 +380,7 @@ def _s2_eval_rules(o):
         return
     oid = o["opportunityid"]
     released = _q(f"lam_bookings?$select=lam_bookingid&$top=1&$filter=_lam_opportunity_value eq {oid} and lam_bookingstatus eq {BOOKING['Released']}"
-                  " and lam_ponumber ne '4500099130'")
+                  " and lam_ponumber ne '4500099130' and lam_ponumber ne '4500099135'")
     rule = _s2_rule("EVAL-AUTOCAT") or {}
     on = rule.get("lam_active") and (rule.get("lam_setting") or "").lower().startswith("on")
     if o.get("lam_slottingapproval") == S2_GATE["Rejected"] and on:
@@ -894,6 +895,9 @@ S2_ACTIONS = {
 def s2_action(log_id, log):
     req = _s1b_req(log)
     act = req.get("action")
+    if act == "resetBuyout":
+        demo_reset(log_id, {**log, "lam_request": json.dumps({"groups": ["s2eval"]})})
+        return
     fn = S2_ACTIONS.get(act)
     if not fn:
         _done(log_id, f"Unknown s2 action '{act}'.", failed=True)

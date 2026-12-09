@@ -5,7 +5,7 @@
   and takes 23468's booked value back out of the 90001 and deal 70004 roll-ups.
 - Software quote 400129_v1 line: installed tools covered (21345 + Fab 1 EI server), 12-month term and 5% renewal uplift on the line.
 - 23468 forecast publication history cleared, so the publish in Scene 2.1 is the only entry.
-- 23461 / 23462 / 23463 forecast category re-saved with the published category cleared, so the integration publishes each to
+- 23461 / 23469 / 23463 forecast category re-saved with the published category cleared, so the integration publishes each to
   Kinaxis and Workday Adaptive (every variant's forecast is in sales forecasting).
 """
 import base64
@@ -29,7 +29,7 @@ PO = {"channel": "Email", "format": "PDF", "language": "en", "poDate": "2027-02-
       "lines": [{"line": 10, "material": "CFG-KGX-4", "description": "Reliant refurbished Kiyo GX_4 for Fab 1 (Conductor etch, 130 nm)",
                  "qty": 1, "unitPrice": 6000000, "amount": 6000000}], "total": 6000000,
       "notes": "Refurbished (Reliant) Kiyo GX_4 per Lam quote 400134_v1. Original use: Wafer clean, 180 nm, Fab."}
-PUBLISH_FIDS = ("23461", "23462", "23463")
+PUBLISH_FIDS = ("23461", "23469", "23463")
 SW_QUOTE = {"lam_contractmonths": 12, "effectivefrom": "2027-01-01", "effectiveto": "2027-12-31", "paymenttermscode": 1,
             "lam_serviceconfig": "EI analytics software subscription: installed tool 21345 (Kiyo GX, Fab 1) via Fab 1 EI server; 12 months; renewal uplift 5%"}
 SW_LINE = {"lam_coveredtool": "Installed tools: 21345 (Kiyo GX, Fab 1) via Fab 1 EI server", "lam_equipmentids": "21345",
@@ -142,7 +142,7 @@ def load(L, ctx):
             L.soft_patch("400129_v1 line", "quotedetails", ln["quotedetailid"], SW_LINE)
 
     # The integration publishes to Kinaxis/Workday whenever the category differs from lam_publishedcategory.
-    print("  forecast publish for 23461 / 23462 / 23463 (category re-saved, published category cleared)")
+    print("  forecast publish for 23461 / 23469 / 23463 (category re-saved, published category cleared)")
     for fid in PUBLISH_FIDS:
         oid = ctx["opp"].get(fid) or L.find("opportunities", "opportunityid", "lam_oppid", fid)
         cur = L.q(f"opportunities?$select=msdyn_forecastcategory&$filter=opportunityid eq {oid}") if oid else []

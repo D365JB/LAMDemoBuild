@@ -60,7 +60,11 @@ S2.mount(function () {
           btns.push({ label: "Reset this evaluation", icon: "refresh", payload: { action: "resetBranch" },
             preview: "Puts " + E(id) + " back to slotting and shipping Pending, forecast Upside, removes its orders and slot requests and returns its PO to the inbox." });
         }
-        var others = r[6].filter(function (x) { return x.opportunityid !== o.opportunityid; });
+        if (S2.fixed("resetBuyout", o)) {
+          btns.push({ label: "Reset this evaluation", icon: "refresh", payload: { action: "resetBuyout" },
+            preview: "Resets only the Scenario 2 buy-out: FID 23469, tool EV-23469, quote 400135_v1, certificate ACC-23469-01 and PO 4500099136 (Received). Removes its generated orders, warranty and booking evidence; restores the zero-value historical booking. Scene 1 PO 4500099120 and other evaluations are preserved. Confirm nobody is using this evaluation." });
+        }
+        var others = r[6].filter(function (x) { return x.opportunityid !== o.opportunityid && x.lam_oppid !== "23462"; });
         var strip = others.length ? S2.card("Other evaluations at this account", S2.chips(others.map(function (x) {
           return ["FID " + x.lam_oppid + " · " + LK.fv(x, "msdyn_forecastcategory"), "msdyn_customerasset", x._lam_installedasset_value, LK.fv(x, "_lam_installedasset_value")]; }))) : "";
         var openOpportunity = '<div class="rel"><button type="button" class="lk-btn" data-e="opportunity" data-id="' + E(o.opportunityid) + '">' +

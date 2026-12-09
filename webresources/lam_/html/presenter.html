@@ -97,7 +97,7 @@
 (function () {
   "use strict";
   var ORG = /\.dynamics\.com$/.test(location.hostname) ? location.origin : "https://lamdemo.crm3.dynamics.com";
-  var ORDER = ["accounts,leads", "opportunities,processes,quotes", "bookings", "services", "spares", "fieldservice", "fieldchanges", "s5", "gaps"];
+  var ORDER = ["accounts,leads", "opportunities,processes,quotes", "bookings", "services", "spares", "fieldservice", "fieldchanges", "s5", "gaps", "s2eval"];
   var DC = 520000021, LOGST = { sent: 520000000, ack: 520000001, failed: 520000002, retry: 520000003, done: 520000004 }, CAN = false, ACTIVE = null, POLL = null;
   var NOTE = { bookings: "~10 min", fieldservice: "run after spares" };
   function opp(id) { return { e: "opportunity", set: "opportunities", f: "lam_oppid eq '" + id + "'" }; }
@@ -108,7 +108,7 @@
   /* check: t label, q [entity, filter, select], want(rows) -> true when at start state, got(rows) -> what we saw, cmd reset step */
   function field(col, val) { return function (r) { return r.length === 1 && LK.fv(r[0], col) === val; }; }
   function shows(col) { return function (r) { return r.length ? LK.fv(r[0], col) || "blank" : "missing"; }; }
-  function poChk(n) { return { t: "PO " + n + " is Received", q: ["lam_booking", "lam_ponumber eq '" + n + "'", "lam_bookingstatus"], want: field("lam_bookingstatus", "Received"), got: shows("lam_bookingstatus"), cmd: "bookings" }; }
+  function poChk(n, cmd) { return { t: "PO " + n + " is Received", q: ["lam_booking", "lam_ponumber eq '" + n + "'", "lam_bookingstatus"], want: field("lam_bookingstatus", "Received"), got: shows("lam_bookingstatus"), cmd: cmd || "bookings" }; }
   function dealChk(n, st, cmd) { return { t: "Deal " + n + " is " + st, q: ["opportunity", "lam_oppid eq '" + n + "'", "lam_dealstatus"], want: field("lam_dealstatus", st), got: shows("lam_dealstatus"), cmd: cmd }; }
   /* Acts follow the POC Scenarios PDF: one act per scenario, scenes grouped under the PDF use case they prove.
      no = PDF-based scene ID shown on screen; ref = the scene number the deck and runbook use; tk = Tell story key (only where a story exists);
@@ -146,7 +146,7 @@
         U("1.5", "Tools under a volume purchase agreement", "p19", "A three-year VPA approved as a deal before its tools exist; tools created, quoted and booked against it; a release outside the agreed discount.", [
           { no: "1.5a", ref: "1.12", t: "Volume purchase agreement end to end", who: "BD / approvers", c: "Customer 1 APAC Ltd. \u2192 Deals & Packages \u2192 VPA \u2192 Create VPA-5002 from 90001", go: DPKG },
           { no: "1.5b", ref: "1.6c", tk: "s1.6c", t: "VPA release outside the agreed discount", who: "Order Manager", c: "Opportunity VPA-5001 \u2192 targeted exception approval for PO 4500098774", go: opp("VPA-5001") }])) },
-    { n: "2", t: "Commercial variants", s: "Scenario 2 \u00b7 PDF p22\u201327", checks: [poChk("4500098775"), poChk("4500098776")],
+    { n: "2", t: "Commercial variants", s: "Scenario 2 \u00b7 PDF p22\u201327", checks: [poChk("4500098775"), poChk("4500098776"), poChk("4500099136", "s2eval")],
       rs: ["opportunities,processes,quotes", "bookings", "gaps"],
       scenes: [].concat(
         U("2.1", "Refurbished or used tool", "p23", "A tool reused from another application and fab: its own transaction type, pricing method and source; otherwise the new-tool flow.", [
@@ -156,7 +156,7 @@
           { no: "2.2a", ref: "2.2", tk: "s2.2", t: "Upgrade against the as-maintained installed base", who: "Sales Ops", c: "Quote 400128_v1 (tool 21345) \u2192 Validate Config", go: quote("400128_v1") }]),
         U("2.3", "Evaluation tool", "p24", "Lam ships and owns the tool until buy-out or return; slotting and shipping approvals recorded separately; show both outcomes.", [
           { no: "2.3a", ref: "2.3", tk: "s2.3", t: "Evaluation tool: zero-value PO, gates, buy-out or return", who: "Order Manager", c: "PO Intake Board \u2192 PO 4500098775", page: "pointake", ai: "\u00a76.4 AI step \u00b7 p26" },
-          { no: "2.3b", ref: "2.8", t: "Evaluation: gates in any order, return, overdue, buy-out", who: "Order Manager", c: "Tool EV-23464 \u2192 Evaluation tab (other evaluations: EV-23462 / EV-23466)", go: { e: "msdyn_customerasset", set: "msdyn_customerassets", f: "startswith(msdyn_name,'EV-23464')", tab: "s2_evaluation" } }]),
+          { no: "2.3b", ref: "2.8", t: "Evaluation: gates in any order, return, overdue, buy-out", who: "Order Manager", c: "Tool EV-23464 \u2192 Evaluation tab (other evaluations: EV-23469 / EV-23466; buy-out PO 4500099136)", refreshBuyout: true, go: { e: "msdyn_customerasset", set: "msdyn_customerassets", f: "startswith(msdyn_name,'EV-23464')", tab: "s2_evaluation" } }]),
         U("2.4", "Software", "p25", "A subscription quoted in the same CPQ as tools, licensed at booking and set up for renewal at booking; not slotted.", [
           { no: "2.4a", ref: "2.4", tk: "s2.4", t: "Software: license keys and renewal at booking", who: "Order Manager", c: "Opportunity 23463 \u2192 book PO 4500098776", go: opp("23463"), ai: "\u00a76.4 AI step \u00b7 p26" },
           { no: "2.4b", ref: "2.9", t: "Software: tier approval, Legal, keys, renewal", who: "Order Manager", c: "PO 4500098776 \u2192 Software", go: po("4500098776") }]),
@@ -290,6 +290,7 @@
       '<span class="lk-small lk-muted lk-grow">' + (s.ok ? "Every scene in " + actName(ACTS[cur]) + " starts from its seed state." : bad.length + " of " + s.res.length + " checks are off: " +
         (CAN ? "reset this scenario, then the checks re-run on their own." : "run this on the demo laptop, then Re-check.")) + '</span>' +
       (CAN && all.length ? '<button class="lk-btn sm' + (s.ok ? " ghost" : "") + '" id="ractbtn">' + LK.icon("refresh", { size: 12 }) + ' Reset ' + actName(ACTS[cur]) + ' data</button>' : "") + '</div>' +
+      (ACTS[cur].n === "2" ? '<div class="lk-small lk-muted">To replay only the evaluation buy-out, use <b>Refresh buy-out</b> on Scene 2.3b. The broad Scenario 2 reset also rewinds Scene 1.</div>' : "") +
       s.res.map(function (x) {
         return '<div class="chk ' + (x.ok ? "ok" : "bad") + '"><span class="ic">' + LK.icon(x.ok ? "check" : "x", { size: 12 }) + '</span><span class="lk-grow">' + LK.esc(x.k.t) +
           '</span><span class="got">' + LK.esc(x.got) + '</span></div>';
@@ -322,9 +323,11 @@
         lam_logstatus: LOGST.sent, lam_retrycount: 0, lam_request: JSON.stringify({ groups: groups }), lam_businessstate: "Reset requested from Presenter mode." })
         .then(function (c) {
           LK.toast("Reset started"); watch(c.id);
-          // an armed C.3 failure drill outlives the data reset, so clear it too
-          X.WebApi.createRecord("lam_integrationlog", { lam_name: "Demo Control Disarm (reset)", lam_system: DC, lam_operation: "Disarm", lam_direction: 520000000,
-            lam_logstatus: LOGST.sent, lam_retrycount: 0, lam_request: "{}" }).catch(function () {});
+          if (groups.some(function (g) { return g !== "s2eval"; })) {
+            // An armed C.3 failure drill outlives the broad data resets.
+            X.WebApi.createRecord("lam_integrationlog", { lam_name: "Demo Control Disarm (reset)", lam_system: DC, lam_operation: "Disarm", lam_direction: 520000000,
+              lam_logstatus: LOGST.sent, lam_retrycount: 0, lam_request: "{}" }).catch(function () {});
+          }
         });
     }).catch(function (e) { LK.toast((e && e.message) || String(e), 6000); });
   }
@@ -399,10 +402,14 @@
         (s.dep ? '<div class="dep">' + LK.esc(s.dep) + '</div>' : "") + '</div>' +
         (!s.tk ? "" : '<button class="tell" data-tell="' + s.tk + '" title="Open the Tell story for this scene (T)">Tell</button>' +
         '<button class="tell" data-tell="' + s.tk + '" data-k="3" title="Open the scene recap: what you just saw">Recap</button>') +
+        (s.refreshBuyout && CAN ? '<button class="tell refresh-buyout" title="Reset only EV-23469 and PO 4500099136; preserve Scene 1">Refresh buy-out</button>' : "") +
         '<span class="go">' + LK.icon("chevron-right", { size: 18 }) + '</span></div>';
     }).join("");
     Array.prototype.forEach.call(document.querySelectorAll(".scene"), function (r) { r.onclick = function () { sel = +r.getAttribute("data-i"); paintScenes(); go(); }; });
-    Array.prototype.forEach.call(document.querySelectorAll(".tell"), function (b) { b.onclick = function (e) { e.stopPropagation(); tell(b.getAttribute("data-tell"), b.getAttribute("data-k")); }; });
+    Array.prototype.forEach.call(document.querySelectorAll(".tell[data-tell]"), function (b) { b.onclick = function (e) { e.stopPropagation(); tell(b.getAttribute("data-tell"), b.getAttribute("data-k")); }; });
+    Array.prototype.forEach.call(document.querySelectorAll(".refresh-buyout"), function (b) {
+      b.onclick = function (e) { e.stopPropagation(); startReset(["s2eval"], "only Scenario 2 buy-out 23469 / PO 4500099136 (Scene 1 preserved)"); };
+    });
   }
   function setAct(i) {
     cur = Math.max(0, Math.min(ACTS.length - 1, i)); sel = 0;
@@ -432,7 +439,7 @@
     else if (e.key === "r" || e.key === "R") { checkAll(); }
   });
   LK.$("#recheck").onclick = checkAll;
-  LK.$("#resetall").onclick = function () { startReset(ORDER.filter(function (o) { return o !== "s5"; }), "all demo data"); };
+  LK.$("#resetall").onclick = function () { startReset(ORDER.filter(function (o) { return o !== "s5" && o !== "s2eval"; }), "all demo data"); };
   LK.$("#home").onclick = function () { LK.page("commandcenter"); };
   setAct(cur);
   checkAll();

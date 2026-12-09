@@ -50,7 +50,7 @@ var S2 = (function () {
   function kit(o) { return /without/i.test(LK.fv(o || {}, "lam_withconfiguration")); }
   /* Phase 1: these integration handlers still act on one fixed demo record and ignore the oppid they are sent, so their buttons only show
      on that record. Phase 2 makes the handlers record-driven and removes this map. */
-  var FIXED = { extension: "23464", overdueCheck: "23464", resetBranch: "23466", stewardFix: "23461", newUpgradeVersion: "23461",
+  var FIXED = { extension: "23464", overdueCheck: "23464", resetBranch: "23466", resetBuyout: "23469", stewardFix: "23461", newUpgradeVersion: "23461",
     tierApproval: "23463", tierDecide: "23463", legalDecision: "23463", revInside: "70004", revRound2: "70004", approvePending: "70004", costCheck: "70004", revConfig: "70004" };
   function fixed(action, o) { return !FIXED[action] || (o && o.lam_oppid === FIXED[action]); }
   function shippingApproval(o) {

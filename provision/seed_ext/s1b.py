@@ -273,6 +273,21 @@ def rearm_mdm(L, ctx):
     M.load_leads(L, ctx)
 
 
+def seed_batch_acceptance(L, ctx):
+    """The Traditional Chinese batch PO keeps its own acceptance evidence, independent of Scenario 2."""
+    oid = ctx["opp"].get("23462") or L.find("opportunities", "opportunityid", "lam_oppid", "23462")
+    if not oid:
+        raise RuntimeError("Scene 1 evaluation 23462 is missing")
+    existing = L.q(f"annotations?$select=annotationid&$filter=_objectid_value eq {oid} and filename eq 'ACC-23462-01.txt'")
+    if not existing:
+        certificate = ("(synthetic) Acceptance certificate ACC-23462-01\nFID 23462: Kiyo GX evaluation\n"
+                       "PASSED - all acceptance criteria met\nSigned: Customer 1 Fab 1 equipment manager\n")
+        body = {"subject": "(s1) Acceptance certificate ACC-23462-01 (signed)", "filename": "ACC-23462-01.txt",
+                "mimetype": "text/plain", "documentbody": base64.b64encode(certificate.encode()).decode()}
+        L.bind(body, "annotation", "objectid", "opportunities", oid, "opportunity")
+        L.api.call("POST", "annotations", body, solution=False)
+
+
 def load(L, ctx):
     t = "opportunity"
     with open(os.path.join(DATA, "po_s1b.json"), encoding="utf-8") as f:
@@ -281,6 +296,7 @@ def load(L, ctx):
     rearm_mdm(L, ctx)
     cleanup(L, ctx, pos)
     restore_batch(L, ctx)
+    seed_batch_acceptance(L, ctx)
 
     print("  Fab 2 site + ship-to 300146 for Customer 1")
     tf = "msdyn_functionallocation"

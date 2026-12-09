@@ -25,6 +25,7 @@ from provision_schema import Api  # noqa: E402
 
 NAME = "lam_/reset/resetpack.js"
 FILES = ["provision/load_seed.py", "provision/provision_schema.py", "provision/provision_processes.py", "provision/reset_s1_package.py",
+         "provision/prepare_s2_eval.py",
          "agents/A07-change-assessment/tests.jsonl"] + \
         [os.path.relpath(p, ROOT).replace("\\", "/") for p in glob.glob(os.path.join(ROOT, "data", "seed", "*"))] + \
         [os.path.relpath(p, ROOT).replace("\\", "/") for p in glob.glob(os.path.join(ROOT, "provision", "seed_ext", "*.py"))] + \
