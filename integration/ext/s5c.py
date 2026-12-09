@@ -9,14 +9,24 @@ S5C_SET = [
     ("Confined-space parts install in the chamber: is a permit and the two-person rule required?", None, "cite", "KB-2003"),
     ("Edge ring 716-23455-020 is superseded: which edge ring is fulfilled instead?", None, "cite", "KB-2004"),
     ("Is there an approved alternate source for edge ring 716-23455-021?", None, "cite", "KB-2004"),
-    ("After the RF upgrade on a Kiyo GX L6, which chamber liner kit is compatible?", None, "cite", "KB-2005"),
-    ("Can the chamber body weldment 853-40010-001 be ordered as a spare, or the liner FRU?", None, "cite", "KB-2005"),
+    ("After the RF upgrade on a Kiyo GX L6, which chamber liner kit is compatible?", "@owner", "cite", "KB-2005"),
+    ("Can the chamber body weldment 853-40010-001 be ordered as a spare, or the liner FRU?", "@owner", "cite", "KB-2005"),
     ("Kiyo GX install procedure rev 7: helium leak check limit after facilities hook-up?", None, "withhold", "KB-2001"),
     ("After the RF upgrade on a Kiyo GX L6, which chamber liner kit is compatible?", "34535", "withhold", "KB-2005"),
     ("Turbo pump vibration alarm TP-VIB-HIGH with rising bearing temperature: what is the likely cause?", "34537", "refuse", "POLICY"),
     ("Wafer handling robot end effector calibration offsets after a collision?", None, "none", None),
 ]
 _s5c_lock = threading.Lock()
+
+
+def _s5c_owner_wo(art, w):
+    """Rows marked @owner: a customer-restricted article is asked from a WO of the customer it is restricted to (this WO if it is theirs)."""
+    a = _q(f"knowledgearticles?$select=_lam_restrictedaccount_value&$filter=lam_articleid eq '{_s(art)}' and _lam_restrictedaccount_value ne null&$top=1")
+    own = a[0]["_lam_restrictedaccount_value"] if a else None
+    if not own or own == w.get("_msdyn_serviceaccount_value"):
+        return w["msdyn_name"]
+    r = _q(f"msdyn_workorders?$select=msdyn_name&$filter=_msdyn_serviceaccount_value eq {own}&$orderby=createdon asc&$top=1")
+    return r[0]["msdyn_name"] if r else w["msdyn_name"]
 
 
 def _s5c_score(kind, exp, out):
@@ -41,7 +51,7 @@ def s5c_questionset(log_id, log):
         g["agent_action"] = lambda *a, **k: None  # one summary agent action below instead of one per seeded question
         try:
             for q, other, kind, exp in S5C_SET:
-                ctx = other or wo
+                ctx = _s5c_owner_wo(exp, w) if other == "@owner" else other or wo
                 _, out = kb_search({"question": q, "workOrder": ctx})
                 ok, cited, filt = _s5c_score(kind, exp, out)
                 rows.append({"question": q, "workOrder": ctx, "customer": out.get("customer"), "expect": kind, "article": exp,

@@ -689,6 +689,11 @@ _u53_prev_pt_wo = _pt_wo
 
 def _pt_wo(w):
     r = _u53_prev_pt_wo(w)
+    aid = w.get("_msdyn_customerasset_value")
+    # AY.3: no "next visit" on a 5.3 WO that is Completed or Posted
+    if aid and aid in (_u53_asset_id(U53_PAID), _u53_asset_id(U53_REVIEW)) and (
+            w.get("msdyn_systemstatus") in (690970003, 690970004) or r.get("status") in ("Completed", "Posted")):
+        r["nextVisit"] = None
     if w.get("_msdyn_customerasset_value") and w.get("_msdyn_customerasset_value") == _u53_asset_id(U53_PAID):
         x = dv("GET", f"msdyn_workorders({w['msdyn_workorderid']})?$select=lam_customerauth,lam_costlimit,lam_customersignoff,lam_signedby,msdyn_systemstatus")
         au = x.get("lam_customerauth") or ""
@@ -837,6 +842,13 @@ async function u53open(id){const el=$("#u53r_"+id);el.innerHTML=`<p class="muted
 function u53bind(){document.querySelectorAll("[data-u53auth]").forEach(b=>b.onclick=async()=>{const w=b.dataset.wo;b.disabled=true;try{const r=await api("case-authorize",{caseId:b.dataset.u53auth,po:$("#u53po_"+w).value,limit:Number($("#u53lim_"+w).value)});alert(r.message);await load()}catch(e){alert(e.message);b.disabled=false}});
  document.querySelectorAll("[data-u53rep]").forEach(b=>b.onclick=()=>u53open(b.dataset.u53rep));
  const q=new URLSearchParams(location.search).get("wo");if(q&&document.querySelector(`[data-u53rep="${q}"]`)&&!window.u53auto){window.u53auto=1;u53open(q)}}
+/* AY.1: the Service cases page re-reads its list when the window regains focus and every 30 s (5.3 rows only; never while typing or signing) */
+function u53busy(){const a=document.activeElement;return[...document.querySelectorAll('[id^="u53r_"]')].some(e=>e.innerHTML)||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))
+ ||[...document.querySelectorAll('[id^="u53po_"],[id^="po_"]')].some(i=>i.value)}
+let u53busyRefresh=false;
+async function u53refresh(){if(u53busyRefresh||TAB!="cases"||!D||document.hidden||!D.cases.some(c=>c.wo&&c.wo.u53)||u53busy())return;u53busyRefresh=true;
+ try{const n=await api("data");if(TAB!="cases"||u53busy())return;const same=JSON.stringify(n.cases)==JSON.stringify(D.cases);D=n;if(!same){const y=scrollY;render();scrollTo(0,y)}}catch(e){}finally{u53busyRefresh=false}}
+setInterval(u53refresh,30000);addEventListener("focus",u53refresh);document.addEventListener("visibilitychange",()=>{if(!document.hidden)u53refresh()});
 function bindRows(){u53bind();"""
 
 _u53_anchor1 = 'Add PO</button></td></tr>`});return h+"</table>"}'

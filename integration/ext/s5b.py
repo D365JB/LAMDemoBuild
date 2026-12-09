@@ -437,11 +437,34 @@ def _s5b_reason(g):
     return bits[0] if bits else "", cond
 
 
+def _s5b_debrief_gate(w):
+    """12-09 AL/AM: refusal text for a 5.2 break-fix debrief (alarm case, not install / campaign / warranty) before check-in or while a
+    scope change waits for approval; None = debrief may go ahead."""
+    wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
+    if not w.get("_msdyn_servicerequest_value") or w.get("lam_billingbasis") == BILL["Warranty"]:
+        return None
+    if dv("GET", f"incidents({w['_msdyn_servicerequest_value']})?$select=lam_casetype").get("lam_casetype") != CASE_ALARM:
+        return None
+    if _s5_install(w) or dv("GET", f"msdyn_workorders({wid})?$select=_lam_fieldchange_value").get("_lam_fieldchange_value"):
+        return None
+    checked = (_q(f"lam_integrationlogs?$select=lam_integrationlogid&$filter=_lam_workorder_value eq {wid} and lam_operation eq 'ConfirmEntitlement' "
+                  f"and lam_logstatus eq {LOG['Completed']}&$top=1")
+               or _q(f"annotations?$select=annotationid&$filter=_objectid_value eq {wid} and startswith(subject,'Entitlement confirmed at the tool')&$top=1"))
+    if not checked:
+        return "Not debriefed: check in at the tool first (entitlement not confirmed)."
+    if _q(f"tasks?$select=activityid&$filter=statecode eq 0 and startswith(subject,'Approve scope change on WO {_s(wo)}:')&$top=1"):
+        return f"Not debriefed: scope change on WO {wo} waits for the Service Manager (or a customer PO)."
+    return None
+
+
 # ---- UC5.4-05/06, 5.4.E4, SB33: debrief of a multi-part field parts request; every part through the installed-base rules
 def s5b_debrief(log_id, log):
     w = _wo(log["_lam_workorder_value"])
     ch = _s5b_multipart(w)
     if not ch:
+        stop = _s5b_debrief_gate(w)
+        if stop:
+            return _done(log_id, stop, {"refused": True, "workOrder": w["msdyn_name"]}, failed=True)
         return _s5b_orig_debrief(log_id, log)
     wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
     rq = _s5_req(log)
@@ -493,9 +516,52 @@ def s5b_debrief(log_id, log):
     _done(log_id, head + sfx, base[1])
 
 
+def _s5b_install_parent(wid):
+    """Parent WO when this WO is a task WO of a Tool Install WO, else None."""
+    pid = _s5_ext(wid).get("_msdyn_parentworkorder_value")
+    if not pid:
+        return None
+    p = _wo(pid)
+    return p if _s5_install(p) else None
+
+
+# 12-09 AJ: debrief of an install task WO records completion only (notes, hours from bookings, WO Completed; installed configuration
+# on build tasks 4/6 and acceptance task 8). No claim, NCR, billing request, core return or installed-base rules.
+def _s5b_task_debrief(log_id, log, w, parent):
+    wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
+    rq = _s5_req(log)
+    m = re.search(r" phase \d+ - Task (\d+): ([^:]+)", w.get("msdyn_workordersummary") or "")
+    n, title = (int(m.group(1)), m.group(2).strip()) if m else (None, (w.get("msdyn_workordersummary") or wo)[:100])
+    notes = (rq.get("notes") or "").strip()
+    if not notes or notes == S5B_FAILURE:
+        notes = title
+    who = rq.get("confirmedBy")
+    bks = [b for b in _q(f"bookableresourcebookings?$select=name,duration,starttime,endtime,_bookingstatus_value,_resource_value"
+                         f"&$filter=_msdyn_workorder_value eq {wid}") if fv(b, "_bookingstatus_value") != "Canceled" and "COBOT" not in (b.get("name") or "")]
+    if not who or who == "engineer":
+        who = next((fv(b, "_resource_value") for b in bks), None) or "the engineer"
+    hrs = sum(_s5i_hours(b) for b in bks)
+    pos = {k: v for k, v in (rq.get("positions") or {}).items() if str(v or "").strip()}
+    cfg = rq.get("installed") or rq.get("configuration")
+    rec = n in (4, 6, 8) and (pos or cfg)
+    tl = f"Task {n}: {title}" if n else title
+    _s5_note(wid, f"Debrief (confirmed by {who}) - install task WO {wo}",
+             f"{tl}\n{notes}\nHours from bookings: {hrs:g} h ({len(bks)} booking(s)).\n"
+             + (("Installed configuration recorded for acceptance:\n" + (f"- configuration: {cfg}\n" if cfg else "")
+                 + "\n".join(f"- {k} = {v}" for k, v in pos.items())) if rec else "No installed configuration recorded on this task."))
+    _s5_complete(wid)
+    _done(log_id, (f"Install task WO {wo} ({tl}) of {parent['msdyn_name']} debriefed by {who}: {hrs:g} h from {len(bks)} booking(s); WO Completed"
+                   + (f"; {len(pos)} configuration position(s)" + (" and configuration" if cfg else "") + " recorded for acceptance" if rec else "")
+                   + ". No claim, NCR, billing request or core return (install task).")[:400],
+          {"task": n, "title": title, "hours": hrs, "bookings": len(bks), "positions": pos if rec else {}, "installed": cfg if rec else None})
+
+
 def s5b_warrantydebrief(log_id, log):
     w = _wo(log["_lam_workorder_value"])
     wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
+    parent = _s5b_install_parent(wid)
+    if parent:
+        return _s5b_task_debrief(log_id, log, w, parent)
     rq = _s5_req(log)
     asset = _asset(w["_msdyn_customerasset_value"])
     eq = asset["lam_equipmentid"]
@@ -738,7 +804,7 @@ def s5b_fcprioritize(log_id, log):
     if not tc:
         return _done(log_id, f"{fc['lam_name']}: find the affected tools first.", failed=True)
     note = FIXTURES.get("teamcenter.whereused", {}).get("asMaintained", {})
-    ch = FIXTURES.get("teamcenter.whereused", {}).get("changes", {}).get(fc["lam_name"])
+    ch = _fc_change(fc)[1]
     wos = {w["_msdyn_customerasset_value"]: w for w in
            _q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name,lam_fcverified,_msdyn_customerasset_value&$filter=_lam_fieldchange_value eq {fc_id}")}
     ranked = []
@@ -784,9 +850,11 @@ def s5b_fcwindow(log_id, log):
     eqs = (fc.get("lam_affectedtools") or "").split()
     start, end = _quarter(text)
     slot = max(7, ((end - start).days - 14) // max(len(eqs), 1))
-    ch = FIXTURES.get("teamcenter.whereused", {}).get("changes", {}).get(fc["lam_name"]) or {}
+    ch = _fc_change(fc)[1] or {}
     days = max(2, int(float(ch.get("hoursPerTool") or 8) // 8) + 1)
-    wos = _q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name,lam_fcverified,_msdyn_customerasset_value&$filter=_lam_fieldchange_value eq {fc_id}")
+    # only open campaign WOs take the window (Unscheduled / Scheduled / In Progress); Completed, Posted and Canceled ones are left as they are
+    wos = _q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name,lam_fcverified,_msdyn_customerasset_value&$filter=_lam_fieldchange_value eq {fc_id}"
+             " and msdyn_systemstatus lt 690970003")
     moved = []
     for w in wos:
         body = {"lam_customerwindow": text[:400]}
@@ -885,13 +953,18 @@ def _s5b_fc_recorded(wid, ch):
 def s5b_fcverify(log_id, log):
     w = _wo(log["_lam_workorder_value"])
     wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
-    fc_id = dv("GET", f"msdyn_workorders({wid})?$select=_lam_fieldchange_value").get("_lam_fieldchange_value")
+    fcw = dv("GET", f"msdyn_workorders({wid})?$select=_lam_fieldchange_value,lam_fcverified")
+    fc_id = fcw.get("_lam_fieldchange_value")
     if not fc_id:
         return _done(log_id, f"WO {wo} is not a field change work order.", failed=True)
     # the notice's integration trail reads logs linked to the notice: show refusals and verifications there too
     dv("PATCH", f"lam_integrationlogs({log_id})", {"lam_fieldchange@odata.bind": f"/lam_fieldchanges({fc_id})"})
+    if fcw.get("lam_fcverified"):
+        return _done(log_id, f"WO {wo} already verified: {fcw['lam_fcverified']}.")
     fc = _fc(fc_id)
-    ch = FIXTURES["teamcenter.whereused"]["changes"][fc["lam_name"]]
+    ch = _fc_change(fc)[1]
+    if not ch:
+        return _done(log_id, f"{fc['lam_name']}: no released change in Teamcenter for this notice.", failed=True)
     a = dv("GET", f"msdyn_customerassets({w['_msdyn_customerasset_value']})?$select=msdyn_customerassetid,lam_equipmentid,lam_installedupgrades")
     eq = a["lam_equipmentid"]
     kit = ch["kit"].replace("(synthetic) ", "")
@@ -899,7 +972,9 @@ def s5b_fcverify(log_id, log):
     if missing:
         return _done(log_id, f"WO {wo} not verified: {'; '.join(missing)}.", {"missing": missing}, failed=True)
     crew = sorted({fv(b, "_resource_value") or "" for b in bks} - {""})
-    done_txt = f"Recorded work: {len(bks)} completed booking(s) ({', '.join(crew)}), kit {kit} x{sum(float(u.get('msdyn_quantity') or 0) for u in used):g} used, debrief recorded."
+    bom = ch["appliesTo"]["fixedInBom"]
+    done_txt = (f"booking{'s' if len(bks) != 1 else ''} {', '.join(b.get('name') or '' for b in bks)} completed ({', '.join(crew)}), "
+                f"kit {kit} x{sum(float(u.get('msdyn_quantity') or 0) for u in used):g} used, BOM revision {bom}")
     tc = f"TC-VF-{stable_num(wo, 'verify', digits=6):06d}"
     audit_log("Teamcenter", "VerifyAsMaintained", {"lam_workorder": ("msdyn_workorders", wid), "lam_fieldchange": ("lam_fieldchanges", fc_id)},
               {"equipment": eq, "fco": ch["fco"], "kit": kit, "expectedBom": ch["appliesTo"]["fixedInBom"]},
@@ -910,18 +985,14 @@ def s5b_fcverify(log_id, log):
     dv("PATCH", f"msdyn_workorders({wid})", {"lam_fcverified": f"Verified {dt.date.today()}: BOM rev {ch['appliesTo']['fixedInBom']} ({tc})"[:100]})
     _s5_close_one(wid)
     tcr = _s5b_whereused(fc_id) or {"tools": []}
-    aff = [t["equipmentId"] for t in tcr["tools"] if t["status"] == "AFFECTED"]
-    ok = [t for t in tcr["tools"] if t["status"] == "COMPLIANT"]
-    ver = [x for x in _q(f"msdyn_workorders?$select=msdyn_name,lam_fcverified&$filter=_lam_fieldchange_value eq {fc_id}") if x.get("lam_fcverified")]
-    scope = len(aff) + len(ok)
-    pct = round(100.0 * (len(ok) + len(ver)) / scope, 1) if scope else 0
+    done_n, scope, pct = _fc_compliance(fc_id, tcr["tools"])
     st = "Complete" if scope and pct >= 100 else "In Progress"
     dv("PATCH", f"lam_fieldchanges({fc_id})", {"lam_compliancepct": pct, "lam_fcstatus": FC_STATUS[st]})
     agent_action(f"Field change verified: {eq} ({fc['lam_name']})", AGENT_FIELDCHANGE, {"workOrder": wo, "equipment": eq, "teamcenter": tc},
-                 f"{eq} verified compliant ({tc}); WO {wo} closed. Compliance {len(ok) + len(ver)} of {scope} = {pct:g}%.", 0.95, wo_id=wid, human=None,
+                 f"{eq} verified compliant ({tc}); WO {wo} closed. Compliance {done_n} of {scope} = {pct:g}%.", 0.95, wo_id=wid, human=None,
                  ref=fc["lam_name"], fc_id=fc_id)
-    _done(log_id, f"WO {wo}: {done_txt} {eq} verified in Teamcenter ({tc}, BOM rev {ch['appliesTo']['fixedInBom']}); WO closed. {fc['lam_name']} compliance "
-                  f"{len(ok) + len(ver)} of {scope} = {pct:g}% ({st}).", {"pct": pct})
+    _done(log_id, f"WO {wo} verified: {done_txt} ({eq}, Teamcenter {tc}); WO closed. {fc['lam_name']} compliance "
+                  f"{done_n} of {scope} = {pct:g}% ({st}).", {"pct": pct})
 
 
 APPLY.update({"cq.createncr": s5b_cq_apply, "sap.createsparesorder": s5b_apply_spares})

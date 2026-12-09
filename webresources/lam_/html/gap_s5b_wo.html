@@ -54,9 +54,10 @@
     <div id="tacts" style="margin-top:8px"></div><div id="tres" class="res"></div><div id="ctab" style="margin-top:8px"></div></div>
 
   <div class="lk-card" style="margin-top:12px"><div class="h"><span data-icon="clipboard"></span>Debrief</div>
-    <div class="sub">One debrief updates the installed base, raises the warranty claim and the quality record, confirms the service in SAP, bills the uncovered work and proposes knowledge.</div>
+    <div class="sub" id="dbsub">One debrief updates the installed base, raises the warranty claim and the quality record, confirms the service in SAP, bills the uncovered work and proposes knowledge.</div>
     <label>What was found and done</label><textarea id="dbn">Silicon HER (hot edge ring) cracked at the outer edge after 380 RF-hours; particles on the wafer edge. Quartz cover rings worn at the inner lip. Engineer pinched fingers removing the cover ring (no lost time).</textarea>
-    <div class="lk-row" style="gap:8px"><div style="flex:1"><label>Removed serial</label><input id="dbs" value="SH-88123" /></div><div style="flex:1"><label>Confirmed by</label><select id="dbw"></select></div></div>
+    <div class="lk-row" style="gap:8px"><div style="flex:1" id="dbsw"><label>Removed serial</label><input id="dbs" value="SH-88123" /></div><div style="flex:1"><label>Confirmed by</label><select id="dbw"></select></div></div>
+    <div id="dbcfgw" style="display:none;margin-top:6px"><label>Installed configuration (one <i>position = part s/n serial rev X</i> per line; blank = as shipped)</label><textarea id="dbcfg" rows="6"></textarea></div>
     <div id="dacts" style="margin-top:8px"></div><div id="dres" class="res"></div>
     <div class="sub" style="margin-top:8px">Core return receipt or waiver, service report, customer sign-off and closing the WO: <b>Overview</b> tab.</div></div>
 </div>
@@ -125,10 +126,27 @@ function requestParts() {
   run("S5bPartsRequest", { lines: lines, urgency: LK.$("#urg").value, reason: LK.$("#why").value, condition: LK.$("#cond").value }, LK.$("#pres"), "Sending the field parts request to the spares flow...");
 }
 // First load only: the prefilled HER / cover-ring request is the 5.5 story, so it stays on warranty-basis (Warranty / Mixed) WOs only.
-var DEF = false;
+var DEF = false, TASK = null;
 function defaults() {
   if (DEF) { return; }
   DEF = true;
+  if (TASK) {
+    // install task WO (parent is a Tool Install WO): the debrief records completion only; build tasks 4/6 and acceptance task 8 record the installed configuration
+    LK.$("#dbn").value = TASK.title || "";
+    LK.$("#dbs").value = ""; LK.$("#dbsw").style.display = "none";
+    LK.$("#dbsub").textContent = "Install task debrief: records the engineer's notes, the hours from the bookings and completes the task WO" +
+      (TASK.cfg ? ", plus the installed configuration used at customer acceptance" : "") + ". No claim, quality record, billing or core return.";
+    if (TASK.cfg) {
+      var m = /(\d+)\s*PMs?/.exec((A && (A.lam_configasshipped || A.lam_configasmaintained)) || ""), n = Math.max(1, Math.min(6, m ? +m[1] : 6)), pos = [];
+      for (var k = 1; k <= n; k++) {
+        if (TASK.n === 4) { pos.push("PM" + k + " Process chamber", "PM" + k + " Chamber liner", "PM" + k + " Electrostatic chuck (ESC)", "PM" + k + " Turbo pump"); }
+        if (TASK.n === 6) { pos.push("PM" + k + " RF generator"); }
+      }
+      LK.$("#dbcfg").value = pos.map(function (p) { return p + " = "; }).join("\n");
+      LK.$("#dbcfg").placeholder = "PM3 RF generator = (synthetic) 660-KGX-RFG-01 s/n RFG-... rev B";
+      LK.$("#dbcfgw").style.display = "";
+    }
+  }
   if (W.lam_billingbasis !== 520000001 && W.lam_billingbasis !== 520000003) {
     Array.prototype.forEach.call(document.querySelectorAll("#lines tr"), function (tr) {
       var i = tr.querySelectorAll("input"); i[0].value = ""; i[1].value = "1"; i[2].value = "";
@@ -153,7 +171,7 @@ function engOpts(sel, def) { sel.innerHTML = ENG.map(function (r) { return "<opt
 function render() {
   if (!id) { LK.$("#ttl").textContent = "Save the work order first."; return; }
   LK.X().WebApi.retrieveRecord("msdyn_workorder", id, "?$select=msdyn_name,msdyn_systemstatus,lam_billingbasis,lam_servicelevel,lam_entitlementstatus,lam_committedshipdate,lam_corereturn," +
-    "lam_billingrequest,lam_cqreference,lam_travelhours,lam_otherexpenses,msdyn_instructions,_msdyn_workordertype_value,_msdyn_priority_value,_lam_entitlement_value,_msdyn_customerasset_value,_msdyn_serviceaccount_value,_msdyn_functionallocation_value,_lam_fieldchange_value,lam_procedureref").then(function (w) {
+    "lam_billingrequest,lam_cqreference,lam_travelhours,lam_otherexpenses,msdyn_instructions,_msdyn_workordertype_value,_msdyn_priority_value,_lam_entitlement_value,_msdyn_customerasset_value,_msdyn_serviceaccount_value,_msdyn_functionallocation_value,_lam_fieldchange_value,lam_procedureref,_msdyn_parentworkorder_value,msdyn_workordersummary").then(function (w) {
     W = w;
     LK.$("#ttl").textContent = "WO " + w.msdyn_name + " \u00b7 " + (LK.fv(w, "_msdyn_customerasset_value") || "");
     LK.$("#sub").textContent = [LK.fv(w, "_msdyn_serviceaccount_value"), LK.fv(w, "_msdyn_functionallocation_value"), /resident engineer/.test(w.msdyn_instructions || "") ? "created at the tool by the resident engineer" : ""].filter(Boolean).join(" \u00b7 ");
@@ -165,12 +183,18 @@ function render() {
     if (w._lam_fieldchange_value) { notice(w); }
     return Promise.all([
       q("lam_wocharge", "?$select=lam_name,lam_linetype,lam_coverage,lam_chargestatus,lam_qty,lam_hours,lam_amountusd,lam_resource,lam_serialremoved,lam_serialnew,lam_commitdate,lam_extref,lam_ibrule,lam_reason,_lam_product_value&$filter=_lam_workorder_value eq " + id + "&$orderby=createdon asc"),
-      LK.X().WebApi.retrieveRecord("msdyn_customerasset", w._msdyn_customerasset_value, "?$select=lam_equipmentid,lam_toolstatus,_msdyn_functionallocation_value,lam_configasmaintained").catch(function () { return {}; }),
-      q("lam_fsrule", "?$select=lam_ruleid,lam_name,lam_ruletype,lam_ruleoutcome,lam_condition,lam_ruleactive&$orderby=lam_ruleid")
+      LK.X().WebApi.retrieveRecord("msdyn_customerasset", w._msdyn_customerasset_value, "?$select=lam_equipmentid,lam_toolstatus,_msdyn_functionallocation_value,lam_configasmaintained,lam_configasshipped").catch(function () { return {}; }),
+      q("lam_fsrule", "?$select=lam_ruleid,lam_name,lam_ruletype,lam_ruleoutcome,lam_condition,lam_ruleactive&$orderby=lam_ruleid"),
+      w._msdyn_parentworkorder_value ? LK.X().WebApi.retrieveRecord("msdyn_workorder", w._msdyn_parentworkorder_value, "?$select=msdyn_name,_msdyn_workordertype_value").catch(function () { return null; }) : null
     ]);
   }).then(function (r) {
     if (!r) { return; }
     A = r[1];
+    if (r[3] && LK.fv(r[3], "_msdyn_workordertype_value") === "Tool Install") {
+      var tm = / phase \d+ - Task (\d+): ([^:]+)/.exec(W.msdyn_workordersummary || "");
+      TASK = { n: tm ? +tm[1] : null, title: tm ? tm[2].trim() : (W.msdyn_workordersummary || "").slice(0, 100), parent: r[3].msdyn_name };
+      TASK.cfg = TASK.n === 4 || TASK.n === 6 || TASK.n === 8;
+    }
     defaults();
     charges(r[0]);
     LK.$("#rules").innerHTML = r[2].length ? "<table><tbody>" + r[2].map(function (x) {
@@ -245,6 +269,12 @@ LK.buttons(LK.$("#tacts"), [{ label: "Capture lines", cls: "primary", icon: "rec
   run("S5bCaptureLine", { travel: Number(LK.$("#trv").value) || 0, expenses: Number(LK.$("#exp").value) || 0, expenseNote: LK.$("#expn").value }, LK.$("#tres"), "Capturing labor, parts, travel and expenses...");
 } }]);
 LK.buttons(LK.$("#dacts"), [{ label: "Submit debrief", cls: "primary", icon: "send", fn: function () {
+  if (TASK) {
+    var pos = {};
+    LK.$("#dbcfg").value.split("\n").forEach(function (l) { var i = l.indexOf("="); if (i > 0 && l.slice(i + 1).trim()) { pos[l.slice(0, i).trim()] = l.slice(i + 1).trim(); } });
+    run("S5bWarrantyDebrief", { notes: LK.$("#dbn").value, confirmedBy: LK.$("#dbw").value, installTask: true, positions: TASK.cfg ? pos : {} }, LK.$("#dres"), "Debrief: install task " + (TASK.n || "") + " notes, hours and completion...");
+    return;
+  }
   run("S5bWarrantyDebrief", { notes: LK.$("#dbn").value, removedSerial: LK.$("#dbs").value, confirmedBy: LK.$("#dbw").value }, LK.$("#dres"), "Debrief: installed base, claim, quality, SAP, knowledge...");
 } }]);
 function ask(esc) {

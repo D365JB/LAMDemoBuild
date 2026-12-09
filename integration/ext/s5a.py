@@ -180,6 +180,23 @@ def _s5_replan_pending(w):
     return _s5_install(w) and w.get("lam_schedulestatus") == SCHED["Re-plan Proposed"]
 
 
+def _s5_install_open(w):
+    """5.1.6/5.1.7: a Tool Install signs and closes only once every task WO is completed and acceptance vs as-shipped has passed. -> why not, or None."""
+    if not _s5_install(w):
+        return None
+    wid = w["msdyn_workorderid"]
+    tasks = [k for k in _q(f"msdyn_workorders?$select=msdyn_workordersummary,msdyn_systemstatus&$filter=_msdyn_parentworkorder_value eq {wid}")
+             if re.search(r" phase \d+ - ", k.get("msdyn_workordersummary") or "")]
+    n_open = sum(1 for k in tasks if k.get("msdyn_systemstatus") not in (WO_SYS["Completed"], S5A_WO_CLOSED))
+    acc = _q(f"lam_integrationlogs?$select=lam_response,lam_businessstate&$filter=_lam_workorder_value eq {wid} and lam_operation eq 'InstallAcceptance'"
+             f" and lam_logstatus eq {LOG['Completed']}&$orderby=createdon desc&$top=1")
+    r = _s5i_json(acc[0].get("lam_response")) if acc else {}
+    passed = bool(acc) and (r["confirmed"] if "confirmed" in r else "NOT CONFIRMED" not in (acc[0].get("lam_businessstate") or ""))
+    why = ([f"{n_open} of {len(tasks)} tasks open"] if n_open else [] if tasks else ["micro-schedule not released (no task WOs)"]) + (
+        [] if passed else ["acceptance not passed (differences with the data steward)" if acc else "acceptance not run"])
+    return "; ".join(why) or None
+
+
 def _s5_close(w, how):
     """Close the WO (and its install phase WOs), then the case once every WO on it is closed. -> text."""
     wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
@@ -188,6 +205,9 @@ def _s5_close(w, how):
         return None, f"WO {wo} not closed: exchange core return still open ({x['lam_corereturn']}). Receive or waive the core first."
     if _s5_replan_pending(w):
         return None, "Re-plan pending: approve or rebuild before closing"
+    gap = _s5_install_open(w)
+    if gap:
+        return None, f"WO {wo} not closed: {gap}."
     kids = _q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name&$filter=_msdyn_parentworkorder_value eq {wid}")
     inst = _s5_install(w)
     extra = _s5_close_install(w, kids) if inst else ""
@@ -242,10 +262,12 @@ def s5_endshift(log_id, log):
     rq = _s5_req(log)
     tasks = _q(f"msdyn_workorderservicetasks?$select=msdyn_name,lam_parts,lam_safety&$filter=_msdyn_workorder_value eq {wid}&$orderby=msdyn_lineorder")
     bks = _q(f"bookableresourcebookings?$select=name,starttime,endtime,_resource_value&$filter=_msdyn_workorder_value eq {wid}&$orderby=starttime asc")
-    eng = next((fv(b, "_resource_value") for b in bks if "COBOT" not in b["name"]), "the engineer")
+    out_b = next((b for b in bks if "COBOT" not in b["name"]), None)
+    eng = fv(out_b, "_resource_value") if out_b else "the engineer"
+    shift_end = _dtp(out_b["endtime"]) if out_b and out_b.get("endtime") else dt.datetime.utcnow()
     done = rq.get("done") or S5A_PASSDOWN
     open_ = [f"{t['msdyn_name']}" + (f" (parts {t['lam_parts']})" if t.get("lam_parts") else "") for t in tasks]
-    text = (f"Outgoing: {eng}. Shift end {dt.datetime.utcnow():%Y-%m-%d %H:%M} UTC.\nDone: {done}.\nOpen: " + ("; ".join(open_) or "none")
+    text = (f"Outgoing: {eng}. Shift end {shift_end:%Y-%m-%d %H:%M} UTC.\nDone: {done}.\nOpen: " + ("; ".join(open_) or "none")
             + ".\nSafety: tool remains under LOTO; " + (tasks[0].get("lam_safety") or "follow the procedure") + ".\nNext: continue from the open task above.")
     nid = _s5_note(wid, f"Shift pass-down (draft, from WO activity) - WO {wo}", text)
     agent_action(f"Pass-down draft: WO {wo}", AGENT_KBDRAFT, {"workOrder": wo, "sources": ["WO tasks", "bookings", "engineer entry"]}, text, 0.85,
@@ -478,12 +500,18 @@ def _s5i_report(w, sig, role, why):
     basis = fv(w, "lam_billingbasis") or nr
     warranty = (f"No charge, covered by warranty to {str(a['lam_warrantyend'])[:10]}" if w.get("lam_billingbasis") == BILL["Warranty"] and a.get("lam_warrantyend")
                 else "No charge, covered by warranty" if w.get("lam_billingbasis") == BILL["Warranty"] else "")
+    ent = fv(w, "_lam_entitlement_value")
+    if not ent and w.get("lam_entitlementstatus") == ENT_ST["Warranty"]:
+        # an install's warranty entitlement comes from the SAP shipment confirmation (WO summary), else the tool's warranty end
+        m = re.search(r"Warranty entitlement from shipment to (\d{4}-\d\d-\d\d)", w.get("msdyn_workordersummary") or "")
+        wd = _s5i_try(lambda: dt.date.fromisoformat(m.group(1) if m else str(a.get("lam_warrantyend") or "")[:10]), None)
+        ent = f"Warranty to {wd:%b} {wd.day}, {wd.year}" if wd else "Warranty"
     kids = _q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name,msdyn_workordersummary,msdyn_instructions,msdyn_systemstatus,"
               f"msdyn_timefrompromised,msdyn_timetopromised&$filter=_msdyn_parentworkorder_value eq {wid}")
     tasks, other = [], []
     for k in kids:
         m = re.search(r" phase (\d+) - (?:Task (\d+):)?\s*(.*)", k.get("msdyn_workordersummary") or "")
-        (tasks.append((int(m.group(2) or m.group(1)), m.group(3).strip(), k)) if m else other.append(k))
+        (tasks.append((int(m.group(2) or m.group(1)), re.sub(r":\s*Step \d+:.*$", "", m.group(3)).strip(), k)) if m else other.append(k))
     tasks.sort(key=lambda t: t[0])
     other.sort(key=lambda k: k["msdyn_name"])
     steps = {int(t["msdyn_lineorder"]): t for t in _s5i_try(lambda: _q(
@@ -523,7 +551,7 @@ def _s5i_report(w, sig, role, why):
          f"Tool: {eq}  |  Serial: {a.get('lam_serial') or nr}  |  Product: {fv(a, '_msdyn_product_value') or a.get('msdyn_name') or nr}"
          f"  |  Configuration: {a.get('lam_configasshipped') or nr}",
          f"Procedure: {proc or nr}  |  Revision: {_kb_ver(kb) if kb else nr}",
-         f"Billing basis: {basis}  |  Entitlement: {fv(w, '_lam_entitlement_value') or nr}" + (f"  |  {warranty}" if warranty else "")]
+         f"Billing basis: {basis}  |  Entitlement: {ent or nr}" + (f"  |  {warranty}" if warranty else "")]
     # 1. Summary
     span = _s5i_span(allb)
     L += [("H", S5I_SECTIONS[0]), f"Status: {status}",
@@ -705,6 +733,9 @@ def _s5i_signoff(log_id, log, w):
         return _done(log_id, "Sign-off needs the signer's name and a signature.", failed=True)
     if _s5_replan_pending(w):
         return _done(log_id, "Re-plan pending: approve or rebuild before closing", failed=True)
+    gap = _s5_install_open(w)
+    if gap:
+        return _done(log_id, f"Not signed: {gap}. No signed report was written.", {"open": gap}, failed=True)
     if req and role and jt.lower() != role.lower():
         audit_log("Field Service Agent", "SignOffRefused", {"lam_workorder": ("msdyn_workorders", wid)},
                   {"signer": name, "role": jt, "roleSource": "contact record (server)", "channel": channel}, {"status": "Refused"},
@@ -922,6 +953,29 @@ def _s5_link_gap(asset_id, when):
     return g
 
 
+def _s5_link_gap_why(eq, g):
+    return (f"Coverage unresolved: tool {eq} points to contract {g['lam_contractnumber']} ({str(g['msdyn_startdate'])[:10]}..{str(g['msdyn_enddate'])[:10]}), "
+            f"but the contract's covered-tools list does not include {eq}. This is a missing contract link, not 'no coverage'.")
+
+
+# AY.2: the link gap is found before the WO is first written, so it is created in Review (never Not Covered / Billable / estimate sent)
+_s5_prev_propose_coverage = propose_coverage
+
+
+def propose_coverage(c, asset, cov, agr, cnote, decision):
+    cov, agr, cnote, decision, extra = _s5_prev_propose_coverage(c, asset, cov, agr, cnote, decision)
+    if cov != "Not Covered" or not c.get("createdon"):
+        return cov, agr, cnote, decision, extra
+    g = _s5_link_gap(asset["msdyn_customerassetid"], _dtp(c["createdon"]).date())
+    if not g:
+        return cov, agr, cnote, decision, extra
+    why = _s5_link_gap_why(asset.get("lam_equipmentid"), g)
+    decision = dict(decision, coverage="under entitlement review", ruleApplied=why + " The work order is held for entitlement review and not billed.",
+                    reasonCodes=list(decision.get("reasonCodes") or []) + ["CONTRACT_LINK_MISSING"])
+    return "Review", None, why, decision, dict(extra, lam_billingbasis=None, lam_costlimit=None,
+                                               lam_customerauth=f"Held: entitlement review (contract {g['lam_contractnumber']} link missing)"[:100])
+
+
 _s5_orig_proposewo = fs_proposewo
 
 
@@ -931,7 +985,10 @@ def s5_proposewo(log_id, log):
         return
     cid = log.get("_lam_incident_value")
     ws = _q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name,lam_entitlementstatus,_msdyn_customerasset_value,createdon&$filter=_msdyn_servicerequest_value eq {cid}&$top=1")
-    if not ws or ws[0].get("lam_entitlementstatus") != ENT_ST["Not Covered"]:
+    st = ws[0].get("lam_entitlementstatus") if ws else None
+    # created in Review by propose_coverage during this run (a re-run on an existing WO returns no workOrder)
+    fresh = st == ENT_ST["Review"] and (base[1] or {}).get("workOrder") == ws[0].get("msdyn_name")
+    if not ws or not (st == ENT_ST["Not Covered"] or fresh):
         return _done(log_id, base[0], base[1])
     w = ws[0]
     c = dv("GET", f"incidents({cid})?$select=lam_caseid,createdon")
@@ -940,10 +997,10 @@ def s5_proposewo(log_id, log):
         return _done(log_id, base[0], base[1])
     wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
     eq = dv("GET", f"msdyn_customerassets({w['_msdyn_customerasset_value']})?$select=lam_equipmentid")["lam_equipmentid"]
-    why = (f"Coverage unresolved: tool {eq} points to contract {g['lam_contractnumber']} ({str(g['msdyn_startdate'])[:10]}..{str(g['msdyn_enddate'])[:10]}), "
-           f"but the contract's covered-tools list does not include {eq}. This is a missing contract link, not 'no coverage'.")
-    dv("PATCH", f"msdyn_workorders({wid})", {"lam_entitlementstatus": ENT_ST["Review"], "lam_billingbasis": None, "lam_costlimit": None,
-                                             "lam_customerauth": f"Held: entitlement review (contract {g['lam_contractnumber']} link missing)"[:100]})
+    why = _s5_link_gap_why(eq, g)
+    if not fresh:
+        dv("PATCH", f"msdyn_workorders({wid})", {"lam_entitlementstatus": ENT_ST["Review"], "lam_billingbasis": None, "lam_costlimit": None,
+                                                 "lam_customerauth": f"Held: entitlement review (contract {g['lam_contractnumber']} link missing)"[:100]})
     for e in _q(f"emails?$select=activityid&$filter=_regardingobjectid_value eq {cid} and startswith(subject,'Authorisation needed before work starts') and statecode eq 0"):
         dv("DELETE", f"emails({e['activityid']})")
     case_task(cid, f"Entitlement review: {eq} / contract {g['lam_contractnumber']} link missing (WO {wo})", TASK_ENT_REVIEW, "Service Coordinator",
@@ -1240,25 +1297,36 @@ def s5_installacceptance(log_id, log):
         return _done(log_id, f"Acceptance of WO {wo} refused: {', '.join(open_)} not completed ({', '.join(k['msdyn_name'] for n, k in tasks[:-1] if f'task {n}' in open_)}). "
                              f"Complete tasks 1-{tasks[-1][0] - 1} before acceptance.", {"open": open_}, failed=True)
     shipped = a.get("lam_configasshipped") or "as shipped"
-    # installed configuration: the acceptance task's debrief, else the as-shipped values
-    deb = _q(f"lam_integrationlogs?$select=lam_operation,lam_request,createdon&$filter=_lam_workorder_value eq {acc['msdyn_workorderid']} and "
-             f"(lam_operation eq 'Debrief' or lam_operation eq 'Settle') and lam_logstatus eq {LOG['Completed']}&$orderby=createdon desc&$top=1")
-    drq = {}
-    if deb:
-        try:
-            drq = json.loads(deb[0].get("lam_request") or "{}")
-        except ValueError:
-            drq = {}
-    dname = f"debrief of task WO {acc['msdyn_name']}" + (f" ({deb[0]['createdon'][:10]})" if deb else "")
-    if drq.get("installed") or drq.get("configuration") or drq.get("positions"):
-        installed, source = drq.get("installed") or drq.get("configuration") or shipped, dname
+    # installed configuration: what the task debriefs recorded (build tasks 4 and 6, acceptance task 8), in task order; else the as-shipped values
+    drq, used, pos_in = {}, [], {}
+    for n, k in tasks:
+        for d in _q(f"lam_integrationlogs?$select=lam_operation,lam_request,createdon&$filter=_lam_workorder_value eq {k['msdyn_workorderid']} and "
+                    f"(lam_operation eq 'Debrief' or lam_operation eq 'Settle' or lam_operation eq 'S5bWarrantyDebrief') and "
+                    f"lam_logstatus eq {LOG['Completed']}&$orderby=createdon asc"):
+            try:
+                q = json.loads(d.get("lam_request") or "{}")
+            except ValueError:
+                continue
+            got = False
+            if q.get("installed") or q.get("configuration"):
+                drq["installed"], got = q.get("installed") or q.get("configuration"), True
+            for pos, val in (q.get("positions") or {}).items():
+                if str(val or "").strip():
+                    pos_in[str(pos).strip()], got = str(val).strip(), True
+            if got and k["msdyn_name"] not in used:
+                used.append(k["msdyn_name"])
+    if used:
+        installed = drq.get("installed") or shipped
+        source = "debrief of task WO" + ("s " if len(used) > 1 else " ") + ", ".join(used)
     else:
         installed = shipped
-        source = f"as-shipped default: the {dname} records no installed configuration" if deb else f"as-shipped default: task WO {acc['msdyn_name']} has no debrief yet"
+        source = f"as-shipped default: no task debrief (build tasks or acceptance task {acc['msdyn_name']}) records an installed configuration"
     r = _s5_rev(a.get("lam_asshippedbom")) or _s5_rev(a.get("lam_asmaintainedbom"))
     sp = _s5_positions(a.get("lam_equipmentid") or "", shipped, r)
     ip = {p["position"]: p for p in _s5_positions(a.get("lam_equipmentid") or "", installed, r)}
-    for pos, val in (drq.get("positions") or {}).items():
+    canon = {p["position"].lower(): p["position"] for p in sp}
+    for pos, val in pos_in.items():
+        pos = canon.get(pos.lower(), pos)
         ip[pos] = {**ip.get(pos, {"position": pos}), "value": val}
     positions = [{"position": p["position"], "asShipped": p["value"], "asInstalled": ip.get(p["position"], {}).get("value", "not installed"),
                   "match": ip.get(p["position"], {}).get("value") == p["value"]} for p in sp]

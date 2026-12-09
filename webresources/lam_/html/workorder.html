@@ -422,10 +422,16 @@ function trail(d) {
   });
   return out;
 }
-function journey(w, billable) {
+function journey(w, billable, bks) {
   var st = w.lam_schedulestatus, done = DONE.indexOf(w.msdyn_systemstatus) >= 0, po = /^PO /.test(w.lam_customerauth || "");
   var steps = billable ? ["Proposed", "Customer PO", "Scheduled", "On site", "Debriefed"] : ["Proposed", "Scheduled", "On site", "Debriefed"];
   var cur = done ? steps.length : st === 520000002 || st === 520000001 ? steps.indexOf("On site") : billable && !po ? 1 : steps.indexOf("Scheduled");
+  // field change (campaign) WOs follow their bookings: Scheduled once booked, On site once an engineer has checked in
+  if (!done && lk(w, "_msdyn_workordertype_value") === "Field Change") {
+    var live = (bks || []).filter(function (b) { return !/^Cancel/i.test(lk(b, "_bookingstatus_value") || ""); });
+    var onsite = live.some(function (b) { return /^(In Progress|On Break|Completed)$/i.test(lk(b, "_bookingstatus_value") || ""); });
+    cur = onsite ? steps.indexOf("On site") : live.length ? steps.indexOf("Scheduled") : 0;
+  }
   return '<div class="lk-journey" style="margin-top:16px">' + steps.map(function (s, i) {
     var warn = i === cur && st === 520000001 && s === "On site";
     return '<div class="st ' + (i < cur ? "done" : i === cur ? "cur" : "") + '"><div class="bar"' + (warn ? ' style="background:var(--warn);box-shadow:0 0 0 3px rgba(188,75,9,.15)"' : "") +
@@ -441,7 +447,7 @@ function serviceView(d) {
     held ? pill(review ? "Held: entitlement review" : "Held: awaiting customer authorization", "warn", "clock") :
       /^Held for approval/.test(w.lam_customerauth || "") ? pill("Extra scope held for approval", "warn", "clock") : ""],
     (w.msdyn_workordersummary || "").split(". ")[0]) ;
-  LK.$("#hero").insertAdjacentHTML("beforeend", journey(w, billable));
+  LK.$("#hero").insertAdjacentHTML("beforeend", journey(w, billable, d.bks));
   var acts = [];
   if (fc && ix) {
     if (ix.canRecordCustomerPo(fc)) { acts.push({ label: "Record customer PO", cls: "primary", icon: "file-text", fn: function () { ix.recordCustomerPo(fc); } }); }

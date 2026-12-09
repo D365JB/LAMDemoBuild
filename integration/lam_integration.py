@@ -5321,15 +5321,38 @@ def fs_releaseschedule(log_id, log):
     dv("PATCH", f"msdyn_workorders({wid})", {"lam_schedulestatus": SCHED["Released"], "lam_releasedby": f"{_who(log)} {dt.date.today()}"[:100]})
     aid = _latest_action(wid, AGENT_MICRO)
     if aid:
-        dv("PATCH", f"lam_agentactions({aid})", {"lam_humandecision": HUMAN["Modified" if modified else "Accepted"]})
+        _decide_as(log, aid, {"lam_humandecision": HUMAN["Modified" if modified else "Accepted"]})
     _done(log_id, (f"Released by {_who(log)}{' with reviewer edits' if modified else ''}: child WOs " + "; ".join(lines)
                    + f". {booked} shift bookings for {', '.join(r['name'] for r in crew)}; placeholders cancelled." + fp
                    + f" Reviewer kept {sum(not x['changed'] for x in win.values())} of {len(win)} agent tasks unchanged."))
 
 
 # ---- 5.2 alarm -> case (dedupe)
+def _ei_older_alarm_pending(log_id, a):
+    """5.2.E1: an alarm and its duplicate can be logged in the same second; True while an unprocessed alarm row for the same tool and
+    code has an older alarm timestamp (within the 10-minute dedupe window), so the original, not the duplicate, opens the case."""
+    try:
+        when = _dtp(a["timestamp"])
+    except (KeyError, ValueError):
+        return False
+    since = (dt.datetime.utcnow() - dt.timedelta(minutes=5)).isoformat(timespec="seconds") + "Z"
+    for r in _q(f"lam_integrationlogs?$select=lam_request&$filter=lam_operation eq 'Alarm' and lam_logstatus eq {LOG['Sent']} "
+                f"and lam_integrationlogid ne {log_id} and createdon ge {since}"):
+        try:
+            o = json.loads(r.get("lam_request") or "{}")
+            t = _dtp(o["timestamp"])
+        except (KeyError, ValueError):
+            continue
+        if o.get("equipmentId") == a.get("equipmentId") and o.get("code") == a.get("code") and 0 < (when - t).total_seconds() <= 600:
+            return True
+    return False
+
+
 def ei_alarm(log_id, log):
     a = json.loads(log.get("lam_request") or "{}")
+    deadline = time.time() + 45  # covers the 30 s sweeper if the older row's webhook was missed; then handle as before
+    while time.time() < deadline and _ei_older_alarm_pending(log_id, a):
+        time.sleep(1)
     with _fs_lock:
         ast = _q(f"msdyn_customerassets?$select={ASSET_COLS}&$filter=lam_equipmentid eq '{_s(a.get('equipmentId'))}'&$top=1")
         if not ast:
@@ -5447,6 +5470,12 @@ def wo_draft(c, code, asset, model, kb, ktxt, pns, hours, heads):
     return path, res, data
 
 
+def propose_coverage(c, asset, cov, agr, cnote, decision):
+    """Hook for extensions: adjust the coverage of a work order before fs_proposewo first writes it
+    -> (cov, agr, note, decision, extra WO fields). cov "Review" creates the WO held for entitlement review, not billed."""
+    return cov, agr, cnote, decision, {}
+
+
 def fs_proposewo(log_id, log):
     cid = log["_lam_incident_value"]
     c = dv("GET", f"incidents({cid})?$select=title,description,lam_caseid,lam_casetype,lam_alarmcode,lam_alarmtime,lam_urgency,_lam_asset_value,"
@@ -5463,9 +5492,11 @@ def fs_proposewo(log_id, log):
     model = _model(asset)
     when = _dtp(c["lam_alarmtime"]) if c.get("lam_alarmtime") else _dtp(c["createdon"])
     cov, agr, cnote, decision = coverage_decision(asset, when.date())
+    cov, agr, cnote, decision, cov_extra = propose_coverage(c, asset, cov, agr, cnote, decision)
+    cov_txt = "unresolved - entitlement review" if cov == "Review" else cov
     why, epath, eres = explain_coverage(decision)
     if not hollow:
-        dv("POST", "annotations", {"subject": f"Coverage decision: {cov} (Entitlement agent, {epath})",
+        dv("POST", "annotations", {"subject": f"Coverage decision: {cov_txt} (Entitlement agent, {epath})",
                                    "notetext": f"{why}\n\nRule: {decision['ruleApplied']}\nSource record: {decision['sourceRecord']}\n"
                                                f"Reason codes: {', '.join(decision['reasonCodes'])}",
                                    "objectid_incident@odata.bind": f"/incidents({cid})"})
@@ -5475,7 +5506,7 @@ def fs_proposewo(log_id, log):
     symptom = " ".join([c["title"], _text(c.get("description") or "").split("Coverage at")[0]]
                        + [v for k, v in CODE_WORDS.items() if re.search(rf"\b{k}\b", code)])
     best, filtered = _kb_match(symptom, model)
-    findings = [f"Coverage on {when.date()}: {cov} - {why}"]
+    findings = [f"Coverage on {when.date()}: {cov_txt} - {why}"]
     if best:
         kb = best[1]
         ktxt = _text(kb.get("content"))
@@ -5513,7 +5544,8 @@ def fs_proposewo(log_id, log):
     safety = "LOTO on all energy sources before work"
     if heavy:
         safety += f"; {heavy[0]['productnumber']} weighs {PART_KG[heavy[0]['productnumber']]} kg (> 25 kg): lift with the Dextro Cobot COBOT-01, two-person rule [KB-2003 v2]"
-    ent, bill = {"Covered": ("Covered", "Entitled"), "Warranty": ("Warranty", "Warranty"), "Not Covered": ("Not Covered", "Billable")}[cov]
+    ent, bill = {"Covered": ("Covered", "Entitled"), "Warranty": ("Warranty", "Warranty"), "Not Covered": ("Not Covered", "Billable"),
+                 "Review": ("Review", None)}[cov]
     cur, pl = _usd(asset["_msdyn_account_value"])
     wno = old[0]["msdyn_name"] if hollow else str(_next_free("msdyn_workorders", "msdyn_name", 34538))
     wot = _by_name("msdyn_workordertypes", "msdyn_workordertypeid", "Corrective Maintenance", {"msdyn_incidentrequired": False})
@@ -5521,10 +5553,10 @@ def fs_proposewo(log_id, log):
                    {"msdyn_defaultworkordertype@odata.bind": f"/msdyn_workordertypes({wot})"})
     summary = (f"{c['title']}. " + ((f"Problem: {wdraft['problem']} Probable cause: {wdraft['probableCause']} Fix per {kid}." if wdraft else
                                      f"Proposed fix per {kid}: {fix.group(1) if fix else ''} Cause in prior cases: {cause.group(1) if cause else 'n/a'}")
-                                    if kb else "No prior resolution in governed knowledge: diagnose on site.") + f" Coverage: {cov} ({cnote}).")
+                                    if kb else "No prior resolution in governed knowledge: diagnose on site.") + f" Coverage: {cov_txt} ({cnote}).")
     body = {"msdyn_name": wno, "msdyn_workordersummary": summary[:4000], "msdyn_instructions": f"{FS_SIG} from case {c['lam_caseid']}",
-            "lam_entitlementstatus": ENT_ST[ent], "lam_billingbasis": BILL[bill], "lam_schedulestatus": SCHED["AI Draft"],
-            "lam_procedureref": kb["lam_articleid"] if kb else None, "msdyn_timefrompromised": when.date().isoformat()}
+            "lam_entitlementstatus": ENT_ST[ent], "lam_billingbasis": BILL.get(bill), "lam_schedulestatus": SCHED["AI Draft"],
+            "lam_procedureref": kb["lam_articleid"] if kb else None, "msdyn_timefrompromised": when.date().isoformat(), **cov_extra}
     for attr, es, rid in (("msdyn_serviceaccount", "accounts", asset["_msdyn_account_value"]), ("msdyn_billingaccount", "accounts", asset["_msdyn_account_value"]),
                           ("msdyn_pricelist", "pricelevels", pl), ("transactioncurrencyid", "transactioncurrencies", cur),
                           ("msdyn_workordertype", "msdyn_workordertypes", wot), ("msdyn_primaryincidenttype", "msdyn_incidenttypes", inc),
@@ -5535,7 +5567,7 @@ def fs_proposewo(log_id, log):
         _bind(body, "msdyn_workorder", attr, es, rid)
     if hollow:
         wid = old[0]["msdyn_workorderid"]
-        dv("PATCH", f"msdyn_workorders({wid})", {k: v for k, v in body.items() if v is not None and (k.startswith("msdyn_priority") or k in
+        dv("PATCH", f"msdyn_workorders({wid})", {k: v for k, v in body.items() if k in cov_extra or v is not None and (k.startswith("msdyn_priority") or k in
                                                  ("msdyn_workordersummary", "lam_entitlementstatus", "lam_billingbasis", "lam_procedureref"))})
     else:
         wid = dv("POST", "msdyn_workorders?$select=msdyn_workorderid", {k: v for k, v in body.items() if v is not None})["msdyn_workorderid"]
@@ -5581,11 +5613,11 @@ def fs_proposewo(log_id, log):
                                                                                     "alarm": code, "procedure": kid},
                  (f"Drafted by the WO Generation model from the alarm, {kid} and the tool's recent work orders "
                   f"(citations {', '.join(wres.citations)}).\n" if wdraft else "")
-                 + f"WO {wno} Corrective Maintenance, {ent} / {bill}; task '{task_name}' {hours:g} h x{heads}; parts "
+                 + f"WO {wno} Corrective Maintenance, {ent} / {bill or 'not billed'}; task '{task_name}' {hours:g} h x{heads}; parts "
                  f"{', '.join(p['productnumber'] for p in prods) or 'none'}; safety: {safety}.{est}", 0.9 if kb else 0.6,
                  case_id=cid, wo_id=wid, human=None, ref=f"WO {wno}", **ai_audit(wpath, wres))
     dv("PATCH", f"incidents({cid})", {"statuscode": CASE_STATUS["In Progress"]})
-    _done(log_id, f"WO {wno} proposed (AI Draft): {ent} -> {bill}; {task_name} {hours:g} h"
+    _done(log_id, f"WO {wno} proposed (AI Draft): {ent} -> {bill or 'not billed'}; {task_name} {hours:g} h"
                   + (f", parts {', '.join(p['productnumber'] for p in prods)}" if prods else "") + (", cobot lift" if heavy else "") + "." + est,
           {"workOrder": wno, "findings": findings})
 
@@ -6062,26 +6094,72 @@ def _fc(fc_id):
     return dv("GET", f"lam_fieldchanges({fc_id})?$select=lam_name,lam_pcn,lam_criteria,lam_affectedtools,lam_customertiming,lam_fcstatus,lam_compliancepct")
 
 
+FC_TEST_FCO = "FCO-2026-131"  # ZZ- test notices (copies of PCN-6001) re-run this change on ZZ test tools
+
+
+def _fc_zz(name):
+    return str(name or "").strip().upper().startswith("ZZ")
+
+
+def _fc_change(fc):
+    """(fixture key, Teamcenter change) for a notice: by notice name; a ZZ- test notice uses the FCO named in its criteria, else FC_TEST_FCO."""
+    chs = FIXTURES.get("teamcenter.whereused", {}).get("changes", {})
+    name = fc.get("lam_name") or ""
+    if name in chs:
+        return name, chs[name]
+    if _fc_zz(name):
+        m = re.search(r"FCO-\d{4}-\d+", fc.get("lam_criteria") or "")
+        for fco in ([m.group(0)] if m else []) + [FC_TEST_FCO]:
+            k = next((k for k, c in chs.items() if c.get("fco") == fco), None)
+            if k:
+                return k, chs[k]
+    return None, None
+
+
+def _fc_tool_is_test(a):
+    return _fc_zz(a.get("lam_equipmentid")) or _fc_zz(a.get("msdyn_name"))
+
+
+def _fc_compliance(fc_id, tools):
+    """One compliance rule (5.F): Teamcenter already COMPLIANT, or AFFECTED with a verified (S5bFCVerify -> lam_fcverified) campaign WO.
+    tools = where-used result rows. -> (compliant, in scope, pct)."""
+    aff = {t["equipmentId"] for t in tools if t.get("status") == "AFFECTED"}
+    ok = sum(1 for t in tools if t.get("status") == "COMPLIANT")
+    ver = set()
+    for w in _q(f"msdyn_workorders?$select=lam_fcverified,_msdyn_customerasset_value&$filter=_lam_fieldchange_value eq {fc_id} and lam_fcverified ne null"):
+        if w.get("_msdyn_customerasset_value"):
+            eq = dv("GET", f"msdyn_customerassets({w['_msdyn_customerasset_value']})?$select=lam_equipmentid").get("lam_equipmentid")
+            if eq in aff:
+                ver.add(eq)
+    scope = len(aff) + ok
+    done = ok + len(ver)
+    return done, scope, (round(100.0 * done / scope, 1) if scope else 0)
+
+
 def fs_findaffected(log_id, log):
     fc_id = log["_lam_fieldchange_value"]
     fc = _fc(fc_id)
-    ch = FIXTURES.get("teamcenter.whereused", {}).get("changes", {}).get(fc["lam_name"])
+    key, ch = _fc_change(fc)
     if not ch:
         return _done(log_id, f"{fc['lam_name']}: no released change in Teamcenter for this notice.", failed=True)
     allt = _q(f"msdyn_customerassets?$select={ASSET_COLS},lam_serial&$filter=lam_equipmentid ne null")
-    cand = [a for a in allt if _model(a) == ch["appliesTo"]["model"]]
+    test = _fc_zz(fc["lam_name"])
+    pool = [a for a in allt if _fc_tool_is_test(a) == test]
+    cand = [a for a in pool if _model(a) == ch["appliesTo"]["model"]]
+    if test and not cand:  # no ZZ test tool of the change's model: re-test on every ZZ test tool (Teamcenter still checks the configuration)
+        cand = pool
     tools = [{"equipmentId": a["lam_equipmentid"], "serial": a.get("lam_serial") or a["msdyn_name"], "account": fv(a, "_msdyn_account_value"),
               "fab": fv(a, "_msdyn_functionallocation_value"), "configAsMaintained": a.get("lam_configasmaintained"),
               "toolStatus": fv(a, "lam_toolstatus")} for a in cand]
     new_log("Teamcenter", "WhereUsed", {"lam_fieldchange": ("lam_fieldchanges", fc_id)},
-            {"change": fc["lam_name"], "fco": ch["fco"], "model": ch["appliesTo"]["model"], "tools": tools},
+            {"change": fc["lam_name"], "changeKey": key, "fco": ch["fco"], "model": ch["appliesTo"]["model"], "tools": tools},
             state=f"{fc['lam_name']}: checking the as-maintained BOM of {len(tools)} {ch['appliesTo']['model']} tools in Teamcenter.")
     _done(log_id, f"Scanned {len(allt)} tools in the installed base: {len(tools)} {ch['appliesTo']['model']} tools sent to Teamcenter "
                   f"({ch['fco']}) for an as-maintained BOM check.")
 
 
 def mock_teamcenter_whereused(req, fx):
-    ch = fx["changes"].get(req["change"])
+    ch = fx["changes"].get(req.get("changeKey") or req["change"])
     if not ch:
         return 404, {"error": "CHANGE_NOT_FOUND", "change": req["change"]}
     ap, out = ch["appliesTo"], []
@@ -6108,8 +6186,7 @@ def apply_teamcenter_whereused(log, req, res):
     ap = res["appliesTo"]
     crit = (f"{res['fco']} {res['title']}. Why: {res['reason']}\nApplies to: {ap['model']}, {ap['config']}, as-maintained BOM before revision {ap['fixedInBom']} "
             f"(Teamcenter where-used).\nKit: {res['kit']}; {res['hoursPerTool']} h x {res['engineers']} engineers per tool.")
-    scope = len(aff) + len(ok)
-    pct = round(100.0 * len(ok) / scope, 1) if scope else 0
+    _, _, pct = _fc_compliance(fc_id, res["tools"])
     dv("PATCH", f"lam_fieldchanges({fc_id})", {"lam_affectedtools": " ".join(t["equipmentId"] for t in aff), "lam_criteria": crit,
                                                "lam_compliancepct": pct, "lam_fcstatus": FC_STATUS["Customer Confirmation"]})
     lines = [f"{t['status'].replace('_', ' ')} {t['equipmentId']} {t['serial']} ({t['account']}, {t['fab']}): {t['reason']}" for t in res["tools"]]
@@ -6138,9 +6215,15 @@ def fs_createcampaignwos(log_id, log):
     eqs = (fc.get("lam_affectedtools") or "").split()
     if not eqs:
         return _done(log_id, f"{fc['lam_name']}: no affected tools yet - run Find affected tools first.", failed=True)
-    ch = FIXTURES["teamcenter.whereused"]["changes"][fc["lam_name"]]
+    _, ch = _fc_change(fc)
+    if not ch:
+        return _done(log_id, f"{fc['lam_name']}: no released change in Teamcenter for this notice.", failed=True)
+    test = _fc_zz(fc["lam_name"])
     start, end = _quarter(fc.get("lam_customertiming"))
     slot = max(7, ((end - start).days - 14) // max(len(eqs), 1))
+    # priority as for other FS WOs (_priority): normal; the tool ranked first by Prioritize tools (lam_affectedtools order) gets High
+    ranked = bool(dv("GET", f"lam_fieldchanges({fc_id})?$select=lam_priorityrank").get("lam_priorityrank"))
+    pri_norm, pri_top = _priority(), (_priority("Expedite") if ranked else None)
     wot = _by_name("msdyn_workordertypes", "msdyn_workordertypeid", "Field Change", {"msdyn_incidentrequired": False})
     inc = _by_name("msdyn_incidenttypes", "msdyn_incidenttypeid", "Field Change", {"msdyn_defaultworkordertype@odata.bind": f"/msdyn_workordertypes({wot})"})
     tt = _task_type("Field Change Install")
@@ -6152,6 +6235,8 @@ def fs_createcampaignwos(log_id, log):
         if not a:
             continue
         a = a[0]
+        if test and not _fc_tool_is_test(a):  # a ZZ- test notice only creates WOs on ZZ test tools
+            continue
         if a["msdyn_customerassetid"] in have:
             kept.append(have[a["msdyn_customerassetid"]])
             continue
@@ -6168,7 +6253,8 @@ def fs_createcampaignwos(log_id, log):
                               ("msdyn_workordertype", "msdyn_workordertypes", wot), ("msdyn_primaryincidenttype", "msdyn_incidenttypes", inc),
                               ("msdyn_customerasset", "msdyn_customerassets", a["msdyn_customerassetid"]),
                               ("msdyn_functionallocation", "msdyn_functionallocations", a.get("_msdyn_functionallocation_value")),
-                              ("lam_fieldchange", "lam_fieldchanges", fc_id)):
+                              ("lam_fieldchange", "lam_fieldchanges", fc_id),
+                              ("msdyn_priority", "msdyn_priorities", (pri_top if i == 0 else None) or pri_norm)):
             _bind(body, "msdyn_workorder", attr, es, rid)
         wid = dv("POST", "msdyn_workorders?$select=msdyn_workorderid", {k: v for k, v in body.items() if v is not None})["msdyn_workorderid"]
         dv("POST", "msdyn_workorderservicetasks", {"msdyn_name": f"Install {ch['kit']} per {ch['fco']}"[:100], "msdyn_lineorder": 1,

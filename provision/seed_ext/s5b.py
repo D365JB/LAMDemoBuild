@@ -200,7 +200,8 @@ def pilot(L, ctx, fid):
                           ("transactioncurrencyid", "transactioncurrencies", cur), ("msdyn_workordertype", "msdyn_workordertypes", wot),
                           ("msdyn_primaryincidenttype", "msdyn_incidenttypes", inc), ("msdyn_customerasset", "msdyn_customerassets", a["msdyn_customerassetid"]),
                           ("msdyn_functionallocation", "msdyn_functionallocations", a.get("_msdyn_functionallocation_value")),
-                          ("lam_fieldchange", "lam_fieldchanges", fid)):
+                          ("lam_fieldchange", "lam_fieldchanges", fid),
+                          ("msdyn_priority", "msdyn_priorities", L.find("msdyn_priorities", "msdyn_priorityid", "msdyn_name", "Medium"))):  # as fs_createcampaignwos (_priority)
         L.bind(body, t, attr, es, rid)
     try:
         wid = api.call("POST", "msdyn_workorders?$select=msdyn_workorderid", body, solution=False, prefer=True)["msdyn_workorderid"]

@@ -142,7 +142,8 @@ function draw(d) {
   var tools = tc ? tc.tools : [];
   var aff = tools.filter(function (t) { return t.status === "AFFECTED"; }), okT = tools.filter(function (t) { return t.status === "COMPLIANT"; });
   var na = tools.filter(function (t) { return t.status === "NOT_APPLICABLE"; });
-  var done = aff.filter(function (t) { var w = woBy[t.equipmentId]; return w && WO_DONE.indexOf(w.msdyn_systemstatus) >= 0; });
+  // compliant = Teamcenter already at the fixed BOM, or a verified campaign WO (S5bFCVerify sets lam_fcverified); a Completed WO alone is only "work recorded"
+  var done = aff.filter(function (t) { var w = woBy[t.equipmentId]; return w && !!w.lam_fcverified; });
   var sched = aff.filter(function (t) { return woBy[t.equipmentId] && done.indexOf(t) < 0; });
   var inScope = aff.length + okT.length, compliant = okT.length + done.length;
   var pct = inScope ? Math.round(compliant / inScope * 100) : (f.lam_compliancepct || 0);
@@ -201,7 +202,7 @@ function draw(d) {
     (d.verify || []).forEach(function (l) { var k = l._lam_workorder_value; if (k && !(k in refused)) { refused[k] = l.lam_logstatus === 520000002 ? l : null; } });
     var order = affR.concat(okT, na);
     L += order.map(function (t, i) {
-      var w = woBy[t.equipmentId], isDone = w && WO_DONE.indexOf(w.msdyn_systemstatus) >= 0;
+      var w = woBy[t.equipmentId], isDone = !!(w && w.lam_fcverified), worked = w && !isDone && WO_DONE.indexOf(w.msdyn_systemstatus) >= 0;
       var rf = t.status === "AFFECTED" && w && !isDone && refused[w.msdyn_workorderid];
       var cls = t.status === "AFFECTED" ? (isDone ? "done" : "aff") : t.status === "COMPLIANT" ? "ok" : "na";
       var ic = cls === "done" ? "check" : cls === "aff" ? "wrench" : cls === "ok" ? "check-circle" : "minus";
@@ -209,17 +210,20 @@ function draw(d) {
       if (t.status === "AFFECTED") {
         side = w ? '<span class="wo" data-wo="' + w.msdyn_workorderid + '">' + LK.icon("external", { size: 12 }) + ' WO ' + LK.esc(w.msdyn_name) + '</span>' +
           '<span class="lk-small lk-faint">' + LK.esc(fmt(dd(w.msdyn_timefrompromised)) + " - " + fmt(dd(w.msdyn_timetopromised))) + '</span>' +
-          pill(isDone ? (w.lam_fcverified ? "Verified" : "Done") : w.msdyn_systemstatus === WO_INPROG ? "In progress" : "Planned", isDone ? "ok" : "info", isDone && w.lam_fcverified ? "shield-check" : "") +
-          (isDone ? (w.lam_fcverified ? '<span class="lk-small lk-faint">' + LK.esc(w.lam_fcverified) + '</span>' : "")
-            : '<span class="lk-small ' + (relAge > 30 ? "lk-bad" : "lk-faint") + '">Open ' + relAge + ' d since release' + (toStart(w) != null ? " \u00b7 " + startTxt(toStart(w)) : "") + '</span>' +
+          pill(isDone ? "Verified" : worked ? "Work recorded" : w.msdyn_systemstatus === WO_INPROG ? "In progress" : "Planned", isDone ? "ok" : "info", isDone ? "shield-check" : "") +
+          (isDone ? '<span class="lk-small lk-faint">' + LK.esc(w.lam_fcverified) + '</span>'
+            : (worked ? "" : '<span class="lk-small ' + (relAge > 30 ? "lk-bad" : "lk-faint") + '">Open ' + relAge + ' d since release' + (toStart(w) != null ? " \u00b7 " + startTxt(toStart(w)) : "") + '</span>') +
               '<span class="lk-btn sm" data-verify="' + w.msdyn_workorderid + '" style="cursor:pointer;font-size:12px;color:var(--brand)">' + LK.icon("shield-check", { size: 12 }) + ' Verify &amp; close</span>')
           : pill("Needs change", "warn");
       } else {
         side = pill(t.status === "COMPLIANT" ? "Compliant" : "Not applicable", t.status === "COMPLIANT" ? "ok" : "");
       }
+      // after a verified closure the tool is at the fixed BOM revision (Teamcenter as-maintained), not the where-used snapshot
+      var bom = isDone && tc.appliesTo ? tc.appliesTo.fixedInBom : t.bomRevision;
+      var why = isDone ? "Change fitted on WO " + w.msdyn_name + " and verified in Teamcenter: BOM revision " + bom + "." : t.reason;
       return '<div class="tool ' + cls + '" style="animation-delay:' + (i * .05) + 's"><div class="ic">' + LK.icon(ic, { size: 16 }) + '</div><div><div class="n">' +
         LK.esc(t.equipmentId) + '<span>' + LK.esc(String(t.serial || "").replace(/^\(synthetic\)\s*/, "")) + '</span></div><div class="r">' +
-        LK.esc([t.account, t.fab, "BOM rev " + t.bomRevision].filter(Boolean).join(" \u00b7 ")) + '</div><div class="r">' + LK.esc(t.reason) + '</div>' +
+        LK.esc([t.account, t.fab, "BOM rev " + bom].filter(Boolean).join(" \u00b7 ")) + '</div><div class="r">' + LK.esc(why) + '</div>' +
         (rf ? '<div class="r" style="margin-top:4px;padding:4px 8px;border-left:3px solid var(--warn);background:var(--warn-tint);color:var(--warn)">' +
           LK.icon("alert-triangle", { size: 12 }) + ' ' + LK.esc(rf.lam_businessstate || "Not verified") + ' <span class="lk-faint">(' + LK.ago(rf.createdon) + ')</span></div>' : "") + '</div>' +
         '<div class="side">' + side + '</div></div>';
