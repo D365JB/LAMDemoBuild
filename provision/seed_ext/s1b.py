@@ -314,24 +314,23 @@ def load(L, ctx):
             L.bind(body, t, "lam_deal", "opportunities", ctx["opp"].get(deal))
         elif typ == "Transaction":
             body[f"{L.nav(t, 'lam_deal')}@odata.bind"] = None
-        L.soft_patch(f"links {oid}", "opportunities", ctx["opp"].get(oid), body)
+        if oid in ("23457", "23458"):
+            rid = ctx["opp"].get(oid)
+            if not rid or (deal and not ctx["opp"].get(deal)):
+                raise RuntimeError(f"Cannot reset Scene 1.4a membership for {oid}: opportunity or deal missing")
+            L.api.call("PATCH", f"opportunities({rid})", body, solution=False)
+        else:
+            L.soft_patch(f"links {oid}", "opportunities", ctx["opp"].get(oid), body)
     b = {}
     L.bind(b, t, "lam_parentopportunity", "opportunities", ctx["opp"].get("90004"))
     L.soft_patch("23470 under 90004", "opportunities", ctx["opp"].get("23470"), b)
 
-    print("  deal 70001 back to its approved state (UC1.4 changes it live)")
-    r = next(x for x in M.rows("opportunities") if x["oppid"] == "70001")
-    L.soft_patch("reset 70001", "opportunities", ctx["opp"].get("70001"), {
-        "estimatedvalue": M.num(r["value"]), "lam_approveddealvalue": M.num(r["approvedvalue"]), "lam_margin": M.num(r["margin"]),
-        "lam_costsnapshot": M.num(r["costsnapshot"]), "lam_costatapproval": M.num(r["costatapproval"]),
-        "lam_costdifference": M.num(r["costdifference"]), "lam_discountmax": M.num(r["discountmax"]), "lam_paymentterms": r["paymentterms"],
-        "lam_approvalroute": r["approvalroute"], "lam_dealstatus": M.ch(t, "lam_dealstatus", "Approved"),
-        "lam_approvalsnapshot": None, "lam_gatestatus": None, "lam_bookedvalue": None})
+    print("  deal 70001 back to its approved baseline (UC1.4 changes it live)")
+    for r in M.rows("opportunities"):
+        if r["oppid"] == "70001":
+            M.reset_scene_deal(L, ctx["opp"].get(r["oppid"]), r)
     L.soft_patch("reset 90001 booked", "opportunities", ctx["opp"].get("90001"), {"lam_bookedvalue": None})
     L.soft_patch("reset 12386 refs", "opportunities", ctx["opp"].get("12386"), {"lam_contractref": None, "lam_orderreference": None})
-    if ctx["opp"].get("70001"):  # notes written by the s1b join-deal handler
-        _del(L, "annotations", "annotationid", f"_objectid_value eq {ctx['opp']['70001']} and contains(subject,'added to deal')")
-        _del(L, "tasks", "activityid", f"_regardingobjectid_value eq {ctx['opp']['70001']} and startswith(subject,'FYI')")
 
     print("  quotes 400231 / 400232 / 400235 / 400241-400243")
     tq, tl = "quote", "quotedetail"
@@ -402,10 +401,6 @@ def load(L, ctx):
         if ctx["opp"].get(oid):  # only logs written by the s1b handlers (their operations start with S1B / are s1b-specific)
             _del(L, "lam_integrationlogs", "lam_integrationlogid",
                  f"_lam_opportunity_value eq {ctx['opp'][oid]} and startswith(lam_operation,'S1B')")
-    if ctx["opp"].get("70001"):  # re-approval requests left open by an unfinished 1.10 rehearsal (Completed/Failed history is kept)
-        _del(L, "lam_integrationlogs", "lam_integrationlogid",
-             f"_lam_opportunity_value eq {ctx['opp']['70001']} and lam_operation eq 'RequestApproval'"
-             " and lam_logstatus ne 520000004 and lam_logstatus ne 520000002")
 
     a4 = ctx["acct"].get(C4)
     if a4:  # rep notification written by the s1b MDM activation wrapper (UC1.3-08)

@@ -448,6 +448,30 @@ def load_assets(L, ctx):
                                                   "lam_equipmentid", r["equipmentid"], body)
 
 
+def reset_scene_deal(L, rid, r):
+    """Restore the Scene 1 deal approval baseline, including prior-run history."""
+    if not rid:
+        raise RuntimeError(f"Cannot reset scene deal {r['oppid']}: opportunity missing")
+    body = {key: num(r.get(col)) for key, col in (
+        ("estimatedvalue", "value"), ("lam_approveddealvalue", "approvedvalue"), ("lam_margin", "margin"),
+        ("lam_costsnapshot", "costsnapshot"), ("lam_costatapproval", "costatapproval"),
+        ("lam_costdifference", "costdifference"), ("lam_discountmax", "discountmax"))}
+    body.update(lam_paymentterms=r.get("paymentterms"), lam_approvalroute=r.get("approvalroute"),
+                lam_dealstatus=ch("opportunity", "lam_dealstatus", r["dealstatus"]),
+                lam_approvalsnapshot=None, lam_gatestatus=None, lam_bookedvalue=None, lam_dealdesksummary=None)
+    L.api.call("PATCH", f"opportunities({rid})", body, solution=False)
+    ops = " or ".join(f"lam_operation eq '{op}'" for op in ("GetCost", "SubmitDeal", "RequestApproval", "Decide"))
+    for log in L.q("lam_integrationlogs?$select=lam_integrationlogid&$filter="
+                   f"_lam_opportunity_value eq {rid} and ({ops} or startswith(lam_operation,'S1B'))"):
+        L.api.call("DELETE", f"lam_integrationlogs({log['lam_integrationlogid']})", solution=False)
+    for es, pk, col, flt in (
+        ("annotations", "annotationid", "_objectid_value", "contains(subject,'added to deal')"),
+        ("tasks", "activityid", "_regardingobjectid_value", "startswith(subject,'FYI')"),
+    ):
+        for row in L.q(f"{es}?$select={pk}&$filter={col} eq {rid} and {flt}"):
+            L.api.call("DELETE", f"{es}({row[pk]})", solution=False)
+
+
 def load_opps(L, ctx):
     print("opportunities (strategic, deal, FID/CID transactions, placeholder, VPA)")
     t = "opportunity"
@@ -507,7 +531,9 @@ def load_opps(L, ctx):
         ctx["opp"][r["oppid"]] = L.upsert(r["oppid"], t, "opportunities", "opportunityid", "lam_oppid", r["oppid"], body)
         if g("forecast"):  # demo reset: clear the Scene 1.6b publication history
             L.soft_patch(f"reset forecast publication {r['oppid']}", "opportunities", ctx["opp"][r["oppid"]], {"lam_forecastpublished": None})
-        if r["opptype"] in ("Deal", "Volume Purchase Agreement"):  # demo reset: approval engine state is not in the CSV, so clear it explicitly
+        if r["oppid"] == "70001":
+            reset_scene_deal(L, ctx["opp"][r["oppid"]], r)
+        elif r["opptype"] in ("Deal", "Volume Purchase Agreement"):  # demo reset: approval engine state is not in the CSV, so clear it explicitly
             L.soft_patch(f"reset approvals {r['oppid']}", "opportunities", ctx["opp"][r["oppid"]],
                          {"lam_approvalsnapshot": None, "lam_gatestatus": None})
         if g("txntype") in ("Evaluation", "Software"):  # demo reset (Act II 2.3/2.4): clear what the integration service writes back

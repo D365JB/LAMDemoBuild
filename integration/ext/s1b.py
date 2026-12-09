@@ -269,7 +269,7 @@ def _s1b_preview_join(rq):
         o2 = dict(d, estimatedvalue=newval, lam_costsnapshot=newcost)
         for r in required_roles(o2, deal_inputs(o2)):
             prev = (snap["roles"].get(r["role"]) or {}).get("inputs")
-            worse = worse_inputs(prev, r["inputs"]) if prev else list(r["inputs"])
+            worse = approval_changes(prev, r["inputs"], not t.get("_lam_deal_value"))
             (reapprove if worse else keep).append({"role": r["role"], "why": worse, "rules": r["rules"]})
     return {"ok": not problems, "checks": checks, "problems": problems, "fid": t["lam_oppid"], "deal": d["lam_oppid"],
             "dealStatus": fv(d, "lam_dealstatus"), "value": value, "material": material, "quote": q and q["lam_quoteversionid"],
@@ -355,7 +355,8 @@ def _s1b_getcost_apply(log, req, res):
                            f"Margin {old_m}% -> {margin}%. Only approvers whose inputs got worse re-approve.")[:400]})
     _s1b_fyi(oid, o.get("lam_oppid"), what, base, cost, old_v, value, old_m, margin)
     new_log("Power Automate Approvals", "SubmitDeal", {"lam_opportunity": ("opportunities", oid)},
-            request={"reason": f"{what} (deal value {old_v:,.0f} -> {value:,.0f}, margin {old_m}% -> {margin}%)"},
+            request={"reason": f"{what} (deal value {old_v:,.0f} -> {value:,.0f}, margin {old_m}% -> {margin}%)",
+                     "scopeAdded": not a.get("from")},
             state="Package changed; routing re-approval to affected approvers only.")
     return f"SAP S/4 cost for {a['fid']}: {res['addedTools'][0]['cost']:,.0f}; deal cost {base:,.0f} -> {cost:,.0f}. Deal reopened for re-approval."
 

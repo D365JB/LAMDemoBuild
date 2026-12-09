@@ -992,6 +992,13 @@ def worse_inputs(prev, cur):
     return out
 
 
+def approval_changes(prev, cur, scope_added=False):
+    changes = worse_inputs(prev, cur) if prev is not None else list(cur)
+    if scope_added and "Deal Value" in cur:
+        changes.append("Deal scope (new transaction)")
+    return changes
+
+
 def quote_revision(log):
     """SubmitDeal raised from a quote: compare the revised version with the approved baseline version of the same quote
     and express the change as deal inputs, then bind the log to the deal."""
@@ -1096,14 +1103,15 @@ def route_deal(log_id, log):
     pending, kept = [], []
     for r in req:
         prev = snap["roles"].get(r["role"])
-        worse = worse_inputs(prev["inputs"], r["inputs"]) if prev else list(r["inputs"])
+        worse = approval_changes(prev["inputs"] if prev else None, r["inputs"], bool(rq.get("scopeAdded")))
         if prev and not worse:
             kept.append(r["role"])
         else:
             pending.append({**r, "changed": worse if prev else []})
     request = {"deal": o.get("lam_oppid") or o["name"], "reason": reason, "inputs": inputs,
                "requiredRoles": [r["role"] for r in req], "reapprove": [p["role"] for p in pending], "keep": kept,
-               "guardrail": "An approval stands while every input its role watches is no worse than what it approved."}
+               "guardrail": "An approval stands while every input its role watches is no worse than what it approved; "
+                            "adding a new transaction also requires the deal value/scope approver to approve the expanded scope."}
     if exc:
         request["exception"] = exc
     if rev:
