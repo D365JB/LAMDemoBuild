@@ -120,14 +120,24 @@ function refreshOverview() {
   else { render(); }
 }
 
+function decideGate(approval, approve) {
+  Array.prototype.forEach.call(LK.$("#gateApproval").querySelectorAll("button"), function (b) { b.disabled = true; });
+  var O = Lam.Opportunity;
+  (approve ? O.approveGate(fc, approval) : O.requestGateApproval(fc, approval)).then(function () {
+    LK.toast(approve ? "Gate approved - use Next stage to continue." : "Approval requested from " + approval.approver);
+    render();
+  }, function (e) { LK.toast(e.message, 6000); render(); });
+}
+
 function render() {
   if (!oid) { LK.$("#hero").innerHTML = '<div class="lk-empty">Save the opportunity to see its overview.</div>'; return; }
   var X = LK.X();
   if (!X || !X.WebApi) { return; }
   Promise.all([X.WebApi.retrieveRecord("opportunity", oid, "?$select=" + OPP),
-    LK.get("lam_booking", "?$select=lam_bookingid,lam_name&$filter=_lam_opportunity_value eq " + oid + "&$orderby=createdon desc")
+    LK.get("lam_booking", "?$select=lam_bookingid,lam_name&$filter=_lam_opportunity_value eq " + oid + "&$orderby=createdon desc"),
+    fc && Lam && Lam.Opportunity && Lam.Opportunity.getGateApproval ? Lam.Opportunity.getGateApproval(fc) : null
   ]).then(function (rows) {
-    var o = rows[0], bookings = rows[1], shipping = S2.shippingApproval(o);
+    var o = rows[0], bookings = rows[1], approval = rows[2], shipping = S2.shippingApproval(o);
     var stage = o.lam_stage != null ? o.lam_stage - 520000000 : -1, g = gateItems();
     if (g && STAGES.indexOf(g.stage) >= 0) { stage = STAGES.indexOf(g.stage); }
     var type = LK.fv(o, "lam_opptype"), deal = LK.fv(o, "lam_dealstatus");
@@ -164,7 +174,18 @@ function render() {
     } else if (o.lam_gatestatus) {
       h += '<div class="lk-small lk-muted" style="margin-top:10px">' + LK.esc(o.lam_gatestatus) + '</div>';
     }
+    if (approval) {
+      h += '<div class="lk-row wrap" style="gap:8px;margin-top:10px"><span class="lk-pill ' + (approval.task && approval.task.statecode === 1 ? "ok" : "warn") + '">' +
+        LK.esc(approval.stage + " \u2192 " + approval.next + ": " + (approval.task && approval.task.statecode === 1 ? "Approved by " : "Approval needed: ") + approval.approver) +
+        '</span><div id="gateApproval" class="lk-row" style="gap:8px"></div></div>';
+    }
     LK.$("#hero").innerHTML = h;
+    if (approval) {
+      var gateButtons = [];
+      if (!approval.task) { gateButtons.push(act("Request gate approval", "primary", function () { decideGate(approval, false); })); }
+      else if (approval.task.statecode === 0) { gateButtons.push(act("Approve as " + approval.approver, "primary", function () { decideGate(approval, true); })); }
+      LK.buttons(LK.$("#gateApproval"), gateButtons);
+    }
     var tool = LK.$("#installedtool");
     if (tool) { tool.onclick = function () { LK.open("msdyn_customerasset", o._lam_installedasset_value); }; }
     Array.prototype.forEach.call(document.querySelectorAll("button[data-booking]"), function (b) {

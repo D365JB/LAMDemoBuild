@@ -40,6 +40,68 @@ Lam.Opportunity = (function () {
         return a ? a.getValue() : null;
     }
 
+    function getGateApproval(fc) {
+        var oid = fc.data.entity.getId().replace(/[{}]/g, ""), process = fc.data.process;
+        var active = process && process.getActiveProcess(), stage = process && process.getActiveStage();
+        var processId = active && active.getId().replace(/[{}]/g, "").toLowerCase(), uname = UNIQUE[processId];
+        var cur = stage && stage.getName(), index = STAGES.indexOf(cur), next = STAGES[index + 1];
+        if (!oid || !uname || index < 0 || !next) { return Promise.resolve(null); }
+        return Xrm.WebApi.retrieveMultipleRecords("environmentvariabledefinition", "?$select=defaultvalue&$filter=schemaname eq 'lam_StageGateApprovers'" +
+            "&$expand=environmentvariabledefinition_environmentvariablevalue($select=value)").then(function (r) {
+            var d = r.entities[0], v = d && (d.environmentvariabledefinition_environmentvariablevalue || [])[0], cfg;
+            if (!d) { throw new Error("Stage gate configuration is missing."); }
+            try { cfg = JSON.parse(v ? v.value : d.defaultvalue); }
+            catch (e) { throw new Error("Stage gate configuration is invalid: " + e.message); }
+            if (!cfg || typeof cfg !== "object" || Array.isArray(cfg)) { throw new Error("Stage gate configuration must be an object."); }
+            gateCfg = cfg;
+            var rule = (cfg[uname] || {})[cur];
+            if (!rule || !rule.approval) { return null; }
+            if (!rule.approver) { throw new Error("The " + cur + " gate requires approval but has no configured approver."); }
+            var subject = "Gate approval: " + cur + " \u2192 " + next;
+            return Xrm.WebApi.retrieveMultipleRecords("task", "?$select=activityid,subject,statecode,description,createdon,modifiedon&$filter=_regardingobjectid_value eq " +
+                oid + " and subject eq '" + subject.replace(/'/g, "''") + "'&$orderby=createdon desc&$top=1").then(function (tasks) {
+                if (process.getActiveStage().getName() !== cur || process.getActiveProcess().getId().replace(/[{}]/g, "").toLowerCase() !== processId) {
+                    throw new Error("The current stage changed. Review the current gate before continuing.");
+                }
+                var task = tasks.entities[0] || null;
+                gateDone = gateDone.filter(function (s) { return s !== subject; });
+                if (task && task.statecode === 1) { gateDone.push(subject); }
+                return { opportunityId: oid, stage: cur, next: next, subject: subject, approver: rule.approver, task: task };
+            });
+        });
+    }
+
+    function gateApprovalAction(fc, expected, approve) {
+        return getGateApproval(fc).then(function (gate) {
+            if (!gate || gate.subject !== expected.subject || gate.approver !== expected.approver) {
+                throw new Error("The gate or approver changed. Review the current gate before continuing.");
+            }
+            var who = Xrm.Utility.getGlobalContext().userSettings.userName, date = new Date().toISOString().slice(0, 10), task = gate.task;
+            if (approve && (!task || task.statecode !== 0)) { throw new Error("There is no pending approval for this gate."); }
+            if (!approve && task) { throw new Error("This gate already has an approval request. Review its current status."); }
+            var work = approve ? Xrm.WebApi.updateRecord("task", task.activityid, {
+                description: (task.description || "") + "\nApproved by " + who + " (" + gate.approver + ") on " + date + "."
+            }).then(function () { return Xrm.WebApi.updateRecord("task", task.activityid, { statecode: 1, statuscode: 5 }); }) :
+                Xrm.WebApi.createRecord("task", {
+                    subject: gate.subject, description: "Approver: " + gate.approver + ". Requested by " + who + " on " + date + " for " + (val(fc, "name") || gate.opportunityId) + ".",
+                    "regardingobjectid_opportunity_task@odata.bind": "/opportunities(" + gate.opportunityId + ")",
+                    scheduledend: new Date(Date.now() + 2 * 864e5).toISOString()
+                });
+            return work.then(function () {
+                return Xrm.WebApi.updateRecord("opportunity", gate.opportunityId, {
+                    lam_gatestatus: (approve ? "Gate approved " : "Awaiting gate approval ") + gate.stage + " \u2192 " + gate.next +
+                        (approve ? " by " : " from ") + gate.approver + (approve ? " (" + date + ")" : " (requested " + date + ")")
+                });
+            }).then(function () {
+                if (approve && gateDone.indexOf(gate.subject) < 0) { gateDone.push(gate.subject); }
+                if (approve) { fc.ui.clearFormNotification(GATE_NOTE); }
+            });
+        });
+    }
+
+    function requestGateApproval(fc, gate) { return gateApprovalAction(fc, gate, false); }
+    function approveGate(fc, gate) { return gateApprovalAction(fc, gate, true); }
+
     function stamp() {
         return new Date().toLocaleString();
     }
@@ -106,7 +168,7 @@ Lam.Opportunity = (function () {
         var rule = uname && (gateCfg[uname] || {})[stage.getName()];
         if (!missing.length && rule && rule.approval && !gateDone.some(function (t) { return t.indexOf("Gate approval: " + stage.getName() + " ") === 0; })) {
             args.preventDefault();
-            var why = "Gate approval needed to leave " + stage.getName() + ": " + rule.approver + ". Request it from the Overview (Stage gates).";
+            var why = "Gate approval needed to leave " + stage.getName() + ": " + rule.approver + ". Use Request gate approval on the Overview.";
             if (fc.getAttribute("lam_gatestatus")) { fc.getAttribute("lam_gatestatus").setValue(why + " (checked " + stamp() + ")"); }
             fc.ui.setFormNotification(why, "WARNING", GATE_NOTE);
             refreshGates(fc);
@@ -238,5 +300,6 @@ Lam.Opportunity = (function () {
         });
     }
 
-    return { onLoad: onLoad, createTransactions: createTransactions, isStrategic: isStrategic, refreshGates: refreshGates };
+    return { onLoad: onLoad, createTransactions: createTransactions, isStrategic: isStrategic, refreshGates: refreshGates,
+        getGateApproval: getGateApproval, requestGateApproval: requestGateApproval, approveGate: approveGate };
 }());

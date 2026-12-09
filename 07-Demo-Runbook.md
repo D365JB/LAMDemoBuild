@@ -192,9 +192,9 @@ Start on 90006 → **Overview**.
 | 3.1 | In the dialog tick **PTOR** → *Approval to move on* **required** → **Save gate configuration** (shot 1.7-3.1) | "Watch: I change a gate. PTOR now needs an approval, and I save it. No code, no deployment." [S1-UC1.1-05] |
 | 3.2 | Opportunity **90001** → **Evidence** tab → *Thresholds & stage gates* → *Lam Strategic Opportunity: stage definitions*: PTOR now reads **approval required** (read live from the configuration) (shot 1.7-3.2) | "The stage definitions pick it up straight away: PTOR is now an approval gate." [S1-UC1.1-05] |
 | 3.3 | Back in **Stage gates**: untick **PTOR** *required* → **Save gate configuration** (shot 1.7-3.3). This restores the demo configuration | "And I put it back the same way." [S1-UC1.1-05] |
-| 4 | **Request gate approval** | "The request becomes a task for the Sales Director, with a due date. It's on the opportunity timeline." [S1-UC1.1-E02] |
-| 5 | **Approve as Sales Director (strategic accounts)** | "The director approves. Who approved and when is stamped on the task and on the opportunity's gate status." [S1-UC1.1-E02] |
-| 6 | Close the dialog → **Next stage →** | "Now the stage moves to DTOR." [S1-UC1.1-05] |
+| 4 | Close the configuration dialog → Opportunity **Overview → Request gate approval**, beneath the current stage's gate details | "The request becomes a task for the Sales Director, with a due date. It's on the opportunity timeline." [S1-UC1.1-E02] |
+| 5 | Same Opportunity Overview → **Approve as Sales Director (strategic accounts)** | "The director approves. Who approved and when is stamped on the task and on the opportunity's gate status." [S1-UC1.1-E02] |
+| 6 | Same Overview → **Next stage →** | "Now the stage moves to DTOR." [S1-UC1.1-05] |
 | 7 | Opportunity **90001** → **Overview** | "Back on the first strategic opportunity." |
 | 8 | Overview → **Booked roll-up** | "Booked value by strategic opportunity. Each booking is counted once, at the transaction it belongs to, and rolls up; the deal isn't added on top. Nothing is booked under 90001 yet: bookings only come from customer POs, and we book them in Scene 1.1g. We'll come back to this same view then and watch it fill in." (Shows $0 for every child at this point.) [S1-UC1.2-08] |
 | 8.1 | Opportunity **90001** → **Evidence** tab → *Roll-up & forecast*: *Booked value (rolled up, counted once)* with the note that the workbook books **19,850,000** for this RFQ (tool 9.85M after credits + services contract 10M) (shot 1.7-8.1: booked value empty at this point) | "The same roll-up on the strategic opportunity itself. It's empty until the POs book in Scene 1.1g; the workbook's 19.85 million is this RFQ's share of what will book." [S1-UC1.1-20, S1-5.7-10, S1-UC1.2-08] |
@@ -202,6 +202,7 @@ Start on 90006 → **Overview**.
 
 ### Expected outcome
 90006 is at DTOR. Gate task *Gate approval …* is Completed. `lam_gatestatus` = *Gate approved Qualification → DTOR by Sales Director …*.
+Request/approval controls appear only when the current stage of the active Strategic or Transactional process requires approval in the live gate configuration. A pending request shows the configured approver's button; a completed request shows an approved badge. Stages without required approval show neither control. The Stage gates dialog remains the configuration editor, and required fields and explicit **Next stage** progression are unchanged.
 
 ### Reset
 s1a reset (deletes the gate tasks, clears the gate status, puts 90006 back at Qualification).

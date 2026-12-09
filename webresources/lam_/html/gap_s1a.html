@@ -84,21 +84,8 @@ function vGates() {
           '<div class="lk-row" style="gap:8px;margin-bottom:8px"><span class="lk-pill info">Stage: ' + E(cur) + '</span><span class="lk-pill">Next: ' + E(nxt || "-") + "</span>" +
           (rule.approval ? '<span class="lk-pill warn">Approval needed: ' + E(rule.approver) + "</span>" : '<span class="lk-pill ok">No approval needed</span>') +
           (t ? '<span class="lk-pill ' + (t.statecode === 1 ? "ok" : "warn") + '">' + (t.statecode === 1 ? "Approved " + E(LK.ago(t.modifiedon)) : "Requested " + E(LK.ago(t.createdon))) + "</span>" : "") +
-          '</div><div class="lk-muted lk-small">' + E(o.lam_gatestatus || "") + '</div><div id="gact" class="lk-row" style="gap:6px;margin-top:10px"></div></div>';
-        setTimeout(function () {
-          var b = [];
-          if (rule.approval && !t) { b.push({ label: "Request gate approval", cls: "primary", icon: "send", fn: function () {
-            W().createRecord("task", { subject: subj, description: "Approver: " + rule.approver + ". Requested by " + me() + " on " + today() + " for " + o.name + ".",
-              "regardingobjectid_opportunity_task@odata.bind": "/opportunities(" + o.opportunityid + ")", scheduledend: new Date(Date.now() + 2 * 864e5).toISOString() })
-              .then(function () { return W().updateRecord("opportunity", o.opportunityid, { lam_gatestatus: "Awaiting gate approval " + cur + " → " + nxt + " from " + rule.approver + " (requested " + today() + ")" }); })
-              .then(function () { LK.toast("Approval requested from " + rule.approver); vGates(); }, fail); } }); }
-          if (t && t.statecode === 0) { b.push({ label: "Approve as " + rule.approver, cls: "primary", icon: "check-circle", fn: function () {
-            W().updateRecord("task", t.activityid, { description: (t.description || "") + "\nApproved by " + me() + " (" + rule.approver + ") on " + today() + "." })
-              .then(function () { return W().updateRecord("task", t.activityid, { statecode: 1, statuscode: 5 }); })
-              .then(function () { return W().updateRecord("opportunity", o.opportunityid, { lam_gatestatus: "Gate approved " + cur + " → " + nxt + " by " + rule.approver + " (" + today() + ")" }); })
-              .then(function () { LK.toast("Gate approved - the stage can move on"); vGates(); }, fail); } }); }
-          LK.buttons(document.getElementById("gact"), b);
-        });
+          '</div><div class="lk-muted lk-small">' + E(o.lam_gatestatus || "") +
+          '</div><div class="lk-small" style="margin-top:10px">Request and review gate approval on the opportunity Overview. This dialog manages gate configuration.</div></div>';
       }
       Object.keys(PROC).forEach(function (p) {
         h += '<div class="lk-card" style="margin-top:12px"><h3>' + E(PROC[p]) + '</h3><table><tr><th>Stage</th><th>Gate owner / approver</th><th>Approval to move on</th></tr>';
