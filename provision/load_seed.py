@@ -540,6 +540,40 @@ def load_opps(L, ctx):
                        f"_opportunityid_value eq {oid} and lam_toolset eq {int(r['toolset'])}", body)
 
 
+def load_slot_requests(L, ctx):
+    """Restore the seeded examples and remove prior-run slots only on their opportunities."""
+    data = rows("slot_requests")
+    keep = {r["id"] for r in data}
+    for oppid in dict.fromkeys(r["oppid"] for r in data):
+        oid = ctx["opp"].get(oppid)
+        if not oid:
+            raise RuntimeError(f"Cannot reset slot requests: opportunity {oppid} is missing.")
+        for slot in L.q(f"lam_slotrequests?$select=lam_slotrequestid,lam_name&$filter=_lam_opportunity_value eq {oid}"):
+            if slot.get("lam_name") in keep:
+                continue
+            sid = slot["lam_slotrequestid"]
+            for es, pk, lookup in (("lam_integrationlogs", "lam_integrationlogid", "_lam_slotrequest_value"),
+                                   ("tasks", "activityid", "_regardingobjectid_value"),
+                                   ("annotations", "annotationid", "_objectid_value")):
+                for child in L.q(f"{es}?$select={pk}&$filter={lookup} eq {sid}"):
+                    L.api.call("DELETE", f"{es}({child[pk]})", solution=False)
+            # The quote relationship's RemoveLink delete rule also handles read-only, closed quotes.
+            L.api.call("DELETE", f"lam_slotrequests({sid})", solution=False)
+            print(f"  deleted prior-run slot {slot.get('lam_name')} on {oppid}")
+    t = "lam_slotrequest"
+    for r in data:
+        body = {"lam_name": r["id"], "lam_requesteddate": d(r["reqdate"]), "lam_committedshipdate": d(r["shipdate"]),
+                "lam_buildlocation": r["location"], "lam_slotstatus": ch(t, "lam_slotstatus", r["status"]),
+                "lam_approveddate": d(r["approved"])}
+        L.bind(body, t, "lam_opportunity", "opportunities", ctx["opp"].get(r["oppid"]))
+        L.bind(body, t, "lam_quote", "quotes", ctx["quote"].get(r["quote"]))
+        sid = L.upsert(r["id"], t, "lam_slotrequests", "lam_slotrequestid", "lam_name", r["id"], body)
+        for v in ("400123_v1", "400123_v2", "400123_v3"):
+            b = {}
+            L.bind(b, "quote", "lam_slotrequest", "lam_slotrequests", sid)
+            L.soft_patch(f"slot on {v}", "quotes", ctx["quote"].get(v), b)
+
+
 def load_quotes(L, ctx):
     print("quotes (versions) + lines + spares forecast lines + slot request")
     t = "quote"
@@ -628,19 +662,7 @@ def load_quotes(L, ctx):
         L.bind(body, t, "lam_shipto", "msdyn_functionallocations", ctx["fab"].get(r["shipto"]))
         L.bind(body, t, "lam_asset", "msdyn_customerassets", ctx["asset"].get(r["asset"]))
         L.upsert(name, t, "lam_sparesforecastlines", "lam_sparesforecastlineid", "lam_name", name, body)
-    t = "lam_slotrequest"
-    for r in rows("slot_requests"):
-        body = {"lam_name": r["id"], "lam_requesteddate": d(r["reqdate"]), "lam_committedshipdate": d(r["shipdate"]),
-                "lam_buildlocation": r["location"], "lam_slotstatus": ch(t, "lam_slotstatus", r["status"]),
-                "lam_approveddate": d(r["approved"])}
-        L.bind(body, t, "lam_opportunity", "opportunities", ctx["opp"].get(r["oppid"]))
-        L.bind(body, t, "lam_quote", "quotes", ctx["quote"].get(r["quote"]))
-        sid = L.upsert(r["id"], t, "lam_slotrequests", "lam_slotrequestid", "lam_name", r["id"], body)
-        for v in ("400123_v1", "400123_v2", "400123_v3"):
-            b = {}
-            L.bind(b, "quote", "lam_slotrequest", "lam_slotrequests", sid)
-            L.soft_patch(f"slot on {v}", "quotes", ctx["quote"].get(v), b)
-
+    load_slot_requests(L, ctx)
 
     from seed_ext.s3_spares import seed as seed_s3_spares
     seed_s3_spares(L, ctx)

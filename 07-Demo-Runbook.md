@@ -289,7 +289,10 @@ s1a reset (deletes 400160_v1, NSR-3102 and the PR-7001 note, and clears the pric
 | 5.1 | (Talk only; no click.) The 1.3 slot CTL-610045 commits **2027-09-24**, ahead of the requested **2027-09-30**. Point forward to Scene 1.4a step 5: deal 70001's FID 23457 slot **CTL-610047** comes back from Kinaxis committed **2027-11-13** against a requested **2027-10-30**, flagged *Late: after the requested date* (shots 1.10-5a, 1.10-5b) | "Here Kinaxis beat the requested date. When it can't, the committed date comes back later than requested and is flagged as an exception for the rep; you'll see that on deal 70001 in a moment." [S1-UC1.4-E07, S1-UC1.4-E08] |
 
 ### Reset
-Delete the new slot request. Seeded **CTL-610045** stays Approved and can be shown as the finished example instead.
+Presenter **Scenario 1 → Reset** (or **Reset demo data**) removes prior-run slot requests on **23456**, including their
+integration logs, tasks and notes, and clears quote links to the deleted slots. Seeded **CTL-610045** is restored as the
+Approved finished example; slots on other opportunities are not removed by this cleanup. The same cleanup runs with
+`load_seed --only quotes` (the **opportunities, processes, quotes** reset group). Confirm nobody is mid-demo before resetting.
 
 ---
 
