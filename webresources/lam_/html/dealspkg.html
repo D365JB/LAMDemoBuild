@@ -273,7 +273,7 @@
       return LD.load(o._customerid_value, { bookings: false }).then(function (c) {
         if (!D.lens) { st.lens = o.lam_opptype === T.Strategic || o.lam_opptype === T.Transaction && !c.byId[id]._lam_deal_value ? "strategic" : st.lens; }
         var a = o._customerid_value, acts = "";
-        if (o.lam_opptype === T.Deal) { acts = btn("Add item", "plus", dlg("join", { account: a, deal: o.lam_oppid }), "primary") + btn("Move item in", "shuffle", dlg("move", { account: a, deal: o.lam_oppid })) + btn("Package", "package", dlg("pkgmove", { account: a, deal: id })); }
+        if (o.lam_opptype === T.Deal) { acts = btn("Add item", "plus", dlg("join", { account: a, deal: o.lam_oppid }), "primary") + btn("Move item in", "shuffle", dlg("move", { account: a, deal: o.lam_oppid })) + btn("Quote & slot", "calendar", dlg("slot", { account: a, deal: o.lam_oppid })) + btn("Package", "package", dlg("pkgmove", { account: a, deal: id })); }
         if (o.lam_opptype === T.Package) { acts = btn("Edit package", "pencil", dlg("package", { account: a, pkg: id }), "primary") + btn("Add deal", "plus", dlg("pkgmove", { account: a, pkg: id })); }
         if (o.lam_opptype === T.Transaction) { acts = btn("Quote & slot", "calendar", dlg("slot", { account: a, fid: id }), "primary") + btn("Add to deal", "plus", dlg("join", { account: a, fid: id })) + btn("Forecast", "target", dlg("forecast", { account: a, opp: id })); }
         if (o.lam_opptype === T.VPA) { acts = btn("VPA check", "scale", dlg("vpa", { account: a, vpa: id }), "primary"); }

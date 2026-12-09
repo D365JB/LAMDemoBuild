@@ -52,6 +52,16 @@ var LD = (function () {
         return oppLabel(o) + (n ? " - " + (syn ? "(synthetic ID) " : "") + n : "");
     }
     function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+    function transactionSelection(account, fid) {
+        try {
+            var key = "lam.deal.transaction." + account;
+            if (arguments.length > 1) { sessionStorage.setItem(key, fid); }
+            return sessionStorage.getItem(key);
+        } catch (e) {
+            console.warn("Could not remember the Deals & Packages transaction", e);
+            return null;
+        }
+    }
 
     /* ---------- integration log: post, follow, read-only preview ---------- */
     function post(sys, op, reg, request, state) {
@@ -102,14 +112,14 @@ var LD = (function () {
         opts = opts || {};
         var acc = accountId ? "&$filter=_customerid_value eq " + accountId : "";
         return Promise.all([
-            accountId ? one("account", "?$select=accountid,name,lam_customerstatus,lam_mdmid&$filter=accountid eq " + accountId) : Promise.resolve(null),
-            q("opportunity", "?$select=" + OCOLS + acc + "&$orderby=lam_oppid asc"),
-            accountId ? q("quote", "?$select=" + QCOLS + "&$filter=_customerid_value eq " + accountId + "&$orderby=createdon asc") : Promise.resolve([]),
-            q("lam_slotrequest", "?$select=" + SCOLS + "&$orderby=modifiedon desc&$top=500"),
-            opts.bookings === false ? Promise.resolve([]) : q("lam_booking", "?$select=" + BCOLS + "&$orderby=lam_ponumber asc&$top=500"),
-            q("lam_integrationlog", "?$select=lam_integrationlogid,_lam_opportunity_value,lam_request,lam_businessstate,createdon&$filter=lam_operation eq 'RequestApproval' and lam_logstatus ne " +
+            accountId ? LK.get("account", "?$select=accountid,name,lam_customerstatus,lam_mdmid&$filter=accountid eq " + accountId).then(function (rows) { return rows[0] || null; }) : Promise.resolve(null),
+            LK.get("opportunity", "?$select=" + OCOLS + acc + "&$orderby=lam_oppid asc"),
+            accountId ? LK.get("quote", "?$select=" + QCOLS + "&$filter=_customerid_value eq " + accountId + "&$orderby=createdon asc") : Promise.resolve([]),
+            LK.get("lam_slotrequest", "?$select=" + SCOLS + "&$orderby=modifiedon desc&$top=500"),
+            opts.bookings === false ? Promise.resolve([]) : LK.get("lam_booking", "?$select=" + BCOLS + "&$orderby=lam_ponumber asc&$top=500"),
+            LK.get("lam_integrationlog", "?$select=lam_integrationlogid,_lam_opportunity_value,lam_request,lam_businessstate,createdon&$filter=lam_operation eq 'RequestApproval' and lam_logstatus ne " +
                 LOGS.Completed + " and lam_logstatus ne " + LOGS.Failed + "&$orderby=createdon desc&$top=200"),
-            q("account", "?$select=accountid,name&$top=500")
+            LK.get("account", "?$select=accountid,name&$top=500")
         ]).then(function (r) {
             var c = { account: r[0], opps: r[1], quotes: r[2], byId: {}, byOid: {}, accounts: {} };
             r[6].forEach(function (a) { c.accounts[a.accountid] = a.name; });
@@ -280,5 +290,5 @@ var LD = (function () {
     return { T: T, DS: DS, BOOK: BOOK, SLOT: SLOT, SYS: SYS, FC: FC, OCOLS: OCOLS, BCOLS: BCOLS, QCOLS: QCOLS, SCOLS: SCOLS, W: W, E: E, q: q, one: one, fv: fv, M: M, pct: pct,
         pill: pill, tone: tone, lnk: lnk, me: me, day: day, late: late, oppLabel: oppLabel, fullLabel: fullLabel, sleep: sleep, post: post, follow: follow, preview: preview, intake: intake,
         setPackage: setPackage, load: load, pkgTotals: pkgTotals, vpaListPrice: vpaListPrice, approvalsHtml: approvalsHtml, wireApprovals: wireApprovals,
-        tree: tree, wireTree: wireTree, expandAll: expandAll, dialog: dialog, TITLES: TITLES, options: options };
+        tree: tree, wireTree: wireTree, expandAll: expandAll, dialog: dialog, TITLES: TITLES, options: options, transactionSelection: transactionSelection };
 }());

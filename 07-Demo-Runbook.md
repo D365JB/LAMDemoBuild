@@ -553,6 +553,8 @@ The deck's 39.25% → 39.17% margin and 12.15M → 18.128M cost are the direct-f
 
 Every action opens a dialog that previews the effect (value, margin, who re-approves, forecast) and saves nothing until **Confirm**. Approvals appear in the *Approvals waiting* strip as **Approve as <role>** buttons. The old Order cockpit (`gap_s1b_cockpit`) still works as a hidden fallback with the same back end.
 
+**Quote & slot** is available on both the account and deal views. It remembers the transaction just added (moving 23458 does not replace that selection); verify **23457** before confirming the RF kit. The dialog stays open after configuration and document generation, retains the selected transaction and customer document, and refreshes the read-only quote/slot check every five seconds. Close it when returning to **PO to booking** or **Change order** on the account view.
+
 ### Click path and talk track
 | # | Click | Say |
 |---|---|---|
@@ -561,7 +563,7 @@ Every action opens a dialog that previews the effect (value, margin, who re-appr
 | 2.1 | Scroll to **Cost change FYI · sent before the re-approval decision**: two tasks on deal 70001, **FYI Business Development** and **FYI Finance (Financial ADM)**, each with SAP S/4 standard cost 12,150,000 → 18,128,000 (delta +5,978,000), deal value 20,000,000 → 29,800,000 and margin 39.25% → 39.17%, sent before Financial ADM decides (shot 1.10-2.1) | "Business Development isn't asked to re-approve, but both BD and Finance get the cost difference before the decision is taken, so nobody is surprised." [S1-UC1.1-E11] |
 | 3 | *Approvals waiting* strip → **Approve as Financial ADM** → deal 70001 Approved again at 29.8M (shot 1.10-3) | "Approved alongside the other transactions. The trail is on the deal." [S1-UC1.4-E04, S1-UC1.1-E12] |
 | 4 | **Move item** → item **23458** (from 70012), to deal **70001** → preview: 70001 29.8M → 40.8M, 70012 → 0, margin 39.17% → 40.74%, *within guardrails: auto re-approved* → **Confirm** → status *Auto re-approved … within guardrails*; nothing is counted twice (shot 1.10-4). The result line says "joined deal 70001"; that's expected | "Another opportunity moves from a different package. The value moves with it, nothing is duplicated, and because it stays within the guardrails no person has to approve it." [S1-UC1.4-E02, S1-UC1.4-E14] |
-| 5 | **Quote & slot** → item **23457** → **Configuration change** (+RF kit, UPG-KGX-RF2 +420,000) → **Confirm** → **400231_v2** Primary at 10,220,000. Re-open **Quote & slot** → **Quote & slot** check: **CTL-610047** customer requested **2027-10-30**, Kinaxis committed **2027-11-13**, *Late: after the requested date* (the deal row also shows a **Late slot** pill). The status shows auto re-approval within guardrails (shots 1.10-5a, 1.10-5b) | "The customer changes the configuration after the slot request. The new primary version re-submits the slot, and Kinaxis comes back two weeks later than the customer asked. That late date is flagged as an exception for the rep, and the revised price is re-checked against the approved deal." [S1-UC1.4-02, S1-UC1.4-E07, S1-UC1.4-E08, S1-UC1.4-E04] |
+| 5 | **Quote & slot** → item **23457** → **Configuration change** (+RF kit, UPG-KGX-RF2 +420,000) → **Confirm** → **400231_v2** Primary at 10,220,000. Keep the dialog open: the **Quote & slot** check refreshes automatically to show **CTL-610047** customer requested **2027-10-30**, Kinaxis committed **2027-11-13**, *Late: after the requested date* (the deal row also shows a **Late slot** pill). The status shows auto re-approval within guardrails (shots 1.10-5a, 1.10-5b) | "The customer changes the configuration after the slot request. The new primary version re-submits the slot, and Kinaxis comes back two weeks later than the customer asked. That late date is flagged as an exception for the rep, and the revised price is re-checked against the approved deal." [S1-UC1.4-02, S1-UC1.4-E07, S1-UC1.4-E08, S1-UC1.4-E04] |
 | 6 | **Quote & slot** → **Customer quote** → **Confirm** → the generated customer quote (shot 1.10-6) | "The customer quote shows price and terms. The committed ship date, cost and margin stay internal." [S1-UC1.4-E09] |
 | 7 | **PO to booking** → PO **4500098780** → preview checks the PO against the primary quote → **Confirm** (runs the PO Intake agent) → *Customer POs and bookings*: **BK-23457-01** Booked 10,220,000, SAP 8509075. Story: *[HANDLED] PO references 400231_v1 … validated against 400231_v2 (no manual lookup)*; roll-up 23457 → 90002 → deal 70001; order acknowledgement emailed (shot 1.10-7) | "The customer's PO quotes the old version. The agent sees the package changed and books against the current primary version with no manual lookup. Booked value is credited once to the transaction, its strategic opportunity 90002 and the deal, and the buyer gets an acknowledgement." [S1-UC1.4-03, S1-UC1.4-E10, S1-UC1.4-E13, S1-UC1.1-E13, S1-5.7-05, S1-5.7-04] |
 | 8 | **Wait about 20 s** after step 7 (the SAP order callback must land so BK-23457-01 reads Booked/Released), then **Refresh** → **Change order** → Booked PO **4500098780** → Price impact **No price impact** → **Confirm change order** → Story: *[CHANGE] configuration changed after booking … order validation reopened against 400231_v3 … price and terms unchanged: booking stands; SAP sales order updated; customer not re-notified* (shot 1.10-8) | "A change after booking reopens order validation. Price and terms didn't move, so the booking stands and the customer isn't bothered." [S1-UC1.4-04, S1-UC1.4-E11, S1-UC1.4-E12] |
@@ -571,7 +573,14 @@ Every action opens a dialog that previews the effect (value, margin, who re-appr
 Deal 70001 is Approved with 23457 and 23458, and two FYI tasks (BD, Finance) carry the cost delta. 400231_v4 is Primary. CTL-610047 is committed 2027-11-13 (late). BK-23457-01 is Held for the price change.
 
 ### Reset
-s1b reset.
+The full demo reset includes s1b. To reset **only this scene**, first obtain shared-instance approval and confirm nobody is using its records:
+
+```powershell
+python provision\reset_s1_package.py --org https://forge-lam.crm.dynamics.com
+python provision\reset_s1_package.py --org https://forge-lam.crm.dynamics.com --apply
+```
+
+The first command is read-only. The second restores 70001 Approved at 20M, unlinks 23457, returns 23458 to 70012, restores 400231_v1/CTL-610047 and PO 4500098780 to Received, and verifies the result. It preserves PO 4500098778 and its booking, the 400123 quote family and earlier-scene transaction 23456; existing booked values roll back into the appropriate deal rather than being erased. It does not approve or book anything.
 
 ### Troubleshooting
 | Symptom | Fix |

@@ -13,7 +13,7 @@
 </head>
 <body class="ld-dlg">
 <div class="hd"><div class="lk-eyebrow" id="eyebrow">Deals &amp; Packages</div><h2 id="title" style="margin:2px 0 0;font-size:18px">Loading…</h2><div class="lk-small lk-muted" id="sub"></div></div>
-<div class="bd"><div id="pick"></div><div id="prev"></div></div>
+<div class="bd"><div id="result" aria-live="polite"></div><div id="pick"></div><div id="prev"></div></div>
 <div class="ft"><div class="msg" id="msg"></div><button class="lk-btn ghost" id="cancel">Cancel</button><button class="lk-btn primary" id="ok" disabled>Confirm</button></div>
 <script src="lamkit.js"></script>
 <script src="lamdeal.js"></script>
@@ -21,22 +21,32 @@
 (function () {
   "use strict";
   var T = LD.T, E = LD.E, M = LD.M, pill = LD.pill, tone = LD.tone, fv = LD.fv, $ = function (i) { return document.getElementById(i); };
-  var D = LK.data(), mode = D.mode || "join", c = null, S = {}, seq = 0, done = false, run = null;
+  var D = LK.data(), mode = D.mode || "join", c = null, S = {}, seq = 0, done = false, busy = false, run = null, poll = null;
   $("title").textContent = LD.TITLES[mode] || "Deals & Packages";
   $("cancel").onclick = function () { LK.closeDialog(); };
   $("ok").onclick = function () {
     if (done) { LK.closeDialog(); return; }
-    if (!run) { return; }
+    if (!run || busy) { return; }
+    busy = true; clearTimeout(poll);
     $("ok").disabled = true; $("cancel").disabled = true;
     msg('<span class="lk-shimmer" style="display:inline-block;width:120px;height:10px"></span> Working…');
     Promise.resolve().then(run).then(function (r) { finish(r); }, function (e) { finish({ ok: false, text: e && (e.message || e) }); });
   };
   function msg(h) { $("msg").innerHTML = h || ""; }
-  function ready(fn, label) { run = fn; $("ok").disabled = !fn; $("ok").textContent = label || "Confirm"; }
+  function ready(fn, label) { run = fn; $("ok").disabled = busy || !fn; $("ok").textContent = label || "Confirm"; }
   function finish(r) {
     done = true; $("cancel").style.display = "none"; $("ok").disabled = false; $("ok").textContent = "Close";
     var ok = r && r.ok !== false && !(r.failed);
     var text = r && (r.text || r.lam_businessstate) || (ok ? "Done" : "Failed");
+    busy = false;
+    if (mode === "slot") {
+      done = false; run = null;
+      $("ok").disabled = true;
+      $("cancel").style.display = ""; $("cancel").disabled = false; $("cancel").textContent = "Close";
+      $("result").innerHTML = '<div class="' + (ok ? "ld-pass" : "ld-breach") + '">' + E(text) + "</div>" + (r && r.extra ? r.extra : "");
+      S.act = "check";
+      return reloadSlot();
+    }
     $("pick").innerHTML = "";
     $("prev").innerHTML = '<div class="' + (ok ? "ld-pass" : "ld-breach") + '">' + E(text) + "</div>" + (r && r.extra ? r.extra : "") +
       '<div class="lk-small lk-muted" style="margin-top:10px">Approvals and agent results can arrive a few seconds later; the page behind refreshes on close.</div>';
@@ -63,7 +73,7 @@
   function seg(id, items, cur) { return '<div class="lk-seg" id="' + id + '" style="margin-bottom:12px">' + items.map(function (x) { return '<button data-v="' + x[0] + '" class="' + (x[0] === cur ? "on" : "") + '">' + E(x[1]) + "</button>"; }).join("") + "</div>"; }
   function wireSeg(id, fn) { Array.prototype.forEach.call($(id).querySelectorAll("button"), function (b) { b.onclick = function () { fn(b.getAttribute("data-v")); }; }); }
   function postResult(l, extra) { return { ok: l.ok, failed: l.failed, text: l.lam_businessstate || (l.ok ? "Done" : "Still running: check the record in a moment"), extra: extra }; }
-  function products() { return LD.q("product", "?$select=productid,productnumber,name,price,standardcost&$filter=startswith(productnumber,'UPG-') and statecode eq 0&$orderby=productnumber asc"); }
+  function products() { return LK.get("product", "?$select=productid,productnumber,name,price,standardcost&$filter=startswith(productnumber,'UPG-') and statecode eq 0&$orderby=productnumber asc"); }
   function oppOpt(o) { return LD.fullLabel(o) + (o.estimatedvalue ? " · " + LK.money(o.estimatedvalue) : ""); }
 
   /* ---------- join / move: a transaction (FID) joins an approved deal, or moves between deals ---------- */
@@ -100,14 +110,17 @@
           }
           if (r.ok) {
             h += card('<div class="lk-eyebrow">Approval</div>' + (r.autoReapprove ? '<div class="ld-pass">No approver\'s inputs got worse: the deal re-approves automatically.</div>' :
-              r.reapprove && r.reapprove.length ? '<div class="lk-small" style="margin-bottom:6px">Only these approvers re-approve (their inputs got worse):</div>' +
+              r.reapprove && r.reapprove.length ? '<div class="lk-small" style="margin-bottom:6px">Only these approvers re-approve (approval inputs or scope changed):</div>' +
                 r.reapprove.map(function (x) { return '<div style="margin:4px 0">' + pill(x.role, "warn") + " " + E((x.why || []).join(", ")) + "</div>"; }).join("") +
                 (r.keep && r.keep.length ? '<div class="lk-small lk-muted" style="margin-top:6px">Approvals kept: ' + E(r.keep.map(function (x) { return x.role; }).join(", ")) + "</div>" : "") :
                 '<div class="lk-small lk-muted">Deal is not approved yet: the item joins and is reviewed with the deal.</div>') +
               (r.getCost ? '<div class="lk-small lk-muted" style="margin-top:8px">On Confirm: terms are inherited, SAP S/4 returns the cost, Finance and Business Development get an FYI, then the approvals above are requested.</div>' : ""));
           }
           return { html: h, run: r.ok ? function () {
-            return LD.post("dealdesk", "S1BJoinDeal", { lam_opportunity: ["opportunities", t.opportunityid] }, { deal: d }, (mode === "move" ? "Moving " : "Adding ") + "FID " + f + " to deal " + d).then(function (l) { return postResult(l); });
+            return LD.post("dealdesk", "S1BJoinDeal", { lam_opportunity: ["opportunities", t.opportunityid] }, { deal: d }, (mode === "move" ? "Moving " : "Adding ") + "FID " + f + " to deal " + d).then(function (l) {
+              if (l.ok && mode === "join") { LD.transactionSelection(D.account, t.opportunityid); }
+              return postResult(l);
+            });
           } : null, label: mode === "move" ? "Confirm move" : "Confirm add" };
         });
       });
@@ -185,10 +198,25 @@
   }
 
   /* ---------- slot: quote and slot check, configuration change, customer quote, slot request ---------- */
+  function reloadSlot() {
+    clearTimeout(poll);
+    busy = true; ready(null);
+    return LD.load(D.account, { bookings: false }).then(function (ctx) { c = ctx; busy = false; return slot(); }).catch(function (e) {
+      busy = false; ready(null); $("pick").innerHTML = "";
+      $("prev").innerHTML = '<div class="ld-breach">Could not refresh quote and slot: ' + E(e.message || e) + ". Close and reopen to retry.</div>";
+    });
+  }
   function slot() {
-    var txns = c.txns.filter(function (t) { return c.primary(t.opportunityid); });
-    var t0 = D.fid && c.byId[D.fid] ? c.byId[D.fid] : txns.filter(function (t) { return LD.late(c.slotOf(t.opportunityid)); })[0] || txns.filter(function (t) { return c.slotOf(t.opportunityid); })[0] || txns[0];
-    S.act = D.act || "check";
+    clearTimeout(poll);
+    var deal = D.deal && c.byOid[D.deal];
+    if (D.deal && !deal) { ready(null); $("prev").innerHTML = '<div class="ld-breach">The selected deal is no longer available. Close and refresh the page.</div>'; return Promise.resolve(); }
+    var txns = c.txns.filter(function (t) { return c.primary(t.opportunityid) && (!deal || t._lam_deal_value === deal.opportunityid); });
+    var selected = S.fid || D.fid || LD.transactionSelection(D.account);
+    var t0 = txns.filter(function (t) { return t.opportunityid === selected; })[0] ||
+      txns.filter(function (t) { return LD.late(c.slotOf(t.opportunityid)); })[0] || txns.filter(function (t) { return c.slotOf(t.opportunityid); })[0] || txns[0];
+    if (!t0) { $("pick").innerHTML = ""; $("prev").innerHTML = '<div class="ld-breach">No transaction with a primary quote is available in this context.</div>'; ready(null); return Promise.resolve(); }
+    S.fid = t0.opportunityid;
+    S.act = S.act || D.act || "check";
     return products().then(function (ps) {
       S.ps = ps;
       var draw = function () {
@@ -196,7 +224,7 @@
           sel("fid", "Transaction", LD.options(txns, function (t) { return t.opportunityid; }, oppOpt, S.fid || (t0 && t0.opportunityid))) +
           (S.act === "config" ? '<div class="ld-pick">' + sel("part", "Part the customer adds", LD.options(ps, function (p) { return p.productnumber; }, function (p) { return p.productnumber + " · " + p.name + (p.price ? " · " + LK.money(p.price) : ""); }, S.part || "UPG-KGX-RF2")) +
             inp("price", "Price", S.price || "", 'type="number" min="0" step="1000"') + "</div>" + inp("cfg", "Configuration note (optional)", S.cfg || "") : "");
-        wireSeg("act", function (v) { keep(); S.act = v; draw(); });
+        wireSeg("act", function (v) { clearTimeout(poll); keep(); S.act = v; draw(); });
         on(["fid", "price", "cfg"], function () { keep(); go(); });
         on(["part"], function () { keep(); var p = ps.filter(function (x) { return x.productnumber === S.part; })[0]; if (p && p.price) { $("price").value = S.price = p.price; } go(); });
         if (S.act === "config" && !val("price")) { var p = ps.filter(function (x) { return x.productnumber === val("part"); })[0]; if (p) { $("price").value = p.price; } }
@@ -205,11 +233,17 @@
       var keep = function () { S.fid = val("fid") || S.fid; S.part = val("part") || S.part; S.price = val("price") || S.price; S.cfg = val("cfg") || S.cfg; };
       var go = function () {
         var t = c.byId[val("fid")], pq = c.primary(t.opportunityid), sl = c.slotOf(t.opportunityid);
+        clearTimeout(poll);
+        LD.transactionSelection(D.account, t.opportunityid);
         var slotHtml = sl ? '<div class="lk-kv"><div>Slot</div><div><b>' + E(sl.lam_name) + "</b> " + pill(fv(sl, "lam_slotstatus"), tone(fv(sl, "lam_slotstatus"))) + "</div><div>Customer requested</div><div>" + LD.day(sl.lam_requesteddate) +
           "</div><div>Kinaxis committed</div><div><b>" + LD.day(sl.lam_committedshipdate) + "</b>" + (LD.late(sl) ? " " + pill("Late: after the requested date", "bad") : sl.lam_committedshipdate ? " " + pill("On time", "ok") : "") + "</div><div>Kinaxis ref</div><div>" + E(sl.lam_kinaxisref || "-") + "</div></div>" : '<div class="lk-muted">No slot request on this transaction.</div>';
         var quoteHtml = '<div class="lk-kv"><div>Primary quote</div><div><b>' + E(pq.lam_quoteversionid) + "</b> " + pill(fv(pq, "lam_versiontype")) + "</div><div>Total</div><div>" + M(pq.totalamount) + "</div><div>Versions</div><div>" +
           c.versions(t.opportunityid).map(function (x) { return E(x.lam_quoteversionid); }).join(", ") + "</div>" + (pq.lam_changesfromprevious ? "<div>Last change</div><div>" + E(pq.lam_changesfromprevious) + "</div>" : "") + "</div>";
-        if (S.act === "check") { preview(function () { return { html: card('<div class="lk-eyebrow">Quote</div>' + quoteHtml) + card('<div class="lk-eyebrow">Slot</div>' + slotHtml), msg: "Read only." }; }); return; }
+        if (S.act === "check") {
+          preview(function () { return { html: card('<div class="lk-eyebrow">Quote</div>' + quoteHtml) + card('<div class="lk-eyebrow">Slot</div>' + slotHtml), msg: "Read only. Quote and slot results refresh automatically." }; });
+          poll = setTimeout(function () { if (!busy && S.act === "check") { reloadSlot(); } }, 5000);
+          return;
+        }
         if (S.act === "config") {
           preview(function () {
             return LD.preview({ action: "config", fid: t.lam_oppid, part: val("part"), price: Number(val("price")) || null }).then(function (r) {
@@ -219,7 +253,7 @@
                 list("warn", ["The slot is re-requested from Kinaxis for the new configuration" + (r.slot ? " (" + r.slot.lam_name + ", requested " + LD.day(r.slot.lam_requesteddate) + ")" : ""), "The previous version is kept as superseded; deal desk checks the change"]));
               return { html: h, label: "Confirm change", run: function () {
                 return LD.post("dealdesk", "S1BConfigChange", { lam_opportunity: ["opportunities", t.opportunityid] }, { part: r.part, price: r.price, config: val("cfg") || undefined }, "Configuration change on " + LD.oppLabel(t))
-                  .then(function (l) { return postResult(l, '<div class="lk-small lk-muted" style="margin-top:8px">Kinaxis answers with the committed date in a few seconds: re-open Quote &amp; slot to see whether it is late.</div>'); });
+                  .then(function (l) { return postResult(l, '<div class="lk-small lk-muted" style="margin-top:8px">Kinaxis answers with the committed date in a few seconds. The check below refreshes automatically; keep this dialog open.</div>'); });
               } };
             });
           });

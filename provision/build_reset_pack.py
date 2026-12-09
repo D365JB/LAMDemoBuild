@@ -24,7 +24,7 @@ sys.path.insert(0, HERE)
 from provision_schema import Api  # noqa: E402
 
 NAME = "lam_/reset/resetpack.js"
-FILES = ["provision/load_seed.py", "provision/provision_schema.py", "provision/provision_processes.py",
+FILES = ["provision/load_seed.py", "provision/provision_schema.py", "provision/provision_processes.py", "provision/reset_s1_package.py",
          "agents/A07-change-assessment/tests.jsonl"] + \
         [os.path.relpath(p, ROOT).replace("\\", "/") for p in glob.glob(os.path.join(ROOT, "data", "seed", "*"))] + \
         [os.path.relpath(p, ROOT).replace("\\", "/") for p in glob.glob(os.path.join(ROOT, "provision", "seed_ext", "*.py"))] + \
