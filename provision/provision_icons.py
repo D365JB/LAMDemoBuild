@@ -16,7 +16,7 @@ from provision_schema import Api
 TABLES = ["lam_booking", "lam_specresponse", "lam_slotrequest", "lam_shipment", "lam_integrationlog", "lam_agentaction",
           "lam_sparesforecastline", "lam_warrantyclaim", "lam_ibchangereview", "lam_fieldchange", "lam_approvalrule",
           "lam_customerstatusrule"]
-PAGES = ["commandcenter", "pointake"]  # Home-area web resource pages (sitemap SubArea Icon/VectorIcon)
+PAGES = ["commandcenter", "pointake", "customermaster"]  # Web resource pages (sitemap SubArea Icon/VectorIcon)
 APP_ICON = "lam_/icons/app.svg"
 
 

@@ -471,6 +471,13 @@ s1b reset. Cockpit → **Multi-line PO**. PO **4500098779** (Received): line 10 
 
 **What it proves:** new customers are mastered in Informatica MDM (simulated), not keyed in D365. Duplicates are caught on name *and* alias, and denied-party screening runs before a prospect exists. Customer status rules decide what's allowed: **Prospect = quote yes, book no**. Activation in MDM creates the SAP sold-to and automatically re-runs the PO that was held for that customer.
 
+**Customer Master page:** `lam_/html/customermaster.html` is a standalone, read-only web resource; no opportunity record
+or URL parameters are required. Add it as **Customer Master (MDM)** under **Sales → Customers** in the app designer,
+then save and publish the app. This entry is also in `provision/provision_app.py` for rebuilds; the normal web-resource
+deployment does not change an existing app's sitemap. The opportunity's **Evidence → Customer master (MDM)** tab reuses
+the same renderer. Both show the same scenario requests, accounts, partner functions and onboarding notifications.
+On the standalone page, use **Refresh** after an MDM action to re-read the results.
+
 ### Before the demo
 - Run Scene 1.1g first (or at least run the PO Intake Agent on **PO 4500098767**) so the PO is **Held**: *"Customer Customer 4 Foundry is Prospect; booking not allowed until MDM activates the customer."*
 - Tabs to open: Presenter mode → Scenario 1 → scene 1.3a opens lead **NCR-2002** (Cust-1 APAC Co., the duplicate). Also open lead **NCR-2003** (Customer 4 Foundry, for activation) from **Customers → Leads** (view *All Leads*), and the **PO Intake Board** (PO **4500098767** in *Needs you*). Command Center → *Waiting for you* also lists the open MDM requests.

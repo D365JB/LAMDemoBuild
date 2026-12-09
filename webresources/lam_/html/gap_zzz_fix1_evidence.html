@@ -32,6 +32,9 @@
   .tile .l { font-size: 12px; color: var(--ink3); margin-top: 2px; }
   pre.f { white-space: pre-wrap; font-family: Consolas, monospace; font-size: 12px; margin: 6px 0 0; background: #f7f8fa; padding: 8px 10px; border-radius: 6px; max-height: 240px; overflow: auto; }
   .note { font-size: 12.5px; color: var(--ink3); margin-top: 8px; }
+  .mdm-section { margin-top: 12px; }
+  .mdm-section h2 { margin: 0 0 8px; font-size: 15px; }
+  .mdm-table { overflow-x: auto; }
   .tg { cursor: pointer; user-select: none; display: inline-block; width: 14px; color: var(--ink3); }
   tr.det > td { background: #f7f8fa; padding: 10px 14px 12px 30px; }
   tr.det h4 { margin: 4px 0 6px; font-size: 13px; }
@@ -45,6 +48,7 @@
   <div class="tabs" id="tabs"></div></div>
 <div id="out"><div class="lk-card" style="margin-top:12px"><div class="lk-shimmer"></div></div></div>
 <script src="lamkit.js"></script>
+<script src="customermaster.js"></script>
 <script>
 var D = LK.data(), TAB = D.tab || "rollup", RID = (LK.recordId() || "").replace(/[{}]/g, "").toLowerCase();
 var BK = { Received: 520000000, Validating: 520000001, Held: 520000002, Booked: 520000003, Released: 520000004 };
@@ -95,7 +99,7 @@ function curQuotes(fams, sel) {
 function vid(qt, fam) { return qt ? qt.lam_quoteversionid : fam + "_v?"; }
 function tone(st) { st = String(st || ""); return /Approved|Booked|Released|Commit|Won|Active|Clear|Done|Completed|No duplicate/.test(st) ? "ok" : /Held|Rejected|Blocked|Failed|Duplicate/.test(st) ? "warn" : "info"; }
 document.addEventListener("click", function (ev) {
-  var a = ev.target.closest && ev.target.closest("a.lnk"); if (a) { LK.open(a.getAttribute("data-e"), a.getAttribute("data-i")); return; }
+  var a = ev.target.closest && ev.target.closest("a.lnk"); if (a) { ev.preventDefault(); LK.open(a.getAttribute("data-e"), a.getAttribute("data-i")); return; }
   var t = ev.target.closest && ev.target.closest(".tg"); if (t) { poToggle(t); return; }
   var b = ev.target.closest && ev.target.closest(".tabs button"); if (b) { go(b.getAttribute("data-t")); }
 });
@@ -334,31 +338,7 @@ function vContract() {
 /* ---------- customer master (MDM) ---------- */
 function vCustomer() {
   head("Use case 1.3 · customer master", "New customer requests, minimum data and MDM results", "Every new customer request with the minimum information MDM needs, the duplicate and sanctions results, the account it produced or points to, and the evidence kept.");
-  Promise.all([q("lead", "?$select=leadid,lam_mdmrequestid,companyname,lam_aliases,address1_country,address1_city,lam_requestedby,lam_requesteddate,lam_requeststatus,lam_currentapprover,lam_duplicatecheckresult,lam_sanctionsresult,_lam_duplicateof_value,_parentaccountid_value,createdon&$filter=startswith(lam_mdmrequestid,'NCR-')&$orderby=lam_mdmrequestid"),
-    q("lam_integrationlog", "?$select=lam_name,lam_operation,lam_logstatus,lam_businessstate,createdon,_lam_lead_value&$filter=lam_system eq 520000003&$orderby=createdon desc&$top=50"),
-    q("account", "?$select=accountid,name,lam_mdmid,lam_sapsoldto,statuscode,lam_customerstatus&$filter=lam_mdmid eq '100260' or lam_mdmid eq '100245'"),
-    q("msdyn_functionallocation", "?$select=msdyn_name,lam_partnerid,lam_partnerfunction,_lam_account_value&$filter=lam_partnerfunction ne null&$orderby=msdyn_name"),
-    q("task", "?$select=subject,createdon,statecode,_ownerid_value,_regardingobjectid_value&$filter=contains(subject,'onboarding complete') or contains(subject,'is now Active')&$orderby=createdon desc"),
-    opp("90004")]).then(function (r) {
-    var leads = r[0], logs = r[1], accts = r[2], fls = r[3], tasks = r[4], s4 = r[5], h = "";
-    h += card("<h3>Requests</h3><table><tr><th>Request</th><th>Company (aliases)</th><th>Country / city</th><th>Requested by / on</th><th>Status</th><th>Waiting on</th><th>Duplicate check</th><th>Sanctions</th><th>Account</th><th>Evidence kept</th></tr>" +
-      leads.map(function (l) {
-        var ev = logs.filter(function (x) { return x._lam_lead_value === l.leadid; });
-        var acc = l._lam_duplicateof_value ? "Existing: " + lnk("account", l._lam_duplicateof_value, fv(l, "_lam_duplicateof_value")) : l._parentaccountid_value ? lnk("account", l._parentaccountid_value, fv(l, "_parentaccountid_value")) : "-";
-        return "<tr><td>" + lnk("lead", l.leadid, l.lam_mdmrequestid) + "</td><td><b>" + E(l.companyname) + "</b>" + (l.lam_aliases ? '<div class="lk-small lk-muted">' + E(l.lam_aliases) + "</div>" : "") + "</td><td>" + E([l.address1_country, l.address1_city].filter(Boolean).join(" / ")) +
-          "</td><td>" + E(l.lam_requestedby || "-") + '<div class="lk-small lk-muted">' + E(l.lam_requesteddate || "") + "</div></td><td>" + pill(fv(l, "lam_requeststatus") || "-", tone(fv(l, "lam_requeststatus"))) + "</td><td>" + E(l.lam_currentapprover || "-") +
-          "</td><td>" + E(l.lam_duplicatecheckresult || "-") + "</td><td>" + E(fv(l, "lam_sanctionsresult") || l.lam_sanctionsresult || "-") + "</td><td>" + acc + '</td><td class="lk-small">' + (ev.length ? ev.map(function (x) { return E(x.lam_operation) + " " + ts(x.createdon); }).join("<br>") : "request record + checks on the lead") + "</td></tr>";
-      }).join("") + "</table>" +
-      '<div class="note"><b>Minimum information for a prospect</b> (what the MDM request carries): request ID, legal name, known aliases, country, city, request type (new / existing customer) and the requesting rep. Duplicate (name + aliases) and sanctions/embargo screening run in MDM before a prospect is created. ' +
-      "NCR-2001 is the workbook request that created Customer 1 APAC Ltd. (100245); the demo's new Customer B is <b>NCR-2003 Customer 4 Foundry (100260)</b>, and NCR-2002 is the duplicate that is pointed to 100245.</div>");
-    if (s4) { h += card("<h3>Opportunities opened for the prospect</h3>" + kv([["Strategic opportunity", lnk("opportunity", s4.opportunityid, s4.name)], ["Account", E(fv(s4, "_customerid_value"))], ["Expected value", M(s4.estimatedvalue)]]) + '<div class="note">Transactions FID 23470 and FID 23471 sit under it; a Prospect can be quoted and slotted, but not booked.</div>'); }
-    h += card("<h3>Accounts from MDM</h3><table><tr><th>MDM ID</th><th>Account</th><th>Status</th><th>SAP sold-to</th></tr>" + accts.map(function (a) { return "<tr><td>" + E(a.lam_mdmid) + "</td><td>" + lnk("account", a.accountid, a.name) + "</td><td>" + E(fv(a, "lam_customerstatus") || fv(a, "statuscode")) + "</td><td>" + E(a.lam_sapsoldto || (/Prospect/.test(fv(a, "lam_customerstatus")) ? "not yet (set on activation)" : "290 (see partner functions)")) + "</td></tr>"; }).join("") + "</table>");
-    var mine = fls.filter(function (f) { return accts.some(function (a) { return a.accountid === f._lam_account_value; }); });
-    h += card("<h3>Partner functions mastered in Informatica MDM</h3><table><tr><th>Partner</th><th>Function</th><th>Partner ID</th><th>Account</th></tr>" + mine.map(function (f) { return "<tr><td>" + E(f.msdyn_name) + "</td><td>" + E(fv(f, "lam_partnerfunction")) + "</td><td>" + E(f.lam_partnerid) + "</td><td>" + E(fv(f, "_lam_account_value")) + "</td></tr>"; }).join("") + "</table>" +
-      '<div class="note">Sold-to and ship-to partners come from MDM (distributed to SAP); the PO Intake agent resolves the PO ship-to against these records, e.g. C4-FAB-S1 for Customer 4.</div>');
-    h += card("<h3>Sales rep notified when onboarding completes</h3>" + (tasks.length ? "<table><tr><th>Task</th><th>Assigned to</th><th>Created</th><th>Status</th></tr>" + tasks.map(function (t) { return "<tr><td>" + E(t.subject) + "</td><td>" + E(fv(t, "_ownerid_value")) + "</td><td>" + ts(t.createdon) + "</td><td>" + E(fv(t, "statecode")) + "</td></tr>"; }).join("") + "</table>" : '<div class="lk-muted">No notification yet: it is created when MDM activates the customer (Scene 1.6a step 6).</div>'));
-    out(h);
-  }).catch(fail);
+  LamCustomerMaster.load(document.getElementById("out"));
 }
 
 /* ---------- run sheet ---------- */

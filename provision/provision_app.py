@@ -31,7 +31,8 @@ AREAS = [
                           ("$webresource:lam_/html/pointake.html", "PO Intake Board")]),
     ]),
     ("sales", "Sales", [
-        ("customers", "Customers", [("account", "Accounts"), ("contact", "Contacts"), ("lead", "Leads")]),
+        ("customers", "Customers", [("account", "Accounts"), ("contact", "Contacts"), ("lead", "Leads"),
+                                    ("$webresource:lam_/html/customermaster.html", "Customer Master (MDM)")]),
         ("pipeline", "Pipeline", [("opportunity", "Opportunities"), ("quote", "Quotes"), ("salesorder", "Orders"),
                                   ("lam_booking", "Bookings (PO Intake)")]),
         ("catalog", "Catalog", [("product", "Products"), ("pricelevel", "Price Lists"), ("lam_specresponse", "Spec Responses")]),
