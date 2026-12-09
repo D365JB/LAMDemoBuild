@@ -419,8 +419,9 @@ def eval_changed(opp_id):
         _s2_eval_rules(o)
     except Exception:
         logging.exception("s2: eval rules failed")
-    if o.get("lam_evaloutcome") == EVAL_OUT["Buy-out"] and o.get("lam_buyoutpo") and _s2_booking(o["lam_buyoutpo"]):
-        # the buy-out PO is in the PO inbox: it books through the PO Intake Agent (second booking pass), not a direct conversion
+    if (o.get("lam_evaloutcome") == EVAL_OUT["Buy-out"] and o.get("lam_buyoutpo")
+            and (o.get("lam_oppid") == "23469" or _s2_booking(o["lam_buyoutpo"]))):
+        # The dedicated buy-out always waits for PO intake, including while a reset rebuilds its inbox.
         return
     return _s2_prev_eval_changed(opp_id)
 

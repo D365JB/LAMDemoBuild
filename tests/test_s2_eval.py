@@ -242,6 +242,20 @@ class BuyoutTests(unittest.TestCase):
         self.assertEqual(self.api.rows["salesorders"]["neworder"]["lam_releaserule"], "BKP-EVAL-2")
         self.assertEqual(self.api.rows["opportunities"]["scene1"], old)
 
+    def test_missing_inbox_during_refresh_never_directly_converts_the_new_evaluation(self):
+        previous = []
+        opportunity = {"lam_oppid": "23469", "lam_transactiontype": 520000004,
+                       "lam_evaloutcome": 520000000, "lam_buyoutpo": BUYOUT_PO["po"]}
+        env = {"dv": lambda *a: opportunity, "S2_OPP_COLS": "", "TXN": {"Evaluation": 520000004},
+               "EVAL_OUT": {"Buy-out": 520000000}, "_s2_eval_rules": lambda o: None, "_s2_booking": lambda po: None,
+               "_s2_prev_eval_changed": lambda oid: previous.append(oid)}
+        functions(ROOT / "integration" / "ext" / "s2.py", {"eval_changed"}, env)
+        env["eval_changed"]("dedicated")
+        self.assertEqual(previous, [])
+        opportunity["lam_oppid"], opportunity["lam_buyoutpo"] = "23462", "4500099120"
+        env["eval_changed"]("legacy")
+        self.assertEqual(previous, ["legacy"])
+
 
 if __name__ == "__main__":
     unittest.main()
