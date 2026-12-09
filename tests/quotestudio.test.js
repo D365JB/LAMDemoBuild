@@ -64,13 +64,15 @@ async function studio(current, quotes, opportunity = { name: "Tool opportunity" 
         LK: {
             recordId: () => current.quoteid,
             X: () => ({
-                WebApi: { retrieveRecord: async (entity, id) => {
+                WebApi: { retrieveRecord: async (entity, id, query) => {
                     if (entity === "quote") { return current; }
                     if (entity === "msdyn_agreement") {
                         assert.equal(id, current._lam_agreement_value);
                         return agreement;
                     }
-                    return opportunity;
+                    if (!opportunity) { return null; }
+                    const selected = query.split("?$select=")[1].split("&")[0].split(",");
+                    return Object.fromEntries(Object.entries(opportunity).filter(([key]) => selected.includes(key.split("@")[0])));
                 } },
                 Navigation: { navigateTo: async (page, settings) => {
                     navigation.push({ page, settings });
@@ -208,6 +210,42 @@ test("missing deal or strategic relationships do not create dead navigation butt
     const result = await studio(current, [current]);
     assert.equal(result.related.length, 0);
     assert.doesNotMatch(result.head, /Open Deal|Open Strategic Opportunity/);
+});
+
+test("Installed Tool opens the asset linked through the quote's opportunity without leaving Studio", async () => {
+    for (const [asset, label] of [["asset-21345", "21345 - Kiyo GX"], ["asset-other", "Other installed tool"]]) {
+        const current = quote("quote-current", "upgrade_v2", "upgrade-opportunity", 420000);
+        const result = await studio(current, [current], {
+            name: "Upgrade opportunity", _lam_installedasset_value: asset,
+            "_lam_installedasset_value@OData.Community.Display.V1.FormattedValue": label
+        });
+        assert.ok(result.head.includes("Installed Tool: " + label));
+        await result.elements["#installedtool"].onclick();
+        assert.equal(result.navigation.length, 1);
+        assert.equal(result.navigation[0].page.pageType, "entityrecord");
+        assert.equal(result.navigation[0].page.entityName, "msdyn_customerasset");
+        assert.equal(result.navigation[0].page.entityId, asset);
+        assert.equal(result.navigation[0].settings.target, 2);
+        assert.deepEqual(result.opened, []);
+    }
+});
+
+test("quotes without an installed asset or opportunity do not show an Installed Tool button", async () => {
+    for (const opportunity of [null, { name: "New tool opportunity", _lam_installedasset_value: null }]) {
+        const current = quote("quote-current", "new-tool_v1", opportunity ? "new-tool-opportunity" : null, 10000000);
+        const result = await studio(current, [current], opportunity);
+        assert.doesNotMatch(result.head, /Installed Tool|id="installedtool"/);
+    }
+});
+
+test("Installed Tool navigation failures are reported", async () => {
+    const current = quote("quote-current", "upgrade_v1", "upgrade-opportunity", 600000);
+    const result = await studio(current, [current], {
+        name: "Upgrade opportunity", _lam_installedasset_value: "installed-asset"
+    }, null, { navigationError: "Asset access denied" });
+    await result.elements["#installedtool"].onclick();
+    assert.deepEqual(result.notifications, ["Asset access denied"]);
+    assert.equal(result.navigation[0].page.entityId, "installed-asset");
 });
 
 test("completed signature and SAP creation expose the actual agreement in the header before activation", async () => {

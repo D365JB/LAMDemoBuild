@@ -121,7 +121,7 @@ function load() {
         LK.get("quotedetail", "?$select=lineitemnumber,quantity,priceperunit,extendedamount,baseamount,lam_listprice,lam_targetprice,lam_targetpricesource,lam_offeredprice,lam_finalprice," +
           "lam_pricemethod,lam_pricerounds,lam_discountpct,lam_creditamount,lam_credittype,lam_pricereason,lam_waterfall,lam_equipmentids,productdescription,lam_overrideapprover" +
           "&$expand=productid($select=name,standardcost,productnumber)&$filter=_quoteid_value eq " + qid + "&$orderby=lineitemnumber asc"),
-        q._opportunityid_value ? LK.X().WebApi.retrieveRecord("opportunity", q._opportunityid_value, "?$select=name,lam_margintarget,lam_marginlow,lam_marginhigh,lam_discountmin,lam_discountmax,lam_dealstatus,_lam_parentopportunity_value,_lam_deal_value") : null,
+        q._opportunityid_value ? LK.X().WebApi.retrieveRecord("opportunity", q._opportunityid_value, "?$select=name,lam_margintarget,lam_marginlow,lam_marginhigh,lam_discountmin,lam_discountmax,lam_dealstatus,_lam_parentopportunity_value,_lam_deal_value,_lam_installedasset_value") : null,
         q._lam_agreement_value ? LK.X().WebApi.retrieveRecord("msdyn_agreement", q._lam_agreement_value, "?$select=lam_contractnumber,lam_icertisstatus,lam_s4contract") : null
       ]);
     }).then(function (r) { render(r[0], r[1], r[2], r[3], r[4]); })
@@ -170,6 +170,10 @@ function render(q, vers, lines, opp, agreement) {
     return '<button type="button" class="lk-btn" data-opp="' + esc(opp[item[0]]) + '">' + LK.icon("external", { size: 14 }) + " " +
       item[1] + ": " + esc(LK.fv(opp, item[0])) + '</button>';
   }).join("") : "";
+  if (opp && opp._lam_installedasset_value) {
+    navigation += '<button type="button" class="lk-btn" id="installedtool">' + LK.icon("external", { size: 14 }) +
+      " Installed Tool: " + esc(LK.fv(opp, "_lam_installedasset_value")) + '</button>';
+  }
   if (spares) {
     navigation += '<button type="button" class="lk-btn" id="forecasts">Spares forecast lines</button>' +
       '<button type="button" class="lk-btn" id="serviceConsole">Service Contract Console</button>';
@@ -191,6 +195,10 @@ function render(q, vers, lines, opp, agreement) {
   Array.prototype.forEach.call(document.querySelectorAll("button[data-opp]"), function (el) {
     el.onclick = function () { LK.open("opportunity", el.getAttribute("data-opp")); };
   });
+  var installedTool = LK.$("#installedtool");
+  if (installedTool && opp && opp._lam_installedasset_value) {
+    installedTool.onclick = function () { return openRelatedRecord("msdyn_customerasset", opp._lam_installedasset_value, "Installed Tool"); };
+  }
   var agreementLink = LK.$("#agreement");
   if (agreementLink) { agreementLink.onclick = function () { LK.open("msdyn_agreement", q._lam_agreement_value); }; }
   LK.$("#forecastRecords").style.display = spares && forecastOpen ? "" : "none";
