@@ -379,7 +379,12 @@ def load_leads(L, ctx):
                 "lam_currentapprover": r["approver"], "description": r["note"]}
         L.bind(body, t, "lam_duplicateof", "accounts", ctx["acct"].get(r["duplicateof"]))
         L.bind(body, t, "parentaccountid", "accounts", ctx["acct"].get(r["resulting"]))
-        L.upsert(r["key"], t, "leads", "leadid", "lam_mdmrequestid", r["key"], body)
+        lid = L.upsert(r["key"], t, "leads", "leadid", "lam_mdmrequestid", r["key"], body)
+        if lid:
+            for log in L.q(f"lam_integrationlogs?$select=lam_integrationlogid&$filter=_lam_lead_value eq {lid}"
+                           " and (lam_operation eq 'CustomerRequest' or lam_operation eq 'ActivateCustomer')"):
+                L.api.call("DELETE", f"lam_integrationlogs({log['lam_integrationlogid']})", solution=False)
+                print(f"  deleted prior-run MDM result for {r['key']}")
     # Requests raised live in Scene 1.6 (not in the seed) are removed, with any prospect account MDM created for them.
     # A live request saved without a Request ID still has a request status, so match on either.
     keys = {r["key"] for r in rows("customer_requests")}

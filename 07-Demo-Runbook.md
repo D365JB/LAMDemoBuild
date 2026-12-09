@@ -512,6 +512,11 @@ s1b reset. Cockpit → **Multi-line PO**. PO **4500098779** (Received): line 10 
 | PO 4500098767 | Held | Released with an SAP sales order; FID 23470 booked 9.8M |
 
 ### Reset
+The request reset also removes previous **CustomerRequest / ActivateCustomer** integration results for the seeded leads,
+so Story does not show a previous run's **Blocked by MDM** banner after the request fields have been restored.
+NCR-2002 intentionally starts at **Duplicate Check**, with the potential duplicate linked; press **Submit to MDM** to
+demonstrate the actual rejection. NCR-2003 starts at **Prospect Created**, with Customer 4 still Prospect and no SAP sold-to.
+
 ```powershell
 python load_seed.py --org https://forge-lam.crm.dynamics.com --only accounts,leads   # Customer 4 back to Prospect; NCR-2002/2003 restored; live requests and their prospect accounts deleted
 python load_seed.py --org https://forge-lam.crm.dynamics.com --only bookings         # PO 4500098767 back to Received
