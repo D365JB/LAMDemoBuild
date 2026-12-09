@@ -6184,7 +6184,9 @@ def fs_createcampaignwos(log_id, log):
                  f"{ch['hoursPerTool']} h x {ch['engineers']} engineers each, kit {ch['kit']} x{ch['kitPerTool']}:\n" + "\n".join(made)
                  + (f"\nAlready created: {', '.join(kept)}" if kept else ""), 0.92, human=HUMAN["Accepted"], ref=fc["lam_name"], fc_id=fc_id)
     # decision D3: the coordinator's "Create campaign work orders" click is the acceptance
-    dv("PATCH", f"lam_agentactions({aid})", {"lam_reviewnote": f"Accepted by {_who(log)} {dt.date.today()}: Create campaign work orders"[:400]})
+    if isinstance(aid, dict) and aid.get("lam_agentactionid"):
+        _decide_as(log, aid["lam_agentactionid"], {"lam_humandecision": HUMAN["Accepted"],
+                                                   "lam_reviewnote": f"Accepted by {_who(log)} {dt.date.today()}: Create campaign work orders"[:400]})
     _done(log_id, f"{fc['lam_name']}: {len(made)} campaign WO(s) created in {fc.get('lam_customertiming') or 'the agreed window'}: "
                   + "; ".join(made) + (f". Already there: {', '.join(kept)}" if kept else "") + ".")
 
