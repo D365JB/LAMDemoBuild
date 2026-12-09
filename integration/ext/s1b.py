@@ -92,36 +92,65 @@ def _s1b_primary_quote(oid):
     return r[0] if r else None
 
 
+S1B_QUOTE_COPY = ("lam_configuration", "lam_contractmonths", "lam_serviceorderno", "lam_customerproject", "description",
+                  "effectivefrom", "effectiveto", "paymenttermscode")
+# Same business context as the ribbon's New Version in scripts/quote.js; never copy approval/release results.
+S1B_LINE_COPY = ("lineitemnumber", "quantity", "priceperunit", "lam_listprice", "lam_targetprice", "lam_targetpricesource",
+                 "lam_offeredprice", "lam_finalprice", "lam_pricemethod", "lam_pricereason", "lam_pricerounds", "lam_discountpct",
+                 "lam_overrideapprover", "lam_creditamount", "lam_credittype", "lam_refurbished", "lam_onsite", "lam_coveredtool",
+                 "lam_commercialmodel", "lam_standardfeatures", "lam_optionalfeatures", "lam_servicelevel", "lam_contractpriceterms",
+                 "lam_toolset", "lam_equipmentids", "lam_toolconfiguration", "lam_application", "productdescription")
+
+
 def _s1b_qlines(qid):
-    return _q(f"quotedetails?$select=quotedetailid,lineitemnumber,quantity,priceperunit,lam_listprice,lam_finalprice,lam_discountpct,"
-              f"lam_creditamount,lam_credittype,lam_coveredtool,_uomid_value&$filter=_quoteid_value eq {qid}&$orderby=lineitemnumber"
+    return _q(f"quotedetails?$select=quotedetailid,{','.join(S1B_LINE_COPY)},_uomid_value,_lam_lineopportunity_value"
+              f"&$filter=_quoteid_value eq {qid}&$orderby=lineitemnumber"
               "&$expand=productid($select=productid,productnumber,name)")
 
 
 def _s1b_new_quote(src_qid, ver, lines, change, config=None, versiontype="Customer", hold=None):
     """New primary quote version of the same opportunity; lines = [(sku, qty, list, price, discountpct, credit, coveredtool)]."""
-    src = dv("GET", f"quotes({src_qid})?$select=name,lam_quoteversionid,lam_configuration,_customerid_value,_opportunityid_value,"
-                    "_pricelevelid_value,description")
+    src = dv("GET", f"quotes({src_qid})?$select=name,lam_quoteversionid,{','.join(S1B_QUOTE_COPY)},_customerid_value,_opportunityid_value,"
+                    "_pricelevelid_value,_transactioncurrencyid_value")
+    remaining = list(_s1b_qlines(src_qid))
+    lines, sources = list(lines), []
+    for sku, _, _, _, _, _, cov in lines:
+        candidates = [l for l in remaining if (l.get("productid") or {}).get("productnumber") == sku]
+        matching = [l for l in candidates if l.get("lam_coveredtool") == cov]
+        if not matching and len(candidates) > 1:
+            raise RuntimeError(f"Ambiguous source lines for {sku}: cannot safely inherit pricing context for {cov}")
+        source = (matching or candidates or [{}])[0]
+        if source:
+            remaining.remove(source)
+        sources.append(source)
     for old in _q(f"quotes?$select=quoteid,statecode&$filter=lam_quoteversionid eq '{_s(ver)}'"):
         if old.get("statecode") != 0:
             dv("PATCH", f"quotes({old['quoteid']})", {"statecode": 0, "statuscode": 1})
         dv("DELETE", f"quotes({old['quoteid']})")
-    body = {"name": f"Quote {ver}", "lam_quoteversionid": ver,     "quotenumber": ver, "lam_versiontype": VERSION[versiontype],
+    body = {k: src[k] for k in S1B_QUOTE_COPY if src.get(k) is not None}
+    body.update({"name": f"Quote {ver}", "lam_quoteversionid": ver, "quotenumber": ver, "lam_versiontype": VERSION[versiontype],
             "lam_isprimary": True, "lam_configuration": config or src.get("lam_configuration"), "lam_changesfromprevious": change[:4000],
             "description": src.get("description"), "lam_releasehold": hold,
             "customerid_account@odata.bind": f"/accounts({src['_customerid_value']})",
-            "opportunityid@odata.bind": f"/opportunities({src['_opportunityid_value']})"}
+            "opportunityid@odata.bind": f"/opportunities({src['_opportunityid_value']})"})
     if src.get("_pricelevelid_value"):
         body["pricelevelid@odata.bind"] = f"/pricelevels({src['_pricelevelid_value']})"
+    if src.get("_transactioncurrencyid_value"):
+        body["transactioncurrencyid@odata.bind"] = f"/transactioncurrencies({src['_transactioncurrencyid_value']})"
     qid = dv("POST", "quotes?$select=quoteid", {k: v for k, v in body.items() if v is not None})["quoteid"]
-    for i, (sku, qty, lst, price, disc, credit, cov) in enumerate(lines, 1):
+    for i, ((sku, qty, lst, price, disc, credit, cov), source) in enumerate(zip(lines, sources), 1):
         pr = _q(f"products?$select=productid,_defaultuomid_value&$filter=productnumber eq '{_s(sku)}'&$top=1")
         if not pr:
             raise RuntimeError(f"product {sku} not found")
-        ln = {"lineitemnumber": i, "quantity": qty, "ispriceoverridden": True, "priceperunit": price, "lam_listprice": lst,
+        ln = {k: source[k] for k in S1B_LINE_COPY if source.get(k) is not None}
+        ln.update({"lineitemnumber": i, "quantity": qty, "ispriceoverridden": True, "priceperunit": price, "lam_listprice": lst,
               "lam_finalprice": price, "lam_discountpct": disc, "lam_creditamount": credit, "lam_coveredtool": cov,
               "quoteid@odata.bind": f"/quotes({qid})", "productid@odata.bind": f"/products({pr[0]['productid']})",
-              "uomid@odata.bind": f"/uoms({pr[0]['_defaultuomid_value']})"}
+              "uomid@odata.bind": f"/uoms({source.get('_uomid_value') or pr[0]['_defaultuomid_value']})"})
+        if source.get("lam_offeredprice") is not None:
+            ln["lam_offeredprice"] = price
+        if source.get("_lam_lineopportunity_value"):
+            ln[f"{_s1b_nav('quotedetail', 'lam_lineopportunity', 'opportunity')}@odata.bind"] = f"/opportunities({source['_lam_lineopportunity_value']})"
         dv("POST", "quotedetails", {k: v for k, v in ln.items() if v is not None})
     for sib in _q(f"quotes?$select=quoteid&$filter=_opportunityid_value eq {src['_opportunityid_value']} and quoteid ne {qid} "
                   "and lam_isprimary eq true"):

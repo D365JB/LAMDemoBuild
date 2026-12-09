@@ -11,7 +11,7 @@ Lam.Quote = (function () {
     var CONFIG = { NotChecked: 520000000, Valid: 520000001, Invalid: 520000002 };
     var NOTE = "lam_quote";
     var COPY = ["lam_configuration", "lam_contractmonths", "lam_serviceorderno", "lam_customerproject", "description",
-        "effectivefrom", "effectiveto"];
+        "effectivefrom", "effectiveto", "paymenttermscode"];
     var LINE_COPY = ["lineitemnumber", "quantity", "priceperunit", "lam_listprice", "lam_targetprice", "lam_targetpricesource",
         "lam_offeredprice", "lam_finalprice", "lam_pricemethod", "lam_pricereason", "lam_pricerounds", "lam_discountpct",
         "lam_overrideapprover", "lam_creditamount", "lam_credittype", "lam_refurbished", "lam_onsite", "lam_coveredtool",

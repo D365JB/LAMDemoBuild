@@ -1013,6 +1013,8 @@ Seed run.
 
 **Navigation:** Quote → **Studio** header → **Open Deal** or **Open Strategic Opportunity**. These buttons follow the quote's opportunity relationships and appear only when the corresponding link exists.
 
+**Revision data:** Both **New version** and configuration-created revisions retain the existing lines' pricing method, override approver/reason, targets and price-round history, commercial context, unit and transaction linkage. Payment terms carry forward too. These are inherited data, not a new approval: the existing revision guardrails still apply. New products do not borrow another line's override evidence; complete their required pricing fields when applicable.
+
 ### Before the demo
 Run the full reset. Deal **70001** is **Approved** (20M, payment terms 30 Net). Quote **400123_v3** (opportunity 23456) is primary. Presenter mode → Scenario 2 → scene 2.5a opens 400123_v3. The Treasury approval is answered on the in-app approval card (Teams also works).
 
@@ -1020,7 +1022,7 @@ Run the full reset. Deal **70001** is **Approved** (20M, payment terms 30 Net). 
 | # | Click | Say |
 |---|---|---|
 | 1 | Quote **400123_v3** → **Studio** → **New version** | "The customer asks for a change after approval. We revise the quote as v4." |
-| 2 | On **400123_v4**: Studio → click line 1 (opens the line) → raise the price by 100,000 → save → back on the quote, Studio → **Submit revision** → Agent run pane (about 10 s). *Classic path:* **Submit Revision** | "A higher price is inside every approver's guardrails: discount no higher, margin and value no lower. It's auto re-approved, nobody is asked." |
+| 2 | On **400123_v4**: Studio → click line 1 (opens the line) → **Lam Pricing** → raise **Offered Price** by 100,000 → save (Final Price and quoted Price Per Unit follow) → back on the quote, Studio → **Submit revision** → Agent run pane (about 10 s). *Classic path:* **Submit Revision** | "A higher price is inside every approver's guardrails: discount no higher, margin and value no lower. It's auto re-approved, nobody is asked." |
 | 3 | Deal **70001** → Overview → refresh (**Approval history**) | "Gate status: auto re-approved, Business Development and Financial ADM approvals kept. Deal value 20.1M." |
 | 4 | Back on 400123_v4: *Payment Terms* = **Net 90** → save → Studio → **Submit revision** | "Now the customer wants Net 90. That's outside Treasury's guardrail of 60 days." |
 | 5 | Deal 70001 → Overview → refresh: status In Approval, **Review & decide** (or Command Center → *Waiting for you*) | "Only Treasury is asked. Business Development and Financial ADM keep their approvals because their inputs didn't get worse." |
