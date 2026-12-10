@@ -155,9 +155,9 @@ def main():
     for wid, ent in BPFS:
         try:
             api.call("GET", f"workflows({wid})?$select=workflowid", solution=False)
-            mid = api.call("GET", f"EntityDefinitions(LogicalName='{ent}')?$select=MetadataId", solution=False)["MetadataId"]
+            api.call("GET", f"EntityDefinitions(LogicalName='{ent}')?$select=MetadataId", solution=False)
             bpf += [{"@odata.type": "Microsoft.Dynamics.CRM.workflow", "workflowid": wid},
-                    {"@odata.type": "Microsoft.Dynamics.CRM.entity", "entityid": mid}]
+                    {"@odata.type": f"Microsoft.Dynamics.CRM.{ent}"}]
         except RuntimeError:
             print(f"  skip BPF {ent}: run provision_processes.py first")
 

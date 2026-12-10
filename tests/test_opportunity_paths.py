@@ -5,12 +5,40 @@ import unittest
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "provision"))
-from provision_opportunity_paths import migrate
+from provision_opportunity_paths import deploy, migrate
 from provision_processes import PROCESSES, build, gid, process_for_type, stage_for_process
 import publish_changed
 
 
 class OpportunityPathTests(unittest.TestCase):
+    def test_deployment_registers_bpf_tables_by_logical_name_and_verifies_published_membership(self):
+        names = ["lam_servicesstrategicprocess", "lam_servicestransactionprocess"]
+        for include_tables in (True, False):
+            with self.subTest(include_tables=include_tables):
+                api = Mock()
+
+                def call(method, path, body=None, **kwargs):
+                    if path.startswith("EntityDefinitions"):
+                        return {"MetadataId": "table-" + next(n for n in names if n in path)}
+                    if path.startswith("appmodules?"):
+                        return {"value": [{"appmoduleid": "app"}]}
+                    if path.startswith("RetrieveAppComponents"):
+                        return {"value": [{"componenttype": typ, "objectid": obj} for n in names
+                                          for typ, obj in ([(29, gid(n)), (1, "table-" + n)]
+                                                           if include_tables else [(29, gid(n))])]}
+                    return {"value": []} if method == "GET" else {}
+
+                api.call.side_effect = call
+                with patch("provision_opportunity_paths.provision"):
+                    if include_tables:
+                        deploy(api)
+                    else:
+                        with self.assertRaisesRegex(RuntimeError, "missing opportunity-path components"):
+                            deploy(api)
+                added = next(c.args[2]["Components"] for c in api.call.call_args_list if c.args[:2] == ("POST", "AddAppComponents"))
+                self.assertEqual([c for c in added if "workflowid" not in c],
+                                 [{"@odata.type": "Microsoft.Dynamics.CRM." + n} for n in names])
+
     def test_metadata_only_publication_includes_only_its_dependent_web_resources_once(self):
         names = ["lam_/scripts/opportunity.js", "lam_/html/oppoverview.html", "lam_/html/gap_s1a.html"]
         with patch.object(sys, "argv", ["publish_changed", "--org", "https://demo.invalid", "--base", "HEAD",

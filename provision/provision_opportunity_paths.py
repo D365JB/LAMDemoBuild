@@ -54,11 +54,13 @@ def deploy(api):
     short = [p for p in PROCESSES if p["uniquename"] in SHORT_PROCESS_FOR_TYPE.values()]
     provision(api, processes=short)
     components = []
+    expected = set()
     for p in short:
         uname = p["uniquename"]
         mid = api.call("GET", f"EntityDefinitions(LogicalName='{uname}')?$select=MetadataId", solution=False)["MetadataId"]
         components.extend([{"@odata.type": "Microsoft.Dynamics.CRM.workflow", "workflowid": gid(uname)},
-                           {"@odata.type": "Microsoft.Dynamics.CRM.entity", "entityid": mid}])
+                           {"@odata.type": f"Microsoft.Dynamics.CRM.{uname}"}])
+        expected.update({(29, gid(uname)), (1, mid)})
     for name in [APP] + OOB_SALES_APPS:
         apps = api.call("GET", f"appmodules?$select=appmoduleid&$filter=uniquename eq '{name}'", solution=False)["value"]
         if name == APP and len(apps) != 1:
@@ -69,6 +71,10 @@ def deploy(api):
             api.call("POST", "PublishXml", {"ParameterXml":
                      f"<importexportxml><appmodules><appmodule>{appid}</appmodule></appmodules></importexportxml>"},
                      solution=False)
+            published = api.call("GET", f"RetrieveAppComponents(AppModuleId={appid})", solution=False)["value"]
+            missing = expected - {(c["componenttype"], c["objectid"]) for c in published}
+            if missing:
+                raise RuntimeError(f"Published app {name} is missing opportunity-path components: {sorted(missing)}")
     rows = api.call("GET", "opportunities?$select=opportunityid,lam_oppid,lam_opptype,lam_transactiontype,lam_stage"
                     "&$filter=statecode eq 0 and (lam_opptype eq 520000000 or lam_opptype eq 520000002)"
                     " and (lam_transactiontype eq 520000001 or lam_transactiontype eq 520000005 or lam_oppid eq '90007')",
