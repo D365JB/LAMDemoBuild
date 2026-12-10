@@ -103,7 +103,7 @@ test("the installed-tool button opens the asset linked to this opportunity", asy
 
     function gateCommands() {
         const state = {
-            stage: "Qualification", processId: "e94b7573-a72e-5dc6-8009-713f3987fda1",
+            stage: "Qualification", processId: "e94b7573-a72e-5dc6-8009-713f3987fda1", opportunityType: 520000000,
             config: { lam_strategicopportunityprocess: { Qualification: { approval: true, approver: "Sales Director (strategic accounts)" } } },
             tasks: [], reads: [], writes: []
         };
@@ -119,9 +119,10 @@ test("the installed-tool button opens the asset linked to this opportunity", asy
                 }
             },
             getAttribute: name => name === "name" ? { getValue: () => "Current opportunity" } :
-                name === "lam_opptype" ? { getValue: () => 520000000, addOnChange() {} } : null,
+                name === "lam_opptype" ? { getValue: () => state.opportunityType, addOnChange() {} } : null,
             getControl: () => null,
-            ui: { clearFormNotification() {}, setFormNotification() {}, getFormType: () => 2 }
+            ui: { clearFormNotification() {}, setFormNotification() {}, getFormType: () => 2,
+                process: { setVisible: visible => { state.processBarVisible = visible; } } }
         };
         const context = {
             window: {},
@@ -154,6 +155,35 @@ test("the installed-tool button opens the asset linked to this opportunity", asy
         vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "webresources", "lam_", "scripts", "opportunity.js"), "utf8"), context);
         return { state, fc, commands: context.Lam.Opportunity };
     }
+
+    test("Opportunity forms hide the standard process bar without changing process selection or business data", async () => {
+        for (const [type, processId] of [
+            [520000000, "e94b7573-a72e-5dc6-8009-713f3987fda1"],
+            [520000001, "e4efd7f0-e34e-5e5b-a512-f96ffc222d79"],
+            [520000002, "30913116-4fe7-5bce-b738-bba4dd214e49"],
+            [520000003, null],
+            [520000004, "e4efd7f0-e34e-5e5b-a512-f96ffc222d79"]
+        ]) {
+            const { state, fc, commands } = gateCommands();
+            state.opportunityType = type;
+            state.processId = processId;
+            commands.onLoad({ getFormContext: () => fc });
+            await new Promise(resolve => setImmediate(resolve));
+            assert.equal(state.processBarVisible, false);
+            assert.equal(state.processId, processId);
+            assert.equal(typeof state.beforeMove, "function");
+            assert.deepEqual(state.writes, []);
+        }
+    });
+
+    test("new Opportunity forms hide the process bar even before process data is available", () => {
+        const { state, fc, commands } = gateCommands();
+        fc.ui.getFormType = () => 1;
+        delete fc.data.process;
+        commands.onLoad({ getFormContext: () => fc });
+        assert.equal(state.processBarVisible, false);
+        assert.deepEqual(state.writes, []);
+    });
 
     test("current-gate controls request and approve on the opportunity, then show approved state", async () => {
         const { state, fc, commands } = gateCommands();
@@ -226,6 +256,7 @@ test("the installed-tool button opens the asset linked to this opportunity", asy
         const { state, fc, commands } = gateCommands();
         commands.onLoad({ getFormContext: () => fc });
         await new Promise(resolve => setImmediate(resolve));
+        assert.equal(state.processBarVisible, false);
         let blocked = false;
         const attempt = {
             getFormContext: () => fc,

@@ -1,4 +1,5 @@
 /* Lam Research demo - Opportunity form + command bar logic (solution LamSales).
+   - Hides the standard process bar; the Overview retains Lam stage and gate controls.
    - Picks the Lam BPF from Lam Opportunity Type (strategic / transactional / deal).
    - Keeps lam_stage (Lam's stage as business data) in step with the BPF stage.
    - Writes missing gate fields to lam_gatestatus when a stage move is blocked.
@@ -186,6 +187,9 @@ Lam.Opportunity = (function () {
 
     function onLoad(ctx) {
         var fc = ctx.getFormContext();
+        if (fc.ui.process) {
+            fc.ui.process.setVisible(false);
+        }
         if (!fc.data.process) {
             return;
         }
