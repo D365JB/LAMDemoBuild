@@ -15,12 +15,12 @@ if not hasattr(M, "ch"):
 
 T = "opportunity"
 GATES = ("Lam services strategic process (services only, no equipment lines). Gates: Research - account plan and installed-base "
-         "review done; Sizing - 3-year services TAM USD 18M (Fleet Matching on 6 tools, spares forecast); Resourcing - Services BD "
-         "and FSE coverage assigned; Qualification - customer sponsor and budget confirmed; DTOR / PTOR - demo and pilot of Fleet "
-         "Matching on 23435 passed; Commercial / Negotiate - year-1 CID 12360 quoted; Ramp - contract activation per fab.")
+         "review done; Sizing - 3-year services TAM USD 18M (Fleet Matching on 6 tools, spares forecast); "
+         "Qualification - customer sponsor and budget confirmed; Commercial / Negotiate - year-1 CID 12360 quoted; "
+         "Ramp - contract activation per fab.")
 OPPS = [
     {"oppid": "90007", "name": "90007 - Customer 1 Fab 1 services program (Fleet Matching + spares, 3 years)", "account": "100245",
-     "opptype": "Strategic", "opportunitytype": "Services", "stage": "Commercial / Negotiate", "value": 18000000, "fab": "FAB-1",
+     "opptype": "Strategic", "txntype": "Services", "opportunitytype": "Services", "stage": "Commercial / Negotiate", "value": 18000000, "fab": "FAB-1",
      "shipto": "F1-DOCK2", "forecast": "Upside", "description": GATES},
     {"oppid": "12360", "name": "CID 12360 - Fleet Matching year 1 (from strategic 90007)", "account": "100245", "opptype": "Transaction",
      "txntype": "Services", "opportunitytype": "Services", "value": 6000000, "fab": "FAB-1", "shipto": "F1-DOCK2", "forecast": "Forecast",
@@ -91,7 +91,7 @@ def load(L, ctx):
             body = {}
             L.bind(body, T, "lam_parentopportunity", "opportunities", ctx["opp"].get(o["parent"]))
             L.soft_patch(f"parent {o['oppid']}", "opportunities", ctx["opp"][o["oppid"]], body)
-    _stage(L, ctx, "90007", "lam_strategicopportunityprocess", "Commercial / Negotiate")
+    _stage(L, ctx, "90007", "lam_servicesstrategicprocess", "Commercial / Negotiate")
     _shipto(L, ctx)
 
 

@@ -23,6 +23,7 @@ Every push to `main` deploys what changed:
 | `webresources/**` | The changed web resources are uploaded and published |
 | `integration/**`, `agents/**`, `infra/main.bicep`, `infra/deploy.ps1`, `infra/pack_code.py` | The integration service is redeployed (`infra/deploy.ps1`), then `/health` is checked |
 | Seed sources (`provision/load_seed.py`, `provision_schema.py`, `provision_processes.py`, `provision/seed_ext/`, `data/seed*/`, `data/po/`, `data/notices/`) | The reset pack is rebuilt |
+| `provision/provision_opportunity_paths.py` or `provision/provision_processes.py` | Additive Software/Services opportunity paths are provisioned and eligible open records migrated before dependent web resources and reset pack are published; no demo reset |
 
 A drift check runs after every deploy and every weekday at 06:00 ET. It compares every web resource and the running
 service's code with `main`, and fails (GitHub emails the owner) if they disagree. Run it yourself with

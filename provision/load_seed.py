@@ -1167,14 +1167,14 @@ DEAL_STAGE = {"Draft": "Draft", "In Approval": "Approval", "Approved": "Approved
 def load_processes(L, ctx):
     """Put each opportunity on its Lam BPF (strategic / transactional / deal) at the stage in the seed data."""
     print("opportunity business process flows (stage gates)")
-    from provision_processes import PROCESSES, PROCESS_FOR_TYPE, gid
+    from provision_processes import PROCESSES, process_for_type, stage_for_process, gid
     defs = {p["uniquename"]: p for p in PROCESSES}
     for r in rows("opportunities"):
-        oid, uname = ctx["opp"].get(r["oppid"]), PROCESS_FOR_TYPE.get(r["opptype"])
+        oid, uname = ctx["opp"].get(r["oppid"]), process_for_type(r["opptype"], r.get("txntype"))
         if not (oid and uname):
             continue
         names = [s for s, _ in defs[uname]["stages"]]
-        stage = DEAL_STAGE.get(r.get("dealstatus"), "Draft") if uname == "lam_dealprocess" else (r.get("stage") or "Research").strip()
+        stage = DEAL_STAGE.get(r.get("dealstatus"), "Draft") if uname == "lam_dealprocess" else stage_for_process(uname, (r.get("stage") or "Research").strip())
         if stage not in names:
             print(f"  warn {r['oppid']}: stage {stage!r} not in {uname}; using {names[0]}")
             stage = names[0]

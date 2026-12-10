@@ -20,7 +20,9 @@ SITEMAP = "lam_demo_sitemap"
 # Lam BPFs from provision_processes.py (deterministic ids) and their BPF entities
 BPFS = [("e94b7573-a72e-5dc6-8009-713f3987fda1", "lam_strategicopportunityprocess"),
         ("30913116-4fe7-5bce-b738-bba4dd214e49", "lam_transactionopportunityprocess"),
-        ("e4efd7f0-e34e-5e5b-a512-f96ffc222d79", "lam_dealprocess")]
+        ("e4efd7f0-e34e-5e5b-a512-f96ffc222d79", "lam_dealprocess"),
+        ("0f23b858-310d-5265-86f5-a2bd53bcd7d5", "lam_servicesstrategicprocess"),
+        ("775a095d-1328-54f5-baee-a31a190ecf2c", "lam_servicestransactionprocess")]
 OOB_SALES_APPS = ["msdynce_saleshub"]
 NS = uuid.UUID("3c2d7e41-0f6a-4b8d-a1e9-6f4b2c8d0e55")
 DEFAULT_ICON = "953b9fac-1e5e-e611-80d6-00155ded156f"  # OOB model-driven app icon web resource

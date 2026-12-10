@@ -72,13 +72,16 @@ function gates() { return env("lam_StageGateApprovers").then(function (e) { try 
 /* ---------- view: stage gates ---------- */
 function vGates() {
   head("Sales settings · stage gates", "Stage gates and approvers", "Gates are configuration, not code: per business process stage, who owns the gate and whether moving on needs a recorded approval. Changes apply on the next stage move.");
-  Promise.all([gates(), ID ? one("opportunity", "?$select=opportunityid,name,lam_oppid,lam_stage,lam_gatestatus,lam_opptype&$filter=opportunityid eq " + ID) : null,
+  Promise.all([gates(), ID ? one("opportunity", "?$select=opportunityid,name,lam_oppid,lam_stage,lam_gatestatus,lam_opptype,lam_transactiontype&$filter=opportunityid eq " + ID) : null,
     ID ? q("task", "?$select=activityid,subject,statecode,description,createdon,modifiedon&$filter=_regardingobjectid_value eq " + ID + " and startswith(subject,'Gate approval')&$orderby=createdon desc") : []])
     .then(function (r) {
       var cfg = r[0], o = r[1], tasks = r[2], h = "";
       if (o) {
-        var cur = STAGES[(o.lam_stage || 520000000) - 520000000], nxt = STAGES[STAGES.indexOf(cur) + 1];
-        var rule = (cfg.lam_strategicopportunityprocess || {})[cur] || {}, subj = "Gate approval: " + cur + " → " + nxt;
+        var path = o.lam_transactiontype === 520000001 || o.lam_transactiontype === 520000005
+          ? STAGES.filter(function (s) { return s !== "Resourcing" && s !== "DTOR" && s !== "PTOR"; }) : STAGES;
+        var cur = STAGES[(o.lam_stage || 520000000) - 520000000], nxt = path[path.indexOf(cur) + 1];
+        var configKey = o.lam_opptype === 520000002 ? "lam_transactionopportunityprocess" : "lam_strategicopportunityprocess";
+        var rule = (cfg[configKey] || {})[cur] || {}, subj = "Gate approval: " + cur + " → " + nxt;
         var t = tasks.filter(function (x) { return x.subject === subj; })[0];
         h += '<div class="lk-card" style="margin-top:12px"><div class="lk-eyebrow">This opportunity</div><h3>' + lnk("opportunity", o.opportunityid, o.name) + "</h3>" +
           '<div class="lk-row" style="gap:8px;margin-bottom:8px"><span class="lk-pill info">Stage: ' + E(cur) + '</span><span class="lk-pill">Next: ' + E(nxt || "-") + "</span>" +

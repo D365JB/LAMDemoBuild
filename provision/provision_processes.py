@@ -70,6 +70,52 @@ PROCESSES = [
      ]},
 ]
 
+SHORT_PROCESS_FOR_TYPE = {"Strategic": "lam_servicesstrategicprocess", "Transaction": "lam_servicestransactionprocess"}
+SKIPPED_STAGES = {"Resourcing": "Qualification", "DTOR": "Commercial / Negotiate", "PTOR": "Commercial / Negotiate"}
+for base in list(PROCESSES[:2]):
+    PROCESSES.append({
+        **base, "uniquename": SHORT_PROCESS_FOR_TYPE[next(k for k, v in PROCESS_FOR_TYPE.items() if v == base["uniquename"])],
+        "name": base["name"] + " - Software and Services", "order": base["order"] + 3,
+        "description": "Software and Services path: Research, Sizing, Qualification, Commercial / Negotiate, Ramp.",
+        "stages": [(name, steps) for name, steps in base["stages"] if name not in SKIPPED_STAGES],
+    })
+
+
+def process_for_type(opportunity_type, transaction_type=None):
+    if transaction_type in ("Software", "Services") and opportunity_type in SHORT_PROCESS_FOR_TYPE:
+        return SHORT_PROCESS_FOR_TYPE[opportunity_type]
+    return PROCESS_FOR_TYPE.get(opportunity_type)
+
+
+def stage_for_process(uname, stage):
+    stage = stage or "Research"
+    if uname in SHORT_PROCESS_FOR_TYPE.values():
+        stage = SKIPPED_STAGES.get(stage, stage)
+    names = [name for name, _ in next(p for p in PROCESSES if p["uniquename"] == uname)["stages"]]
+    if stage not in names:
+        raise ValueError(f"Unknown stage {stage!r} for {uname}")
+    return stage
+
+
+def set_opportunity_process(api, oid, uname, stage):
+    stage = stage_for_process(uname, stage)
+    names = [name for name, _ in next(p for p in PROCESSES if p["uniquename"] == uname)["stages"]]
+    path = [gid(uname, name) for name in names[:names.index(stage) + 1]]
+    api.call("POST", "SetProcess", {
+        "Target": {"@odata.type": "Microsoft.Dynamics.CRM.opportunity", "opportunityid": oid},
+        "NewProcess": {"@odata.type": "Microsoft.Dynamics.CRM.workflow", "workflowid": gid(uname)}}, solution=False)
+    es = uname + "es"
+    instances = api.call("GET", f"{es}?$select=businessprocessflowinstanceid&$filter=_bpf_opportunityid_value eq {oid}",
+                         solution=False)["value"]
+    if len(instances) > 1:
+        raise RuntimeError(f"Multiple {uname} instances on {oid}; inspect before changing stages")
+    body = {"activestageid@odata.bind": f"/processstages({path[-1]})", "traversedpath": ",".join(path)}
+    if instances:
+        api.call("PATCH", f"{es}({instances[0]['businessprocessflowinstanceid']})", body, solution=False)
+    else:
+        api.call("POST", es, {**body, "bpf_opportunityid@odata.bind": f"/opportunities({oid})"}, solution=False)
+    return stage
+
 CLASS_ID = {"Lookup": "270BD3DB-D9AF-4782-9025-509E298DEC0A", "Customer": "270BD3DB-D9AF-4782-9025-509E298DEC0A",
             "Owner": "270BD3DB-D9AF-4782-9025-509E298DEC0A", "Picklist": "3EF39988-22BB-4F0B-BBBE-64B5A3748AEE",
             "State": "3EF39988-22BB-4F0B-BBBE-64B5A3748AEE", "Status": "3EF39988-22BB-4F0B-BBBE-64B5A3748AEE",
@@ -189,21 +235,16 @@ def ensure_solution(api):
         print("created solution", SOLUTION)
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--org", required=True)
-    ap.add_argument("--force", action="store_true")
-    a = ap.parse_args()
+def provision(api, processes=None, force=False):
     ps.SOLUTION = SOLUTION
-    api = ps.Api(a.org, False)
     ensure_solution(api)
-    for p in PROCESSES:
+    for p in PROCESSES if processes is None else processes:
         print(f"process {p['name']}")
         xaml, cd, stages = build(p, attr_types(api, p["entity"]))
         wid = gid(p["uniquename"])
         cur = api.call("GET", f"workflows?$select=workflowid,statecode&$filter=workflowid eq {wid} and type eq 1", solution=False)["value"]
         body = {"name": p["name"], "description": p["description"], "xaml": xaml, "clientdata": cd, "processorder": p["order"]}
-        if cur and not a.force:
+        if cur and not force:
             print("  exists (use --force to rewrite)")
             continue
         if cur:
@@ -218,6 +259,14 @@ def main():
             print("  created")
         api.call("PATCH", f"workflows({wid})", {"statecode": 1, "statuscode": 2})
         print("  activated; stages: " + ", ".join(f"{k}={v}" for k, v in stages.items()))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--org", required=True)
+    ap.add_argument("--force", action="store_true")
+    a = ap.parse_args()
+    provision(ps.Api(a.org, False), force=a.force)
 
 
 if __name__ == "__main__":

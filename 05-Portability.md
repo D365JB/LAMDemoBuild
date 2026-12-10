@@ -55,6 +55,13 @@ webhook URL and key are never hard-coded. Solution order: `LamCore` → `LamSale
 - **Opportunity form:** we patch the **OOB** main form (`a837e4a7-…`, the same ID in every org) instead of copying it. The patch adds one library, one onload handler and a `Lam` tab, and re-running it replaces the previous patch. The unpatched form XML is kept in the session files as `oppform.original.xml`.
   The shared Opportunity onload handler hides the standard business process bar with `formContext.ui.process.setVisible(false)`.
   The underlying processes stay active: Lam's Overview stage controls, required-field gates and gate approvals are unchanged.
+- **Software/Services opportunity paths:** `provision_opportunity_paths.py` additively provisions the five-stage Strategic
+  and Transactional processes, adds them to Lam Demo/Sales Hub, and migrates eligible open opportunities without a reset.
+  Research → Sizing → Qualification → Commercial / Negotiate → Ramp omits Resourcing, DTOR and PTOR and their stage-only checks.
+  Retained gates reuse the existing Strategic/Transactional approval configuration; an approval for Qualification → DTOR
+  does not approve Qualification → Commercial / Negotiate. Deal, quote, booking and financial approval rules are unchanged.
+  Migration preserves the current native stage, mapping Resourcing to Qualification and DTOR/PTOR to Commercial / Negotiate.
+  Closed opportunities are not migrated. `load_seed.py` and the services strategic seed preserve these paths on future resets.
 - **Quote forms:** `provision_ui.py` also patches every active OOB main form of `quote` (tabs "Lam Version & Pricing" and "Integrations") and `quotedetail` (tab "Lam Pricing"). It finds the forms by entity, not by ID, so it works in any org.
 - **Ribbon:** the Opportunity entity is in LamSales with metadata only (no subcomponents), so only the ribbon diff and the patched form travel with it. `provision_ribbon.py` exports LamSales, injects the `RibbonDiffXml` and re-imports it. A button tuple whose 8th element is `"grid"` goes on the home grid and gets the selected record IDs.
 

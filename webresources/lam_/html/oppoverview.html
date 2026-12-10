@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Opportunity overview</title>
 <!-- Lam Research demo - Opportunity "Overview" tab (Scenes 1.1-1.6, solution LamSales). One glance: where the opportunity is in Lam's
-     8-stage journey, what the current gate still needs (read live from the BPF steps - click to jump to the field), the numbers that
+     stage journey, what the current gate still needs (read live from the BPF steps - click to jump to the field), the numbers that
      matter, ONE primary next action, and the child transactions / quotes / slots as cards. opportunity.js passes the form context in
      through setContext(); without it the page still renders read-only from the Web API. -->
 <link rel="stylesheet" href="lamkit.css" />
@@ -26,6 +26,7 @@
   .vol { margin-top: 8px; }
   .desk { white-space: pre-wrap; color: var(--ink2); font-size: 12.5px; max-height: 7.5em; overflow: hidden; }
   .desk.open { max-height: none; }
+  .lk-journey { width: 100%; }
 </style>
 </head>
 <body class="lk-embed" data-s2-styles="false">
@@ -163,7 +164,10 @@ function render() {
       if (shipping) { shipping.cls = "primary"; shipping.onComplete = refreshOverview; h += S2.bar([shipping]); }
       h += '</div>';
     }
-    h += '<div class="lk-journey" style="margin-top:16px">' + STAGES.map(function (s, i) {
+    var visibleStages = o.lam_transactiontype === 520000001 || o.lam_transactiontype === 520000005
+      ? STAGES.filter(function (s) { return s !== "Resourcing" && s !== "DTOR" && s !== "PTOR"; }) : STAGES;
+    h += '<div class="lk-journey" style="margin-top:16px">' + visibleStages.map(function (s) {
+      var i = STAGES.indexOf(s);
       return '<div class="st ' + (i < stage ? "done" : i === stage ? "cur" : "") + '" title="' + LK.esc(s) + '"><div class="bar"></div><div class="nm">' +
         LK.esc(s.replace("Commercial / Negotiate", "Negotiate")) + '</div></div>'; }).join("") + '</div>';
     if (g) {

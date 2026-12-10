@@ -105,23 +105,33 @@ test("the installed-tool button opens the asset linked to this opportunity", asy
         const state = {
             stage: "Qualification", processId: "e94b7573-a72e-5dc6-8009-713f3987fda1", opportunityType: 520000000,
             config: { lam_strategicopportunityprocess: { Qualification: { approval: true, approver: "Sales Director (strategic accounts)" } } },
-            tasks: [], reads: [], writes: []
+            path: ["Research", "Sizing", "Resourcing", "Qualification", "DTOR", "PTOR", "Commercial / Negotiate", "Ramp"],
+            tasks: [], reads: [], writes: [], notifications: []
         };
         const fc = {
             data: {
                 entity: { getId: () => "{opportunity-1}" },
+                save: async () => { state.saves = (state.saves || 0) + 1; },
                 process: {
                     getActiveProcess: () => ({ getId: () => state.processId }),
                     getActiveStage: () => ({ getName: () => state.stage, getSteps: () => ({ forEach() {} }) }),
-                    getActivePath: () => ({ getLength: () => 8 }),
+                    getActivePath: () => ({ getLength: () => state.path.length,
+                        forEach: callback => state.path.forEach(name => callback({ getName: () => name })) }),
+                    getEnabledProcesses: callback => callback({
+                        "775a095d-1328-54f5-baee-a31a190ecf2c": "Software and Services",
+                        "30913116-4fe7-5bce-b738-bba4dd214e49": "Lam Transaction"
+                    }),
+                    setActiveProcess: (id, callback) => { state.processId = id; callback("success"); },
                     addOnStageChange() {},
                     addOnPreStageChange: handler => { state.beforeMove = handler; }
                 }
             },
             getAttribute: name => name === "name" ? { getValue: () => "Current opportunity" } :
-                name === "lam_opptype" ? { getValue: () => state.opportunityType, addOnChange() {} } : null,
+                name === "lam_opptype" ? { getValue: () => state.opportunityType, addOnChange() {} } :
+                name === "lam_transactiontype" ? { getValue: () => state.transactionType,
+                    addOnChange: callback => { state.transactionChanged = callback; } } : null,
             getControl: () => null,
-            ui: { clearFormNotification() {}, setFormNotification() {}, getFormType: () => 2,
+            ui: { clearFormNotification() {}, setFormNotification: message => state.notifications.push(message), getFormType: () => 2,
                 process: { setVisible: visible => { state.processBarVisible = visible; } } }
         };
         const context = {
@@ -136,6 +146,17 @@ test("the installed-tool button opens the asset linked to this opportunity", asy
                             return { entities: [{ defaultvalue: JSON.stringify(state.config),
                                 environmentvariabledefinition_environmentvariablevalue: state.override === undefined ? [] : [{ value: state.override }] }] };
                         }
+                        if (entity === "processstage") {
+                            const names = query.includes("30913116-4fe7-5bce-b738-bba4dd214e49") ?
+                                ["Research", "Sizing", "Resourcing", "Qualification", "DTOR", "PTOR", "Commercial / Negotiate", "Ramp"] :
+                                ["Research", "Sizing", "Qualification", "Commercial / Negotiate", "Ramp"];
+                            return { entities: names
+                                .map(name => ({ stagename: name.toLowerCase().replace(/[^a-z0-9]/g, ""),
+                                    processstageid: "stage-" + name })) };
+                        }
+                        if (entity === "lam_servicestransactionprocess" || entity === "lam_transactionopportunityprocess") {
+                            return { entities: [{ businessprocessflowinstanceid: "short-instance" }] };
+                        }
                         const subject = /subject eq '([^']+)'/.exec(query);
                         return { entities: state.tasks.filter(task => (!subject || task.subject === subject[1]) &&
                             (!query.includes("statecode eq 1") || task.statecode === 1)).slice(0, 1) };
@@ -148,7 +169,9 @@ test("the installed-tool button opens the asset linked to this opportunity", asy
                     updateRecord: async (entity, id, body) => {
                         state.writes.push({ entity, id, body });
                         if (entity === "task") { Object.assign(state.tasks.find(task => task.activityid === id), body); }
-                    }
+                    },
+                    online: { execute: async req => { state.writes.push({ operation: req.getMetadata().operationName,
+                        process: req.NewProcess.id }); return { ok: true }; } }
                 }
             }
         };
@@ -183,6 +206,107 @@ test("the installed-tool button opens the asset linked to this opportunity", asy
         commands.onLoad({ getFormContext: () => fc });
         assert.equal(state.processBarVisible, false);
         assert.deepEqual(state.writes, []);
+    });
+
+    test("Software and Services render five stages with the same full-width journey; equipment retains eight", async () => {
+        for (const transaction of [520000001, 520000005, 520000000, 520000002, 520000003, 520000004, null]) {
+            const card = await overview({ name: "Stage path", lam_transactiontype: transaction, lam_stage: 520000006 });
+            const journey = card.elements["#hero"].innerHTML.split('class="lk-journey"')[1].split('<div class="gate">')[0];
+            const shortened = transaction === 520000001 || transaction === 520000005;
+            assert.equal((journey.match(/class="st /g) || []).length, shortened ? 5 : 8);
+            assert.equal(journey.includes('title="Resourcing"'), !shortened);
+            assert.equal(journey.includes('title="DTOR"'), !shortened);
+            assert.equal(journey.includes('title="PTOR"'), !shortened);
+            assert.match(journey, /class="st cur" title="Commercial \/ Negotiate"/);
+        }
+    });
+
+    test("short-path Qualification approval targets Negotiate and cannot reuse an old Qualification-to-DTOR approval", async () => {
+        const { state, fc, commands } = gateCommands();
+        state.processId = "0f23b858-310d-5265-86f5-a2bd53bcd7d5";
+        state.transactionType = 520000001;
+        state.path = ["Research", "Sizing", "Qualification", "Commercial / Negotiate", "Ramp"];
+        state.tasks.push({ subject: "Gate approval: Qualification \u2192 DTOR", statecode: 1 });
+        commands.onLoad({ getFormContext: () => fc });
+        await new Promise(resolve => setImmediate(resolve));
+        let blocked = false;
+        state.beforeMove({ getFormContext: () => fc, getEventArgs: () => ({
+            getDirection: () => "Next", preventDefault: () => { blocked = true; }
+        }) });
+        assert.equal(blocked, true);
+        const gate = await commands.getGateApproval(fc);
+        assert.equal(gate.next, "Commercial / Negotiate");
+        assert.equal(gate.task, null);
+        await commands.requestGateApproval(fc, gate);
+        const pending = await commands.getGateApproval(fc);
+        await commands.approveGate(fc, pending);
+        assert.equal(state.tasks.at(-1).subject, "Gate approval: Qualification \u2192 Commercial / Negotiate");
+        assert.equal(state.tasks.at(-1).statecode, 1);
+    });
+
+    test("switching a transaction to Services maps PTOR to Negotiate without resetting its stage or fabricating an approval", async () => {
+        const { state, fc, commands } = gateCommands();
+        state.opportunityType = 520000002;
+        state.processId = "30913116-4fe7-5bce-b738-bba4dd214e49";
+        state.stage = "PTOR";
+        commands.onLoad({ getFormContext: () => fc });
+        state.transactionType = 520000001;
+        state.transactionChanged();
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(state.saves, 1);
+        assert.equal(state.processId, "775a095d-1328-54f5-baee-a31a190ecf2c");
+        const instance = state.writes.find(write => write.entity === "lam_servicestransactionprocess").body;
+        assert.equal(instance["activestageid@odata.bind"], "/processstages(stage-Commercial / Negotiate)");
+        assert.equal(instance.traversedpath, "stage-Research,stage-Sizing,stage-Qualification,stage-Commercial / Negotiate");
+        assert.deepEqual(state.writes.filter(write => write.entity === "opportunity").map(write => write.body.lam_stage), [520000006]);
+        assert.equal(state.writes.some(write => write.entity === "task"), false);
+        assert.deepEqual(state.notifications, []);
+    });
+
+    test("a failed process switch is reported and never writes an invented stage or approval", async () => {
+        const { state, fc, commands } = gateCommands();
+        state.opportunityType = 520000002;
+        state.processId = "30913116-4fe7-5bce-b738-bba4dd214e49";
+        commands.onLoad({ getFormContext: () => fc });
+        await new Promise(resolve => setImmediate(resolve));
+        state.readError = "Stage definitions unavailable";
+        state.transactionType = 520000005;
+        state.transactionChanged();
+        await new Promise(resolve => setImmediate(resolve));
+        assert.match(state.notifications.at(-1), /Could not switch the Lam process: Stage definitions unavailable/);
+        assert.deepEqual(state.writes, []);
+    });
+
+    test("a new Software opportunity on the default Qualify stage starts the short Lam path at Research", async () => {
+        const { state, fc, commands } = gateCommands();
+        Object.assign(state, { opportunityType: 520000002, transactionType: 520000005,
+            processId: "3e8ebee6-a2bc-4451-9c5f-b146b085413a", stage: "Qualify" });
+        commands.onLoad({ getFormContext: () => fc });
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(state.processId, "775a095d-1328-54f5-baee-a31a190ecf2c");
+        const instance = state.writes.find(write => write.entity === "lam_servicestransactionprocess").body;
+        assert.equal(instance["activestageid@odata.bind"], "/processstages(stage-Research)");
+        assert.equal(instance.traversedpath, "stage-Research");
+        assert.deepEqual(state.writes.filter(write => write.entity === "opportunity").map(write => write.body.lam_stage), [520000000]);
+        assert.equal(state.saves, undefined);
+        assert.deepEqual(state.notifications, []);
+    });
+
+    test("changing Services back to Tools restores the eight-stage process without losing Negotiate", async () => {
+        const { state, fc, commands } = gateCommands();
+        Object.assign(state, { opportunityType: 520000002, transactionType: 520000001,
+            processId: "775a095d-1328-54f5-baee-a31a190ecf2c", stage: "Commercial / Negotiate" });
+        commands.onLoad({ getFormContext: () => fc });
+        state.transactionType = 520000000;
+        state.transactionChanged();
+        await new Promise(resolve => setImmediate(resolve));
+        assert.equal(state.processId, "30913116-4fe7-5bce-b738-bba4dd214e49");
+        const instance = state.writes.find(write => write.entity === "lam_transactionopportunityprocess").body;
+        assert.equal(instance["activestageid@odata.bind"], "/processstages(stage-Commercial / Negotiate)");
+        assert.equal(instance.traversedpath.split(",").length, 7);
+        assert.deepEqual(state.writes.filter(write => write.entity === "opportunity").map(write => write.body.lam_stage), [520000006]);
+        assert.equal(state.writes.some(write => write.entity === "task"), false);
+        assert.deepEqual(state.notifications, []);
     });
 
     test("current-gate controls request and approve on the opportunity, then show approved state", async () => {

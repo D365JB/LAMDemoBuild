@@ -65,6 +65,7 @@ jobs:
       spares: ${{ steps.p.outputs.spares }}
       base: ${{ steps.p.outputs.base }}
       quick_find: ${{ steps.p.outputs.quick_find }}
+      opportunity_paths: ${{ steps.p.outputs.opportunity_paths }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -90,6 +91,7 @@ jobs:
             echo "pack=$(has '^(provision/(load_seed|provision_schema|provision_processes|build_reset_pack|prepare_s3_spares|prepare_s2_eval|reset_s1_package)\.py|provision/seed_ext/|data/(seed|seed_ext|notices|po)/|agents/A07-change-assessment/tests\.jsonl)')" >> "$GITHUB_OUTPUT"
             echo "spares=$(has '^provision/(prepare_s3_spares\.py|seed_ext/s3_spares\.py)$')" >> "$GITHUB_OUTPUT"
             echo "quick_find=$(has '^(provision/quick_find\.py|solution/LamSales/Entities/Opportunity/SavedQueries/)')" >> "$GITHUB_OUTPUT"
+            echo "opportunity_paths=$(has '^provision/(provision_opportunity_paths|provision_processes)\.py$')" >> "$GITHUB_OUTPUT"
           else
             echo "web=${{ inputs.web_resources == true }}" >> "$GITHUB_OUTPUT"
             echo "web_all=${{ inputs.web_resources == true }}" >> "$GITHUB_OUTPUT"
@@ -97,10 +99,28 @@ jobs:
             echo "pack=${{ inputs.reset_pack == true }}" >> "$GITHUB_OUTPUT"
           fi
 
+  opportunity-paths:
+    needs: plan
+    if: needs.plan.outputs.opportunity_paths == 'true'
+    runs-on: windows-latest
+    steps:
+      - run: git config --global core.autocrlf true
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+      - name: Publish Software and Services paths and migrate eligible open opportunities
+        run: python provision/provision_opportunity_paths.py --org ${{ env.FORGE_URL }}
+
   # Windows runners throughout: laptops publish CRLF working copies, so this keeps forge byte-identical whoever deploys
   web-resources:
-    needs: plan
-    if: needs.plan.outputs.web == 'true'
+    needs: [plan, opportunity-paths]
+    if: ${{ !cancelled() && needs.plan.outputs.web == 'true' && (needs.opportunity-paths.result == 'success' || needs.opportunity-paths.result == 'skipped') }}
     runs-on: windows-latest
     steps:
       - run: git config --global core.autocrlf true
@@ -156,8 +176,8 @@ jobs:
           throw "$base/health did not answer"
 
   reset-pack:
-    needs: plan
-    if: needs.plan.outputs.pack == 'true'
+    needs: [plan, opportunity-paths]
+    if: ${{ !cancelled() && needs.plan.outputs.pack == 'true' && (needs.opportunity-paths.result == 'success' || needs.opportunity-paths.result == 'skipped') }}
     runs-on: windows-latest
     steps:
       - run: git config --global core.autocrlf true
@@ -178,7 +198,7 @@ jobs:
         run: python provision/prepare_s3_spares.py --org ${{ env.FORGE_URL }} --apply
 
   drift-check:
-    needs: [plan, web-resources, integration, reset-pack]
+    needs: [plan, opportunity-paths, web-resources, integration, reset-pack]
     if: ${{ !cancelled() && needs.plan.result == 'success' }}
     runs-on: windows-latest
     steps:
