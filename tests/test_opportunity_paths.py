@@ -37,7 +37,8 @@ class OpportunityPathTests(unittest.TestCase):
                             deploy(api)
                 added = next(c.args[2]["Components"] for c in api.call.call_args_list if c.args[:2] == ("POST", "AddAppComponents"))
                 self.assertEqual([c for c in added if "workflowid" not in c],
-                                 [{"@odata.type": "Microsoft.Dynamics.CRM." + n} for n in names])
+                                 [{"@odata.type": "Microsoft.Dynamics.CRM." + n,
+                                   "businessprocessflowinstanceid": "table-" + n} for n in names])
 
     def test_metadata_only_publication_includes_only_its_dependent_web_resources_once(self):
         names = ["lam_/scripts/opportunity.js", "lam_/html/oppoverview.html", "lam_/html/gap_s1a.html"]

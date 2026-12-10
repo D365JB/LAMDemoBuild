@@ -59,7 +59,7 @@ def deploy(api):
         uname = p["uniquename"]
         mid = api.call("GET", f"EntityDefinitions(LogicalName='{uname}')?$select=MetadataId", solution=False)["MetadataId"]
         components.extend([{"@odata.type": "Microsoft.Dynamics.CRM.workflow", "workflowid": gid(uname)},
-                           {"@odata.type": f"Microsoft.Dynamics.CRM.{uname}"}])
+                           {"@odata.type": f"Microsoft.Dynamics.CRM.{uname}", "businessprocessflowinstanceid": mid}])
         expected.update({(29, gid(uname)), (1, mid)})
     for name in [APP] + OOB_SALES_APPS:
         apps = api.call("GET", f"appmodules?$select=appmoduleid&$filter=uniquename eq '{name}'", solution=False)["value"]
