@@ -1196,10 +1196,46 @@ def load_processes(L, ctx):
             L._failed(f"process {r['oppid']}", e)
 
 
+def clear_services_reset_leftovers(L, opportunity_ids):
+    """Retire generated services requests and remove proven orphan entitlements from older resets."""
+    for e in L.q("entitlements?$select=entitlementid,name,description,statecode&$filter=_lam_agreement_value eq null"
+                 " and lam_entitlementtype eq 520000001"):
+        contract = (e.get("description") or "").partition(" from contract ")[2].partition(" (SAP S/4 ")[0]
+        if not contract.isdigit() or not (e.get("name") or "").startswith(f"ENT-{contract}-"):
+            continue
+        if L.q(f"msdyn_agreements?$select=msdyn_agreementid&$filter=lam_contractnumber eq '{contract}'&$top=1"):
+            continue
+        if e.get("statecode") != 0:
+            L.api.call("PATCH", f"entitlements({e['entitlementid']})", {"statecode": 0, "statuscode": 0}, solution=False)
+        L.api.call("DELETE", f"entitlements({e['entitlementid']})", solution=False)
+        print(f"  removed orphan entitlement {e['name']}")
+    scope = " or ".join(["_lam_opportunity_value eq null"] +
+                        [f"_lam_opportunity_value eq {oid}" for oid in opportunity_ids])
+    for log in L.q("lam_integrationlogs?$select=lam_integrationlogid,lam_request,lam_response,_lam_opportunity_value"
+                   "&$filter=lam_operation eq 'RequestApproval' and lam_logstatus ne 520000004"
+                   f" and lam_logstatus ne 520000002 and ({scope})"):
+        request = json.loads(log.get("lam_request") or "{}")
+        title = (request.get("title") or "").lower()
+        if not log.get("_lam_opportunity_value") and not (
+                title.startswith("deal approval (") and
+                ((request.get("role") or "").startswith("Services ") or " services" in title or " renewal of " in title)):
+            continue
+        response = json.loads(log.get("lam_response") or "{}")
+        response.update(outcome="Superseded", reason="Scenario 3 reset retired the associated services deal.")
+        L.api.call("PATCH", f"lam_integrationlogs({log['lam_integrationlogid']})",
+                   {"lam_logstatus": 520000004,
+                    "lam_businessstate": "Superseded by Scenario 3 reset; this services approval request is no longer actionable.",
+                    "lam_response": json.dumps(response, indent=2)}, solution=False)
+        print(f"  retired services approval request {log['lam_integrationlogid']}")
+
+
 def load_services(L, ctx):
     """Demo reset for Act III 3.1: remove what Account 360 / Icertis / activation created, clear asset coverage."""
     print("services reset (Account 360 coverage, services deals, Icertis contracts, entitlements)")
     api = L.api
+    generated = "(startswith(description,'Created from Account 360') or startswith(description,'Created from renewal'))"
+    opps = L.q(f"opportunities?$select=opportunityid,lam_oppid,_lam_deal_value&$filter={generated}")
+    clear_services_reset_leftovers(L, [o["opportunityid"] for o in opps])
     made = L.q("msdyn_agreements?$select=msdyn_agreementid,lam_contractnumber,msdyn_systemstatus&$filter=startswith(msdyn_description,'Created from Icertis')")
     for g in made:
         for e in L.q(f"entitlements?$select=entitlementid,name&$filter=_lam_agreement_value eq {g['msdyn_agreementid']}"):
@@ -1222,7 +1258,6 @@ def load_services(L, ctx):
             print(f"  deleted contract {g['lam_contractnumber']}")
         except RuntimeError as ex:
             L._failed(f"delete contract {g['lam_contractnumber']}", ex)
-    generated = "(startswith(description,'Created from Account 360') or startswith(description,'Created from renewal'))"
     for q in L.q(f"quotes?$select=quoteid,lam_quoteversionid,statecode&$filter={generated}"):
         try:
             if q.get("statecode") not in (0, None):
@@ -1231,7 +1266,6 @@ def load_services(L, ctx):
             print(f"  deleted services quote {q['lam_quoteversionid']}")
         except RuntimeError as ex:
             L._failed(f"delete quote {q['lam_quoteversionid']}", ex)
-    opps = L.q(f"opportunities?$select=opportunityid,lam_oppid,_lam_deal_value&$filter={generated}")
     for o in sorted(opps, key=lambda o: o.get("_lam_deal_value") is None):  # CIDs before their deal
         try:
             api.call("DELETE", f"opportunities({o['opportunityid']})", solution=False)

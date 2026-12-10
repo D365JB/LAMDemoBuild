@@ -273,7 +273,7 @@ test("Dataverse errors are displayed instead of rendering success-shaped empty d
 
 test("renewal and strategic tabs restrict their demo records to the current account", async () => {
     for (const [tab, entity, field] of [
-        ["renewal", "quotes", "_customerid_value"],
+        ["renewal", "msdyn_agreements", "_msdyn_serviceaccount_value"],
         ["strategic", "opportunities", "_parentaccountid_value"]
     ]) {
         const page = await consolePage(tab, accountResponse);

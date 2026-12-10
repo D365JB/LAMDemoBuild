@@ -1446,6 +1446,7 @@ Numbers (70005 / 12351 / 400312) are the next free ones, so they move up if Scen
 
 ### Before the demo
 - Contract **456800** must be Active (Scene 3.1a).
+- After a Scenario 3 reset, wait for the backend result **Reset complete** before starting again. Reset retires open requests for generated services deals and removes generated service entitlements whose source agreement no longer exists; approval history from deleted deals must not remain actionable.
 - Presenter **Scenario 3 → 3.4b** opens **Agreement 456800 → Overview**, not a standalone Contract Desk.
 - Open the Agreement's **Contract Desk** tab and scroll to **Renewal sweep**. Use **Run renewal sweep**, not the **Generate Renewal** ribbon command used for 345345 in Scene 3.4a.
 - The sweep's result card immediately supplies **Renewal Deal**, **Renewal CID** and **Renewal Quote** buttons. The Agreement Overview checks for them every eight seconds, including when records are deleted and regenerated; no page refresh is needed.
