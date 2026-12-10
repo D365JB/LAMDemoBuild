@@ -57,6 +57,8 @@
   .uc .ucn { font: 700 11px var(--font); letter-spacing: .04em; text-transform: uppercase; color: var(--brand); }
   .uc .pg { font: 600 11px var(--font); color: var(--ink3); background: #eceef1; border-radius: 6px; padding: 2px 7px; }
   .uc .ask { font-size: 12.5px; color: var(--ink2); margin-top: 3px; } .uc .ask b { color: var(--ink); font-weight: 600; }
+  .uc .ask ul { margin: 5px 0 0; padding-left: 18px; line-height: 1.5; }
+  .uc .ask li + li { margin-top: 3px; }
   .ref { font: 600 10.5px var(--font); color: var(--ink3); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
   .aitag { font: 600 10.5px var(--font); color: #6b4fd8; background: #f1edfd; border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
   .dep { font-size: 11.5px; color: #8a5a00; margin-top: 2px; }
@@ -113,7 +115,7 @@
   /* Acts follow the POC Scenarios PDF: one act per scenario, scenes grouped under the PDF use case they prove.
      no = PDF-based scene ID shown on screen; ref = the scene number the deck and runbook use; tk = Tell story key (only where a story exists);
      ai = PDF AI step shown in the scene; dep = run-order note; miss = toast when the start record is made by an earlier scene. */
-  function U(id, t, p, ask, scenes) { var u = { id: id, t: t, p: p, ask: ask }; scenes.forEach(function (s) { s.uc = u; }); return scenes; }
+  function U(id, t, p, outcomes, scenes) { var u = { id: id, t: t, p: p, outcomes: outcomes }; scenes.forEach(function (s) { s.uc = u; }); return scenes; }
   function wo(n) { return { e: "msdyn_workorder", set: "msdyn_workorders", f: "msdyn_name eq '" + n + "'" }; }
   function cas(n) { return { e: "incident", set: "incidents", f: "lam_caseid eq '" + n + "'" }; }
   var T21345 = { e: "msdyn_customerasset", set: "msdyn_customerassets", f: "msdyn_name eq '21345 - Kiyo GX'" };
@@ -126,7 +128,12 @@
           want: function (r) { return r.length === 1 && r[0].lam_oppid === "PKG-1001"; }, got: function (r) { return r.map(function (x) { return x.lam_oppid || x.name; }).join(", ") || "none"; }, cmd: "gaps" }],
       rs: ["accounts,leads", "opportunities,processes,quotes", "bookings", "gaps"],
       scenes: [].concat(
-        U("1.1", "Two tools for an existing account", "p15", "Two tools of one model for two fabs: configuration A repeated, configuration B first-of-its-kind; configurable stages and gates, quote, slot, approvals, PO to booking.", [
+        U("1.1", "Two tools for an existing account", "p15", [
+          "Support two fabs buying the same tool model: a repeat configuration and a first-of-kind configuration for the customer.",
+          "Create one transactional opportunity and quote per tool, presented in a single combined proposal.",
+          "Apply Lam-configurable stage gates, target-pricing rules and governed quote and deal approvals.",
+          "Link quote-based slotting, PO validation and booking to the correct opportunities, warranty entitlements and value roll-up."
+        ], [
           { no: "1.1a", ref: "1.1", tk: "s1.1", t: "Account 360 and the strategic opportunity", who: "Sales Rep", c: "Customer 1 APAC Ltd. \u2192 opportunity 90001", go: opp("90001") },
           { no: "1.1b", ref: "1.7", t: "Configurable stage gates and booked roll-up", who: "Sales Manager", c: "Opportunity 90006 \u2192 Overview, gates, 90001 roll-up", go: opp("90006") },
           { no: "1.1c", ref: "1.2", tk: "s1.2", t: "Quote: configure, version, price (configuration A)", who: "Sales Ops", c: "Quote 400123_v3 \u2192 Validate Config (SAP VC)", go: quote("400123_v3") },
@@ -134,49 +141,104 @@
           { no: "1.1e", ref: "1.3", tk: "s1.3", t: "Slot request: Kinaxis to SAP", who: "Sales Ops", c: "Opportunity 23456 \u2192 Request Slot (Kinaxis)", go: opp("23456") },
           { no: "1.1f", ref: "1.4", tk: "s1.4", t: "Deal cost change and targeted re-approval", who: "Deal Desk", c: "Deal 70001 \u2192 change cost, only the affected approver re-approves", go: opp("70001") },
           { no: "1.1g", ref: "1.5", tk: "s1.5", t: "PO Intake agent on ten POs, then booking", who: "Order Manager", c: "PO board \u2192 Run intake agent", page: "pointake", ai: "\u00a75.4 AI step \u00b7 p19", dep: "Run before 1.3a: it holds PO 4500098767" }]),
-        U("1.2", "System plus services on the same deal", "p17", "Recommended services attached to the configured tool, each service line linked to the tool it covers, quoted and ordered on the same transaction.", [
+        U("1.2", "System plus services on the same deal", "p17", [
+          "Sell recommended services with the configured tool, recording a reason if a service is removed.",
+          "Keep tool and service lines in one quote and one deal, linked to their tools and opportunities without double-counting.",
+          "Use one PO and accepted-quote reference to generate the tool order, service order, contract, project and entitlements."
+        ], [
           { no: "1.2a", ref: "1.9", t: "One quote for tools and services", who: "Sales Rep", c: "Opportunity 90006 \u2192 Tools & services", go: opp("90006") },
           { no: "1.2b", ref: "1.11", t: "One PO, two tools and a service", who: "Order Manager", c: "Order cockpit \u2192 Multi-line PO (PO 779)", page: "gap_s1b_cockpit" }]),
-        U("1.3", "New account", "p17", "A customer Lam has never sold to: new customer request from CRM, MDM duplicate and sanctions review, configurable customer statuses and what each status allows.", [
+        U("1.3", "New account", "p17", [
+          "Onboard a new customer without creating competing master records.",
+          "Complete duplicate, alias and sanctions checks through the MDM process.",
+          "Use customer status to control quoting and booking, and release held orders after activation."
+        ], [
           { no: "1.3a", ref: "1.6a", tk: "s1.6a", t: "New customer through MDM", who: "Master Data", c: "Lead NCR-2002 (Cust-1 APAC Co.) \u2192 duplicate block; then lead NCR-2003 (Customer 4 Foundry) \u2192 activation", go: { e: "lead", set: "leads", f: "contains(subject,'NCR-2002')" }, dep: "Run after 1.1g" }]),
-        U("1.4", "Deal changes in flight", "p18", "From the approved deal: package and configuration changes, book the revised package, then change it after booking; an opportunity added after approval.", [
+        U("1.4", "Deal changes in flight", "p18", [
+          "Change an approved deal's scope, configurations and opportunity package without re-entry or duplicated booked value.",
+          "Re-engage affected approvers and carry approved changes through booking and post-booking change orders.",
+          "Keep customer commitments, supply demand and financial forecasts aligned as the deal changes."
+        ], [
           { no: "1.4a", ref: "1.10", t: "Approved deal changes and change orders", who: "BD / Order Manager", c: "Customer 1 APAC Ltd. \u2192 Deals & Packages \u2192 Move, Quote & slot, PO, Change order", go: DPKG },
           { no: "1.4b", ref: "1.6b", tk: "s1.6b", t: "Forecast publish: Kinaxis and Workday Adaptive", who: "Sales Rep", c: "Opportunity 78689 Fleet Matching \u2192 change category, publish", go: opp("78689") },
           { no: "1.4c", ref: "1.13", t: "Forecast, prospect slot and lineage", who: "Sales Manager", c: "Customer 1 APAC Ltd. \u2192 Deals & Packages \u2192 Forecast; Lead NCR-2003 \u2192 Prospect slot", go: DPKG }]),
-        U("1.5", "Tools under a volume purchase agreement", "p19", "A three-year VPA approved as a deal before its tools exist; tools created, quoted and booked against it; a release outside the agreed discount.", [
+        U("1.5", "Tools under a volume purchase agreement", "p19", [
+          "Approve a three-year agreement's tool volumes, prices and discount ranges before individual tools are defined.",
+          "Create, quote and book releases against the agreement with cumulative volume and value visibility.",
+          "Hold out-of-band releases and route the exception to the affected approvers."
+        ], [
           { no: "1.5a", ref: "1.12", t: "Volume purchase agreement end to end", who: "BD / approvers", c: "Customer 1 APAC Ltd. \u2192 Deals & Packages \u2192 VPA \u2192 Create VPA-5002 from 90001", go: DPKG },
           { no: "1.5b", ref: "1.6c", tk: "s1.6c", t: "VPA release outside the agreed discount", who: "Order Manager", c: "Opportunity VPA-5001 \u2192 targeted exception approval for PO 4500098774", go: opp("VPA-5001") }])) },
     { n: "2", t: "Commercial variants", s: "Scenario 2 \u00b7 PDF p22\u201327", checks: [poChk("4500098775"), poChk("4500098776"), poChk("4500099136", "s2eval")],
       rs: ["opportunities,processes,quotes", "bookings", "gaps"],
       scenes: [].concat(
-        U("2.1", "Refurbished or used tool", "p23", "A tool reused from another application and fab: its own transaction type, pricing method and source; otherwise the new-tool flow.", [
+        U("2.1", "Refurbished or used tool", "p23", [
+          "Sell a tool reused from another application or fab within the same controlled sales flow as new equipment.",
+          "Apply the refurbished or used transaction type's own pricing method and price source.",
+          "Keep original and new application and fab lineage, forecasts and booked value connected through the standard sales flow."
+        ], [
           { no: "2.1a", ref: "2.1", tk: "s2.1", t: "Refurbished tool: Reliant pricing", who: "Sales Ops", c: "Quote 400134_v1 \u2192 Validate Config", go: quote("400134_v1") },
           { no: "2.1b", ref: "2.6", t: "Variant rules, transaction types, net tool requirement", who: "Sales Ops", c: "Deal 70004 \u2192 Rules & Revisions; Strategic 90001 \u2192 Net Tool Requirement", go: opp("70004") }]),
-        U("2.2", "Upgrade on an installed tool", "p24", "The upgrade configured against the tool as it is maintained today, with the knowledge to decide whether it applies.", [
+        U("2.2", "Upgrade on an installed tool", "p24", [
+          "Determine upgrade applicability from the tool's current as-maintained configuration, not just its original build.",
+          "Use governed product knowledge to explain incompatible options and prevent invalid quotes.",
+          "Identify stale installed-base data and route correction to the responsible steward before deciding compatibility.",
+          "Link the booked upgrade to the installed equipment and create entitlements from what was sold."
+        ], [
           { no: "2.2a", ref: "2.2", tk: "s2.2", t: "Upgrade against the as-maintained installed base", who: "Sales Ops", c: "Quote 400128_v1 (tool 21345) \u2192 Validate Config", go: quote("400128_v1") }]),
-        U("2.3", "Evaluation tool", "p24", "Lam ships and owns the tool until buy-out or return; slotting and shipping approvals recorded separately; show both outcomes.", [
+        U("2.3", "Evaluation tool", "p24", [
+          "Ship an evaluation tool on a zero-value PO while retaining Lam ownership.",
+          "Control slotting and shipping with separately recorded approvals and visibility of the evaluation window.",
+          "Handle extension, buy-out or return with traceable acceptance, ownership and commercial outcomes."
+        ], [
           { no: "2.3a", ref: "2.3", tk: "s2.3", t: "Evaluation tool: zero-value PO, gates, buy-out or return", who: "Order Manager", c: "PO Intake Board \u2192 PO 4500098775", page: "pointake", ai: "\u00a76.4 AI step \u00b7 p26" },
           { no: "2.3b", ref: "2.8", t: "Evaluation: gates in any order, return, overdue, buy-out", who: "Order Manager", c: "Tool EV-23464 \u2192 Evaluation tab (other evaluations: EV-23469 / EV-23466; buy-out PO 4500099136)", refreshBuyout: true, go: { e: "msdyn_customerasset", set: "msdyn_customerassets", f: "startswith(msdyn_name,'EV-23464')", tab: "s2_evaluation" } }]),
-        U("2.4", "Software", "p25", "A subscription quoted in the same CPQ as tools, licensed at booking and set up for renewal at booking; not slotted.", [
+        U("2.4", "Software", "p25", [
+          "Sell software subscriptions for installed tools through the same CPQ and PO intake as equipment.",
+          "Apply subscription terms, renewal uplift, discount-tier approvals and Legal review of custom terms.",
+          "Create the accepted-quote order, license keys and sold entitlements at booking, without slotting.",
+          "Generate the linked renewal opportunity and quote at booking using the agreed uplift."
+        ], [
           { no: "2.4a", ref: "2.4", tk: "s2.4", t: "Software: license keys and renewal at booking", who: "Order Manager", c: "Opportunity 23463 \u2192 book PO 4500098776", go: opp("23463"), ai: "\u00a76.4 AI step \u00b7 p26" },
           { no: "2.4b", ref: "2.9", t: "Software: tier approval, Legal, keys, renewal", who: "Order Manager", c: "PO 4500098776 \u2192 Software", go: po("4500098776") }]),
-        U("2.5", "Revision of an approved quote", "p25", "Revise the approved quote inside and outside the guardrails, then a negotiation change that reopens deal approval.", [
+        U("2.5", "Revision of an approved quote", "p25", [
+          "Revise an approved quote while retaining version history and the link to its deal.",
+          "Automatically re-approve changes within approved guardrails, with the reason recorded.",
+          "Reopen approval for negotiation or configuration changes outside the guardrails, involving only affected approvers."
+        ], [
           { no: "2.5a", ref: "2.5", tk: "s2.5", t: "Quote revision inside vs. outside guardrails", who: "Sales Ops", c: "Quote 400123_v3 \u2192 New Version", go: quote("400123_v3") },
           { no: "2.5b", ref: "2.10", t: "Revisions of the approved refurb quote", who: "Sales Ops", c: "Deal 70004 \u2192 Rules & Revisions (400134): config change last", go: opp("70004") }])) },
     { n: "3", t: "Service-only deal", s: "Scenario 3 \u00b7 PDF p29\u201335", checks: [dealChk("70002", "Draft", "services")],
       rs: ["services", "gaps"],
       scenes: [].concat(
-        U("3.1", "Service contract for installed tools not under contract", "p31", "Two tools leaving warranty and one uncovered: sell a configurable contract from the account 360 through quote, approval, legal review, signature and activation.", [
+        U("3.1", "Service contract for installed tools not under contract", "p31", [
+          "Identify installed tools leaving warranty or lacking coverage from the account's consolidated view.",
+          "Configure and price service scope per tool in the same CPQ, including optional features and aligned contract dates.",
+          "Keep Services Finance, business, Quote Approver and Legal checkpoints distinct before quote release and signature.",
+          "Activate coverage on the agreed start date after signature and clean booking, linking entitlements to sold tools and lines."
+        ], [
           { no: "3.1a", ref: "3.1", tk: "s3.1", t: "Account 360 to services contract", who: "Account Manager", c: "Customer 1 APAC Ltd. \u2192 scan coverage \u2192 services deal", go: { e: "account", set: "accounts", f: "name eq 'Customer 1 APAC Ltd.'" }, ai: "\u00a77.4 deal desk agent \u00b7 p34" },
           { no: "3.1b", ref: "3.9", t: "Contracts and entitlements in MyLam", who: "Customer (Mei)", c: "MyLam portal \u2192 Equipment & contracts", url: PORTAL }]),
-        U("3.2", "Complex results-based contract", "p32", "Standard and optional features each priced from its cost model; revenue and margin reviewed before the contract is quoted.", [
+        U("3.2", "Complex results-based contract", "p32", [
+          "Build a results-based service offer with separately priced standard and optional features.",
+          "Evaluate revenue, feature costs and low/likely/high margin exposure before committing the commercial offer.",
+          "Carry reviewed terms into quoting and contracting, with controlled approvals for negotiated changes."
+        ], [
           { no: "3.2a", ref: "3.2", tk: "s3.2", t: "Results-based contract: cost model and auto-approve rule", who: "Services Ops", c: "Deal 70002 \u2192 cost model, sensitivity", go: opp("70002") },
           { no: "3.2b", ref: "3.5", t: "Results-based contract end to end", who: "Services Sales", c: "Customer 2 APAC Ltd. \u2192 Account 360 \u2192 45643/88743 \u2192 Scan coverage \u2192 Create deal", go: { e: "account", set: "accounts", f: "name eq 'Customer 2 APAC Ltd.'" } },
           { no: "3.2c", ref: "3.6", t: "Negotiated change, Legal re-approval, activation trigger", who: "Legal", c: "Agreement 345346 \u2192 Contract Desk \u2192 Negotiated change", go: { e: "msdyn_agreement", set: "msdyn_agreements", f: "lam_contractnumber eq '345346'", tab: "gaps3_desk" }, miss: "Agreement 345346 was not found. Complete Scene 3.2b before opening its Contract Desk.", dep: "Run after 3.2b" }]),
-        U("3.3", "Simple spares forecast contract", "p33", "A contract for the spares the installed tools consume at one fab, priced on a forecast of that consumption.", [
+        U("3.3", "Simple spares forecast contract", "p33", [
+          "Forecast the spares required by installed tools at a fab from consumption history or an uploaded parts list.",
+          "Resolve part transitions and price the forecast using agreed contract quantities and terms.",
+          "Review total contract value and margin, then carry the approved quote through contracting and activation."
+        ], [
           { no: "3.3a", ref: "3.3", tk: "s3.3", t: "Spares forecast contract from SAP consumption", who: "Services Sales", c: "Quote 400144 (current primary; reset: v1) \u2192 Studio \u2192 build forecast (CID 12363 / Deal 70033)", go: { e: "quote", set: "quotes", f: "startswith(lam_quoteversionid,'400144_v') and lam_isprimary eq true", tab: "lam_qtab_studio" }, miss: "Scene 3.3a working quote 400144 is missing. Run the Scenario 3 reset to restore its isolated working records." },
           { no: "3.3b", ref: "3.7", t: "Spares deal \u2192 contract 456743 \u2192 activation", who: "BD / Spares Planner", c: "Customer 1 APAC Ltd. \u2192 Service Coverage (Account 360) \u2192 tools 23435 / 567658 \u2192 Spares forecast", go: { e: "account", set: "accounts", f: "name eq 'Customer 1 APAC Ltd.'", tab: "lam_atab_svc" }, miss: "Customer 1 APAC Ltd. was not found. Restore the Scenario 3 customer before starting Scene 3.3b.", dep: "Run before 4.1b" }]),
-        U("3.4", "Renewal from the contract", "p33", "The renewal opportunity and quote generated from contract data ahead of expiration, with scope and prices reassessed.", [
+        U("3.4", "Renewal from the contract", "p33", [
+          "Generate renewal opportunities and quotes within Lam's renewal window, linked to the expiring contract with the account team notified.",
+          "Reassess scope, warranty-to-contract opportunities and current customer prices using usage and tool-health data.",
+          "Align renewal dates and proration, then approve and activate renewed coverage with source-contract traceability."
+        ], [
           { no: "3.4a", ref: "3.4", tk: "s3.4", t: "Renewal from contract data and tool health", who: "Services Ops", c: "Contract 345345 \u2192 Generate Renewal", go: { e: "msdyn_agreement", set: "msdyn_agreements", f: "msdyn_name eq '345345'" } },
           { no: "3.4b", ref: "3.8", t: "Renewal of 456800: co-term, proration, add/remove", who: "Services Sales", c: "Agreement 456800 \u2192 Overview \u2192 Contract Desk \u2192 Renewal sweep (as-of 2027-10-01)", go: { e: "msdyn_agreement", set: "msdyn_agreements", f: "lam_contractnumber eq '456800'", tab: "lam_gtab_story" }, miss: "Agreement 456800 was not found. Complete Scene 3.1a before starting Scene 3.4b.", dep: "Run after 3.1a" }])) },
     { n: "4", t: "Spares order", s: "Scenario 4 \u00b7 PDF p36\u201342", checks: [
@@ -184,19 +246,41 @@
           want: function (r) { return r.length >= 10; }, got: function (r) { return r.length + " open"; }, cmd: "spares" }],
       rs: ["spares", "gaps"],
       scenes: [].concat(
-        U("4.1", "Spares order by email", "p37", "Each email, whatever its form, becomes a case, is validated and becomes an SAP S/4HANA order without manual review.", [
+        U("4.1", "Spares order by email", "p37", [
+          "Turn differently formatted emailed purchase orders and requests into tracked spares cases.",
+          "Identify the correct customer, site, entitlement and part, including superseded or described parts.",
+          "Automate validated SAP orders and customer acknowledgments without re-keying, routing exceptions for resolution."
+        ], [
           { no: "4.1a", ref: "4.1", tk: "s4.1", t: "Spares Intake agent: run the inbox, email to order", who: "Spares CSR", c: "Inbound emails \u2192 run the agent on the inbox", list: "email", ai: "\u00a78.4 AI step \u00b7 p41" },
           { no: "4.1b", ref: "4.6", t: "Spares desk: PDF/spreadsheet POs, FRU, MDM, price, blanket, multi-ship-to", who: "Spares CSR", c: "Spares desk \u2192 EM-11.. \u2192 Run", page: "gap_s4_console", dep: "Run 3.3b first" },
           { no: "4.1c", ref: "4.10", t: "MyLam: spares order, status and tracking", who: "Customer (Mei)", c: "MyLam portal \u2192 sign in \u2192 Home", url: PORTAL }]),
-        U("4.2", "Order with a missing-price exception", "p38", "No customer price in SAP: an exception on the case, the pricing workflow resolves it, and the case continues automatically.", [
+        U("4.2", "Order with a missing-price exception", "p38", [
+          "Prevent an order from proceeding with a missing customer price or unresolved validation exception.",
+          "Route a typed exception with an owner, priority and service level, and record its resolution.",
+          "Resume the original case automatically when the exception is resolved, without restarting intake.",
+          "Consume validation from SAP and other authoritative systems rather than rebuilding their rules in CRM."
+        ], [
           { no: "4.2a", ref: "4.2", tk: "s4.2", t: "Missing price to the pricing workflow and back", who: "Spares CSR \u00b7 Pricing", c: "Case SP-4103 \u2192 exception \u2192 pricing task", go: cas("SP-4103"), miss: "Case SP-4103 is created by the Spares agent: run 4.1a first", dep: "Run after 4.1a" },
           { no: "4.2b", ref: "4.7", t: "Entitlement and validation exceptions", who: "Spares CSR", c: "Spares desk \u2192 EM-15 \u2192 SP-4004", page: "gap_s4_console" }]),
-        U("4.3", "Parts request by a field service engineer", "p39", "The engineer requests a part from the work order, worked like a customer order. One shared run with use case 5.4.", [
+        U("4.3", "Parts request by a field service engineer", "p39", [
+          "Request a part directly from the service work order using the installed tool's context.",
+          "Use the same spares validation, ordering and fulfilment flow as a customer request.",
+          "Return order status and the commit date to the linked work order; the shared run also proves use case 5.4."
+        ], [
           { no: "4.3a", ref: "5.11", t: "Field desk: parts request from the work order (shared run with 5.4a)", who: "Resident FSE", c: "WO 34534 \u2192 Field desk", go: wo("34534"), miss: "WO 34534 is created in Scenario 5 (5.5a): run it there", dep: "Runs in Scenario 5 after 5.5a" }]),
-        U("4.4", "Order change and exceptions", "p39", "A change email links to the original case as an order-change task, not a new case; other in-flight events handled on the existing case.", [
+        U("4.4", "Order change and exceptions", "p39", [
+          "Recognize a change email as work on the existing order and case, not a duplicate new request.",
+          "Assess quantity changes, cancellations, shortages and part transitions against the in-flight commitment.",
+          "Resolve or escalate exceptions while preserving the original case history and customer communication."
+        ], [
           { no: "4.4a", ref: "4.4", tk: "s4.4", t: "Order change on the open case", who: "Order admin", c: "Case 1235 \u2192 change task", go: cas("1235"), dep: "Run after 4.1a: the agent run turns change email EM-10 into the task" },
           { no: "4.4b", ref: "4.8", t: "Changes, cancellations, shortages, escalation, part transition", who: "Spares CSR", c: "Spares desk \u2192 EM-24 / EM-31 \u2192 case 1234", page: "gap_s4_console" }]),
-        U("4.5", "Case-to-supply resolution", "p40", "Stock can't meet the entitled service level: supply resolved from the case and the customer commitment kept current, without leaving the case.", [
+        U("4.5", "Case-to-supply resolution", "p40", [
+          "Resolve a stock shortfall that threatens the customer's entitled service level from the existing case.",
+          "Evaluate alternate or lateral supply and expedite options against Lam's service-level and cost thresholds.",
+          "Request new supply or escalate when the service level or expedite-cost threshold cannot be met.",
+          "Keep case, order, shipment and customer status aligned through fulfilment and close-out."
+        ], [
           { no: "4.5a", ref: "4.5", tk: "s4.4", t: "Shortfall solved from supply, commit revised", who: "Order admin", c: "Case 1235 \u2192 shipment 8013896-10-X1 \u2192 revised commit", go: cas("1235"), dep: "Run after 4.1a (same agent run as 4.4a)" },
           { no: "4.5b", ref: "4.9", t: "Shipments, delivery, invoice, close-out, quality block", who: "Spares CSR", c: "Case 1235 \u2192 Shipments \u2192 778700", page: "gap_s4_console" }])) },
     { n: "5", t: "Field service", s: "Scenario 5 \u00b7 PDF p44\u201350", checks: [
@@ -209,42 +293,89 @@
         { t: "Claim WC-5501 is Draft (5.5b submits it)", q: ["lam_warrantyclaim", "lam_name eq 'WC-5501'", "lam_claimstatus"], want: field("lam_claimstatus", "Draft"), got: shows("lam_claimstatus"), cmd: "s5" }],
       rs: ["fieldservice", "s5"],
       scenes: [].concat(
-        U("5.1", "Install planning and scheduling of the Scenario 1 tool", "p45", "From the confirmed shipment: install planned as a project with a parent install WO and task WOs, an AI micro-schedule the lead reviews, closed with customer sign-off.", [
+        U("5.1", "Install planning and scheduling of the Scenario 1 tool", "p45", [
+          "Translate the confirmed tool shipment into a coordinated install project, parent work order and task work orders.",
+          "Build a procedure-based AI micro-schedule that accounts for skills, parts, safety and quality checkpoints.",
+          "Let the install lead review, release and re-plan work when dates or supply constraints change.",
+          "Confirm the installed configuration at debrief and close work orders with the customer's signed service report."
+        ], [
           { no: "5.1a", ref: "5.1", tk: "s5.1", t: "Install micro-schedule", who: "Install Lead", c: "WO 34536 \u2192 Build micro-schedule \u2192 Release", go: wo("34536"), ai: "\u00a79.4 AI step \u00b7 p49" },
           { no: "5.1b", ref: "5.7", t: "Tool install from shipment to signed acceptance", who: "Install Planner", c: "Install macro-schedule \u2192 parts/labor risk", page: "gap_s5a_macro", dep: "Run after 5.1a" }]),
-        U("5.2", "Service event covered by entitlement", "p46", "A covered, connected tool alarms: the coordinator accepts the case, AI proposes the work order, fixed over two shifts with knowledge and experts, debriefed once.", [
+        U("5.2", "Service event covered by entitlement", "p46", [
+          "Record separate coordinator acceptance of the alarm-generated case and the AI-proposed work order.",
+          "Assign eligible engineers and required service assets, with coverage confirmed before work starts.",
+          "Support the fix with governed troubleshooting knowledge, expert help and confirmed shift handovers.",
+          "Capture one debrief that updates the installed base, quality and financial records without duplicate entry."
+        ], [
           { no: "5.2a", ref: "5.2", tk: "s5.2", t: "EI alarm to covered break-fix", who: "Coordinator", c: "Tool 21345 \u2192 Simulate alarm \u2192 case Story", go: T21345, ai: "\u00a79.4 AI step \u00b7 p49" },
           { no: "5.2b", ref: "5.8", t: "Break-fix execution, pass-down, debrief, core return", who: "Field Engineer", c: "WO 34538 \u2192 Overview", go: wo("34538") }]),
-        U("5.3", "Non-entitled work charged", "p47", "A portal request on a tool with no warranty or contract: case to work order with no contract, paid service captured once and billed.", [
+        U("5.3", "Non-entitled work charged", "p47", [
+          "Distinguish uncovered billable service from unresolved entitlement before work proceeds.",
+          "Obtain customer authorization and an agreed cost limit before chargeable work begins.",
+          "Control scope changes and capture labor, parts, travel and expenses once against the authorized work.",
+          "Use customer sign-off and service completion to drive billing and case closure."
+        ], [
           { no: "5.3a", ref: "5.3.1", t: "MyLam: Lin requests service on 12545 (not covered: billable)", who: "Customer (Lin)", c: "MyLam \u2192 Request service \u2192 12545 Flex HX \u2192 'Chamber pressure drift on PM1', no PO \u2192 Submit", url: PORTAL },
           { no: "5.3b", ref: "5.3.1-5.3.2", tk: "s5.3", t: "Accept, propose WO with no contract, estimate sent, held", who: "Coordinator", c: "New case on 12545 \u2192 Review & accept \u2192 Troubleshoot & propose \u2192 WO Overview + Timeline (estimate email)", go: { e: "incident", set: "incidents", f: "_lam_asset_value eq 1ed76faf-88e7-f111-84ea-7ced8d6f7afa and statecode eq 0" }, miss: "The case is created in 5.3a: run it first", dep: "Run after 5.3a" },
           { no: "5.3c", ref: "5.3.2", t: "MyLam: Lin authorizes with PO 4500099300 and a cost limit", who: "Customer (Lin)", c: "MyLam \u2192 the request \u2192 Authorize \u2192 WO hold lifted, scheduled", url: PORTAL, dep: "Run after 5.3b" },
           { no: "5.3d", ref: "5.3.E2 + 5.3.3", t: "Scope change denied, debrief, SAP billing block", who: "Engineer \u2192 Service Manager", c: "WO \u2192 Scope change 4 h + P-10001 \u2192 Deny (typed reason) \u2192 Submit debrief \u2192 Integration log", go: { e: "msdyn_workorder", set: "msdyn_workorders", f: "_msdyn_customerasset_value eq 1ed76faf-88e7-f111-84ea-7ced8d6f7afa&$orderby=createdon desc" }, miss: "The work order is created in 5.3b: run it first", dep: "Run after 5.3c" },
           { no: "5.3e", ref: "5.3.4", t: "Send for customer sign-off; Lin signs in MyLam", who: "Coordinator \u2192 Customer (Lin)", c: "WO \u2192 Send for customer sign-off \u2192 MyLam \u2192 Open the report \u2192 Sign \u2192 WO Closed, case Resolved, billing block released", url: PORTAL, dep: "Run after 5.3d" },
           { no: "5.3f", ref: "5.3.E1", t: "Coverage unresolved: entitlement review", who: "Coordinator", c: "Case SR-5302 (tool 33671) \u2192 Troubleshoot & propose \u2192 WO held: Entitlement review \u2192 Resolve (link to 456744)", go: cas("SR-5302") }]),
-        U("5.4 + 5.5", "Field parts request and warranty claim (one shared run on WO 34534)", "p48", "The resident engineer creates the WO at the tool with warranty set at creation; a part not on site enters the spares flow (also 4.3); the claim is validated on actuals and a quality event raised.", [
+        U("5.4 + 5.5", "Field parts request and warranty claim (one shared run on WO 34534)", "p48", [
+          "Let the resident engineer open a work order directly at the tool, without a case, with warranty established at creation.",
+          "Request unavailable parts through spares, return status to the work order, and track removed-part returns.",
+          "Validate the warranty claim against actual usage, parts and labor, separating covered from uncovered costs.",
+          "Preserve the claim, credit and quality-event trail through resolution."
+        ], [
           { no: "5.5a", ref: "5.10", t: "Resident engineer opens a warranty WO at the tool", who: "Resident FSE", c: "Tool 54645 \u2192 Resident engineer tab \u2192 Create WO 34534", go: { e: "msdyn_customerasset", set: "msdyn_customerassets", f: "startswith(msdyn_name,'54645')" } },
           { no: "5.4a", ref: "5.11", t: "Field desk: parts, knowledge, escalation, pass-down", who: "Resident FSE", c: "WO 34534 \u2192 Field desk", go: wo("34534"), miss: "WO 34534 is created in 5.5a: run it first", dep: "Run after 5.5a \u00b7 also proves 4.3" },
           { no: "5.5b", ref: "5.12", t: "Time, travel, expenses, debrief, warranty split, NCR", who: "Resident FSE \u2192 Warranty Admin", c: "WO 34534 \u2192 Capture lines \u2192 Submit debrief \u2192 WC-5501 Validate", go: wo("34534"), miss: "WO 34534 is created in 5.5a: run it first", ai: "\u00a79.4 AI step \u00b7 p49" }]),
-        U("Additional", "Offline work and field changes", "p49", "Run live on prepared records: the offline package, a real disconnect and reconnect with sync and no lost work; a field change from notice to verified closure.", [
+        U("Additional", "Offline work and field changes", "p49", [
+          "Demonstrate offline work and a real disconnect and reconnect on a permitted device with scoped work packages.",
+          "Synchronize on reconnect with conflict and stale-content handling, without lost work or duplicate updates.",
+          "Trace field changes from affected installed tools through campaign work orders to verified closure."
+        ], [
           { no: "5.A1", ref: "5.14", t: "Offline engineer at the tool", who: "Field Engineer", c: "Offline device \u2192 Download work package", page: "gap_offline_device" },
           { no: "5.A2", ref: "5.15", t: "Sync conflict and stale content", who: "Field Engineer + Dispatcher", c: "Offline device \u2192 go offline \u2192 conflict", page: "gap_offline_device" },
           { no: "5.A3", ref: "5.6", tk: "s5.6", t: "Field change campaign, scoped by Teamcenter", who: "Field Change Coordinator", c: "PCN-6001 \u2192 Find affected tools \u2192 Create campaign work orders", go: { e: "lam_fieldchange", set: "lam_fieldchanges", f: "lam_name eq 'PCN-6001'" } },
           { no: "5.A4", ref: "5.13", t: "Field change tracked to verified closure, with aging", who: "Field Change Coordinator", c: "PCN-6001 \u2192 Campaign", go: { e: "lam_fieldchange", set: "lam_fieldchanges", f: "lam_name eq 'PCN-6001'" } }]),
-        U("\u00a79.7", "Scenario 5 evaluation", "p50", "Lam-defined configuration (work order categories, states, sign-off by contract, rules) and the outcome measures: traceability, case closure, as-maintained update time, re-keying.", [
+        U("\u00a79.7", "Scenario 5 evaluation", "p50", [
+          "Let Lam configure work-order categories, states, business rules and contract-specific sign-off.",
+          "Measure traceability, case closure and the time taken to update the as-maintained installed base.",
+          "Make remaining manual re-keying visible so the service-process outcomes can be evaluated."
+        ], [
           { no: "5.E1", ref: "5.17", t: "Service configuration and outcome measures", who: "Service Ops Lead", c: "Service configuration and outcome measures page", page: "gap_fix5_measures", dep: "Best after 5.1b\u20135.3c (counts are live)" }]),
-        U("Extra", "Also shown: not a PDF use case", "", "Optional if time allows.", [
+        U("Extra", "Also shown: not a PDF use case", "", [
+          "Optionally illustrate usage-based preventive maintenance from tool RF-hours if time allows."
+        ], [
           { no: "5.X1", ref: "5.4", tk: "s5.4", t: "Usage-based PM from RF-hours", who: "Service Planner", c: "Tool 21345 \u2192 SMU History \u2192 Maintenance tab \u2192 tool 98754 \u2192 WO 00035", go: T21345 }])) },
     { n: "C", t: "Across the platform", s: "PDF \u00a74 p13\u201314 \u00b7 Appendix A p52", checks: [], rs: ["gaps"],
       scenes: [].concat(
-        U("\u00a74.1", "How a scenario is evaluated", "p13", "Evidence of records, actions, outcomes, links, exceptions and audit trail; knowledge used in line with access rules.", [
+        U("\u00a74.1", "How a scenario is evaluated", "p13", [
+          "Prove the process with linked records, actions, outcomes and exception evidence, not just a feature walkthrough.",
+          "Recognize a correctly held, rejected or referred request as a valid outcome rather than forcing every path to completion.",
+          "Apply the user's access boundaries to records, knowledge and agent actions.",
+          "Retain an audit trail showing who acted, on whose behalf and with what result."
+        ], [
           { no: "C.1", ref: "C.1", t: "Same data, restricted user; agent acts as the user", who: "Sales Ops / IT", c: "Security: James vs Riley", page: "gap_cross_security" },
           { no: "C.2", ref: "C.2", t: "Who did what, as whom: audit trail", who: "Compliance", c: "Audit trail", page: "gap_cross_audit" }]),
-        U("\u00a74.3", "Checks that apply to every scenario", "p14", "A rejected or delayed endpoint call: recorded failure, held state, controlled retry, final response, no duplicates or lost updates.", [
+        U("\u00a74.3", "Checks that apply to every scenario", "p14", [
+          "Expose a rejected or delayed integration call and the resulting held business state.",
+          "Recover through a controlled retry with the final endpoint response recorded.",
+          "Prevent duplicate transactions and lost updates as the process resumes."
+        ], [
           { no: "C.3", ref: "C.3", t: "Endpoint failure, hold and controlled retry", who: "Integration / IT", c: "Integration mocks \u2192 Arm SAP 503", page: "gap_cross_mocks" }]),
-        U("\u00a74.2", "Measurement rules and each scenario's Evaluation", "p14", "Each measure reported with its numerator and denominator, approvals separated from avoidable work, one clock.", [
+        U("\u00a74.2", "Measurement rules and each scenario's Evaluation", "p14", [
+          "Report each outcome measure with its numerator and denominator so the result is explainable.",
+          "Separate required human approvals from avoidable manual intervention.",
+          "Use a consistent clock and measurement basis across scenarios."
+        ], [
           { no: "C.4", ref: "C.4", t: "POC measures dashboard", who: "Exec / PMO", c: "POC measures", page: "gap_cross_kpi" }]),
-        U("App. A", "Solution area coverage", "p52", "Every solution area mapped to the scenarios that prove it.", [
+        U("App. A", "Solution area coverage", "p52", [
+          "Map each requested solution area to the scenarios that demonstrate it.",
+          "Make the supporting evidence and component versions easy to locate.",
+          "Make coverage gaps explicit rather than implying an unproven capability."
+        ], [
           { no: "C.5", ref: "C.5", t: "One platform, every Appendix A area", who: "Exec / EA", c: "Coverage map and evidence versions", page: "gap_cross_coverage" }])) }
   ];
   var KEY = { opportunity: "opportunityid", quote: "quoteid", lam_booking: "lam_bookingid", lead: "leadid", account: "accountid", msdyn_agreement: "msdyn_agreementid",
@@ -394,7 +525,8 @@
       if (u !== last) {
         last = u;
         head = '<div class="uc"><div class="uh"><span class="ucn">' + (/^\d/.test(u.id) ? "Use case " : "") + LK.esc(u.id) + '</span><span>' + LK.esc(u.t) + '</span>' +
-          (u.p ? '<span class="pg">PDF ' + u.p + '</span>' : "") + '</div><div class="ask">' + (u.p ? "<b>Lam asks:</b> " : "") + LK.esc(u.ask) + '</div></div>';
+          (u.p ? '<span class="pg">PDF ' + u.p + '</span>' : "") + '</div><div class="ask"><b>What we\u2019re solving for</b><ul>' +
+          u.outcomes.map(function (outcome) { return "<li>" + LK.esc(outcome) + "</li>"; }).join("") + '</ul></div></div>';
       }
       return head + '<div class="scene' + (i === sel ? " sel" : "") + '" data-i="' + i + '"><span class="no">' + s.no + '</span><div class="lk-grow"><div class="lk-row" style="gap:8px;flex-wrap:wrap">' +
         '<span class="n">' + LK.esc(s.t) + '</span><span class="who">' + LK.esc(s.who) + '</span>' + (s.ai ? '<span class="aitag">' + LK.esc(s.ai) + '</span>' : "") +

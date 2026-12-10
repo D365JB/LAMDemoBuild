@@ -10,14 +10,15 @@ const script = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
 
 async function presenter(agreement = null, quote = null, account = null, reset = null) {
     const elements = {}, pages = [], queries = [], notifications = [], navigation = [], writes = [], confirmations = [];
-    const refreshBuyout = {};
+    const refreshBuyout = {}, events = {};
     const window = {};
     vm.runInNewContext(script, {
         window,
         location: { hostname: "forge-lam.crm.dynamics.com", origin: "https://forge-lam.crm.dynamics.com" },
         sessionStorage: { getItem: () => null, setItem() {} },
         document: { querySelectorAll: selector => selector === ".refresh-buyout" &&
-            elements["#scenes"]?.innerHTML.includes("refresh-buyout") ? [refreshBuyout] : [], addEventListener() {} },
+            elements["#scenes"]?.innerHTML.includes("refresh-buyout") ? [refreshBuyout] : [],
+            addEventListener: (type, handler) => { events[type] = handler; } },
         clearTimeout() {}, setTimeout() {},
         LK: {
             $: selector => elements[selector] ||= { innerHTML: "", textContent: "" },
@@ -43,8 +44,40 @@ async function presenter(agreement = null, quote = null, account = null, reset =
     });
     await new Promise(resolve => setImmediate(resolve));
     queries.length = 0;
-    return { window, elements, pages, queries, notifications, navigation, refreshBuyout, writes, confirmations };
+    return { window, elements, pages, queries, notifications, navigation, refreshBuyout, writes, confirmations,
+        key: key => events.keydown({ key, target: { tagName: "BODY" }, preventDefault() {} }) };
 }
+
+test("requirement summaries appear once per use-case group across every scenario, not on individual scenes", async () => {
+    const h = await presenter();
+    const groups = [
+        ["1", ["1.1", "1.2", "1.3", "1.4", "1.5"]],
+        ["2", ["2.1", "2.2", "2.3", "2.4", "2.5"]],
+        ["3", ["3.1", "3.2", "3.3", "3.4"]],
+        ["4", ["4.1", "4.2", "4.3", "4.4", "4.5"]],
+        ["5", ["5.1", "5.2", "5.3", "5.4 + 5.5", "Additional", "\u00a79.7", "Extra"]],
+        ["C", ["\u00a74.1", "\u00a74.3", "\u00a74.2", "App. A"]]
+    ];
+    for (const [key, ids] of groups) {
+        h.key(key);
+        const content = h.elements["#scenes"].innerHTML;
+        const headers = [...content.matchAll(/<div class="uc">([\s\S]*?)<\/ul><\/div><\/div>/g)].map(match => match[1]);
+        assert.deepEqual(headers.map(header => /class="ucn">(?:Use case )?([^<]+)/.exec(header)[1]), ids);
+        assert.equal((content.match(/What we\u2019re solving for/g) || []).length, ids.length);
+        assert.doesNotMatch(content, /Lam asks:/);
+        headers.forEach((header, index) => {
+            const count = (header.match(/<li>/g) || []).length;
+            assert.ok(count >= (ids[index] === "Extra" ? 1 : 3) && count <= 4, ids[index]);
+            assert.equal((header.match(/<ul>/g) || []).length, 1);
+            if (ids[index] !== "Extra") { assert.match(header, /class="pg">PDF p\d+/); }
+        });
+        h.key("ArrowDown");
+        assert.equal((h.elements["#scenes"].innerHTML.match(/What we\u2019re solving for/g) || []).length, ids.length);
+    }
+    assert.deepEqual(h.writes, []);
+    assert.deepEqual(h.navigation, []);
+    assert.deepEqual(h.queries, []);
+});
 
 test("Scene 2.3a opens the PO Intake Board without looking up the opportunity", async () => {
     const { window, elements, pages, queries, notifications } = await presenter();

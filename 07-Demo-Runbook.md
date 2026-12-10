@@ -36,6 +36,12 @@ It is absent at the first stage and remains available when a forward gate is inc
 saves the new position; moving back does not submit or approve a gate or undo business actions already completed.
 
 **Presenter mode (how to)**
+Each use-case header (for example **1.1** or **1.2**, not every individual scene) includes **What we're solving for**
+bullets to introduce the customer's requirement and intended outcomes before opening records. The summaries paraphrase
+*DT R2 Platform RFP: POC Scenarios*, version 1.0 (November 2, 2026), checked against the storyline and this runbook;
+they are requirement summaries, not direct quotations or claims that every requirement has already been demonstrated.
+PDF page references, scene grouping, Tell/Recap actions and navigation are unchanged.
+
 1. Home → **Command Center** → **Present** (or press Shift+P with focus in the page).
 2. Pick the scenario on the left rail (or press **1**–**5**). The light is green when the scenario's seed data is ready.
 3. If the card says *Reset needed*, it lists the failed checks. **Reset Scenario N data** is on the card for every scenario, even when it is *Ready*, so you can reset one scenario after rehearsing it. It runs that scenario's steps plus any step a failed check needs: Scenario 1 = accounts/leads, opportunities/processes/quotes, bookings, gaps (about 15 min because of bookings); 2 = opportunities/processes/quotes, bookings, gaps; 3 = services, gaps; 4 = spares, gaps; 5 = fieldservice, fieldchanges, gaps; C = gaps. The gaps step re-seeds every gap package, so it also restores those records in other scenarios. Scenario 1 also checks that Deals & Packages holds only PKG-1001 and VPA-5001. **Reset demo data** in the header runs all eight steps. Confirm, and the reset runs on the integration service, not the laptop: progress shows in the card at the top (*Step 3 of 4: bookings…*), the page can be closed and reopened, and the checks re-run when it finishes. *Or run it from a laptop* still shows the `load_seed` commands for failed checks with **Copy**. The buttons appear only in an org with the reset pack (see *Full reset*).
