@@ -29,9 +29,14 @@ def migrate(api, row):
         active = processes[0].get("processstageid")
         known = {gid(p["uniquename"], name): name for p in PROCESSES for name, _ in p["stages"]}
         if active:
-            if active not in known:
-                raise RuntimeError(f"Unrecognized current stage on {oid}; refusing to reset it to Research")
-            stage = known[active]
+            if active in known:
+                stage = known[active]
+            else:
+                native = api.call("GET", f"processstages({active})?$select=stagename", solution=False)
+                if (native.get("stagename", "").lower() != "qualify"
+                        or native.get("_processid_value") != processes[0].get("_processid_value")):
+                    raise RuntimeError(f"Unrecognized current stage on {oid}; refusing to reset it to Research")
+                print(f"Using Lam stage {stage} for the standard initial Qualify stage on {row.get('lam_oppid') or oid}")
         if (processes[0].get("_processid_value") == gid(uname)
                 and row.get("lam_stage") == 520000000 + STAGES.index(stage)
                 and row.get("lam_transactiontype") in TRANSACTIONS):

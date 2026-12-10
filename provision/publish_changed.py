@@ -2,6 +2,7 @@
 
     python provision/publish_changed.py --org https://forge-lam.crm.dynamics.com --base <sha> --head <sha>
     python provision/publish_changed.py --org https://forge-lam.crm.dynamics.com --all
+    python provision/publish_changed.py --org https://forge-lam.crm.dynamics.com --base <sha> --include lam_/html/oppoverview.html
 
 Deleted files are reported, not removed from the org (a form may still reference them).
 """
@@ -31,6 +32,7 @@ def main():
     ap.add_argument("--base")
     ap.add_argument("--head", default="HEAD")
     ap.add_argument("--all", action="store_true")
+    ap.add_argument("--include", nargs="*", default=[], help="Dependent web resources to publish even when their files are unchanged")
     a = ap.parse_args()
     if a.all:
         names = [os.path.relpath(os.path.join(d, f), WR_DIR).replace("\\", "/") for d, _, fs in os.walk(WR_DIR) for f in fs]
@@ -42,7 +44,7 @@ def main():
         rows = [r.split("\t") for r in git("diff", "--name-status", "--no-renames", base, a.head, "--", "webresources/") if r]
         names = [p[len("webresources/"):] for s, p in rows if s != "D"]
         deleted = [p for s, p in rows if s == "D"]
-    names = sorted(n for n in names if wanted(n))
+    names = sorted({n for n in names + a.include if wanted(n)})
     for d in deleted:
         print(f"::warning::{d} was deleted in the repo; it stays in forge until someone removes it there")
     if not names:

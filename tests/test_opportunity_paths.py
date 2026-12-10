@@ -2,14 +2,26 @@ import json
 import pathlib
 import sys
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "provision"))
 from provision_opportunity_paths import migrate
 from provision_processes import PROCESSES, build, gid, process_for_type, stage_for_process
+import publish_changed
 
 
 class OpportunityPathTests(unittest.TestCase):
+    def test_metadata_only_publication_includes_only_its_dependent_web_resources_once(self):
+        names = ["lam_/scripts/opportunity.js", "lam_/html/oppoverview.html", "lam_/html/gap_s1a.html"]
+        with patch.object(sys, "argv", ["publish_changed", "--org", "https://demo.invalid", "--base", "HEAD",
+                                       "--include", *names, names[0]]), \
+                patch.object(publish_changed, "git", return_value=[]), \
+                patch.object(publish_changed.subprocess, "run", return_value=Mock(returncode=0)) as run:
+            with self.assertRaises(SystemExit) as result:
+                publish_changed.main()
+            self.assertEqual(result.exception.code, 0)
+            self.assertEqual(run.call_args.args[0][4:], sorted(names))
+
     def test_native_short_processes_remove_engineering_stages_and_keep_remaining_required_gates(self):
         for typ in ("Strategic", "Transaction"):
             full = next(p for p in PROCESSES if p["uniquename"] == process_for_type(typ, "Tools"))
@@ -71,6 +83,30 @@ class OpportunityPathTests(unittest.TestCase):
         api.call.return_value = {"value": [{"processstageid": "unknown"}]}
         with self.assertRaisesRegex(RuntimeError, "Unrecognized current stage"):
             migrate(api, row)
+
+    def test_migration_maps_verified_standard_initial_qualify_without_resetting_progressed_unknown_stages(self):
+        for native_name in ("qualify", "develop"):
+            with self.subTest(stage=native_name):
+                api = Mock()
+
+                def call(method, path, body=None, **kwargs):
+                    if path.startswith("RetrieveProcessInstances"):
+                        return {"value": [{"processstageid": "standard-stage", "_processid_value": "standard-process"}]}
+                    if path == "processstages(standard-stage)?$select=stagename":
+                        return {"stagename": native_name, "_processid_value": "standard-process"}
+                    return {"value": [{"businessprocessflowinstanceid": "instance"}]} if method == "GET" else {}
+
+                api.call.side_effect = call
+                row = {"opportunityid": "opp", "lam_oppid": "12360", "lam_opptype": 520000002,
+                       "lam_transactiontype": 520000001, "lam_stage": None}
+                if native_name == "qualify":
+                    migrate(api, row)
+                    record = next(c.args[2] for c in api.call.call_args_list if c.args[:2] == ("PATCH", "opportunities(opp)"))
+                    self.assertEqual(record["lam_stage"], 520000000)
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "Unrecognized current stage"):
+                        migrate(api, row)
+                    self.assertTrue(all(c.args[0] == "GET" for c in api.call.call_args_list))
 
 
 if __name__ == "__main__":
