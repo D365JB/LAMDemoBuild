@@ -114,7 +114,8 @@ test("the installed-tool button opens the asset linked to this opportunity", asy
                 save: async () => { state.saves = (state.saves || 0) + 1; },
                 process: {
                     getActiveProcess: () => ({ getId: () => state.processId }),
-                    getActiveStage: () => ({ getName: () => state.stage, getSteps: () => ({ forEach() {} }) }),
+                    getActiveStage: () => ({ getName: () => state.stage,
+                        getSteps: () => ({ forEach: callback => (state.steps || []).forEach(callback) }) }),
                     getActivePath: () => ({ getLength: () => state.path.length,
                         forEach: callback => state.path.forEach(name => callback({ getName: () => name })) }),
                     getEnabledProcesses: callback => callback({
@@ -122,6 +123,10 @@ test("the installed-tool button opens the asset linked to this opportunity", asy
                         "30913116-4fe7-5bce-b738-bba4dd214e49": "Lam Transaction"
                     }),
                     setActiveProcess: (id, callback) => { state.processId = id; callback("success"); },
+                    movePrevious: callback => {
+                        state.previousMoves = (state.previousMoves || 0) + 1;
+                        callback(state.moveResult || "success");
+                    },
                     addOnStageChange() {},
                     addOnPreStageChange: handler => { state.beforeMove = handler; }
                 }
@@ -178,6 +183,56 @@ test("the installed-tool button opens the asset linked to this opportunity", asy
         vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "webresources", "lam_", "scripts", "opportunity.js"), "utf8"), context);
         return { state, fc, commands: context.Lam.Opportunity };
     }
+
+    test("Previous stage follows the native full or short path and appears immediately before Next stage", async () => {
+        for (const shortened of [false, true]) {
+            const { state, fc } = gateCommands();
+            state.stage = "Commercial / Negotiate";
+            if (shortened) { state.path = ["Research", "Sizing", "Qualification", "Commercial / Negotiate", "Ramp"]; }
+            const card = await overview({ name: "Stage navigation" }, [], { formContext: fc });
+            const labels = card.elements["#acts"].children.map(button => button.textContent);
+            assert.equal(labels[labels.indexOf("\u2190 Previous stage") + 1], "Next stage \u2192");
+            card.button("\u2190 Previous stage").onclick();
+            assert.equal(state.previousMoves, 1);
+            assert.deepEqual(state.writes, []);
+            assert.deepEqual(card.notices, []);
+        }
+    });
+
+    test("Previous stage works independently of forward gates, but is absent at the start or without a native stage", async () => {
+        for (const stage of ["Research", "Qualification", "Ramp", "Unknown"]) {
+            const { state, fc, commands } = gateCommands();
+            state.stage = stage;
+            state.steps = [{ getAttribute: () => "missing-required-field", getName: () => "Required field", isRequired: () => true }];
+            const getAttribute = fc.getAttribute;
+            fc.getAttribute = name => name === "missing-required-field" ? { getValue: () => null } : getAttribute(name);
+            const card = await overview({ name: "Incomplete forward gate" }, [], { formContext: fc });
+            assert.equal(!!card.button("\u2190 Previous stage"), stage === "Qualification" || stage === "Ramp");
+            assert.equal(card.button("Next stage \u2192"), undefined);
+            commands.onLoad({ getFormContext: () => fc });
+            let blocked = false;
+            state.beforeMove({ getFormContext: () => fc, getEventArgs: () => ({
+                getDirection: () => "Previous", preventDefault: () => { blocked = true; }
+            }) });
+            assert.equal(blocked, false);
+        }
+        const readOnly = await overview({ name: "Read-only opportunity" });
+        assert.equal(readOnly.button("\u2190 Previous stage"), undefined);
+        const { fc } = gateCommands();
+        fc.data.process.getActiveStage = () => null;
+        const noStage = await overview({ name: "No active stage" }, [], { formContext: fc });
+        assert.equal(noStage.button("\u2190 Previous stage"), undefined);
+    });
+
+    test("Previous stage surfaces native move failures without writing stage or approval data", async () => {
+        const { state, fc } = gateCommands();
+        state.moveResult = "dirtyForm";
+        const card = await overview({ name: "Unsaved opportunity" }, [], { formContext: fc });
+        card.button("\u2190 Previous stage").onclick();
+        assert.match(card.notices.at(-1), /Could not move to the previous stage \(dirtyForm\)/);
+        assert.deepEqual(state.writes, []);
+        assert.equal(state.saves, undefined);
+    });
 
     test("Opportunity forms hide the standard process bar without changing process selection or business data", async () => {
         for (const [type, processId] of [

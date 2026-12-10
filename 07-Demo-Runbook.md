@@ -30,6 +30,11 @@ All retained stage gates and deal/quote/booking/financial approvals remain in fo
 Evaluation opportunities keep eight stages; Deal/VPA approval processes are unchanged. This changes the stage visuals
 in Scenario 2.4 and Scenario 3 (including services strategic 90007), not their quoting, booking or contract execution steps.
 
+**Previous stage:** on Opportunity Overview, **← Previous stage** sits immediately left of **Next stage →** (when Next
+is available). It moves back one stage on the active native process, so Software/Services do not revisit the hidden stages.
+It is absent at the first stage and remains available when a forward gate is incomplete. Native stage-change handling
+saves the new position; moving back does not submit or approve a gate or undo business actions already completed.
+
 **Presenter mode (how to)**
 1. Home → **Command Center** → **Present** (or press Shift+P with focus in the page).
 2. Pick the scenario on the left rail (or press **1**–**5**). The light is green when the scenario's seed data is ready.

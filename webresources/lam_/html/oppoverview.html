@@ -109,9 +109,20 @@ function actions(o) {
     list.push(act("Order cockpit", "", function () { desk("cockpit", "Order cockpit"); }));
     if (o.lam_dealstatus === 520000002) { list.push(act("Send deal package", "primary", function () { desk("cockpit", "Send deal package", true); })); }
   }
-  var g = gateItems();
+  var g = gateItems(), nextClass = list.length ? "" : "primary";
+  if (g) {
+    var names = [];
+    fc.data.process.getActivePath().forEach(function (stage) { names.push(stage.getName()); });
+    if (names.indexOf(g.stage) > 0) {
+      list.push(act("\u2190 Previous stage", "", function () {
+        fc.data.process.movePrevious(function (r) {
+          if (r !== "success") { LK.toast("Could not move to the previous stage (" + r + ").", 6000); }
+        });
+      }));
+    }
+  }
   if (g && g.miss.filter(function (m) { return m.req; }).length === 0 && fc.data.process.getActivePath().getLength() > 1) {
-    list.push(act("Next stage \u2192", list.length ? "" : "primary", function () { fc.data.process.moveNext(function (r) { if (r !== "success") { LK.toast("Gate not met"); } }); }));
+    list.push(act("Next stage \u2192", nextClass, function () { fc.data.process.moveNext(function (r) { if (r !== "success") { LK.toast("Gate not met"); } }); }));
   }
   return list;
 }
