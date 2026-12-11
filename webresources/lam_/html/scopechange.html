@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lam</title>
+<!-- Lam Research demo - "Scope change on site" sheet (BQ). Parts picker on the product catalog, optional incident type, labor hours.
+     data = {"key","wo","auth","limit","hours","covered"}. On submit {hours, parts:[{productId,pn,qty}], incidentType, reason} is written to
+     localStorage["lam_ask:"+key] and the dialog closes; integration.js sends it to fsagent.scopechange. -->
+<link rel="stylesheet" href="lamkit.css" />
+<style>
+  body { padding: 20px 22px 16px; display: flex; flex-direction: column; min-height: 100vh; }
+  .top { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 14px; }
+  .ico { width: 40px; height: 40px; border-radius: 12px; background: var(--brand-tint); color: var(--brand); display: flex; align-items: center;
+    justify-content: center; flex: none; }
+  .ctx { background: #f6f7f9; border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; }
+  .search { position: relative; }
+  .hits { position: absolute; left: 0; right: 0; top: 100%; z-index: 5; background: #fff; border: 1px solid var(--line); border-radius: 8px;
+    box-shadow: 0 6px 18px rgba(0,0,0,.12); max-height: 220px; overflow: auto; display: none; }
+  .hit { padding: 7px 10px; cursor: pointer; display: flex; gap: 8px; font-size: 12.5px; } .hit:hover, .hit.on { background: var(--brand-tint); }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }
+  th { text-align: left; color: var(--ink3); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid var(--line); }
+  td { padding: 5px 6px; border-bottom: 1px solid #f0f1f4; vertical-align: middle; }
+  td.n { text-align: right; white-space: nowrap; }
+  td input { width: 56px; text-align: center; }
+  .rm { border: 0; background: none; cursor: pointer; color: var(--ink3); font-size: 16px; }
+  .est .ln { display: flex; justify-content: space-between; font-size: 12.5px; padding: 2px 0; }
+  .est .tot { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 4px; font-weight: 700; }
+  .foot { margin-top: auto; display: flex; gap: 8px; justify-content: flex-end; padding-top: 10px; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="ico" id="ico"></div>
+  <div><div class="lk-h1">Scope change on site</div>
+    <div class="lk-muted" style="margin-top:3px">Add the parts, labor and work found on site. The agent re-estimates against the customer's authorised cost limit.</div></div>
+</div>
+<div class="ctx"><dl class="lk-kv" id="kv"></dl></div>
+<label class="lk-field"><span>Add part (search the catalog by number or name)</span>
+  <div class="search"><input class="lk-input" id="q" placeholder="e.g. P-10001 or chuck" autocomplete="off" /><div class="hits" id="hits"></div></div></label>
+<table id="tbl" style="display:none"><thead><tr><th>Part</th><th>Qty</th><th class="n">Unit price</th><th class="n">Stock</th><th class="n">Amount</th><th></th></tr></thead>
+  <tbody id="rows"></tbody></table>
+<div style="display:flex;gap:12px;margin-top:12px">
+  <label class="lk-field" style="flex:1"><span>Add incident type (optional)</span><select class="lk-input" id="it"><option value="">None</option></select>
+    <em id="itHint"></em></label>
+  <label class="lk-field" style="width:150px"><span>Additional labor (hours)</span><input class="lk-input" id="hours" type="number" min="0" step="1" /></label>
+</div>
+<label class="lk-field"><span>What was found</span><textarea class="lk-input" id="reason" rows="2" placeholder="Describe what the engineer found on site"></textarea></label>
+<div class="ctx est" id="est"></div>
+<div class="foot">
+  <button class="lk-btn" id="cancel" type="button">Cancel</button>
+  <button class="lk-btn primary" id="ok" type="button">Re-estimate</button>
+</div>
+<script src="lamkit.js"></script>
+<script>
+(function () {
+  "use strict";
+  var RATE = 350, d = LK.data(), key = "lam_ask:" + (d.key || "scope"), rows = [], its = {}, hits = [], timer = null;
+  try { localStorage.removeItem(key); } catch (e) { /* storage blocked */ }
+  function money(v) { return "$" + Math.round(v || 0).toLocaleString("en-US"); }
+  function stock(s) {
+    var n = 0, parts = String(s || "").split(";").filter(Boolean).map(function (x) { var p = x.split(":"); n += +p[1] || 0; return p[0] + ": " + (p[1] || 0); });
+    return parts.length ? { n: n, txt: parts.join(", ") } : { n: null, txt: "" };
+  }
+  LK.$("#ico").innerHTML = LK.icon("wrench", { size: 20 });
+  LK.$("#kv").innerHTML = [["Work order", d.wo || ""], ["Authorization", d.auth || "-"],
+    ["Authorised cost limit", d.limit != null && d.limit !== "" ? money(+d.limit) : "-"]].map(function (c) {
+    return "<dt>" + LK.esc(c[0]) + "</dt><dd>" + LK.esc(c[1]) + "</dd>"; }).join("");
+  LK.$("#hours").value = d.hours != null ? d.hours : 4;
+
+  LK.get("msdyn_incidenttype", "?$select=msdyn_incidenttypeid,msdyn_name,msdyn_estimatedduration&$filter=statecode eq 0&$orderby=msdyn_name asc").then(function (r) {
+    r.forEach(function (x) {
+      its[x.msdyn_incidenttypeid] = x;
+      LK.$("#it").insertAdjacentHTML("beforeend", '<option value="' + LK.esc(x.msdyn_incidenttypeid) + '">' + LK.esc(x.msdyn_name) +
+        (x.msdyn_estimatedduration ? " (" + (x.msdyn_estimatedduration / 60) + " h)" : "") + '</option>');
+    });
+  }).catch(function () { LK.$("#itHint").textContent = "Incident types could not be loaded."; });
+  LK.$("#it").onchange = function () {
+    var x = its[this.value];
+    LK.$("#itHint").textContent = x ? "Adds the incident type's service tasks, products and duration to the work order as extra scope." : "";
+    paint();
+  };
+
+  function search() {
+    var v = LK.$("#q").value.trim().replace(/'/g, "''");
+    if (v.length < 2) { LK.$("#hits").style.display = "none"; return; }
+    var s = encodeURIComponent(v);
+    LK.get("product", "?$select=productid,productnumber,name,price,lam_stockbyplant,_defaultuomid_value&$filter=statecode eq 0 and (contains(productnumber,'" + s +
+      "') or contains(name,'" + s + "'))&$orderby=productnumber asc&$top=8").then(function (r) {
+      hits = r;
+      LK.$("#hits").innerHTML = r.length ? r.map(function (p, i) {
+        var st = stock(p.lam_stockbyplant);
+        return '<div class="hit" data-i="' + i + '"><b>' + LK.esc(p.productnumber) + '</b><span class="lk-grow">' + LK.esc(p.name) + '</span><span>' +
+          money(p.price) + '</span>' + (st.n != null ? '<span class="lk-muted">stock ' + st.n + '</span>' : "") + '</div>'; }).join("")
+        : '<div class="hit lk-muted">No product matches</div>';
+      LK.$("#hits").style.display = "";
+    }).catch(function () { LK.$("#hits").innerHTML = '<div class="hit lk-muted">Search failed</div>'; LK.$("#hits").style.display = ""; });
+  }
+  LK.$("#q").addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(search, 250); });
+  LK.$("#hits").addEventListener("click", function (e) {
+    var h = e.target.closest(".hit[data-i]");
+    if (!h) { return; }
+    var p = hits[+h.getAttribute("data-i")], ex = rows.filter(function (r) { return r.productId === p.productid; })[0];
+    if (ex) { ex.qty++; } else { rows.push({ productId: p.productid, pn: p.productnumber, name: p.name, price: +p.price || 0, stock: stock(p.lam_stockbyplant), qty: 1 }); }
+    LK.$("#q").value = ""; LK.$("#hits").style.display = "none";
+    draw();
+  });
+  document.addEventListener("click", function (e) { if (!e.target.closest(".search")) { LK.$("#hits").style.display = "none"; } });
+
+  function draw() {
+    LK.$("#tbl").style.display = rows.length ? "" : "none";
+    LK.$("#rows").innerHTML = rows.map(function (r, i) {
+      return '<tr><td><b>' + LK.esc(r.pn) + '</b> <span class="lk-muted">' + LK.esc(r.name) + '</span></td><td><input class="lk-input" type="number" min="1" step="1" data-q="' + i +
+        '" value="' + r.qty + '" /></td><td class="n">' + money(r.price) + '</td><td class="n" title="' + LK.esc(r.stock.txt) + '">' +
+        (r.stock.n != null ? r.stock.n : "-") + '</td><td class="n">' + money(r.price * r.qty) + '</td><td><button class="rm" data-rm="' + i +
+        '" title="Remove" aria-label="Remove">&times;</button></td></tr>'; }).join("");
+    paint();
+  }
+  LK.$("#rows").addEventListener("change", function (e) {
+    var i = e.target.getAttribute("data-q");
+    if (i != null) { rows[+i].qty = Math.max(1, Math.round(+e.target.value || 1)); draw(); }
+  });
+  LK.$("#rows").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-rm]");
+    if (b) { rows.splice(+b.getAttribute("data-rm"), 1); draw(); }
+  });
+  LK.$("#hours").addEventListener("input", paint);
+
+  function paint() {
+    var h = Math.max(0, +LK.$("#hours").value || 0), it = its[LK.$("#it").value], ih = it && it.msdyn_estimatedduration ? it.msdyn_estimatedduration / 60 : 0;
+    var lines = [["Labor \u00b7 " + h + " h \u00d7 " + money(RATE), h * RATE]];
+    if (it) { lines.push(["Incident type \u00b7 " + it.msdyn_name + (ih ? " (" + ih + " h)" : ""), ih * RATE]); }
+    rows.forEach(function (r) { lines.push([r.pn + (r.qty > 1 ? " \u00d7" + r.qty : "") + " \u00b7 " + r.name, r.price * r.qty]); });
+    var tot = lines.reduce(function (s, l) { return s + l[1]; }, 0), lim = d.limit != null && d.limit !== "" ? +d.limit : null;
+    LK.$("#est").innerHTML = '<div class="lk-eyebrow" style="margin-bottom:4px">This scope change' + (d.covered ? " (extra scope, billable to the customer PO)" : "") + '</div>' +
+      lines.map(function (l) { return '<div class="ln"><span>' + LK.esc(l[0]) + '</span><b>' + money(l[1]) + '</b></div>'; }).join("") +
+      '<div class="ln tot"><span>Total</span><span>' + money(tot) + '</span></div>' +
+      (lim != null ? '<div class="lk-small lk-muted" style="margin-top:4px">Authorised limit ' + money(lim) + '. The agent re-estimates the whole work order and holds it for approval if it goes over.</div>' : "");
+  }
+  paint();
+
+  function submit() {
+    var reason = LK.$("#reason").value.trim(), h = Math.max(0, +LK.$("#hours").value || 0);
+    if (!reason) { LK.$("#reason").focus(); LK.toast("What was found is required"); return; }
+    if (!h && !rows.length && !LK.$("#it").value) { LK.toast("Add labor, a part or an incident type"); return; }
+    var out = { hours: h, reason: reason, incidentType: LK.$("#it").value || null,
+                parts: rows.map(function (r) { return { productId: r.productId, pn: r.pn, qty: r.qty }; }) };
+    try { localStorage.setItem(key, JSON.stringify(out)); } catch (e) { /* storage blocked */ }
+    LK.closeDialog();
+  }
+  LK.$("#ok").onclick = submit;
+  LK.$("#cancel").onclick = LK.closeDialog;
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); submit(); }
+    if (e.key === "Escape") { LK.closeDialog(); }
+  });
+  setTimeout(function () { LK.$("#q").focus(); }, 60);
+}());
+</script>
+</body>
+</html>

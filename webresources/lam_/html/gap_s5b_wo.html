@@ -64,7 +64,7 @@
 <div>
   <div class="lk-card"><div class="h"><span data-icon="lifebuoy"></span>Ask an expert</div>
     <textarea id="aq">Replacing the HER and quartz cover rings: chamber lift safety - do I need the cobot, a confined-space permit or the two-person rule?</textarea>
-    <div id="aacts" style="margin-top:8px"></div><div id="ares" class="res"></div></div>
+    <div id="aacts" style="margin-top:8px"></div><div id="ares" class="res"></div><div id="lres" class="res"></div></div>
   <div class="lk-card" style="margin-top:12px"><div class="h"><span data-icon="users"></span>Shift pass-down</div>
     <textarea id="pd">HER and cover rings ordered (Machine Down). Chamber vented and cleaned; clamp ring off. Next shift: install HER + both rings, torque to procedure, run particle check.</textarea>
     <div class="lk-row" style="gap:8px"><div style="flex:1"><label>From</label><select id="pdf"></select></div><div style="flex:1"><label>To</label><select id="pdt"></select></div></div>
@@ -125,8 +125,9 @@ function requestParts() {
   }).filter(function (l) { return l.pn; });
   run("S5bPartsRequest", { lines: lines, urgency: LK.$("#urg").value, reason: LK.$("#why").value, condition: LK.$("#cond").value }, LK.$("#pres"), "Sending the field parts request to the spares flow...");
 }
-// First load only: the prefilled HER / cover-ring request is the 5.5 story, so it stays on warranty-basis (Warranty / Mixed) WOs only.
-var DEF = false, TASK = null;
+// First load only: the prefilled HER / cover-ring texts are the 5.5 story, so they stay on the 5.5 hero WO only (34534, created at the tool by the
+// resident engineer). Any other WO, install tasks included, starts empty or from its own data: its own part, its booked engineer as pass-down From.
+var DEF = false, TASK = null, HERO = false, BK = null;
 function defaults() {
   if (DEF) { return; }
   DEF = true;
@@ -147,11 +148,19 @@ function defaults() {
       LK.$("#dbcfgw").style.display = "";
     }
   }
-  if (W.lam_billingbasis !== 520000001 && W.lam_billingbasis !== 520000003) {
+  HERO = W.msdyn_name === "34534" || /created at the tool by resident engineer/.test(W.msdyn_instructions || "");
+  if (!HERO) {
     Array.prototype.forEach.call(document.querySelectorAll("#lines tr"), function (tr) {
       var i = tr.querySelectorAll("input"); i[0].value = ""; i[1].value = "1"; i[2].value = "";
     });
-    LK.$("#why").value = ""; LK.$("#cond").value = "";
+    ["#why", "#cond", "#pchk", "#dbs", "#pd", "#trv", "#exp", "#expn"].forEach(function (s) { LK.$(s).value = ""; });
+    if (!TASK) { LK.$("#dbn").value = ""; }
+    LK.$("#aq").value = ""; LK.$("#aq").placeholder = "Type your question about WO " + W.msdyn_name;
+    q("msdyn_workorderproduct", "?$select=_msdyn_product_value&$filter=_msdyn_workorder_value eq " + id + "&$orderby=createdon asc&$top=1").then(function (r) {
+      if (!r.length || !r[0]._msdyn_product_value || LK.$("#pchk").value) { return; }
+      LK.X().WebApi.retrieveRecord("product", r[0]._msdyn_product_value, "?$select=productnumber").then(function (p) { if (!LK.$("#pchk").value) { LK.$("#pchk").value = p.productnumber || ""; } }).catch(function () { });
+    });
+    people();
   }
   var down = A && A.lam_toolstatus === 520000001, pri = LK.fv(W, "_msdyn_priority_value") || "";
   LK.$("#urg").value = down || /Emerg|Critical/i.test(pri) ? "Machine Down" : "Standard";
@@ -167,6 +176,12 @@ function addLine(pn) {
   free[0].value = pn; free[1].value = free[1].value || "1";
 }
 function engOpts(sel, def) { sel.innerHTML = ENG.map(function (r) { return "<option>" + E(r.name) + "</option>"; }).join(""); var m = ENG.filter(function (r) { return r.lam_resourcekey === def; })[0]; if (m) { sel.value = m.name; } }
+// pass-down people off the hero WO: From = this WO's booked engineer, To = left for the engineer to pick (needs W, ENG and the bookings)
+function people() {
+  if (!DEF || HERO || !ENG.length || BK === null) { return; }
+  if (BK) { engOpts(LK.$("#pdf"), BK); } else { LK.$("#pdf").selectedIndex = -1; }
+  LK.$("#pdt").selectedIndex = -1;
+}
 
 function render() {
   if (!id) { LK.$("#ttl").textContent = "Save the work order first."; return; }
@@ -275,29 +290,91 @@ LK.buttons(LK.$("#dacts"), [{ label: "Submit debrief", cls: "primary", icon: "se
     run("S5bWarrantyDebrief", { notes: LK.$("#dbn").value, confirmedBy: LK.$("#dbw").value, installTask: true, positions: TASK.cfg ? pos : {} }, LK.$("#dres"), "Debrief: install task " + (TASK.n || "") + " notes, hours and completion...");
     return;
   }
-  run("S5bWarrantyDebrief", { notes: LK.$("#dbn").value, removedSerial: LK.$("#dbs").value, confirmedBy: LK.$("#dbw").value }, LK.$("#dres"), "Debrief: installed base, claim, quality, SAP, knowledge...");
-} }]);
-function ask(esc) {
-  run("S5bExpertAsk", { question: LK.$("#aq").value, escalate: esc }, LK.$("#ares"), esc ? "Escalating to Product Support..." : "Searching governed knowledge...", function (res, ok, out) {
-    var h = (res.results || []).slice(0, 3).map(function (r) { return '<div class="ans"><b>' + E(r.Title) + "</b><div>" + E(String(r.Content || "").slice(0, 260)) + "</div></div>"; }).join("");
-    if (res.escalation) { h += '<div class="ans" style="border-left:3px solid var(--brand)"><b>' + E(res.escalation.expert) + "</b><div>" + E(res.escalation.answer) + "</div></div>"; }
-    out.innerHTML += h;
+  run("S5bWarrantyDebrief", { notes: LK.$("#dbn").value, removedSerial: LK.$("#dbs").value, confirmedBy: LK.$("#dbw").value }, LK.$("#dres"), "Debrief: installed base, claim, quality, SAP, knowledge...", function (res, ok, out) {
+    var kid = ok && res.kb && res.kb.articleId, c = out.querySelector(".lk-card");
+    if (!kid || !c) { return; }
+    c.innerHTML = c.innerHTML.replace(/knowledge candidate/, '<a href="#" id="dkb">knowledge candidate</a>');
+    var a = LK.$("#dkb");
+    if (a) { a.onclick = function (e) { e.preventDefault(); openRec("knowledgearticle", kid); }; }
   });
+} }]);
+// BN/BO: cited articles and work orders open the record in a new window (published knowledge article resolved by its KB number at runtime)
+var LAST = "";
+function openRec(ent, rid) {
+  try { LK.X().Navigation.openForm({ entityName: ent, entityId: rid, openInNewWindow: true }); } catch (x) { LK.toast("Cannot open the record here."); }
+}
+function openKb(kb) {
+  q("knowledgearticle", "?$select=knowledgearticleid&$filter=lam_articleid eq '" + String(kb).replace(/'/g, "''") + "' and statecode eq 3&$orderby=majorversionnumber desc,minorversionnumber desc&$top=1").then(function (r) {
+    if (r.length) { openRec("knowledgearticle", r[0].knowledgearticleid); } else { LK.toast(kb + ": no published knowledge article."); }
+  });
+}
+function links(root) {
+  Array.prototype.forEach.call(root.querySelectorAll("[data-kb]"), function (a) { a.onclick = function (e) { e.preventDefault(); openKb(a.getAttribute("data-kb")); }; });
+  Array.prototype.forEach.call(root.querySelectorAll("[data-wo]"), function (a) { a.onclick = function (e) { e.preventDefault(); openRec("msdyn_workorder", a.getAttribute("data-wo")); }; });
+}
+function kbLink(k) { var m = /KB-\d+/.exec(k || ""); return m ? '<a href="#" data-kb="' + E(m[0]) + '">' + E(k) + "</a>" : E(k); }
+function ask(esc) {
+  LK.$("#lres").innerHTML = "";
+  run("S5bExpertAsk", { question: LK.$("#aq").value, escalate: esc }, LK.$("#ares"), esc ? "AI expert: searching similar work orders and governed knowledge..." : "Searching governed knowledge...", function (res, ok, out) {
+    var rs = (res.results || []).slice(0, 3), x = res.expert;
+    var h = rs.map(function (r) { return '<div class="ans"><b>' + (r.id && r.id !== "POLICY" ? kbLink(r.id) + " \u00b7 " : "") + E(r.Title) + "</b><div>" + E(String(r.Content || "").slice(0, 260)) + "</div></div>"; }).join("");
+    if (x) {
+      h += '<div class="ans" style="border-left:3px solid var(--brand)"><b>AI expert' + (x.model ? " \u00b7 " + E(x.model) : "") + "</b>" +
+        (x.similar && x.similar.length ? "<div>Similar work orders on " + E(x.model) + " and how they were fixed:</div>" + x.similar.map(function (s) {
+          return '<div class="lk-small">\u2022 <a href="#" data-wo="' + E(s.id) + '">WO ' + E(s.wo) + "</a> (" + E(s.tool) + (s.date ? ", " + E(s.date) : "") + "): " + E(s.fix) + "</div>";
+        }).join("") : "") +
+        (x.noFix ? "<div>No confirmed fix in similar work orders or published knowledge.</div>" : "") +
+        (rs.length ? '<div class="lk-small lk-faint" style="margin-top:4px">Cited: ' + rs.map(function (r) { return kbLink(r.id); }).join(", ") + "</div>" : "") +
+        '<div id="axt" style="margin-top:6px"></div></div>';
+    }
+    out.innerHTML += h;
+    links(out);
+    LAST = x ? x.answer : rs.map(function (r) { return (r.id ? r.id + " " : "") + r.Title; }).join("\n");
+    if (x) { LK.buttons(LK.$("#axt"), [{ label: "Talk to a live expert (Teams)", cls: "ghost", icon: "users", fn: teams }]); }
+  });
+}
+// BP-1: take the question to a live product support engineer in Teams (EscalatePSE for the WO's case, raised from this WO)
+function teams() {
+  var qq = LK.$("#aq").value.trim(), out = LK.$("#lres");
+  if (!qq) { out.innerHTML = '<div class="lk-card hl-bad" style="padding:8px">Type the question for product support first.</div>'; return; }
+  out.innerHTML = pill("Posting to Lam Product Support in Teams...", "ai", "sparkles");
+  LK.X().WebApi.retrieveRecord("msdyn_workorder", id, "?$select=msdyn_name,_msdyn_servicerequest_value").then(function (w) {
+    var cs = w._msdyn_servicerequest_value;
+    if (!cs) { out.innerHTML = '<div class="lk-card hl-bad" style="padding:8px">WO ' + E(w.msdyn_name) + " has no case to escalate from.</div>"; return null; }
+    return LK.X().WebApi.createRecord("lam_integrationlog", { lam_name: "Field Service Agent EscalatePSE", lam_system: 520000018, lam_operation: "EscalatePSE", lam_direction: 520000000,
+      lam_logstatus: 520000000, lam_retrycount: 0, lam_businessstate: "Posting to Lam Product Support in Teams...",
+      lam_request: JSON.stringify({ question: qq, checked: LAST || "", fromWorkOrder: true, workOrder: w.msdyn_name, source: "WO Field desk" }),
+      "lam_incident@odata.bind": "/incidents(" + cs + ")", "lam_workorder@odata.bind": "/msdyn_workorders(" + id + ")" }).then(function (r) {
+      var t0 = Date.now();
+      (function poll() {
+        LK.X().WebApi.retrieveRecord("lam_integrationlog", r.id, "?$select=lam_logstatus,lam_businessstate,lam_httpstatus").then(function (g) {
+          var done = g.lam_logstatus === 520000004 || g.lam_logstatus === 520000002;
+          var posted = g.lam_logstatus === 520000001 && g.lam_httpstatus >= 200 && g.lam_httpstatus < 300;
+          if (done || posted) {
+            out.innerHTML = '<div class="lk-card ' + (g.lam_logstatus === 520000002 ? "hl-bad" : g.lam_logstatus === 520000004 ? "hl-ok" : "") + '" style="padding:8px">' + E(g.lam_businessstate) + "</div>";
+          }
+          if (done) { render(); return; }
+          if (Date.now() - t0 < 30 * 60000) { setTimeout(poll, posted ? 5000 : 2000); }
+        });
+      })();
+    });
+  }).catch(function (e) { out.innerHTML = '<div class="lk-card hl-bad" style="padding:8px">' + E(e.message) + "</div>"; });
 }
 var QX = { cite: "Cite", withhold: "Withhold", refuse: "Refuse (device policy)", none: "No answer \u2192 escalate" };
 function qset() {
   run("S5bQuestionSet", {}, LK.$("#ares"), "Running the seeded question set through governed knowledge...", function (res, ok, out) {
     var h = '<table style="margin-top:8px"><thead><tr><th>#</th><th>Seeded question</th><th>WO</th><th>Expected</th><th>Result</th><th></th></tr></thead><tbody>' +
       (res.rows || []).map(function (r, i) {
-        var got = r.cited.length ? r.cited.join(", ") : r.refused ? "Refused" : r.filtered.length ? "Withheld: " + r.filtered.join(", ") : "No passage";
+        var got = r.cited.length ? r.cited.map(kbLink).join(", ") : r.refused ? "Refused" : r.filtered.length ? "Withheld: " + E(r.filtered.join(", ")) : "No passage";
         return "<tr><td>" + (i + 1) + "</td><td>" + E(r.question) + '</td><td class="lk-small">' + E(r.workOrder) + (r.customer ? "<br>" + E(r.customer) : "") + "</td><td>" +
-          E(QX[r.expect] + (r.article && r.article !== "POLICY" ? " " + r.article : "")) + "</td><td>" + E(got) + "</td><td>" + pill(r.pass ? "Pass" : "Fail", r.pass ? "ok" : "bad", r.pass ? "check" : "x") + "</td></tr>";
+          E(QX[r.expect] + (r.article && r.article !== "POLICY" ? " " + r.article : "")) + "</td><td>" + got + "</td><td>" + pill(r.pass ? "Pass" : "Fail", r.pass ? "ok" : "bad", r.pass ? "check" : "x") + "</td></tr>";
       }).join("") + "</tbody></table>";
     out.innerHTML += h;
+    links(out);
   });
 }
 LK.buttons(LK.$("#aacts"), [{ label: "Ask", cls: "primary", icon: "sparkles", fn: function () { ask(false); } }, { label: "Escalate to an expert", cls: "ghost", icon: "lifebuoy", fn: function () { ask(true); } },
-  { label: "Run seeded question set", cls: "ghost", icon: "clipboard", fn: qset }]);
+  { label: "Talk to a live expert (Teams)", cls: "ghost", icon: "users", fn: teams }, { label: "Run seeded question set", cls: "ghost", icon: "clipboard", fn: qset }]);
 LK.buttons(LK.$("#pdacts"), [{ label: "Confirm pass-down", cls: "primary", icon: "users", fn: function () {
   run("S5bPassdown", { text: LK.$("#pd").value, from: LK.$("#pdf").value, to: LK.$("#pdt").value }, LK.$("#pdres"), "Saving the pass-down...");
 } }]);
@@ -311,6 +388,7 @@ q("bookableresource", "?$select=name,lam_resourcekey&$filter=startswith(lam_reso
       var b = (r[1] || []).filter(function (x) { return x.Resource && /^ENG-/.test(x.Resource.lam_resourcekey || ""); })[0];
       var key = m ? m[1] : b ? b.Resource.lam_resourcekey : null;
       if (key) { engOpts(LK.$("#dbw"), key); }
+      BK = key || ""; people();
     });
   }
 });

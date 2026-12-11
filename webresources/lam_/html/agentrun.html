@@ -59,7 +59,7 @@
 <script>
 (function () {
   "use strict";
-  var d = LK.data(), started = Date.now(), since = d.since || new Date(Date.now() - 5000).toISOString();
+  var d = LK.data(), started = Date.now(), t0 = started, since = d.since || new Date(Date.now() - 5000).toISOString();
   var filter = d.filter || ("createdon ge " + since);
   var last = "", stable = 0, finished = false, maxSec = d.timeout || 180;
   LK.$("#title").textContent = d.title || "Agent run";
@@ -101,18 +101,25 @@
     LK.review(card.querySelector(".rv"), a, { here: d.recordId });
   }
 
+  /* A failed row that a guard refused on purpose (e.g. debrief before check-in, re-plan with conflicts) is not an error */
+  function intended(l) {
+    if (l.lam_logstatus !== 520000002) { return false; }
+    try { if (JSON.parse(l.lam_response || "{}").refused) { return true; } } catch (e) { /* not JSON */ }
+    return /^(Not debriefed|Blocked|Refused)|NOT approved|blocked until|blocked:/i.test(l.lam_businessstate || "");
+  }
+
   function render(rows, acts) {
     var key = JSON.stringify(rows.map(function (l) { return [l.lam_integrationlogid, l.lam_logstatus, l.lam_retrycount, l.lam_businessstate]; })) +
       "|" + acts.map(function (a) { return a.lam_agentactionid; }).join(",");
     var done = rows.length > 0 && rows.every(function (l) { return l.lam_logstatus === 520000004 || l.lam_logstatus === 520000002; });
-    var failed = rows.some(function (l) { return l.lam_logstatus === 520000002; });
+    var failed = rows.some(function (l) { return l.lam_logstatus === 520000002 && !intended(l); });
     stable = (key === last && done) ? stable + 1 : 0;
     if (key !== last) {
       last = key;
       var h = rows.map(function (l) {
-        var n = label(l), st = l.lam_logstatus, t = LK.LOGTONE[st];
+        var n = label(l), st = l.lam_logstatus, t = intended(l) ? "" : LK.LOGTONE[st];
         var ic = t === "ok" ? LK.icon("check", { size: 12 }) : t === "bad" ? LK.icon("alert", { size: 12 }) : t === "warn" ? LK.icon("refresh", { size: 11 }) : "";
-        var meta = [n.sys, LK.LOG[st]];
+        var meta = [n.sys, intended(l) ? "Blocked as intended" : LK.LOG[st]];
         if (l.lam_retrycount) { meta.push(l.lam_retrycount + " retr" + (l.lam_retrycount > 1 ? "ies" : "y")); }
         meta.push(new Date(l.createdon).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" }));
         var raw = l.lam_response || l.lam_request;
@@ -124,7 +131,7 @@
       LK.$("#tl").innerHTML = h || LK.$("#tl").innerHTML;
       acts.forEach(addDecision);
     }
-    var secs = Math.round((Date.now() - started) / 1000);
+    var secs = Math.round((Date.now() - t0) / 1000);
     LK.$("#sub").textContent = rows.length ? rows.length + " step" + (rows.length > 1 ? "s" : "") + " \u00b7 " + secs + "s" : "Waiting for the service\u2026 " + secs + "s";
     if (done && stable >= 2) { finish(rows, failed, secs); return true; }
     return false;
@@ -133,29 +140,47 @@
   function finish(rows, failed, secs) {
     finished = true;
     var s = LK.$("#state"), o = LK.$("#outcome"), text = summary(rows);
+    // the headline shows the failing (or guard-refused) step's own text, not the last row's
+    var bad = rows.filter(function (l) { return l.lam_logstatus === 520000002 && !intended(l); }).pop();
+    var held = failed ? null : rows.filter(intended).pop();
+    if (bad || held) { text = (bad || held).lam_businessstate || text; }
     LK.$("#orb").classList.remove("busy");
     LK.$("#shim").style.visibility = "hidden";
-    var attention = failed || LK.tone(text) === "bad";
-    s.className = "lk-pill " + (attention ? "warn" : "ok");
-    s.innerHTML = '<span class="lk-dot"></span>' + (attention ? "Needs attention" : "Done in " + secs + "s");
+    var attention = failed || (!held && LK.tone(text) === "bad");
+    s.className = "lk-pill " + (attention ? "warn" : held ? "" : "ok");
+    s.innerHTML = '<span class="lk-dot"></span>' + (attention ? "Needs attention" : held ? "Blocked as intended" : "Done in " + secs + "s");
     o.style.display = "block";
     o.className = "lk-card" + (failed ? " bad" : "");
-    LK.$("#chk").innerHTML = LK.icon(failed ? "alert" : "check", { size: 22 });
-    LK.$("#ohead").textContent = failed ? "A step failed" : (attention ? "Finished \u2014 needs a decision" : "All done");
+    LK.$("#chk").innerHTML = LK.icon(failed ? "alert" : held ? "info" : "check", { size: 22 });
+    LK.$("#ohead").textContent = failed ? "A step failed" : held ? "Blocked as intended" : (attention ? "Finished \u2014 needs a decision" : "All done");
     LK.$("#obody").textContent = text;
   }
 
+  var ticking = false;
   function tick() {
+    ticking = true;
     var logs = LK.get("lam_integrationlog", "?$select=lam_integrationlogid,lam_name,lam_system,lam_operation,lam_logstatus,lam_retrycount,lam_businessstate," +
       "lam_request,lam_response,createdon&$filter=" + filter + "&$orderby=createdon asc&$top=40");
     var acts = LK.get("lam_agentaction", "?$select=" + LK.REVIEW_COLS + ",lam_output,lam_confidence,createdon" +
       "&$filter=createdon ge " + since + "&$orderby=createdon asc&$top=12").catch(function () { return []; });
     Promise.all([logs, acts]).then(function (r) {
       var end = render(r[0], r[1]);
+      // a Sent/Acknowledged/Working row keeps the pane polling (slower after the timeout) until it completes
+      var open = r[0].some(function (l) { return l.lam_logstatus !== 520000004 && l.lam_logstatus !== 520000002; });
       if (!end && Date.now() - started < maxSec * 1000) { setTimeout(tick, 1500); }
-      else if (!end) { LK.$("#sub").textContent = "Still processing \u2014 the service will finish in the background."; LK.$("#shim").style.visibility = "hidden"; }
-    }, function (e) { LK.$("#sub").textContent = e.message; });
+      else if (!end && open && Date.now() - started < 1800000) { LK.$("#sub").textContent = "Still processing \u2014 checking every few seconds\u2026"; setTimeout(tick, 5000); }
+      else if (!end) { ticking = false; LK.$("#sub").textContent = "Still processing \u2014 the service will finish in the background."; LK.$("#shim").style.visibility = "hidden"; }
+      else { ticking = false; }
+    }, function (e) { ticking = false; LK.$("#sub").textContent = e.message; });
   }
+  function wake() {
+    if (ticking || document.visibilityState === "hidden") { return; }
+    if (finished) { finished = false; last = ""; stable = 0; }
+    started = Date.now();
+    tick();
+  }
+  window.addEventListener("focus", wake);
+  document.addEventListener("visibilitychange", wake);
   tick();
 }());
 </script>

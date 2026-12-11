@@ -25,6 +25,10 @@ def _s5c_owner_wo(art, w):
     own = a[0]["_lam_restrictedaccount_value"] if a else None
     if not own or own == w.get("_msdyn_serviceaccount_value"):
         return w["msdyn_name"]
+    # 34536 (5.1 install) exists only after the SAP shipment; before 5.1, 34590 (5.A, same tool 54645) is kept by the s5 seed
+    for name in ("34536", "34590"):
+        if _q(f"msdyn_workorders?$select=msdyn_name&$filter=_msdyn_serviceaccount_value eq {own} and msdyn_name eq '{name}'&$top=1"):
+            return name
     r = _q(f"msdyn_workorders?$select=msdyn_name&$filter=_msdyn_serviceaccount_value eq {own}&$orderby=createdon asc&$top=1")
     return r[0]["msdyn_name"] if r else w["msdyn_name"]
 

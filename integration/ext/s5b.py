@@ -14,12 +14,9 @@ S5B_OUT = ["Auto-apply", "Steward review", "Hold closure", "Linked follow-up", "
 S5B_DATE = "2027-03-15"
 S5B_SL = "Parts: 98% within 4 hours | Wetclean recovery: 48 hrs"
 S5B_OWNER = "(synthetic) Warranty Administrator"
-S5B_EXPERT = "Dr. Elena Rossi (Product Support)"
+S5B_NOFIX = "No confirmed fix in similar work orders or published knowledge"
 S5B_FAILURE = ("Silicon HER (hot edge ring) cracked at the outer edge after 380 RF-hours; particles on the wafer edge. "
                "Quartz cover rings worn at the inner lip. Engineer pinched fingers removing the cover ring (no lost time).")
-S5B_ANSWER = ("Early HER cracking with worn quartz cover rings is a known interaction: a worn cover ring lets the HER run hot at the outer edge. "
-              "Replace the HER and both quartz cover rings together, torque the clamp ring to the procedure value, and return the cracked HER "
-              "for failure analysis under the warranty claim. Use the two-hand ring tool to keep fingers clear of the clamp.")
 _s5b_orig_lines, _s5b_orig_close, _s5b_orig_validate = _s5_lines, _s5_close, fs_validatewarranty
 _s5b_orig_debrief = s5_debrief
 _s5b_orig_cq_apply, _s5b_orig_sap_apply = APPLY["cq.createncr"], APPLY["sap.createsparesorder"]
@@ -218,7 +215,36 @@ def s5b_apply_spares(log, req, res):
     return out
 
 
-# ---- AI-07, O-04, AI-11: troubleshooting assistant inside the WO; escalation answer kept as a knowledge source
+# ---- AI-07, O-04, AI-11, 5.2.E4: troubleshooting assistant inside the WO; Escalate = AI expert first (similar WOs + governed knowledge),
+# then the engineer can take it to a live product support engineer in Teams (EscalatePSE from the WO, Field desk)
+def _s5b_similar(w, q, n=3):
+    """Completed / posted WOs on tools of the same model whose summary matches the question -> (model, [{wo, id, tool, date, fix}])."""
+    if not w.get("_msdyn_customerasset_value"):
+        return None, []
+    model = _model(_asset(w["_msdyn_customerasset_value"]))
+    words = {x if len(x) <= 6 else x[:6] for x in re.findall(r"[a-z0-9]{4,}", q.lower()) if x not in STOP} | set(PART_RE.findall(q))
+    tools = {a["msdyn_customerassetid"]: a["msdyn_name"] for a in
+             _q(f"msdyn_customerassets?$select=msdyn_customerassetid,msdyn_name&$filter=contains(msdyn_name,'{_s(model)}')")}
+    if not words or not tools:
+        return model, []
+    test, hits = (w.get("msdyn_name") or "").startswith("ZZ"), []
+    for r in _q("msdyn_workorders?$select=msdyn_workorderid,msdyn_name,msdyn_workordersummary,msdyn_instructions,msdyn_timefrompromised,createdon,"
+                f"_msdyn_customerasset_value&$filter=(msdyn_systemstatus eq 690970003 or msdyn_systemstatus eq 690970004) and msdyn_workorderid ne {w['msdyn_workorderid']}"):
+        if r.get("_msdyn_customerasset_value") not in tools or ((r.get("msdyn_name") or "").startswith("ZZ") and not test):
+            continue
+        s = r.get("msdyn_workordersummary") or ""
+        score = sum(1 for x in words if x.lower() in s.lower())
+        if score < min(2, len(words)):
+            continue
+        deb = re.findall(r"Debrief \([^)]*\): ([^\n]+)", s)
+        fix = re.sub(r"\s+", " ", deb[-1] if deb else s).strip()
+        day = (re.search(r"\d{4}-\d{2}-\d{2}", r.get("msdyn_instructions") or "") or re.search(r"\d{4}-\d{2}-\d{2}", str(r.get("msdyn_timefrompromised") or r.get("createdon") or "")))
+        hits.append((score, day.group(0) if day else "", {"wo": r["msdyn_name"], "id": r["msdyn_workorderid"], "tool": tools[r["_msdyn_customerasset_value"]],
+                                                          "date": day.group(0) if day else "", "fix": fix[:240]}))
+    hits.sort(key=lambda h: (h[0], h[1]), reverse=True)
+    return model, [h[2] for h in hits[:n]]
+
+
 def s5b_expertask(log_id, log):
     w = _wo(log["_lam_workorder_value"])
     wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
@@ -233,13 +259,22 @@ def s5b_expertask(log_id, log):
         text = "Refused: " + out["refused"]
     else:
         text = (f"{len(res)} governed passage(s): " + "; ".join(sorted({r['id'] for r in res}))) if res else "No governed passage answers this."
-    if rq.get("escalate"):
-        ans = f"Question: {q}\nExpert answer ({S5B_EXPERT}): {S5B_ANSWER}"
-        _s5_note(wid, f"Escalation answer - WO {wo}", ans)
-        agent_action(f"Escalation answered: WO {wo}", AGENT_TROUBLE, {"question": q, "workOrder": wo, "expert": S5B_EXPERT}, ans, 0.9,
-                     wo_id=wid, human=None, ref=f"WO {wo}")
-        resp["escalation"] = {"expert": S5B_EXPERT, "answer": S5B_ANSWER}
-        text += f" Escalated to {S5B_EXPERT}; answer on the WO and kept as a knowledge source."
+    if rq.get("escalate") and not out.get("refused"):
+        # AI expert: wider than Ask - similar work on the same tool model and how it was fixed, plus the governed passages (same access rules)
+        model, sim = _s5b_similar(w, q)
+        kb = sorted({r["id"] for r in res})
+        lines = ([f"Similar work orders on {model} and how they were fixed:"] + [f"- WO {s['wo']} ({s['tool']}{', ' + s['date'] if s['date'] else ''}): {s['fix']}" for s in sim]
+                 if sim else []) + (["Governed knowledge:"] + [f"- {r['Title']}: {str(r.get('Content') or '')[:220]}" for r in res] if res else [])
+        answer = "\n".join(lines) if lines else S5B_NOFIX + "."
+        cites = kb + [f"WO {s['wo']}" for s in sim]
+        agent_action(f"AI expert (escalation): WO {wo}", AGENT_TROUBLE, {"question": q, "workOrder": wo, "model": model,
+                                                                         "filtered": out.get("filtered") or []},
+                     answer + (f"\nCited: {', '.join(cites)}" if cites else ""), 0.85 if cites else 0.3, wo_id=wid, human=None, ref=f"WO {wo}",
+                     citations=cites or None)
+        resp["expert"] = {"model": model, "similar": sim, "answer": answer, "noFix": not cites}
+        text = (f"AI expert: {len(sim)} similar work order(s) on {model} with fixes" + (f" ({', '.join(s['wo'] for s in sim)})" if sim else "")
+                + f"; {len(kb)} governed article passage(s)" + (f" ({', '.join(kb)})" if kb else "") + "." if cites
+                else f"AI expert: {S5B_NOFIX}. Talk to a live expert in Teams.")
     _done(log_id, text, resp)
 
 
@@ -650,7 +685,8 @@ def _s5b_kb(w, asset, notes, pn):
     pdn = _q(f"annotations?$select=notetext&$filter=_objectid_value eq {wid} and startswith(subject,'Shift pass-down')&$orderby=createdon desc&$top=1")
     if pdn:
         src.append({"id": "PASSDOWN", "title": "Shift pass-down", "text": pdn[0]["notetext"]})
-    esc = _q(f"annotations?$select=notetext&$filter=_objectid_value eq {wid} and startswith(subject,'Escalation answer')&$orderby=createdon desc&$top=1")
+    esc = _q(f"annotations?$select=notetext&$filter=_objectid_value eq {wid} and (startswith(subject,'Product support guidance') or "
+             "startswith(subject,'Escalation answer'))&$orderby=createdon desc&$top=1")
     if esc:
         src.append({"id": "ESCALATION", "title": "Escalation to Product Support", "text": esc[0]["notetext"]})
     ids = [s["id"] for s in src]
@@ -680,11 +716,12 @@ def _s5b_kb(w, asset, notes, pn):
                + (["Safety:"] + [f"- {s}" for s in data["safetyNotes"]] if data.get("safetyNotes") else [])
                + [f"Applies to: {model}" + (f", {cfg}" if cfg else ""), "Sources: " + ", ".join(ids)])
     src_names = {"DEBRIEF": "Debrief", "PASSDOWN": "Pass-Down", "ESCALATION": "Escalation"}
-    art = dv("POST", "knowledgearticles?$select=knowledgearticleid", {
+    art = _kb_candidate(wid, {
         "title": data["title"][:160], "content": _html_body(article),
         "description": f"Candidate from debrief WO {wo} | sources {', '.join(src_names[i] for i in ids)} | {path}",
         "lam_source": KB_FROM_DEBRIEF, "lam_citations": f"WO {wo} " + ", ".join(src_names[i] for i in ids),
-        "lam_validator": "Product Support (Dr. Elena Rossi) - must validate; the agent cannot publish", "lam_workorder@odata.bind": f"/msdyn_workorders({wid})"})
+        "lam_validator": "Product Support (Dr. Elena Rossi) - must validate; the agent cannot publish", "lam_workorder@odata.bind": f"/msdyn_workorders({wid})"},
+        f"Candidate from debrief WO {wo} |")
     agent_action(f"Knowledge Drafter: WO {wo}", AGENT_KBDRAFT, {"workOrder": wo, "sources": ids},
                  json.dumps({"articleId": art["knowledgearticleid"], "title": data["title"], "published": False, "sources": ids,
                              "draftText": "\n".join(article)}, indent=1),

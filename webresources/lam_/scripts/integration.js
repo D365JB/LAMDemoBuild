@@ -625,18 +625,23 @@ Lam.Integration = (function () {
             /^Re-authorisation requested/.test(val(fc, "lam_customerauth") || "");
     }
 
+    /* BQ: parts picker (catalog search), optional incident type and labor hours; old callers' {part} preset is still accepted */
     function scopeChange(fc, preset) {
-        var p = preset || {};
-        ask({ key: "scope", title: "Scope change on site", subtitle: "Tell the agent what you found. It re-estimates against the customer's authorised cost limit.",
-            icon: "wrench", primary: "Re-estimate",
-            context: [["Work order", val(fc, "msdyn_name") || ""], ["Authorization", val(fc, "lam_customerauth") || "-"]],
-            fields: [{ k: "hours", label: "Additional labor", type: "number", value: p.hours != null ? p.hours : 4, step: 1, unit: "hours" },
-                { k: "part", label: "Additional part", value: p.part != null ? p.part : "P-10001", placeholder: "Leave blank for none" },
-                { k: "reason", label: "What was found", type: "textarea", value: "ESC chuck worn beyond spec; helium leak traced to chuck surface" }] }, 560)
-            .then(function (v) {
+        var p = preset || {}, key = "lam_ask:scope", b = val(fc, "lam_billingbasis");
+        try { localStorage.removeItem(key); } catch (e) { /* storage blocked */ }
+        var spec = { key: "scope", wo: val(fc, "msdyn_name") || "", auth: val(fc, "lam_customerauth") || "-", limit: val(fc, "lam_costlimit"),
+            hours: p.hours != null ? p.hours : 4, covered: b === ENTITLED || b === WARRANTY };
+        Xrm.Navigation.navigateTo({ pageType: "webresource", webresourceName: "lam_/html/scopechange.html", data: JSON.stringify(spec) },
+            { target: 2, position: 1, width: { value: 640, unit: "px" }, height: { value: 680, unit: "px" }, title: " " })
+            .then(function () {
+                var v = null;
+                try { v = localStorage.getItem(key); localStorage.removeItem(key); } catch (e) { /* storage blocked */ }
+                v = v ? JSON.parse(v) : null;
                 if (!v) { return; }
+                var parts = v.parts || [];
                 fsCall(fc, "ScopeChange", "lam_workorder", "msdyn_workorders", "Engineer reported a scope change on site.",
-                    "Field Service Agent: re-estimating against the authorised cost limit...", 90, { hours: Number(v.hours) || 0, part: v.part, reason: v.reason });
+                    "Field Service Agent: re-estimating against the authorised cost limit...", 90,
+                    { hours: Number(v.hours) || 0, parts: parts, incidentType: v.incidentType || null, part: parts.length ? parts[0].pn : (p.part || ""), reason: v.reason });
             });
     }
 

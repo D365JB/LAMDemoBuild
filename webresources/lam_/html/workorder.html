@@ -98,7 +98,7 @@ var wid = LK.recordId();
 var WO = "msdyn_name,msdyn_workordersummary,lam_schedulestatus,lam_partshortages,lam_releasedby,lam_moveindate,lam_procedureref,lam_entitlementstatus," +
   "lam_billingbasis,lam_costlimit,lam_customerauth,msdyn_systemstatus,msdyn_datewindowend,msdyn_timefrompromised,msdyn_timetopromised," +
   "_msdyn_servicerequest_value,_msdyn_workordertype_value,_msdyn_customerasset_value,_msdyn_serviceaccount_value,_msdyn_parentworkorder_value," +
-  "_lam_entitlement_value,_msdyn_agreement_value,lam_travelhours,lam_otherexpenses,msdyn_instructions";
+  "_lam_entitlement_value,_msdyn_agreement_value,lam_travelhours,lam_otherexpenses,msdyn_instructions,_msdyn_substatus_value";
 var SCHED = { 520000000: "AI draft", 520000001: "In review", 520000002: "Released", 520000003: "Re-plan proposed" };
 var PHASES = [["Move-in & facilities", [1, 2, 3]], ["Build & configure", [4, 5, 6]], ["Qualify & sign-off", [7, 8]]];
 var RATE = 350, CALLOUT = 1500, BILLABLE = 520000002, DONE = [690970003, 690970004], EST_TRAVEL_H = 4, EST_EXPENSES = 2000;
@@ -126,6 +126,28 @@ function stat(l, v, s, tone) {
   return '<div class="lk-card lk-stat ' + (tone || "") + '"><div class="l">' + LK.esc(l) + '</div><div class="v">' + LK.esc(v) + '</div><div class="s">' + (s || "") + '</div></div>';
 }
 function q(entity, query) { return LK.get(entity, query).catch(function () { return []; }); }
+/* BF: the install's SAP SO BOM shortages (latest PreShipmentShortage row per part) and the goods receipts that close them */
+function sapShort(rows) {
+  var out = {}, js = function (s) { try { return JSON.parse(s || "{}") || {}; } catch (e) { return {}; } };
+  rows.forEach(function (r) {
+    var rq = js(r.lam_request);
+    if (r.lam_operation === "PreShipmentShortage") {
+      (rq.shortages || []).forEach(function (x) {
+        if (x.part) { out[x.part] = { pn: x.part, qty: x.qty || 1, eta: utc(x.projectedShipDate), so: rq.salesOrder || "", task: x.neededForTask || "",
+          step: +((/^Step (\d+)/.exec(x.neededForTask || "") || [])[1] || 0), gr: null, rec: null }; }
+      });
+    } else if (out[rq.part] && js(r.lam_response).document) {
+      out[rq.part].gr = js(r.lam_response).document; out[rq.part].rec = utc(rq.receivedOn || r.createdon);
+    }
+  });
+  return out;
+}
+/* BH.1: task WO status chip from system status + substatus */
+function kidChip(k) {
+  var sub = lk(k, "_msdyn_substatus_value"), st = k.msdyn_systemstatus;
+  var lab = st === 690970002 ? "In Progress" : DONE.indexOf(st) >= 0 ? "Completed" : sub || (st === 690970000 ? "Unscheduled" : "Scheduled");
+  return pill(lab, /Waiting/i.test(lab) ? "warn" : lab === "In Progress" ? "info" : lab === "Completed" ? "ok" : "", /Waiting/i.test(lab) ? "package" : lab === "Completed" ? "check" : lab === "In Progress" ? "play" : "calendar");
+}
 
 var drawn = false;
 function render() {
@@ -135,16 +157,18 @@ function render() {
     return Promise.all([
       q("msdyn_workorderservicetask", "?$select=msdyn_name,msdyn_lineorder,msdyn_estimatedduration,msdyn_description,lam_skills,lam_headcount,lam_parts,lam_safety," +
         "lam_qccheckpoint,lam_changedbyreviewer" + f + "&$orderby=msdyn_lineorder asc"),
-      q("msdyn_workorderproduct", "?$select=msdyn_name,msdyn_quantity,_msdyn_product_value,msdyn_linestatus" + f),
+      q("msdyn_workorderproduct", "?$select=msdyn_name,msdyn_quantity,_msdyn_product_value,msdyn_linestatus,msdyn_disableentitlement,msdyn_unitamount" + f),
       q("lam_agentaction", "?$select=" + LK.REVIEW_COLS + ",lam_output,lam_confidence,createdon&$filter=_lam_workorder_value eq " + wid + "&$orderby=createdon desc"),
       q("bookableresourcebooking", "?$select=name,starttime,endtime,duration,_resource_value,_bookingstatus_value" + f),
       q("msdyn_workorder", "?$select=msdyn_workorderid,msdyn_name,msdyn_workordersummary,lam_schedulestatus,msdyn_timefrompromised,msdyn_timetopromised," +
-        "msdyn_systemstatus&$filter=_msdyn_parentworkorder_value eq " + wid + "&$orderby=msdyn_name asc"),
+        "msdyn_systemstatus,_msdyn_substatus_value&$filter=_msdyn_parentworkorder_value eq " + wid + "&$orderby=msdyn_name asc"),
       q("lam_integrationlog", "?$select=lam_name,lam_system,lam_operation,lam_logstatus,lam_businessstate,createdon&$filter=_lam_workorder_value eq " + wid +
         "&$orderby=createdon desc&$top=10"),
-      q("lam_wocharge", "?$select=lam_coverage,lam_amountusd&$filter=_lam_workorder_value eq " + wid)
+      q("lam_wocharge", "?$select=lam_coverage,lam_amountusd&$filter=_lam_workorder_value eq " + wid),
+      q("lam_integrationlog", "?$select=lam_operation,lam_request,lam_response,createdon&$filter=_lam_workorder_value eq " + wid +
+        " and (lam_operation eq 'PreShipmentShortage' or lam_operation eq 'GoodsReceipt')&$orderby=createdon asc")
     ]).then(function (r) {
-      var d = { w: w, tasks: r[0], prods: r[1], acts: r[2], bks: r[3], kids: r[4], logs: r[5], charges: r[6] || [], prices: {}, kidBks: [] };
+      var d = { w: w, tasks: r[0], prods: r[1], acts: r[2], bks: r[3], kids: r[4], logs: r[5], charges: r[6] || [], prices: {}, kidBks: [], sap: sapShort(r[7] || []) };
       var pids = d.prods.map(function (p) { return p._msdyn_product_value; }).filter(Boolean);
       var kidIds = d.kids.map(function (k) { return k.msdyn_workorderid; });
       return Promise.all([
@@ -215,34 +239,54 @@ function plan(d) {
     });
   }
   /* released task WOs: click target, and a slip when a task WO's promised window is later than its planned dates (page-only detection) */
-  var kidOf = {}, late = {};
+  var kidOf = {}, late = {}, kidRec = {}, grs = [];
   function dd(ms) { return Math.floor(ms / DAY); }
   d.kids.forEach(function (k) {
     var n = taskOf(k), t = tasks.filter(function (z) { return z.n === n; })[0], a = utc(k.msdyn_timefrompromised), b = utc(k.msdyn_timetopromised);
+    var sp = /^Install short part (\S+)/.exec(k.msdyn_workordersummary || "");
+    if (sp) {
+      /* BH.2: the rule INST-02 goods-receipt WO, dated as booked (else as promised) */
+      var bk = d.kidBks.filter(function (z) { return z._msdyn_workorder_value === k.msdyn_workorderid; });
+      var s0 = bk.length ? Math.min.apply(null, bk.map(function (z) { return utc(z.starttime); })) : a;
+      var s1 = bk.length ? Math.max.apply(null, bk.map(function (z) { return utc(z.endtime); })) : (a ? a + SHIFT * 36e5 : null);
+      grs.push({ k: k, pn: sp[1], s: s0, e: s1, booked: bk.length > 0, gr: (/\((GR-\d+)\)/.exec(k.msdyn_workordersummary || "") || [])[1] || "" });
+      return;
+    }
     if (!t) { return; }
-    kidOf[n] = k.msdyn_workorderid;
+    kidOf[n] = k.msdyn_workorderid; kidRec[n] = k;
     if (d.w.lam_schedulestatus !== 520000002 || !a || DONE.indexOf(k.msdyn_systemstatus) >= 0) { return; }
     var s = Math.max(dd(a) - dd(t.s), b ? dd(b) - dd(t.e) : 0);
     if (s > 0) { late[n] = s; }
   });
-  var maxX = 0;
+  var maxX = 0, sap = d.sap || {};
   tasks.forEach(function (t) {
-    t.x0 = x(t.s); t.x1 = x(t.e); t.kid = kidOf[t.n] || null;
+    t.x0 = x(t.s); t.x1 = x(t.e); t.kid = kidOf[t.n] || null; t.kidRec = kidRec[t.n] || null;
+    /* BF.2: the SAP shortage on the step that needs the part (by the step's parts, else the step the SAP row names) */
+    Object.keys(sap).forEach(function (pn) {
+      var z = sap[pn], uses = tasks.some(function (u) { return (u.parts || "").indexOf(pn) >= 0; });
+      if (uses ? (t.parts || "").indexOf(pn) >= 0 : z.step === t.n) { t.sap = z; }
+    });
     if (moves[t.n]) { t.g0 = x(moves[t.n]); t.g1 = t.g0 + (t.x1 - t.x0); }
     if (late[t.n]) { t.slip = late[t.n]; t.g0 = t.x0; t.g1 = t.x1; t.x0 += t.slip * SHIFT; t.x1 += t.slip * SHIFT; }
     maxX = Math.max(maxX, t.x1, t.g1 || 0);
+  });
+  grs.forEach(function (g) {
+    if (g.s) { g.x0 = x(g.s); g.x1 = Math.max(g.x0 + 1, x(g.e)); maxX = Math.max(maxX, g.x1); }
+    var u = tasks.filter(function (t) { return t.sap && t.sap.pn === g.pn; })[0] || tasks.filter(function (t) { return (t.parts || "").indexOf(g.pn) >= 0; })[0];
+    g.after = u ? u.n : null;
   });
   var basis = (/Plan basis: move-in (\d{4}-\d\d-\d\d); (\S+) v(\d+) step/.exec((d.tasks.filter(function (t) { return /Plan basis:/.test(t.msdyn_description || ""); })[0] || {}).msdyn_description || "") || []);
   var kitAt = null;
   tasks.forEach(function (t) { if (t.kit) { kitAt = t.kit; } });
   var days = Math.max(1, Math.ceil(maxX / SHIFT), kitAt ? Math.floor(x(kitAt.at) / SHIFT) + 1 : 0);
   var finish = tasks.length ? Math.max.apply(null, tasks.map(function (t) { return t.e; })) : null;
-  return { tasks: tasks, m0: m0, x: x, days: days, finish: finish, kit: kitAt, micro: micro, moves: moves, late: late,
+  return { tasks: tasks, m0: m0, x: x, days: days, finish: finish, kit: kitAt, micro: micro, moves: moves, late: late, grs: grs, sap: sap,
     moveIn: basis[1] || null, proc: basis[2] || null, ver: basis[3] || null };
 }
 
 function installView(d) {
   var w = d.w, p = plan(d), ix = I();
+  function dd0(ms) { return Math.floor(ms / DAY); }
   var target = utc(w.msdyn_datewindowend), ahead = p.finish && target ? Math.round(((target - target % DAY) - (p.finish - p.finish % DAY)) / DAY) : null;
   LK.$("#hero").innerHTML = heroHtml(w, [pill("Tool install", "info", "factory"), schedPill(w),
     w.lam_procedureref ? pill(w.lam_procedureref, "", "book-open") : ""], "Install " + (lk(w, "_msdyn_customerasset_value") || "tool"));
@@ -293,6 +337,21 @@ function installView(d) {
     h += '<div class="lk-card hl-warn" style="margin-bottom:12px"><div class="lk-row">' + LK.icon("calendar", { size: 16 }) + '<b class="lk-grow">Customer move-in changed from ' +
       LK.esc(dlab(utc(p.moveIn), { year: "numeric" })) + ' to ' + LK.esc(dlab(utc(moveNow), { year: "numeric" })) + '. Propose a re-plan?</b><span id="moveacts"></span></div></div>';
   }
+  /* BF.5: an SAP part date change against the plan (late ETA, or an early goods receipt for a step still waiting for the kit) */
+  var sapBan = null, st0 = w.lam_schedulestatus;
+  p.tasks.slice().sort(function (a, b) { return a.n - b.n; }).forEach(function (t) {
+    var z = t.sap;
+    if (sapBan || !z) { return; }
+    if (!z.gr && z.eta && dd0(t.s) < dd0(z.eta) && [520000000, 520000001, 520000002].indexOf(st0) >= 0) {
+      sapBan = { z: z, t: t, txt: z.pn + " late to " + new Date(z.eta).toISOString().slice(0, 10) + ": Step " + t.n + " can't start. Propose a re-plan?", rebuild: st0 !== 520000002 };
+    } else if (z.gr && z.rec && t.kit && dd0(z.rec) < dd0(t.s) && st0 === 520000002) {
+      sapBan = { z: z, t: t, txt: z.pn + " received " + z.gr + ": pull Step " + t.n + " forward?", rebuild: false };
+    }
+  });
+  if (sapBan) {
+    h += '<div class="lk-card hl-warn" style="margin-bottom:12px"><div class="lk-row">' + LK.icon("package", { size: 16 }) + '<b class="lk-grow">' + LK.esc(sapBan.txt) +
+      '</b><span id="sapacts"></span></div></div>';
+  }
   h += '<div class="lk-card gantt" style="--days:' + p.days + '">';
   var axis = "";
   for (var i = 0; i < p.days; i++) {
@@ -308,9 +367,14 @@ function installView(d) {
     var ph = phaseOf(t.n), W = p.days * SHIFT, bd = [];
     if (t.reseq) { bd.push(pill("Pulled ahead", "ai", "shuffle")); }
     if (t.kit) { bd.push(pill("Waits for kit", "warn", "package")); }
+    if (t.kidRec) { bd.push(kidChip(t.kidRec)); }
+    if (t.sap) {
+      bd.push(t.sap.gr ? pill("Received " + t.sap.gr, "ok", "check") :
+        pill("Waits for " + t.sap.pn + " \u00d7" + t.sap.qty + (t.sap.eta ? " \u00b7 ETA " + new Date(t.sap.eta).toISOString().slice(0, 10) : ""), "warn", "package"));
+    }
     if (t.edit) { bd.push(pill("Reviewer edit", "warn", "pencil")); }
     if (/COBOT/i.test(t.safety || "")) { bd.push(pill("Cobot lift", "info", "bot")); }
-    if (p.moves[t.n] && !t.slip) { bd.push(pill("Moved", "warn", "arrow-right")); }
+    if (p.moves[t.n] && !t.slip) { bd.push('<span class="lk-small lk-faint" title="Moved by the re-plan">' + LK.icon("arrow-right", { size: 11 }) + ' moved</span>'); }
     if (t.slip) { bd.push(pill("Slipped +" + t.slip + " day" + (t.slip > 1 ? "s" : ""), "bad", "alert")); }
     var tip = LK.esc(["Parts: " + (t.parts || "none"), "Headcount: " + (t.hc || "-"), "Skills: " + (t.skills || "-"), "Safety: " + (t.safety || "none"), "QC: " + (t.qc || "-")].join("\n") +
       (t.kid ? "\nClick to open the task work order" : ""));
@@ -323,7 +387,19 @@ function installView(d) {
       (0.04 * (t.seq || t.n)) + 's' + (t.kid ? ';cursor:pointer' : "") + '" title="' + LK.esc(t.name + " \u00b7 " + dlab(t.s) + " " + new Date(t.s).toISOString().slice(11, 16) + "\u2013" + new Date(t.e).toISOString().slice(11, 16) + " UTC" +
         (t.slip ? " (planned; task WO is " + t.slip + " day" + (t.slip > 1 ? "s" : "") + " later)" : "")) + "\n" + tip + '">' +
       (t.x1 - t.x0 >= 5 ? t.h + " h" : "") + '</div></div></div>';
+    p.grs.filter(function (g) { return g.after === t.n; }).forEach(function (g) { h += grRow(g); });
   });
+  p.grs.filter(function (g) { return g.after == null; }).forEach(function (g) { h += grRow(g); });
+  /* BH.2: the goods-receipt "install short part" WO as its own Gantt row */
+  function grRow(g) {
+    var W = p.days * SHIFT, k = g.k;
+    return '<div class="g-row"><div class="g-lab" data-kid="' + k.msdyn_workorderid + '" style="cursor:pointer" title="' + LK.esc(k.msdyn_workordersummary || "") +
+      '"><div class="n"><b>' + LK.icon("package", { size: 12 }) + '</b>' + LK.esc("Install short part " + g.pn) + '</div><div class="s">' +
+      LK.esc([k.msdyn_name, g.gr, g.booked ? "booked" : "not booked"].filter(Boolean).join(" \u00b7 ")) + '</div><div class="bd">' + kidChip(k) + '</div></div><div class="g-track">' + marks +
+      (g.x0 != null ? '<div class="bar p3" data-kid="' + k.msdyn_workorderid + '" style="left:' + (100 * g.x0 / W) + '%;width:' + (100 * (g.x1 - g.x0) / W) +
+        '%;cursor:pointer;opacity:.75;background-image:repeating-linear-gradient(45deg,transparent 0 6px,rgba(255,255,255,.35) 6px 12px)" title="' +
+        LK.esc(k.msdyn_name + " \u00b7 " + dlab(g.s) + (g.booked ? "" : " (promised)")) + '"></div>' : "") + '</div></div>';
+  }
   /* crew lanes from the released phase work orders */
   if (d.kidBks.length) {
     var kidPhase = {};
@@ -373,13 +449,24 @@ function installView(d) {
   if (fc && ix && LK.$("#moveacts") && ix.canBuildMicroSchedule(fc)) {
     LK.buttons(LK.$("#moveacts"), [{ label: "Propose re-plan", cls: "primary", icon: "refresh", fn: function () { ix.buildMicroSchedule(fc); } }]);
   }
+  if (sapBan && fc && LK.$("#sapacts")) {
+    if (sapBan.rebuild) {
+      if (ix && ix.canBuildMicroSchedule(fc)) { LK.buttons(LK.$("#sapacts"), [{ label: "Rebuild", cls: "primary", icon: "refresh", fn: function () { ix.buildMicroSchedule(fc); } }]); }
+    } else if (window.S5A) {
+      LK.buttons(LK.$("#sapacts"), [{ label: sapBan.z.gr ? "Pull forward" : "Propose re-plan", cls: "primary", icon: "refresh", fn: function () {
+        S5A.run(wid, "TaskSlip", { part: sapBan.z.pn }, "Propose re-plan: " + sapBan.txt.replace(/\?$/, ""), function () { render(); });
+      } }]);
+    }
+  }
 }
 
 /* ---------------- Phase (child) WO ---------------- */
 function phaseView(d) {
   var w = d.w, n = +((/-(\d+)$/.exec(w.msdyn_name) || [])[1] || 1), tn = taskOf(w);
   var nTasks = PHASES.reduce(function (s, ph) { return s + ph[1].length; }, 0);
-  LK.$("#hero").innerHTML = tn ? heroHtml(w, [pill("Task " + tn + " of " + nTasks + " \u00b7 " + PHASES[kidPh(w) - 1][0], "info", "layers"), schedPill(w)], taskTitle(w)) :
+  var sub = lk(w, "_msdyn_substatus_value"), psh = tn && w.lam_partshortages && w.lam_partshortages !== "No shortages" ? w.lam_partshortages : "";
+  LK.$("#hero").innerHTML = tn ? heroHtml(w, [pill("Task " + tn + " of " + nTasks + " \u00b7 " + PHASES[kidPh(w) - 1][0], "info", "layers"), schedPill(w),
+    sub ? pill(sub, /Waiting/i.test(sub) ? "warn" : "", "package") : ""], taskTitle(w)) :
     heroHtml(w, [pill("Install phase " + n + " of 3", "info", "layers"), schedPill(w)], (PHASES[n - 1] || ["Phase"])[0]);
   LK.buttons(LK.$("#acts"), [{ label: "Open install " + lk(w, "_msdyn_parentworkorder_value"), cls: "", icon: "external",
     fn: function () { LK.open("msdyn_workorder", w._msdyn_parentworkorder_value); } }]);
@@ -387,7 +474,9 @@ function phaseView(d) {
   d.bks.forEach(function (b) { (who[lk(b, "_resource_value")] = who[lk(b, "_resource_value")] || []).push(b); });
   LK.$("#stats").innerHTML = [stat("Starts", uday(w.msdyn_timefrompromised), ""), stat("Ends", uday(w.msdyn_timetopromised), ""),
     stat("Shift bookings", String(d.bks.length), Object.keys(who).join(", ")), stat("Steps", String((w.msdyn_workordersummary || "").split(";").length), "From the micro-schedule")].join("");
-  LK.$("#body").innerHTML = '<div class="sect"><span class="lk-eyebrow">Steps in this ' + (tn ? "task" : "phase") + '</span></div><div class="lk-card">' +
+  LK.$("#body").innerHTML = (psh ? '<div class="lk-card ' + (/^Waiting/.test(psh) ? "hl-warn" : "hl-ok") + '" style="margin-top:12px"><div class="lk-row">' +
+      LK.icon(/^Waiting/.test(psh) ? "package" : "check", { size: 16 }) + '<b class="lk-grow">' + LK.esc(psh) + '</b>' + pill("SAP S/4HANA", "") + '</div></div>' : "") +
+    '<div class="sect"><span class="lk-eyebrow">Steps in this ' + (tn ? "task" : "phase") + '</span></div><div class="lk-card">' +
     (w.msdyn_workordersummary || "").replace(tn ? /^.*? - Task \d+: [^:]*:\s*/ : /^[^:]*:\s*/, "").split(/;\s*/).map(function (s) {
       return '<div class="task lk-row">' + LK.icon("circle", { size: 14 }) + '<b>' + LK.esc(s) + '</b></div>'; }).join("") + '</div>' +
     (tn && /\nTask \d+:/.test(w.msdyn_instructions || "") ? '<div class="sect"><span class="lk-eyebrow">Parts, crew, safety and QC \u00b7 from the procedure</span></div><div class="lk-card lk-small" style="white-space:pre-line">' +
@@ -403,11 +492,20 @@ function estimate(d) {
     return { pn: pr.productnumber || p.msdyn_name, name: pr.name || lk(p, "_msdyn_product_value"), qty: p.msdyn_quantity || 1, amt: (pr.price || 0) * (p.msdyn_quantity || 1) };
   });
   var pt = parts.reduce(function (s, p) { return s + p.amt; }, 0);
+  // BQ: extra scope = "Scope change" service tasks + WO products flagged as not entitled (billable to the customer PO)
+  var scopeT = d.tasks.filter(function (t) { return /^Scope change/i.test(t.msdyn_name || ""); });
+  var flagged = d.prods.some(function (p) { return p.msdyn_disableentitlement; });
+  var pnsIn = function (ts) { var s = {}; ts.forEach(function (t) { ((t.lam_parts || "").match(/[\w.-]+(?= x\d+)/g) || []).forEach(function (n) { s[n] = 1; }); }); return s; };
+  var scopePn = pnsIn(scopeT), basePn = pnsIn(d.tasks.filter(function (t) { return scopeT.indexOf(t) < 0; }));
+  parts.forEach(function (p, i) { p.extra = flagged ? !!d.prods[i].msdyn_disableentitlement : !!(scopePn[p.pn] && !basePn[p.pn]); });
+  var xh = scopeT.reduce(function (s, t) { return s + (t.msdyn_estimatedduration || 0) / 60; }, 0);
+  var xp = parts.filter(function (p) { return p.extra; }), xpt = xp.reduce(function (s, p) { return s + p.amt; }, 0);
   // billable estimates include planned travel and expenses so the customer's PO (NTE) covers the full invoice
   var bill = d.w.lam_billingbasis === BILLABLE;
   var th = bill ? (d.w.lam_travelhours != null ? +d.w.lam_travelhours : EST_TRAVEL_H) : 0, ex = bill ? (d.w.lam_otherexpenses != null ? +d.w.lam_otherexpenses : EST_EXPENSES) : 0;
   // a covered WO has no call-out fee: its list value is labour + parts (travel and expenses are only planned on billable WOs)
-  return { hours: hours, labor: hours * RATE, parts: parts, partsTotal: pt, travelH: th, travel: th * RATE, expenses: ex, total: hours * RATE + (bill ? CALLOUT : 0) + pt + th * RATE + ex };
+  return { hours: hours, labor: hours * RATE, parts: parts, partsTotal: pt, travelH: th, travel: th * RATE, expenses: ex, total: hours * RATE + (bill ? CALLOUT : 0) + pt + th * RATE + ex,
+           xHours: xh, xParts: xp, xTotal: xh * RATE + xpt };
 }
 function trail(d) {
   var a = d.acts.filter(function (x) { return /^Scheduling:/.test(x.lam_name || ""); })[0];
@@ -470,9 +568,10 @@ function serviceView(d) {
   var pays = review ? stat("Customer pays", "Pending", "Coverage unresolved: entitlement review", "warn") : chg.n && !billable
     ? stat("Customer pays", money(chg.bill), (chg.war ? "Warranty " + money(chg.war) : "") + (chg.war && chg.cov ? " \u00b7 " : "") + (chg.cov ? "Entitled " + money(chg.cov) : "") +
         (chg.bill ? " \u00b7 billable lines invoiced" : " \u00b7 nothing invoiced"), chg.bill ? "warn" : "ok")
+    : est.xTotal && !billable ? stat("Customer pays", money(est.xTotal), "Extra scope (billable, customer PO) \u00b7 list price " + money(est.total - est.xTotal) + " absorbed by contract", "warn")
     : stat(billable ? "Estimate" : "Customer pays", billable ? money(est.total) : "$0", billable ? est.hours + " h labor \u00b7 " + est.parts.length + " part(s)" : "List price " + money(est.total) + " absorbed by contract", over ? "bad" : "");
   LK.$("#stats").innerHTML = [
-    stat("Coverage", review ? "Entitlement review" : ent || "-", LK.esc(review ? "Contract link missing: coordinator resolves" : lk(w, "_msdyn_agreement_value") || lk(w, "_lam_entitlement_value") || (billable ? "No active contract" : "")), billable || review ? "warn" : "ok"),
+    stat("Coverage", review ? "Entitlement review" : ent || "-", review ? LK.esc("Contract link missing: coordinator resolves") : recLinks(w, " \u00b7 ") || LK.esc(billable ? "No active contract" : ""), billable || review ? "warn" : "ok"),
     pays,
     held ? stat("Authorised", review ? "Held" : "Not yet", LK.esc((w.lam_customerauth || "").slice(0, 70)), "warn") :
     stat("Authorised", billable ? (limit != null ? money(limit) : "-") : "Entitled", LK.esc((w.lam_customerauth || (billable ? "" : "No PO needed")).slice(0, 60)),
@@ -486,7 +585,21 @@ function serviceView(d) {
   var h = '<div class="lk-grid c2" style="margin-top:12px">' + left + right + '</div>';
   h += '<div class="lk-grid c2" style="margin-top:12px">' + planCard(d) + activityCard(d) + '</div>';
   LK.$("#body").innerHTML = h;
+  wireRecLinks();
   wireWhatIf(d, est, limit);
+}
+// BM: contract and entitlement names open their records
+function recLink(w, col, ent) {
+  var id = w[col], name = lk(w, col);
+  return id && name ? '<a href="#" class="lk-link" data-open="' + ent + '" data-id="' + LK.esc(id) + '">' + LK.esc(name) + '</a>' : "";
+}
+function recLinks(w, sep) {
+  return [recLink(w, "_msdyn_agreement_value", "msdyn_agreement"), recLink(w, "_lam_entitlement_value", "entitlement")].filter(Boolean).join(sep);
+}
+function wireRecLinks() {
+  Array.prototype.forEach.call(document.querySelectorAll("a[data-open]"), function (a) {
+    a.onclick = function (e) { e.preventDefault(); LK.open(a.getAttribute("data-open"), a.getAttribute("data-id")); };
+  });
 }
 
 function calcCard(d, est, limit) {
@@ -542,15 +655,24 @@ function wireWhatIf(d, est, limit) {
   paint();
 }
 function entitledCard(d, est) {
-  var w = d.w, lv = (d.charges || []).length ? (d.charges || []).reduce(function (s, c) { return s + (c.lam_coverage === 520000001 ? 0 : +c.lam_amountusd || 0); }, 0) : est.total;
-  return '<div class="lk-card hl-ok"><div class="lk-row" style="margin-bottom:10px">' + LK.icon("shield-check", { size: 16 }) + '<b class="lk-grow">Covered by contract</b>' +
-    pill(lk(w, "lam_entitlementstatus") || "Entitled", "ok") + '</div><div class="lk-row" style="align-items:flex-end;gap:18px"><div><div class="big" style="color:var(--ok)">$0</div>' +
-    '<div class="lk-small lk-muted">to the customer \u00b7 no PO, no invoice</div></div><div class="lk-grow"></div><div style="text-align:right"><div class="lk-h2">' + money(lv) +
+  var w = d.w, lv = (d.charges || []).length ? (d.charges || []).reduce(function (s, c) { return s + (c.lam_coverage === 520000001 ? 0 : +c.lam_amountusd || 0); }, 0) : est.total - est.xTotal;
+  var ch = est.hours - est.xHours, cp = est.parts.filter(function (p) { return !p.extra; }), x = est.xTotal;
+  var partsTxt = function (ps) { return ps.map(function (p) { return LK.esc(p.pn) + (p.qty > 1 ? " \u00d7" + p.qty : "") + " " + money(p.amt); }).join(", ") || "None"; };
+  var h = '<div class="lk-card hl-ok"><div class="lk-row" style="margin-bottom:10px">' + LK.icon("shield-check", { size: 16 }) + '<b class="lk-grow">Covered by contract</b>' +
+    pill(lk(w, "lam_entitlementstatus") || "Entitled", "ok") + '</div><div class="lk-row" style="align-items:flex-end;gap:18px"><div><div class="big" style="color:var(' + (x ? "--warn" : "--ok") + ')">' + money(x) + '</div>' +
+    '<div class="lk-small lk-muted">' + (x ? "to the customer \u00b7 extra scope on the customer PO" : "to the customer \u00b7 no PO, no invoice") + '</div></div><div class="lk-grow"></div><div style="text-align:right"><div class="lk-h2">' + money(lv) +
     '</div><div class="lk-small lk-faint">list price absorbed by the contract</div></div></div><dl class="lk-kv" style="margin-top:14px">' +
-    (lk(w, "_msdyn_agreement_value") ? '<dt>Contract</dt><dd>' + LK.esc(lk(w, "_msdyn_agreement_value")) + '</dd>' : "") +
-    (lk(w, "_lam_entitlement_value") ? '<dt>Entitlement</dt><dd>' + LK.esc(lk(w, "_lam_entitlement_value")) + '</dd>' : "") +
-    '<dt>Labor</dt><dd>' + est.hours + ' h \u00b7 ' + money(est.labor) + '</dd><dt>Parts</dt><dd>' +
-    (est.parts.map(function (p) { return LK.esc(p.pn) + " " + money(p.amt); }).join(", ") || "None") + '</dd></dl></div>';
+    (recLink(w, "_msdyn_agreement_value", "msdyn_agreement") ? '<dt>Contract</dt><dd>' + recLink(w, "_msdyn_agreement_value", "msdyn_agreement") + '</dd>' : "") +
+    (recLink(w, "_lam_entitlement_value", "entitlement") ? '<dt>Entitlement</dt><dd>' + recLink(w, "_lam_entitlement_value", "entitlement") + '</dd>' : "") +
+    (x ? '<dt style="grid-column:1/-1"><b>Covered (contract)</b></dt>' : "") +
+    '<dt>Labor</dt><dd>' + ch + ' h \u00b7 ' + money(ch * RATE) + '</dd><dt>Parts</dt><dd>' + partsTxt(cp) + '</dd>';
+  if (x) {
+    h += '<dt style="grid-column:1/-1;color:var(--warn)"><b>Extra scope (billable, customer PO)</b></dt>' +
+      (est.xHours ? '<dt>Labor</dt><dd>' + est.xHours + ' h \u00b7 ' + money(est.xHours * RATE) + '</dd>' : "") +
+      (est.xParts.length ? '<dt>Parts</dt><dd>' + partsTxt(est.xParts) + '</dd>' : "") +
+      '<dt>Customer PO</dt><dd>' + LK.esc(/^PO /.test(w.lam_customerauth || "") ? w.lam_customerauth : (w.lam_customerauth || "Not yet recorded")) + '</dd>';
+  }
+  return h + '</dl></div>';
 }
 function reviewCard(d, est) {
   var w = d.w;
@@ -601,7 +723,11 @@ function planCard(d) {
       Math.round((gen.lam_confidence || 0) * 100) + '% confident</div><div data-aid="' + gen.lam_agentactionid + '"></div>' : "") + '</div>';
 }
 function activityCard(d) {
-  var logs = d.logs.filter(function (l) { return l.lam_operation !== "SupplyCheck"; }).slice(0, 7);
+  // only the latest debrief refusal is shown; an older one is superseded by any later debrief run
+  var deb = d.logs.filter(function (l) { return l.lam_operation === "Debrief"; })[0];
+  var logs = d.logs.filter(function (l) {
+    return l.lam_operation !== "SupplyCheck" && !(l.lam_operation === "Debrief" && l.lam_logstatus === 520000002 && l !== deb);
+  }).slice(0, 7);
   return '<div class="lk-card"><div class="lk-row" style="margin-bottom:10px">' + LK.icon("activity", { size: 16 }) + '<b class="lk-grow">What the agents did</b></div>' +
     (logs.length ? '<ul class="lk-tl">' + logs.map(function (l) {
       var t = LK.LOGTONE[l.lam_logstatus] || "";

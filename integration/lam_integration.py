@@ -5348,6 +5348,20 @@ def _ei_older_alarm_pending(log_id, a):
     return False
 
 
+def _ei_iotalert(asset, a, parent=None):
+    """BK: every EI alarm is also an OOB IoT Alert on the tool; a suppressed duplicate points at the original's alert."""
+    body = {"msdyn_description": f"{a.get('alarmId')} {a.get('code')} ({a.get('severity', 'Critical')})"[:100],
+            "msdyn_alerttime": a["timestamp"], "msdyn_alertdata": json.dumps(a),
+            "msdyn_CustomerAsset@odata.bind": f"/msdyn_customerassets({asset['msdyn_customerassetid']})"}
+    if parent:
+        body["msdyn_ParentAlert@odata.bind"] = f"/msdyn_iotalerts({parent})"
+    try:
+        return dv("POST", "msdyn_iotalerts?$select=msdyn_iotalertid", body)["msdyn_iotalertid"]
+    except Exception as e:  # the alarm -> case path must not fail on the IoT Alert
+        logging.warning("IoT Alert for %s not written: %s", a.get("alarmId"), e)
+        return None
+
+
 def ei_alarm(log_id, log):
     a = json.loads(log.get("lam_request") or "{}")
     deadline = time.time() + 45  # covers the 30 s sweeper if the older row's webhook was missed; then handle as before
@@ -5359,9 +5373,10 @@ def ei_alarm(log_id, log):
             return _done(log_id, f"Alarm {a.get('alarmId')}: equipment {a.get('equipmentId')} not in the installed base.", failed=True)
         asset = ast[0]
         when = _dtp(a["timestamp"])
-        for c in _q(f"incidents?$select=incidentid,lam_caseid,lam_alarmtime,lam_alarmcode,lam_alarmid&$filter=statecode eq 0 and lam_casetype eq {CASE_ALARM} "
+        for c in _q(f"incidents?$select=incidentid,lam_caseid,lam_alarmtime,lam_alarmcode,lam_alarmid,_msdyn_iotalert_value&$filter=statecode eq 0 and lam_casetype eq {CASE_ALARM} "
                     f"and _lam_asset_value eq {asset['msdyn_customerassetid']}"):
             if c.get("lam_alarmcode") == a["code"] and c.get("lam_alarmtime") and abs((_dtp(c["lam_alarmtime"]) - when).total_seconds()) <= 600:
+                _ei_iotalert(asset, a, parent=c.get("_msdyn_iotalert_value"))
                 dv("POST", "annotations", {"subject": f"Duplicate alarm suppressed: {a['alarmId']}",
                                            "notetext": f"{a['alarmId']} {a['code']} at {a['timestamp']} from {a.get('source', 'EI')} matches this case's alarm "
                                                        f"{c['lam_alarmid']} ({c['lam_alarmtime']}): same tool and code within 10 minutes; no second case.",
@@ -5378,7 +5393,15 @@ def ei_alarm(log_id, log):
                 "customerid_account@odata.bind": f"/accounts({asset['_msdyn_account_value']})",
                 "lam_asset@odata.bind": f"/msdyn_customerassets({asset['msdyn_customerassetid']})"}
         _bind(body, "incident", "msdyn_functionallocation", "msdyn_functionallocations", asset.get("_msdyn_functionallocation_value"))
+        alert = _ei_iotalert(asset, a)
+        if alert:
+            body["msdyn_IoTAlert@odata.bind"] = f"/msdyn_iotalerts({alert})"
         case = dv("POST", "incidents?$select=incidentid,lam_caseid", body)
+        if alert:
+            try:
+                dv("PATCH", f"msdyn_iotalerts({alert})", {"msdyn_Case@odata.bind": f"/incidents({case['incidentid']})"})
+            except Exception as e:
+                logging.warning("IoT Alert %s -> case link not written: %s", alert, e)
         dv("PATCH", f"msdyn_customerassets({asset['msdyn_customerassetid']})", {"lam_toolstatus": TOOL_DOWN})
     dv("PATCH", f"lam_integrationlogs({log_id})", {"lam_incident@odata.bind": f"/incidents({case['incidentid']})"})
     _done(log_id, f"Alarm {a['alarmId']} {a['code']} on {asset['lam_equipmentid']} -> case {case['lam_caseid']} (Machine Down); coverage at alarm time: "
@@ -5623,6 +5646,87 @@ def fs_proposewo(log_id, log):
 
 
 # ---- scheduling with constraints (skill, export control, site badge, availability) + cobot as one assignment
+BK_CHECKED_IN = ("In Progress", "On Break", "Completed")
+
+
+def _checked_in(b):
+    return fv(b, "_bookingstatus_value") in BK_CHECKED_IN or bool(b.get("msdyn_actualarrivaltime"))
+
+
+def _book_extra(w, log):
+    """BR: keep every existing booking (never re-assign an engineer who has checked in) and book the hours not yet covered by
+    them as a separate booking right after the current one: the same engineer if eligible and free, else the best eligible one
+    (skill, export control, site badge, availability: the OverrideAssign guard), with COBOT-01 if a part is > 25 kg -> (slot, trail)."""
+    wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
+    asset = _asset(w["_msdyn_customerasset_value"])
+    model = _model(asset)
+    fab = _fab_of(asset.get("_msdyn_functionallocation_value") or w["_msdyn_functionallocation_value"])
+    need_ec = EXPORT_REQ.get(model, "EC-2")
+    tasks = _q(f"msdyn_workorderservicetasks?$select=msdyn_name,msdyn_estimatedduration,lam_safety&$filter=_msdyn_workorder_value eq {wid}")
+    hours = sum((t.get("msdyn_estimatedduration") or 0) / 60.0 for t in tasks)
+    res = _resources()
+    rid_key = {r["bookableresourceid"]: k for k, r in res.items()}
+    bks = [b for b in _q(f"bookableresourcebookings?$select=name,starttime,endtime,_resource_value,_bookingstatus_value,msdyn_actualarrivaltime"
+                         f"&$filter=_msdyn_workorder_value eq {wid}&$orderby=starttime asc")
+           if rid_key.get(b["_resource_value"]) != "COBOT-01" and not str(fv(b, "_bookingstatus_value") or "").startswith("Cancel")]
+    if not bks:
+        return None, ["No existing engineer booking to keep."]
+    spans = sorted((_dtp(b["starttime"]), _dtp(b["endtime"])) for b in bks)
+    booked, cur = 0.0, None
+    for s, e in spans:
+        if cur and s <= cur[1]:
+            cur = (cur[0], max(cur[1], e))
+        else:
+            booked += (cur[1] - cur[0]).total_seconds() / 3600 if cur else 0
+            cur = (s, e)
+    booked += (cur[1] - cur[0]).total_seconds() / 3600
+    first = bks[0]
+    kept = f"{fv(first, '_resource_value')} {_dtp(first['starttime']):%Y-%m-%d %H:%M}-{_dtp(first['endtime']):%H:%M} UTC" + (
+        " (checked in)" if _checked_in(first) else "")
+    k0 = rid_key.get(first["_resource_value"])
+    trail = [f"{fv(first, '_resource_value')} ({k0}, first-time-fix {FTF.get(k0, 0):.0%}): SELECTED - existing booking kept{' (checked in)' if _checked_in(first) else ''}"]
+    extra = round(hours - booked, 2)
+    if extra <= 0:
+        return f"existing booking kept: {kept}; no extra hours to book", trail
+    start = max(_dtp(b["endtime"]) for b in bks)
+    end = start + dt.timedelta(hours=extra)
+    own = [k0] if k0 in res else []
+    cands = own + [r["lam_resourcekey"] for r in sorted(res.values(), key=lambda r: -FTF.get(r["lam_resourcekey"], 0))
+                   if r["lam_resourcekey"] in FTF and r["lam_resourcekey"] not in own]
+    pick = None
+    for k in cands:
+        r = res[k]
+        tag = f"{r['name']} ({k}, first-time-fix {FTF.get(k, 0):.0%})"
+        miss = [m for m, ok in ((f"{model} skill", any(c in r["chars"] for c in (f"{model} L2", f"{model} L3"))),
+                                (f"export control {need_ec}", f"ExportControl-{need_ec}" in r["chars"]),
+                                (f"{fab} badge", f"Badge-{fab}" in r["chars"])) if not ok]
+        if miss:
+            if k != k0:
+                trail.append(f"{tag}: excluded - shift 2: {', '.join(miss)}")
+            continue
+        busy = _busy(r["bookableresourceid"], start, end, ignore_wo={wid})
+        if busy:
+            trail.append(f"{tag}: busy - shift 2: {busy[0]['name']}")
+            continue
+        pick = r
+        trail.append(f"{tag}: shift 2 - +{extra:g} h booked from {start:%H:%M} UTC")
+        break
+    if not pick:
+        return None, trail
+    _book(f"{wo} {pick['lam_resourcekey']} (extra scope, shift 2)", pick["bookableresourceid"], wid, start, end)
+    scope = [t for t in tasks if (t.get("msdyn_name") or "").startswith("Scope change")] or tasks
+    cb = ""
+    if any("COBOT" in (t.get("lam_safety") or "") for t in scope) and "COBOT-01" in res:
+        c = res["COBOT-01"]
+        if f"Badge-{fab}" not in c["chars"] or _busy(c["bookableresourceid"], start, end, ignore_wo={wid}):
+            trail.append("COBOT-01: not available for shift 2 - dispatcher to resolve")
+        else:
+            _book(f"{wo} COBOT-01 (extra scope, shift 2)", c["bookableresourceid"], wid, start, end)
+            cb = " + Dextro Cobot COBOT-01"
+    dv("PATCH", f"msdyn_workorders({wid})", {"lam_schedulestatus": SCHED["Released"], "lam_releasedby": f"{_who(log)} {dt.date.today()}"[:100]})
+    return f"+{extra:g} h booked for shift 2: {pick['name']}{cb} {start:%Y-%m-%d %H:%M}-{end:%H:%M} UTC; existing booking kept: {kept}", trail
+
+
 def _schedule(w, log, extend_only=False):
     wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
     asset = _asset(w["_msdyn_customerasset_value"])
@@ -5633,7 +5737,10 @@ def _schedule(w, log, extend_only=False):
     hours = sum((t.get("msdyn_estimatedduration") or 0) / 60.0 for t in tasks) or 6
     cobot = any("COBOT" in (t.get("lam_safety") or "") for t in tasks)
     case = dv("GET", f"incidents({w['_msdyn_servicerequest_value']})?$select=lam_alarmtime,lam_caseid,lam_urgency") if w.get("_msdyn_servicerequest_value") else {}
-    existing = _q(f"bookableresourcebookings?$select=bookableresourcebookingid,name,starttime,_resource_value&$filter=_msdyn_workorder_value eq {wid}")
+    existing = _q(f"bookableresourcebookings?$select=bookableresourcebookingid,name,starttime,_resource_value,_bookingstatus_value,msdyn_actualarrivaltime"
+                  f"&$filter=_msdyn_workorder_value eq {wid}")
+    if any(_checked_in(b) for b in existing):
+        return _book_extra(w, log)
     if existing:
         start = min(_dtp(b["starttime"]) for b in existing)
     elif case.get("lam_alarmtime"):
@@ -5770,7 +5877,10 @@ def fs_customerauth(log_id, log):
         dv("PATCH", f"tasks({t['activityid']})", {"lam_resolution": f"Customer re-authorised with PO {po} for {total:,.0f} USD"
                                                                     f"{' (extra scope only)' if extra else ''}. Recorded by {by}.", "statecode": 1, "statuscode": 5})
     w = _wo(wid)
-    slot, trail = _schedule(w, log)
+    # BR: a re-authorisation keeps the engineer already booked (maybe on site) and books the extra hours after the current booking
+    slot, trail = _book_extra(w, log) if extra or reauth else (None, [])
+    if not slot and (not trail or trail == ["No existing engineer booking to keep."]):
+        slot, trail = _schedule(w, log)
     if not slot:
         return _done(log_id, f"PO {po} recorded; no qualified engineer available. " + " | ".join(trail), failed=True)
     _done(log_id, f"Customer PO {po} {'re-authorised' if reauth else 'authorised'} up to {total:,.0f} USD ({est}). "
@@ -5781,20 +5891,61 @@ def fs_scopechange(log_id, log):
     w = _wo(log["_lam_workorder_value"])
     wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
     req = json.loads(log.get("lam_request") or "{}")
-    hours, pn, reason = float(req.get("hours") or 0), (req.get("part") or "").strip(), req.get("reason") or "Scope change found on site"
+    hours, reason = float(req.get("hours") or 0), (req.get("reason") or "").strip() or "Scope change found on site"
     limit = float(w.get("lam_costlimit") or 0)
-    p = _q(f"products?$select={PROD_COLS}&$filter=productnumber eq '{_s(pn)}'&$top=1") if pn else []
-    if pn and not p:
-        return _done(log_id, f"Part {pn} not found.", failed=True)
+    # BQ: several parts [{productId|pn, qty}] and an optional incident type; older callers send one 'part' number
+    want = [(str(x.get("pn") or "").strip(), str(x.get("productId") or "").strip(), x.get("qty")) for x in (req.get("parts") or []) if isinstance(x, dict)]
+    if not want and (req.get("part") or "").strip():
+        want = [(req["part"].strip(), "", 1)]
+    prods = []
+    for pnx, pid, qty in want:
+        flt = f"productid eq {pid}" if re.fullmatch(r"[0-9a-fA-F-]{36}", pid) else f"productnumber eq '{_s(pnx)}'"
+        p = _q(f"products?$select={PROD_COLS},msdyn_fieldserviceproducttype&$filter={flt}&$top=1") if pnx or pid else []
+        if not p:
+            return _done(log_id, f"Part {pnx or pid} not found.", failed=True)
+        prods.append((p[0], max(1, int(float(qty or 1)))))
+    itid = str(req.get("incidentType") or "").strip()
+    it = dv("GET", f"msdyn_incidenttypes({itid})?$select=msdyn_name,msdyn_estimatedduration") if re.fullmatch(r"[0-9a-fA-F-]{36}", itid) else None
+    asset_id = w.get("_msdyn_customerasset_value")
+    mark = f"Extra scope (billable, customer PO): {reason}"[:2000]
+    inc_tasks, inc_prods = [], []
+    if it:
+        inc = dv("POST", "msdyn_workorderincidents?$select=msdyn_workorderincidentid", {
+            "msdyn_name": f"Scope change: {it['msdyn_name']}"[:100], "msdyn_isprimary": False, "msdyn_description": mark,
+            "msdyn_workorder@odata.bind": f"/msdyn_workorders({wid})", "msdyn_incidenttype@odata.bind": f"/msdyn_incidenttypes({itid})",
+            **({"msdyn_customerasset@odata.bind": f"/msdyn_customerassets({asset_id})"} if asset_id else {})})["msdyn_workorderincidentid"]
+        # Field Service copies the incident type's service tasks / products / services onto the WO: mark them extra scope
+        for t in _q(f"msdyn_workorderservicetasks?$select=msdyn_workorderservicetaskid,msdyn_name&$filter=_msdyn_workorderincident_value eq {inc}"):
+            dv("PATCH", f"msdyn_workorderservicetasks({t['msdyn_workorderservicetaskid']})", {"msdyn_name": f"Scope change: {t.get('msdyn_name') or it['msdyn_name']}"[:100]})
+            inc_tasks.append(t)
+        for p in _q(f"msdyn_workorderproducts?$select=msdyn_workorderproductid,msdyn_quantity,_msdyn_product_value&$filter=_msdyn_workorderincident_value eq {inc}"):
+            dv("PATCH", f"msdyn_workorderproducts({p['msdyn_workorderproductid']})", {"msdyn_disableentitlement": True, "msdyn_description": mark})
+            pr = dv("GET", f"products({p['_msdyn_product_value']})?$select=productnumber")
+            inc_prods.append((pr["productnumber"], int(float(p.get("msdyn_quantity") or 1))))
+        for s in _q(f"msdyn_workorderservices?$select=msdyn_workorderserviceid&$filter=_msdyn_workorderincident_value eq {inc}"):
+            dv("PATCH", f"msdyn_workorderservices({s['msdyn_workorderserviceid']})", {"msdyn_disableentitlement": True, "msdyn_description": mark})
+        if not inc_tasks:
+            hours += (it.get("msdyn_estimatedduration") or 0) / 60.0
+    plist = [(p["productnumber"], q) for p, q in prods] + inc_prods
+    pn = ", ".join([f"{a} x{q}" for a, q in plist] + ([f"incident type {it['msdyn_name']}"] if it else []))
     n = len(_q(f"msdyn_workorderservicetasks?$select=msdyn_workorderservicetaskid&$filter=_msdyn_workorder_value eq {wid}")) + 1
-    heavy = p and PART_KG.get(p[0]["productnumber"], 0) > 25
+    heavy = [a for a, _q2 in plist if PART_KG.get(a, 0) > 25]
     dv("POST", "msdyn_workorderservicetasks", {
         "msdyn_name": f"Scope change: {reason}"[:100], "msdyn_lineorder": n, "msdyn_estimatedduration": int(hours * 60),
-        "msdyn_description": f"Added on site by the engineer: {reason}", "lam_parts": f"{pn} x1" if pn else None,
-        "lam_safety": f"{pn} weighs {PART_KG[pn]} kg (> 25 kg): lift with the Dextro Cobot COBOT-01 [KB-2003 v2]" if heavy else None,
+        "msdyn_description": f"Added on site by the engineer: {reason}", "lam_parts": ", ".join(f"{a} x{q}" for a, q in plist) or None,
+        "lam_safety": f"{heavy[0]} weighs {PART_KG[heavy[0]]} kg (> 25 kg): lift with the Dextro Cobot COBOT-01 [KB-2003 v2]" if heavy else None,
         "msdyn_workorder@odata.bind": f"/msdyn_workorders({wid})", "msdyn_tasktype@odata.bind": f"/msdyn_servicetasktypes({_task_type('Corrective Repair')})"})
-    if p:
-        _add_part(wid, p[0], 1)
+    # each part is its own OOB line marked extra scope, even when the same part is already on the WO under the contract
+    for p, q in prods:
+        line = {"msdyn_name": p["productnumber"], "msdyn_description": mark, "msdyn_disableentitlement": True, "msdyn_linestatus": 690970000,
+                "msdyn_workorder@odata.bind": f"/msdyn_workorders({wid})", "msdyn_unit@odata.bind": f"/uoms({p['_defaultuomid_value']})"}
+        if p.get("msdyn_fieldserviceproducttype") == 690970002:
+            dv("POST", "msdyn_workorderservices", {**line, "msdyn_service@odata.bind": f"/products({p['productid']})"})
+        else:
+            if p.get("msdyn_fieldserviceproducttype") not in (690970000, 690970001):
+                dv("PATCH", f"products({p['productid']})", {"msdyn_fieldserviceproducttype": 690970001})
+            dv("POST", "msdyn_workorderproducts", {**line, "msdyn_quantity": float(q), "msdyn_estimatequantity": float(q),
+                                                   "msdyn_product@odata.bind": f"/products({p['productid']})"})
     covered, by = _covered(w), _who(log)
     if covered:
         total, _h, _p, est = _scope_extra(wid)
@@ -5820,13 +5971,32 @@ def fs_scopechange(log_id, log):
                                                  "lam_customerauth": f"Re-authorisation requested: {'extra scope ' if covered else ''}{total:,.0f} USD > limit {limit:,.0f} USD"[:100]})
         out = (f"Scope change on WO {wo}: {reason}; +{hours:g} h" + (f" + {pn}" if pn else "")
                + (f" -> extra scope {total:,.0f} USD (billable; covered work stays on the contract) exceeds the " if covered else f" -> revised {total:,.0f} USD exceeds the ")
-               + f"{limit:,.0f} USD limit by {over:,.0f}. Reported by {by}. Approval task to the Service Manager, re-authorisation drafted to {who}; WO In Review.")
+               + f"{limit:,.0f} USD limit by {over:,.0f}. Re-estimate: {est}. Reported by {by}. Approval task to the Service Manager, re-authorisation drafted to {who}; WO In Review.")
     else:
         slot, trail = _schedule(w, log)
-        out = (f"Scope change on WO {wo} within the {limit:,.0f} USD limit ({'extra scope' if covered else 'revised'} {total:,.0f} USD); "
+        out = (f"Scope change on WO {wo} within the {limit:,.0f} USD limit ({'extra scope' if covered else 'revised'} {total:,.0f} USD: {est}); "
                f"booking extended: {slot}. Reported by {by}.")
     agent_action(f"Scope change: WO {wo}", AGENT_WOGEN, req, out, 0.9, case_id=cid, wo_id=wid, human=None, ref=f"WO {wo}")
     _done(log_id, out)
+
+
+def _kb_candidate(wid, body, prefix):
+    """One knowledge candidate per WO and source: re-running a confirm updates the open draft instead of adding a row, and the
+    candidate is linked to the WO (N:N). Dataverse itself keeps a root article row next to each version; lists filter isrootarticle."""
+    ex = _q(f"knowledgearticles?$select=knowledgearticleid&$filter=_lam_workorder_value eq {wid} and isrootarticle eq false and statecode eq 0 "
+            f"and startswith(description,'{_s(prefix)}')&$orderby=createdon desc&$top=1") if wid else []
+    if ex:
+        aid = ex[0]["knowledgearticleid"]
+        dv("PATCH", f"knowledgearticles({aid})", {k: v for k, v in body.items() if not k.endswith("@odata.bind")})
+    else:
+        aid = dv("POST", "knowledgearticles?$select=knowledgearticleid", body)["knowledgearticleid"]
+    if wid:
+        try:
+            dv("POST", f"msdyn_workorders({wid})/msdyn_msdyn_workorder_knowledgearticle/$ref",
+               {"@odata.id": f"{DV}/api/data/v9.2/knowledgearticles({aid})"})
+        except RuntimeError as e:
+            logging.info("KB candidate %s already linked to WO %s: %s", aid, wid, str(e)[:120])
+    return {"knowledgearticleid": aid}
 
 
 # ---- 5.2 debrief: installed base (steward review), ComplianceQuest, SAP service confirmation, knowledge candidate, pass-down
@@ -5988,13 +6158,14 @@ def fs_debrief(log_id, log, perpart=None):
                + (["Safety:"] + [f"- {s}" for s in draft["safetyNotes"]] if draft.get("safetyNotes") else [])
                + [f"Applies to: {draft['appliesTo'].get('model') or model_name}"
                   + (f", {draft['appliesTo']['config']}" if draft["appliesTo"].get("config") else "")])
-    art = dv("POST", "knowledgearticles?$select=knowledgearticleid", {
+    art = _kb_candidate(wid, {
         "title": draft["title"][:160], "content": _html_body(article),
         "description": f"Candidate from debrief WO {wo} | source Debrief | {path}",
         "lam_source": KB_FROM_DEBRIEF, "lam_citations": f"{'; '.join(draft['citations']) or cite}; WO {wo} debrief; case {case.get('lam_caseid')}"[:400],
         "lam_validator": "Product Support (Dr. Elena Rossi) - must validate; the agent cannot publish",
         "lam_workorder@odata.bind": f"/msdyn_workorders({wid})",
-        **({"lam_case@odata.bind": f"/incidents({w['_msdyn_servicerequest_value']})"} if w.get("_msdyn_servicerequest_value") else {})})
+        **({"lam_case@odata.bind": f"/incidents({w['_msdyn_servicerequest_value']})"} if w.get("_msdyn_servicerequest_value") else {})},
+        f"Candidate from debrief WO {wo} |")
     agent_action(f"Knowledge Drafter: WO {wo}", AGENT_KBDRAFT, {"workOrder": wo, "sources": [s["id"] for s in draft["_sources"]]},
                  json.dumps({"articleId": art["knowledgearticleid"], "title": draft["title"], "published": False,
                              "validator": "Product Support", "checks": draft.get("_why") or "passed", "draftText": "\n".join(article)}, indent=1),
@@ -6010,7 +6181,7 @@ def fs_debrief(log_id, log, perpart=None):
         logging.warning("WO complete failed: %s", e)
     _done(log_id, f"Debrief WO {wo}: {len(bks)} booking(s) completed, {labor:g} h labor; {ib_txt}; "
                   f"ComplianceQuest {cq}; SAP {sc} ({'invoiced' if billable else 'mixed: extra scope invoiced, the rest on the contract' if xa else 'entitled, no invoice'}); knowledge candidate drafted citing {cite} "
-                  "(validator required); pass-down note; tool Up.")
+                  "(validator required); pass-down note; tool Up.", {"articleId": art["knowledgearticleid"]})
 
 
 # ---- 5.5 warranty claim on actuals -> ComplianceQuest NCR
@@ -6310,7 +6481,7 @@ def _post_flow(url, payload):
         time.sleep(2 ** n)
 
 
-def _pse_card(c, asset, w, engineer, trouble, question, link):
+def _pse_card(c, asset, w, engineer, trouble, question, link, checked=None):
     tool = f"{asset['lam_equipmentid']} ({_model(asset)})" if asset else "-"
     facts = [{"title": "Case", "value": f"{c.get('lam_caseid') or ''} - {fv(c, '_customerid_value') or ''}"},
              {"title": "Tool", "value": tool}]
@@ -6323,10 +6494,15 @@ def _pse_card(c, asset, w, engineer, trouble, question, link):
         conf = int(round((trouble.get("lam_confidence") or 0) * 100))
         tried = [l for l in (trouble.get("lam_output") or "").split("\n") if l.strip()][:4]
         facts.append({"title": "Agent diagnosis", "value": f"Troubleshooter {conf}% confidence"})
+    if checked:
+        # escalated from the WO Field desk: the engineer's last Ask / AI expert answer is what the agent already checked
+        tried = [l.strip() for l in str(checked).split("\n") if l.strip()][:6]
     return {
         "type": "AdaptiveCard", "$schema": "http://adaptivecards.io/schemas/adaptive-card.json", "version": "1.4",
         "body": [
-            {"type": "TextBlock", "text": "FIELD ESCALATION", "size": "Small", "weight": "Bolder", "color": "Accent", "spacing": "None"},
+            {"type": "TextBlock", "text": f"Lam Field Service Agent on behalf of {engineer or 'the field engineer'}", "size": "Small",
+             "isSubtle": True, "wrap": True, "spacing": "None"},
+            {"type": "TextBlock", "text": "FIELD ESCALATION", "size": "Small", "weight": "Bolder", "color": "Accent", "spacing": "Small"},
             {"type": "TextBlock", "text": c.get("title") or "Field escalation", "size": "Large", "weight": "Bolder", "wrap": True, "spacing": "Small"},
             {"type": "FactSet", "facts": facts},
             {"type": "Container", "style": "emphasis", "bleed": False, "items": [
@@ -6345,13 +6521,17 @@ def _pse_card(c, asset, w, engineer, trouble, question, link):
 def fs_escalatepse(log_id, log):
     cid = log["_lam_incident_value"]
     req = json.loads(log.get("lam_request") or "{}")
-    question = (req.get("question") or PSE_QUESTION).strip()
+    from_wo = bool(req.get("fromWorkOrder") and log.get("_lam_workorder_value"))
+    question = (req.get("question") or ("" if from_wo else PSE_QUESTION)).strip()
+    if not question:
+        return _done(log_id, "Type the question for product support first.", failed=True)
     url = env_value("lam_TeamsFlowUrl")
     if not url:
         return _done(log_id, "Teams escalation flow URL (env var lam_TeamsFlowUrl) not set: run provision/provision_teams.py.", failed=True)
     c = dv("GET", f"incidents({cid})?$select=title,lam_caseid,lam_alarmid,lam_alarmcode,lam_alarmtime,_lam_asset_value,_customerid_value")
     asset = _asset(c["_lam_asset_value"]) if c.get("_lam_asset_value") else None
-    ws = _q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name,lam_billingbasis&$filter=_msdyn_servicerequest_value eq {cid}&$top=1")
+    ws = ([dv("GET", f"msdyn_workorders({log['_lam_workorder_value']})?$select=msdyn_workorderid,msdyn_name,lam_billingbasis")] if from_wo else
+          _q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name,lam_billingbasis&$filter=_msdyn_servicerequest_value eq {cid}&$top=1"))
     w = ws[0] if ws else None
     engineer = ""
     if w:
@@ -6360,7 +6540,7 @@ def fs_escalatepse(log_id, log):
     tr = _q(f"lam_agentactions?$select=lam_output,lam_confidence&$filter=_lam_incident_value eq {cid} and lam_agent eq {AGENT_TROUBLE}"
             "&$orderby=createdon desc&$top=1")
     link = f"{DV}/main.aspx?pagetype=entityrecord&etn=incident&id={cid}"
-    card = _pse_card(c, asset, w, engineer, tr[0] if tr else None, question, link)
+    card = _pse_card(c, asset, w, engineer, tr[0] if tr else None, question, link, (req.get("checked") or None) if from_wo else None)
     payload = {"logId": log_id, "card": json.dumps(card), "callbackUrl": f"{PUBLIC_BASE}/api/teams/callback?code={urllib.parse.quote(KEY)}",
                "updateMessage": "Answer sent to the field engineer and written to the case timeline."}
     dv("PATCH", f"lam_integrationlogs({log_id})", {"lam_logstatus": LOG["Acknowledged"], "lam_correlationid": log_id,
@@ -6372,7 +6552,8 @@ def fs_escalatepse(log_id, log):
         "lam_logstatus": LOG["Acknowledged"] if ok else LOG["Failed"], "lam_httpstatus": status, "lam_retrycount": len(attempts) - 1,
         "lam_request": json.dumps({"question": question, "engineer": engineer, "channel": PSE_CHANNEL, "card": card}, indent=1),
         "lam_response": json.dumps({"attempts": attempts}, indent=2),
-        "lam_businessstate": (f"Posted to {PSE_CHANNEL} at {at} UTC with the full case context; waiting for a product support engineer." if ok
+        "lam_businessstate": (("Posted to " + PSE_CHANNEL.replace(" > ", " \u25b8 ") + "; waiting for a product support engineer." if from_wo else
+                               f"Posted to {PSE_CHANNEL} at {at} UTC with the full case context; waiting for a product support engineer.") if ok
                               else f"Could not start the Teams escalation flow (HTTP {status}).")})
     if ok:
         note = {"subject": f"Escalated to product support in Teams ({PSE_CHANNEL})",
@@ -6384,7 +6565,7 @@ def fs_escalatepse(log_id, log):
 def complete_escalation(m):
     """Callback from the Lam PSE Escalation flow when an engineer answers the card in Teams."""
     log_id = m["logId"]
-    log = dv("GET", f"lam_integrationlogs({log_id})?$select=lam_logstatus,lam_request,_lam_incident_value")
+    log = dv("GET", f"lam_integrationlogs({log_id})?$select=lam_logstatus,lam_request,_lam_incident_value,_lam_workorder_value")
     if log.get("lam_logstatus") == LOG["Completed"]:
         return
     req = json.loads(log.get("lam_request") or "{}")
@@ -6397,7 +6578,8 @@ def complete_escalation(m):
     text = f"{who} ({PSE_CHANNEL}): {verdict}.\n{guidance}\n\nQuestion: {req.get('question') or ''}"
     dv("POST", "annotations", {"subject": f"Product support answer (Teams): {verdict}"[:200], "notetext": text,
                                "objectid_incident@odata.bind": f"/incidents({cid})"})
-    ws = _q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name&$filter=_msdyn_servicerequest_value eq {cid}&$top=1")
+    ws = ([dv("GET", f"msdyn_workorders({log['_lam_workorder_value']})?$select=msdyn_workorderid,msdyn_name")] if log.get("_lam_workorder_value") else
+          _q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name&$filter=_msdyn_servicerequest_value eq {cid}&$top=1"))
     if ws:
         dv("POST", "annotations", {"subject": f"Product support guidance for the engineer - WO {ws[0]['msdyn_name']}"[:200], "notetext": text,
                                    "objectid_msdyn_workorder@odata.bind": f"/msdyn_workorders({ws[0]['msdyn_workorderid']})"})
@@ -6552,8 +6734,12 @@ def demo_reset(log_id, log):
                                                        "lam_businessstate": "A reset is already running. Wait for it to finish."})
         return
     try:
-        dv("PATCH", f"lam_integrationlogs({log_id})", {"lam_logstatus": LOG["Acknowledged"], "lam_correlationid": log_id,
-                                                       "lam_businessstate": f"Reset started: {len(groups)} step(s)."})
+        start = {"lam_logstatus": LOG["Acknowledged"], "lam_correlationid": log_id,
+                 "lam_businessstate": f"Reset started: {len(groups)} step(s)."}
+        if groups == ["s5"]:
+            # the presenter's start-state check finds the Scenario 5-only reset by this name
+            start["lam_name"] = "Demo reset: Scenario 5 data"
+        dv("PATCH", f"lam_integrationlogs({log_id})", start)
         threading.Thread(target=_run_reset, args=(log_id, groups), name="demo-reset", daemon=True).start()
     except Exception:
         _reset_lock.release()

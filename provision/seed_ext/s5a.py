@@ -2,9 +2,9 @@
 Runs after the Act V fieldservice reset (load_seed --only fieldservice,gaps or --only gaps):
 - sign-off signer role per contract; install tool 97325 (workbook: Customer 3); historical turbo-pump WOs 34511/34512
 - tool 33671 + contract 456744 whose covered-tools list misses it + portal case SR-5302 (entitlement review demo)
-- SAP pre-shipment shortage on Tool B's install WO (5.1.E2; KIT_SHORT_TOOLS, only if that WO exists: the SAP shipment button creates it)
+- no SAP pre-shipment shortage row: the SAP shipment button writes it with the install WO (5.1.E2; SO 1020045678 on 54645, BE)
+- s5 group only (ctx["s5_reset"]): delete install WO 34536 and its tree, like the fieldservice reset (BA)
 - reset of everything the s5a operations change (close-out, sign-off, core return, settle, acceptance, visibility case, 34537)."""
-import json
 import sys
 
 S = sys.modules.get("__main__")
@@ -12,17 +12,16 @@ if not hasattr(S, "rows"):  # in the reset service __main__ is the host, not loa
     import load_seed as S  # noqa: E402
 
 FS_SIG = "Created by Field Service Agent"
-OPS = ("ConfirmEntitlement", "EndShift", "ConfirmPassdown", "Settle", "ServiceReport", "SignOff", "CloseWO", "CoreReturn", "ScopeDecision",
-       "OverrideAssign", "ResolveEntitlement", "AddVisibilityCase", "ShipmentConfirmed", "GoodsReceipt", "WorkforceDemand", "InstallAcceptance",
+OPS = ("ConfirmEntitlement", "EndShift", "ConfirmPassdown", "StartShift", "Settle", "ServiceReport", "SignOff", "CloseWO", "CoreReturn", "ScopeDecision",
+       "OverrideAssign", "ResolveEntitlement", "AddVisibilityCase", "ShipmentConfirmed", "GoodsReceipt", "WorkforceDemand", "InstallAcceptance", "InstallConfigView",
        "SafetyRecord", "AsMaintainedUpdate", "BillingSettlement", "ShipmentConfirmation", "GoodsReceipt", "InstallResourceDemand",
        "AsMaintainedBaseline", "IntakeRequest", "AcceptCase", "TaskSlip", "ResolveReplan",
        # UC5.3 pilot (integration/ext/s5d_uc53.py)
        "CustomerAuthorization", "SendForSignoff", "SignOffRefused", "CustomerSignature", "BillingBlockRelease", "EntitlementResolution")
 NOTE_PREFIX = ("Service report WO", "Customer sign-off", "Entitlement confirmed at the tool", "Shift pass-down (draft", "Shift pass-down (confirmed",
-               "Debrief (confirmed", "Extra scope denied", "Entitlement review", "Held: awaiting customer authorization", "Customer authorization",
+               "Start of shift:", "Debrief (confirmed", "Extra scope denied", "Entitlement review", "Held: awaiting customer authorization", "Customer authorization",
                "Scope change held", "Extra scope declined", "Sent for customer sign-off", "Entitlement resolution")
 U53_TOOL = "12545"  # UC5.3 starts live in MyLam on this tool: no open case or work order
-KIT_SHORT_TOOLS = ("ZZT003",)  # Tool B (5.1.E2): keep in step with KIT_SHORT_TOOLS in integration/lam_integration.py
 WO_SYS = {"Scheduled": 690970001, "Completed": 690970003, "Closed": 690970004}
 
 
@@ -79,14 +78,60 @@ def load(L, ctx):
     for g in L.q(f"lam_integrationlogs?$select=lam_integrationlogid&$filter={flt}"):
         delete("lam_integrationlogs", g["lam_integrationlogid"], "s5a log")
         n += 1
-    for g in L.q("lam_integrationlogs?$select=lam_integrationlogid&$filter=lam_operation eq 'CoreReturn' or lam_operation eq 'PreShipmentShortage'"):
-        delete("lam_integrationlogs", g["lam_integrationlogid"], "s5a log")
+    # the ZZ-S5T test fixtures' own shortage rows are left alone (BE)
+    zzt = {w["msdyn_workorderid"] for w in L.q("msdyn_workorders?$select=msdyn_workorderid&$filter=startswith(msdyn_name,'ZZ-S5T')")}
+    for g in L.q("lam_integrationlogs?$select=lam_integrationlogid,_lam_workorder_value&$filter=lam_operation eq 'CoreReturn' or lam_operation eq 'PreShipmentShortage'"):
+        if g.get("_lam_workorder_value") not in zzt:
+            delete("lam_integrationlogs", g["lam_integrationlogid"], "s5a log")
     print(f"  removed {n} s5a logs")
     for k in L.q("knowledgearticles?$select=knowledgearticleid&$filter=lam_source eq 520000001 and lam_articleid eq null"):
         delete("knowledgearticles", k["knowledgearticleid"], "pass-down KB candidate")
     for a in L.q("lam_agentactions?$select=lam_agentactionid&$filter=startswith(lam_name,'Entitlement: check-in') or startswith(lam_name,'Entitlement: case SR-5302') "
                  "or startswith(lam_name,'Scheduling override') or startswith(lam_name,'Pass-down draft')"):
         delete("lam_agentactions", a["lam_agentactionid"], "s5a agent action")
+    # ---------------- reset (s5 group only, BA): install WO 34536 and its whole tree, as the fieldservice reset does; the SAP shipment button
+    # recreates it. Everything else on 54645 (warranty dates, WC-5501, 34590) is reset as before.
+    if ctx.get("s5_reset"):
+        def drop_wo(wid, label):
+            # Posted WOs (and their lines) can't be deleted: step back to Completed first
+            cur = L.q(f"msdyn_workorders?$select=msdyn_systemstatus&$filter=msdyn_workorderid eq {wid}")
+            if cur and cur[0].get("msdyn_systemstatus") == 690970004:
+                L.soft_patch(f"{label} unpost", "msdyn_workorders", wid, {"msdyn_systemstatus": 690970003})
+            for es, pk, col in (("annotations", "annotationid", "_objectid_value"), ("lam_integrationlogs", "lam_integrationlogid", "_lam_workorder_value"),
+                                ("bookableresourcebookings", "bookableresourcebookingid", "_msdyn_workorder_value"),
+                                ("msdyn_actuals", "msdyn_actualid", "_msdyn_workorder_value"),
+                                ("msdyn_workorderservicetasks", "msdyn_workorderservicetaskid", "_msdyn_workorder_value"),
+                                ("msdyn_workorderproducts", "msdyn_workorderproductid", "_msdyn_workorder_value"),
+                                ("lam_agentactions", "lam_agentactionid", "_lam_workorder_value"), ("lam_ibchangereviews", "lam_ibchangereviewid", "_lam_workorder_value")):
+                for x in L.q(f"{es}?$select={pk}&$filter={col} eq {wid}"):
+                    delete(es, x[pk], f"{label} {es}")
+            delete("msdyn_workorders", wid, label)
+            print(f"  deleted WO {label}")
+
+        # field parts cases raised on release for the install / its task WOs (with their spares orders, shipments and logs)
+        for c in L.q("incidents?$select=incidentid,lam_caseid&$filter=contains(description,'field parts for WO 34536')"):
+            for o in L.q(f"salesorders?$select=salesorderid,name&$filter=_lam_case_value eq {c['incidentid']}"):
+                for s in L.q(f"lam_shipments?$select=lam_shipmentid&$filter=_lam_salesorder_value eq {o['salesorderid']}"):
+                    delete("lam_shipments", s["lam_shipmentid"], "shipment")
+                delete("salesorders", o["salesorderid"], o["name"])
+            for es, pk, col in (("lam_shipments", "lam_shipmentid", "_lam_case_value"), ("lam_integrationlogs", "lam_integrationlogid", "_lam_incident_value"),
+                                ("tasks", "activityid", "_regardingobjectid_value")):
+                for x in L.q(f"{es}?$select={pk}&$filter={col} eq {c['incidentid']}"):
+                    delete(es, x[pk], f"case {c['lam_caseid']} {es}")
+            delete("incidents", c["incidentid"], f"case {c['lam_caseid']}")
+            print(f"  deleted field parts case {c['lam_caseid']}")
+        drop = L.q("msdyn_workorders?$select=msdyn_workorderid,msdyn_name&$filter=startswith(msdyn_name,'34536-')")
+        drop += L.q("msdyn_workorders?$select=msdyn_workorderid,msdyn_name&$filter=msdyn_name eq '34536'")
+        for w in drop:
+            drop_wo(w["msdyn_workorderid"], w["msdyn_name"])
+        ctx["wo"].pop("34536", None)
+        # BK: the alarm IoT Alerts on 21345 (the alarm case itself is removed by the fieldservice reset), duplicates first
+        aid = L.find("msdyn_customerassets", "msdyn_customerassetid", "lam_equipmentid", "21345")
+        if aid:
+            alerts = L.q(f"msdyn_iotalerts?$select=msdyn_iotalertid,msdyn_description,_msdyn_parentalert_value&$filter=_msdyn_customerasset_value eq "
+                         f"{aid} and startswith(msdyn_description,'ALM-')")
+            for x in sorted(alerts, key=lambda x: x.get("_msdyn_parentalert_value") is None):
+                delete("msdyn_iotalerts", x["msdyn_iotalertid"], f"IoT Alert {x['msdyn_description']}")
     # 34534 / WC-5501 belong to s5b (seed_ext\s5b.py recreates them); ids are looked up fresh because other seeds delete/recreate WOs
     seed_wo = {r["wo"]: r for r in _rows("work_orders") if r["wo"] != "34534"}
     for wo in seed_wo:
@@ -313,26 +358,6 @@ def load(L, ctx):
         if wid and st != WO_SYS["Closed"]:
             L.soft_patch(f"WO {wo} completed", "msdyn_workorders", wid, {"msdyn_systemstatus": WO_SYS["Completed"]})
             L.soft_patch(f"WO {wo} closed", "msdyn_workorders", wid, {"msdyn_systemstatus": WO_SYS["Closed"], "lam_lamstatus": 520000001})
-
-    # ---------------- seed: SAP pre-shipment shortage on Tool B's install WO (5.1.E2, UC5.1-05/18, SE-02); Tool A (54645, WO 34536) ships complete.
-    # Skipped while Tool B has no open install WO; the SAP shipment button writes the same log when it creates one.
-    for eq in KIT_SHORT_TOOLS:
-        aid = L.find("msdyn_customerassets", "msdyn_customerassetid", "lam_equipmentid", eq)
-        ws = L.q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name&$filter=_msdyn_customerasset_value eq {aid} and _msdyn_parentworkorder_value eq null"
-                 f" and msdyn_systemstatus ne {WO_SYS['Closed']} and msdyn_name ne '34590'&$orderby=createdon&$top=1") if aid else []
-        if not ws:
-            continue
-        wid = ws[0]["msdyn_workorderid"]
-        req = {"salesOrder": "1020045678", "equipment": eq, "check": "SO BOM vs available stock before shipment",
-               "shortages": [{"part": "716-98900-001", "description": "Install kit component", "qty": 6, "projectedShipDate": "2027-01-15",
-                              "neededForTask": "Step 4: Install process module kits", "reason": "kit shipped with the tool was damaged in transit"}]}
-        L.upsert_where(f"{ws[0]['msdyn_name']} pre-shipment shortage log", "lam_integrationlogs", "lam_integrationlogid",
-                       f"lam_operation eq 'PreShipmentShortage' and _lam_workorder_value eq {wid}",
-                       {"lam_name": "SAP S/4HANA PreShipmentShortage", "lam_system": 520000000, "lam_operation": "PreShipmentShortage",
-                        "lam_direction": 520000001, "lam_logstatus": 520000004, "lam_retrycount": 0,
-                        "lam_request": json.dumps(req, indent=1), "lam_response": json.dumps({"backorders": 1}),
-                        "lam_businessstate": "SO 1020045678: 1 BOM line short before shipment (716-98900-001 ETA 2027-01-15); linked to install step 4.",
-                        "lam_workorder@odata.bind": f"/msdyn_workorders({wid})"})
 
     # ---------------- seed: ENG-MK is on a certification course 2027-03-04..06 (UC5.1-15: a 7-day slip of the 97325 install collides with it)
     mk = L.find("bookableresources", "bookableresourceid", "lam_resourcekey", "ENG-MK")

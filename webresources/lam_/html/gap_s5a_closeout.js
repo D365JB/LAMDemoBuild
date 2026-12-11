@@ -48,9 +48,13 @@ var S5A = (function () {
                 })();
             });
         }).then(function (g) {
-            var ok = g.lam_logstatus === 520000004;
+            var ok = g.lam_logstatus === 520000004, rs = {};
+            try { rs = JSON.parse(g.lam_response || "{}") || {}; } catch (e) { rs = {}; }
+            var kid = String(rs.articleId || (rs.kb && rs.kb.articleId) || "").replace(/[^0-9a-fA-F-]/g, "");
+            var msg = E(g.lam_businessstate || "(still running)");
+            if (ok && kid) { msg = msg.replace(/knowledge candidate/, '<a href="#" onclick="LK.open(\'knowledgearticle\',\'' + kid + '\');return false">knowledge candidate</a>'); }
             last = { wid: wid, html: '<div class="lk-card ' + (ok ? "hl-ok" : "hl-bad") + '"><div class="lk-row">' + LK.icon(ok ? "check-circle" : "x-circle", { size: 16 }) +
-                "<b>" + E(op) + (ok ? " done" : " blocked") + '</b></div><div style="margin-top:6px">' + E(g.lam_businessstate || "(still running)") + "</div></div>" };
+                "<b>" + E(op) + (ok ? " done" : " blocked") + '</b></div><div style="margin-top:6px">' + msg + "</div></div>" };
             out = document.getElementById("s5a-out");
             if (out) { out.innerHTML = last.html; }
             if (done) { done(g, ok); }
@@ -138,6 +142,7 @@ var S5A = (function () {
         }
         h += '<div class="lk-grid c2">' + card("Work package", "book-open", '<div id="s5a-wp" class="lk-small lk-muted">Loading procedure and history...</div>') +
             card("Shift pass-down", "users", passdownHtml(x)) + "</div>";
+        h += startShiftHtml(x);
         if (!done) {
             h += '<div class="lk-grid c2">' + card("Engineer debrief" + (alarm ? " (break-fix)" : " (labor, parts, travel, expenses)"), "clipboard",
                 '<div class="lk-field"><span>Notes / findings</span><textarea class="lk-input" id="s5a-notes" rows="3">' +
@@ -154,6 +159,24 @@ var S5A = (function () {
                     '<div class="lk-row" id="s5a-ov" style="margin-top:8px"></div>') + "</div>";
         }
         return h;
+    }
+
+    /* BS: the incoming engineer's start of shift from the confirmed pass-down */
+    function startShiftHtml(x) {
+        var cf = x.notes.filter(function (n) { return /^Shift pass-down \(confirmed/.test(n.subject || ""); })[0];
+        if (!cf) { return ""; }
+        var t = cf.notetext || "", sec = function (k) { var m = new RegExp("^" + k + ":\\s*(.*)$", "m").exec(t); return m ? m[1] : ""; };
+        var to = /Handed to: ([^(\n]+?) \(/.exec(t), from = /^Outgoing: ([^.\n]+)/m.exec(t), conf = x.okLog("ConfirmPassdown");
+        var who = to ? to[1] : "Incoming engineer";
+        var bk = (x.d.bks || []).filter(function (b) { return /\(shift 2\)/.test(b.name || ""); })[0];
+        var st = x.notes.filter(function (n) { return /^Start of shift:/.test(n.subject || ""); })[0];
+        var when = conf ? new Date(conf.createdon).toISOString().slice(0, 16).replace("T", " ") + " UTC" : LK.day(cf.createdon);
+        var body = '<div class="lk-small lk-muted">Handed over by ' + E(from ? from[1] : "the outgoing engineer") + " at " + E(when) + " to " + E(who) +
+            (bk ? " \u00b7 booking " + E(bk.name) : "") + "</div>" +
+            kv([["Done", sec("Done")], ["Open", sec("Open")], ["Safety", sec("Safety")], ["Next", sec("Next")]]) +
+            (st ? '<div style="margin-top:6px">' + pill("Started", "ok", "check") + " " + E((st.notetext || "").split("\n")[0]) + "</div>"
+                : '<div class="lk-row" id="s5a-ss" style="margin-top:8px"></div>');
+        return card("Start of shift: " + who, "play", body, st ? "hl-ok" : "");
     }
 
     function passdownHtml(x) {
@@ -193,11 +216,14 @@ var S5A = (function () {
             '<div class="lim"><i style="width:' + pct + '%"></i></div></div></div>';
         var rp = (x.notes || []).filter(function (n) { return /^Re-plan /.test(n.subject || ""); }), rst = LK.fv(w, "lam_schedulestatus") || "";
         var lastLog = x.log("ReleaseSchedule"), blocked = lastLog && lastLog.lam_logstatus === 520000002 && /NOT approved/.test(lastLog.lam_businessstate || "") ? lastLog : null;
-        var replan = rp.length ? card("Re-plan after a " + (/move-in/.test(rp[0].subject || "") ? "move-in change" : "task slip") + " (" + rst + ")", "calendar", rp.slice(0, 3).map(function (n, i) {
+        var replan = rp.length ? card("Re-plan after a " + (/move-in/.test(rp[0].subject || "") ? "move-in change" : /\(part /.test(rp[0].subject || "") ? "SAP part date change" : "task slip") + " (" + rst + ")", "calendar", rp.slice(0, 3).map(function (n, i) {
             var body = (n.notetext || "").split("\n\n"), conf = /Conflicts: (.+?)\. Approval is blocked/.exec(body[0] || "");
+            /* BC: once a later approval released the plan, the proposal-time conflicts are history; do not list them again */
+            var rel = x.okLog("ReleaseSchedule"), appr = rel && rel.createdon > n.createdon;
             return '<div style="' + (i ? "margin-top:8px;opacity:.75" : "") + '"><b>' + E(n.subject) + '</b> <span class="lk-small lk-faint">' + LK.ago(n.createdon) + "</span>" +
                 '<div class="lk-small" style="margin-top:4px">' + E((body[0] || "").replace(/Conflicts: .+$/, "")) + "</div>" +
-                (conf ? conf[1].split("; ").map(function (c) { return '<div class="cand"><div class="ic bad">' + LK.icon("alert-triangle", { size: 12 }) + '</div><div class="lk-grow lk-small">' + E(c) + "</div></div>"; }).join("") : "") +
+                (conf && appr ? '<div style="margin-top:4px">' + pill("Approved " + LK.ago(rel.createdon) + "; " + conf[1].split("; ").length + " conflict(s) at proposal resolved", "ok", "check") + "</div>"
+                    : conf ? conf[1].split("; ").map(function (c) { return '<div class="cand"><div class="ic bad">' + LK.icon("alert-triangle", { size: 12 }) + '</div><div class="lk-grow lk-small">' + E(c) + "</div></div>"; }).join("") : "") +
                 (body[1] && i === 0 ? '<div class="lk-small lk-faint" style="margin-top:4px;white-space:pre-wrap">' + E(body.slice(1).join("\n").slice(0, 600)) + "</div>" : "") + "</div>";
         }).join("") + (blocked && rst === "Re-plan Proposed" ? '<div class="lk-card hl-bad" style="margin-top:8px;padding:10px">' + LK.icon("lock", { size: 14 }) + " " + E(blocked.lam_businessstate) + "</div>" : "") +
             '<div class="lk-small" style="margin-top:6px">' + (perTask ? "Task" : "Phase") + ' WOs now: ' + kids.map(function (k) { var a = LK.day(k.msdyn_timefrompromised), b = LK.day(k.msdyn_timetopromised); return E(k.msdyn_name) + " " + E(a) + (b !== a ? "\u2013" + E(b) : ""); }).join(" \u00b7 ") + "</div>",
@@ -205,7 +231,66 @@ var S5A = (function () {
         return '<div class="lk-grid c2">' + card("Install record (from SAP shipment confirmation)", "truck", rec) +
             card("Pre-shipment shortages (SO BOM check) against install tasks", "package", sht + (sh ? '<div class="lk-small lk-faint" style="margin-top:6px">' + E(sh.lam_businessstate) + "</div>" : ""),
                 shs.length && !gr ? "hl-warn" : "") + "</div>" +
-            card("Progress vs plan", "gauge", prog + '<div class="lk-row wrap" id="s5a-inst" style="margin-top:10px;gap:6px"></div>') + replan + acceptCard(x);
+            shipCard(x) + card("Progress vs plan", "gauge", prog + '<div class="lk-row wrap" id="s5a-inst" style="margin-top:10px;gap:6px"></div>') + replan + acceptCard(x);
+    }
+
+    /* BJ: as-shipped (Teamcenter, simulated) vs installed per position, from release on. Before acceptance the rows come from a read-only
+       InstallConfigView log (nothing recorded); after acceptance from the InstallAcceptance log, with match / differs per row. */
+    var peeked = {};
+    function shipData(x) {
+        var parse = function (g) { try { return g ? JSON.parse(g.lam_response || "{}") : {}; } catch (e) { return {}; } };
+        var acc = x.okLog("InstallAcceptance"), vw = x.okLog("InstallConfigView"), ra = parse(acc), rv = parse(vw);
+        if (ra.positions && (!rv.positions || acc.createdon >= vw.createdon)) { return { r: ra, g: acc, accepted: true }; }
+        return rv.positions ? { r: rv, g: vw, accepted: false } : null;
+    }
+    function shipHtml(x) {
+        var s = shipData(x);
+        if (!s) { return '<div class="lk-muted">Reading the as-shipped positions from Teamcenter (simulated) and the installed values from the task debriefs...</div>'; }
+        var r = s.r, P = r.positions, nOk = P.filter(function (p) { return p.match; }).length;
+        var nd = P.filter(function (p) { return p.installedFrom && !/^as-shipped default/.test(p.installedFrom); }).length;
+        var td = '<td style="padding:3px 6px;border-bottom:1px solid #edebe9">';
+        var head = s.accepted ? (nOk + " of " + P.length + " match, " + (r.confirmed ? "accepted " + LK.day(r.installDate) + ", written to the installed base and Teamcenter"
+            : "NOT accepted " + LK.day(s.g.createdon) + ": differences routed to the data steward, baseline not written"))
+            : (P.length + " positions \u00b7 " + nd + " recorded by a task debrief, " + (P.length - nd) + " as-shipped default \u00b7 not yet accepted");
+        var rows = P.map(function (p) {
+            return "<tr>" + td + E(p.position) + "</td>" + td + E(p.asShipped) + "</td>" + td + E(p.asInstalled) + "</td>" + td + '<span class="lk-small lk-faint">' +
+                E(p.installedFrom || r.source || "") + "</span></td>" + (s.accepted ? td + pill(p.match ? "Match" : "Differs", p.match ? "ok" : "bad") + "</td>" : "") + "</tr>";
+        }).join("");
+        return '<div class="lk-small" style="margin-bottom:6px"><b>' + E(head) + "</b><br>As shipped: " + E(r.asShipped || "") + " (Teamcenter as-shipped BOM, simulated; BOM revision " +
+            E(r.revision || "-") + ") \u00b7 installed: " + E(r.installed || "") + " (task WO debriefs; the installed base is written only at acceptance) \u00b7 " +
+            E(LK.ago(s.g.createdon)) + '</div><div style="max-height:260px;overflow:auto"><table style="width:100%;font-size:12px;border-collapse:collapse;text-align:left"><thead><tr>' +
+            "<th>Position / module</th><th>As shipped (Teamcenter)</th><th>Installed</th><th>Installed value from</th>" + (s.accepted ? "<th>Result</th>" : "") +
+            "</tr></thead><tbody>" + rows + '</tbody></table></div><div class="lk-row" id="s5a-asbb" style="margin-top:8px"></div>';
+    }
+    function shipCard(x) {
+        if (!(x.d.kids || []).length) { return ""; }
+        var s = shipData(x);
+        return card("As-shipped vs installed", "layers", '<div id="s5a-asb">' + shipHtml(x) + "</div>",
+            s && s.accepted ? (s.r.confirmed ? "hl-ok" : "hl-bad") : "");
+    }
+    /* quiet read-only refresh: one InstallConfigView log, then redraw only this panel */
+    function shipPeek(x) {
+        var el = document.getElementById("s5a-asb");
+        if (!el) { return; }
+        peeked[x.wid] = true;
+        LK.X().WebApi.createRecord("lam_integrationlog", { lam_name: "Field Service Agent InstallConfigView", lam_system: FSAGENT, lam_operation: "InstallConfigView",
+            lam_direction: 520000000, lam_logstatus: 520000000, lam_retrycount: 0, lam_businessstate: "As-shipped vs installed (read-only)", lam_request: "{}",
+            "lam_workorder@odata.bind": "/msdyn_workorders(" + x.wid + ")" }).then(function (c) {
+            var t0 = Date.now();
+            (function poll() {
+                one("lam_integrationlog", c.id, "?$select=lam_operation,lam_logstatus,lam_businessstate,lam_response,createdon").then(function (g) {
+                    if (g.lam_logstatus === 520000004) {
+                        x.logs = [g].concat(x.logs);
+                        var e2 = document.getElementById("s5a-asb");
+                        if (e2) { e2.innerHTML = shipHtml(x); shipWire(x); }
+                    } else if (g.lam_logstatus !== 520000002 && Date.now() - t0 < 120000) { setTimeout(poll, 2000); }
+                });
+            })();
+        }, function () { });
+    }
+    function shipWire(x) {
+        var b = document.getElementById("s5a-asbb");
+        if (b) { LK.buttons(b, [{ label: "Refresh from the task debriefs", icon: "refresh", fn: function () { shipPeek(x); } }]); }
     }
 
     /* acceptance: per-position comparison, installed (task 8 debrief) vs the as-shipped baseline, same positions as the tool's 3D tab */
@@ -335,6 +420,10 @@ var S5A = (function () {
                 : (done ? [] : [{ label: "End shift: draft pass-down", cls: "ai", icon: "sparkles", fn: function () {
                     run(wid, "EndShift", {}, "Drafting the pass-down from the work order activity...", rf); } }]));
         }
+        if ($("s5a-ss")) {
+            LK.buttons($("s5a-ss"), [{ label: "Acknowledge and start", cls: "primary", icon: "play", fn: function () {
+                run(wid, "StartShift", {}, "Starting the shift from the pass-down...", rf); } }]);
+        }
         if ($("s5a-deb")) {
             var alarm = (x.cs || {}).lam_casetype === 520000005;
             LK.buttons($("s5a-deb"), [{ label: "Submit debrief", cls: "primary", icon: "check", fn: function () {
@@ -355,10 +444,20 @@ var S5A = (function () {
                 run(wid, "OverrideAssign", { resource: $("s5a-res").value, shiftHours: +$("s5a-shift").value }, "Checking the override against the constraints...", rf); } }]);
         }
         if ($("s5a-wp")) { workPackage(x); }
+        if ($("s5a-asb")) {
+            shipWire(x);
+            var sd = shipData(x);
+            if (!peeked[wid] && !(sd && sd.accepted && sd.r.confirmed)) { shipPeek(x); }
+        }
         if ($("s5a-inst")) {
             LK.buttons($("s5a-inst"), [
                 { label: "Send labour demand to Workday Adaptive", icon: "users", fn: function () { run(wid, "WorkforceDemand", {}, "Sending resource requirements to Workday Adaptive...", rf); } },
-                { label: "Simulate goods receipt 716-98900-001", icon: "package", fn: function () { run(wid, "GoodsReceipt", { part: "716-98900-001" }, "SAP goods receipt for the short kit...", rf); } },
+                { label: "Simulate goods receipt 716-98900-001", icon: "package", fn: function () {
+                    var b = this;  /* BG: one press, one receipt */
+                    if (b.disabled) { return; }
+                    b.disabled = true;
+                    run(wid, "GoodsReceipt", { part: "716-98900-001" }, "SAP goods receipt for the short kit...", rf).then(function () { b.disabled = false; });
+                } },
                 { label: "Acceptance vs as-shipped", icon: "check-circle", cls: "primary", fn: function () { run(wid, "InstallAcceptance", {}, "Comparing installed vs as-shipped and recording the baseline...", rf); } },
                 { label: w._msdyn_servicerequest_value ? "Visibility case: " + LK.fv(w, "_msdyn_servicerequest_value") : "Add case for portal visibility", icon: "inbox",
                     fn: function () { run(wid, "AddVisibilityCase", {}, "Adding a visibility-only case...", rf); } },
@@ -441,24 +540,33 @@ var S5A = (function () {
         var kbs = (txt.match(/KB-\d{4}/g) || []).concat(w.lam_procedureref ? [w.lam_procedureref] : []).filter(function (v, i, a) { return a.indexOf(v) === i; }).slice(0, 2);
         var kw = /turbo/i.test(txt) ? "turbo" : /RF|ESC|chuck/i.test(txt) ? (/ESC|chuck/i.test(txt) ? "ESC" : "RF") : "";
         Promise.all([
-            kbs.length ? q("knowledgearticle", "?$select=lam_articleid,title,content&$filter=" + kbs.map(function (k) { return "lam_articleid eq '" + k + "'"; }).join(" or ") + "&$orderby=createdon desc") : [],
-            w._msdyn_customerasset_value ? q("msdyn_workorder", "?$select=msdyn_name,msdyn_workordersummary,msdyn_timefrompromised,createdon&$filter=_msdyn_customerasset_value eq " +
+            kbs.length ? q("knowledgearticle", "?$select=knowledgearticleid,statecode,lam_articleid,title,content&$filter=" + kbs.map(function (k) { return "lam_articleid eq '" + k + "'"; }).join(" or ") + "&$orderby=createdon desc") : [],
+            w._msdyn_customerasset_value ? q("msdyn_workorder", "?$select=msdyn_workorderid,msdyn_name,msdyn_workordersummary,msdyn_timefrompromised,createdon&$filter=_msdyn_customerasset_value eq " +
                 w._msdyn_customerasset_value + " and msdyn_workorderid ne " + x.wid + " and (msdyn_systemstatus eq 690970003 or msdyn_systemstatus eq 690970004)&$orderby=createdon desc&$top=4") : [],
-            kw ? q("msdyn_workorder", "?$select=msdyn_name,msdyn_workordersummary,_msdyn_customerasset_value&$filter=contains(msdyn_workordersummary,'" + kw + "') and msdyn_workorderid ne " + x.wid +
+            kw ? q("msdyn_workorder", "?$select=msdyn_workorderid,msdyn_name,msdyn_workordersummary,_msdyn_customerasset_value&$filter=contains(msdyn_workordersummary,'" + kw + "') and msdyn_workorderid ne " + x.wid +
                 " and (msdyn_systemstatus eq 690970003 or msdyn_systemstatus eq 690970004)&$top=4") : []
         ]).then(function (r) {
-            var seen = {}, kb = r[0].filter(function (a) { if (seen[a.lam_articleid]) { return false; } seen[a.lam_articleid] = 1; return true; });
+            // one line per article number: the published version (statecode 3) when there is one; every line opens its record in a new window
+            var seen = {}, kb = r[0].slice().sort(function (a, b) { return (b.statecode === 3) - (a.statecode === 3); })
+                .filter(function (a) { if (seen[a.lam_articleid]) { return false; } seen[a.lam_articleid] = 1; return true; });
             var plain = function (h) { var d = document.createElement("div"); d.innerHTML = h || ""; return (d.textContent || "").replace(/\s+/g, " ").trim(); };
+            var lnk = function (ent, rid, t) { return rid ? '<a href="#" data-ent="' + ent + '" data-rid="' + E(rid) + '">' + t + "</a>" : t; };
             el.className = "";
             el.innerHTML = (kb.length ? kb.map(function (a) {
-                return '<div class="task"><b>' + E(a.lam_articleid) + "</b> " + E(a.title) + '<div class="lk-small lk-muted" style="margin-top:3px">' + E(plain(a.content).slice(0, 260)) + "\u2026</div></div>";
+                return '<div class="task"><b>' + lnk("knowledgearticle", a.knowledgearticleid, E(a.lam_articleid)) + "</b> " + E(a.title) + '<div class="lk-small lk-muted" style="margin-top:3px">' + E(plain(a.content).slice(0, 260)) + "\u2026</div></div>";
             }).join("") : '<div class="lk-muted lk-small">No procedure linked.</div>') +
                 '<div class="lk-eyebrow" style="margin-top:8px">Service history of this tool</div>' + (r[1].length ? r[1].map(function (h) {
-                    return '<div class="lk-small">' + LK.icon("clock", { size: 12 }) + " WO " + E(h.msdyn_name) + " \u00b7 " + E(LK.day(h.msdyn_timefrompromised || h.createdon)) + " \u00b7 " + E((h.msdyn_workordersummary || "").slice(0, 90)) + "</div>";
+                    return '<div class="lk-small">' + LK.icon("clock", { size: 12 }) + " " + lnk("msdyn_workorder", h.msdyn_workorderid, "WO " + E(h.msdyn_name)) + " \u00b7 " + E(LK.day(h.msdyn_timefrompromised || h.createdon)) + " \u00b7 " + E((h.msdyn_workordersummary || "").slice(0, 90)) + "</div>";
                 }).join("") : '<div class="lk-small lk-faint">No prior work orders.</div>') +
                 (kw ? '<div class="lk-eyebrow" style="margin-top:8px">Similar work (' + E(kw) + ")</div>" + (r[2].length ? r[2].map(function (h) {
-                    return '<div class="lk-small">' + LK.icon("layers", { size: 12 }) + " WO " + E(h.msdyn_name) + " \u00b7 " + E(LK.fv(h, "_msdyn_customerasset_value")) + " \u00b7 " + E((h.msdyn_workordersummary || "").slice(0, 80)) + "</div>";
+                    return '<div class="lk-small">' + LK.icon("layers", { size: 12 }) + " " + lnk("msdyn_workorder", h.msdyn_workorderid, "WO " + E(h.msdyn_name)) + " \u00b7 " + E(LK.fv(h, "_msdyn_customerasset_value")) + " \u00b7 " + E((h.msdyn_workordersummary || "").slice(0, 80)) + "</div>";
                 }).join("") : '<div class="lk-small lk-faint">None found.</div>') : "");
+            Array.prototype.forEach.call(el.querySelectorAll("a[data-rid]"), function (a) {
+                a.onclick = function (e) {
+                    e.preventDefault();
+                    try { LK.X().Navigation.openForm({ entityName: a.getAttribute("data-ent"), entityId: a.getAttribute("data-rid"), openInNewWindow: true }); } catch (ex) { LK.toast("Cannot open the record here."); }
+                };
+            });
         });
     }
 

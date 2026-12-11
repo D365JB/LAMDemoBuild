@@ -1449,6 +1449,12 @@ def load_fieldservice(L, ctx):
             delete("lam_integrationlogs", g["lam_integrationlogid"], "log")
         delete("incidents", c["incidentid"], f"case {c['lam_caseid']}")
         print(f"  deleted case {c['lam_caseid']}")
+    # BK: the hero alarm's IoT Alerts on 21345 (ALM-5001 and its duplicate ALM-5001-DUP), duplicates first
+    if ctx["asset"].get("21345"):
+        alerts = L.q(f"msdyn_iotalerts?$select=msdyn_iotalertid,msdyn_description,_msdyn_parentalert_value&$filter=_msdyn_customerasset_value eq "
+                     f"{ctx['asset']['21345']} and startswith(msdyn_description,'ALM-')")
+        for x in sorted(alerts, key=lambda x: x.get("_msdyn_parentalert_value") is None):
+            delete("msdyn_iotalerts", x["msdyn_iotalertid"], f"IoT Alert {x['msdyn_description']}")
     for o in L.q(f"salesorders?$select=salesorderid,name&$filter=startswith(description,'{FS_SIG}')"):
         for s in L.q(f"lam_shipments?$select=lam_shipmentid&$filter=_lam_salesorder_value eq {o['salesorderid']}"):
             delete("lam_shipments", s["lam_shipmentid"], "shipment")
@@ -1530,8 +1536,13 @@ STEPS.append(("gaps", load_gaps))
 
 
 def load_s5(L, ctx):
-    """Scenario 5-only reset: the Scenario 5 seed extensions, without the other scenarios' ones that `gaps` also runs."""
-    load_gaps(L, ctx, only=("s5a", "s5b"))
+    """Scenario 5-only reset: the Scenario 5 seed extensions, without the other scenarios' ones that `gaps` also runs.
+    Also deletes install WO 34536 and its tree (seed_ext/s5a.py, BA); `gaps` leaves that to the fieldservice reset."""
+    ctx["s5_reset"] = True
+    try:
+        load_gaps(L, ctx, only=("s5a", "s5b"))
+    finally:
+        ctx.pop("s5_reset", None)
 
 
 STEPS.append(("s5", load_s5))

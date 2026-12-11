@@ -245,6 +245,11 @@ def s5_confirmentitlement(log_id, log):
     cov, agr, note, decision = coverage_decision(asset, when.date())
     planned = fv(w, "lam_entitlementstatus") or ("Covered" if w.get("lam_billingbasis") == BILL["Entitled"] else "Not Covered")
     same = (cov == planned) or (cov == "Covered" and planned in ("Covered", "Entitled"))
+    if cov == "Covered" and agr:
+        e = _s5_entitlement(asset["msdyn_customerassetid"], agr["msdyn_agreementid"], when)
+        cov_by = (f"Covered by {e['name']} on contract {agr.get('lam_contractnumber') or agr.get('msdyn_name')}" if e else
+                  f"Covered by contract {agr.get('lam_contractnumber') or agr.get('msdyn_name')} (no entitlement record)")
+        note = f"{cov_by}; {note}"
     text = (f"Check-in {when:%Y-%m-%d %H:%M} UTC at {asset['lam_equipmentid']}: {cov} - {note}. "
             + ("Matches the coverage on the work order; work may start." if same else f"DIFFERS from the work order ({planned}): coordinator to review before work starts."))
     _s5_note(wid, f"Entitlement confirmed at the tool: {cov}", text + f"\nReason codes: {', '.join(decision['reasonCodes'])}")
@@ -256,6 +261,31 @@ def s5_confirmentitlement(log_id, log):
 
 
 # ---- UC5.2-38/39/40/41: shift-end pass-down drafted from WO activity, confirmed, incoming engineer booked, knowledge candidate
+def _s5_shift_facts(w):
+    """Done-section facts for the pass-down: check-in result, escalation answer (if any), scope change / PO status."""
+    wid, wo, out = w["msdyn_workorderid"], w["msdyn_name"], []
+    ci = _q(f"annotations?$select=subject&$filter=_objectid_value eq {wid} and startswith(subject,'Entitlement confirmed at the tool')"
+            "&$orderby=createdon desc&$top=1")
+    if ci:
+        out.append("check-in: " + ci[0]["subject"].replace("Entitlement confirmed at the tool", "entitlement confirmed at the tool"))
+    esc = _q(f"annotations?$select=notetext&$filter=_objectid_value eq {wid} and (startswith(subject,'Product support guidance') or "
+             "startswith(subject,'Escalation answer'))&$orderby=createdon desc&$top=1")
+    if esc:
+        out.append("escalation answer: " + re.sub(r"\s+", " ", esc[0].get("notetext") or "").strip()[:200])
+    else:
+        ex = _q(f"lam_integrationlogs?$select=lam_businessstate&$filter=_lam_workorder_value eq {wid} and lam_logstatus eq {LOG['Completed']} and "
+                "(lam_operation eq 'S5bExpertAsk' or lam_operation eq 'EscalatePSE') and startswith(lam_businessstate,'AI expert')"
+                "&$orderby=createdon desc&$top=1")
+        if ex:
+            out.append("escalation answer: " + ex[0]["lam_businessstate"][:200].rstrip("."))
+    scope = _q(f"tasks?$select=subject&$filter=statecode eq 0 and startswith(subject,'Approve scope change on WO {_s(wo)}:')&$top=1")
+    if scope:
+        out.append("scope change awaiting approval")
+    if w.get("lam_customerauth"):
+        out.append("scope / PO: " + w["lam_customerauth"])
+    return out
+
+
 def s5_endshift(log_id, log):
     w = _wo(log["_lam_workorder_value"])
     wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
@@ -265,7 +295,7 @@ def s5_endshift(log_id, log):
     out_b = next((b for b in bks if "COBOT" not in b["name"]), None)
     eng = fv(out_b, "_resource_value") if out_b else "the engineer"
     shift_end = _dtp(out_b["endtime"]) if out_b and out_b.get("endtime") else dt.datetime.utcnow()
-    done = rq.get("done") or S5A_PASSDOWN
+    done = "; ".join([(rq.get("done") or S5A_PASSDOWN).rstrip(".")] + _s5_shift_facts(w))
     open_ = [f"{t['msdyn_name']}" + (f" (parts {t['lam_parts']})" if t.get("lam_parts") else "") for t in tasks]
     text = (f"Outgoing: {eng}. Shift end {shift_end:%Y-%m-%d %H:%M} UTC.\nDone: {done}.\nOpen: " + ("; ".join(open_) or "none")
             + ".\nSafety: tool remains under LOTO; " + (tasks[0].get("lam_safety") or "follow the procedure") + ".\nNext: continue from the open task above.")
@@ -306,14 +336,38 @@ def s5_confirmpassdown(log_id, log):
     dv("PATCH", f"annotations({notes[0]['annotationid']})", {"subject": f"Shift pass-down (confirmed by outgoing engineer) - WO {wo}"[:200],
                                                              "notetext": text + f"\nHanded to: {r['name']} ({key}), shift 2 from {start:%Y-%m-%d %H:%M} UTC."})
     obs = [s.strip() for s in re.split(r"[.\n]", text) if re.search(r"purge|evacuat|LOTO|vibration|damper|bearing", s, re.I)][:3]
-    art = dv("POST", "knowledgearticles?$select=knowledgearticleid", {
+    art = _kb_candidate(wid, {
         "title": f"Pass-down observations: {model} turbo pump replacement (WO {wo})"[:160],
         "content": _html_body(["Reusable observations from the shift pass-down:"] + [f"- {o}" for o in obs] + [f"Source: pass-down WO {wo} [PASSDOWN]"]),
         "description": f"Candidate from pass-down WO {wo} | source Pass-Down", "lam_source": S5A_KB_PASSDOWN,
         "lam_citations": f"WO {wo} pass-down", "lam_validator": "Product Support - must validate; the agent cannot publish",
-        "lam_workorder@odata.bind": f"/msdyn_workorders({wid})"})
+        "lam_workorder@odata.bind": f"/msdyn_workorders({wid})"}, f"Candidate from pass-down WO {wo} |")
     _done(log_id, f"Pass-down confirmed on WO {wo}; {r['name']} booked for shift 2 from {start:%Y-%m-%d %H:%M} UTC and starts from it; "
                   f"{len(obs)} reusable observation(s) captured as a knowledge candidate (source Pass-Down).", {"articleId": art["knowledgearticleid"]})
+
+
+def s5_startshift(log_id, log):
+    """Incoming engineer acknowledges the confirmed pass-down: note on the WO, their shift booking In Progress, audited."""
+    w = _wo(log["_lam_workorder_value"])
+    wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
+    pd = _q(f"annotations?$select=notetext,modifiedon&$filter=_objectid_value eq {wid} and startswith(subject,'Shift pass-down (confirmed')"
+            "&$orderby=modifiedon desc&$top=1")
+    if not pd:
+        return _done(log_id, f"WO {wo}: no confirmed pass-down to start from yet.", failed=True)
+    m = re.search(r"Handed to: ([^(\n]+?) \(([^)]+)\)", pd[0].get("notetext") or "")
+    name, key = (m.group(1).strip(), m.group(2)) if m else ("The incoming engineer", "")
+    bks = _q(f"bookableresourcebookings?$select=bookableresourcebookingid,name,starttime&$filter=_msdyn_workorder_value eq {wid}"
+             "&$orderby=starttime desc")
+    b = next((x for x in bks if "(shift 2)" in (x.get("name") or "") and (not key or key in x["name"])), None)
+    if not b:
+        return _done(log_id, f"WO {wo}: no shift booking found for {name}.", failed=True)
+    now = dt.datetime.utcnow()
+    dv("PATCH", f"bookableresourcebookings({b['bookableresourcebookingid']})", {"BookingStatus@odata.bind": f"/bookingstatuses({_bstatus('In Progress')})"})
+    text = f"{name} started from the pass-down at {now:%Y-%m-%d %H:%M} UTC."
+    _s5_note(wid, f"Start of shift: {name} - WO {wo}", text + f"\nBooking {b['name']} set to In Progress.")
+    agent_action(f"Start of shift: WO {wo}", AGENT_KBDRAFT, {"workOrder": wo, "booking": b["name"], "acknowledgedBy": name}, text, 0.95,
+                 wo_id=wid, human=None, ref=f"WO {wo}")
+    _done(log_id, f"{text} Booking {b['name']} is In Progress.", {"bookingId": b["bookableresourcebookingid"]})
 
 
 # ---- UC5.2-20/25/26/43, V-02/06/14/16/17: engineer-confirmed debrief adds EHS + Teamcenter, IB auto-apply rule, core return
@@ -864,10 +918,17 @@ def s5_scopedecision(log_id, log):
     for t in _q(f"msdyn_workorderservicetasks?$select=msdyn_workorderservicetaskid,msdyn_name,lam_parts&$filter=_msdyn_workorder_value eq {wid} and startswith(msdyn_name,'Scope change')"):
         held.append(t["msdyn_name"])
         for pn in re.findall(r"([\w-]+) x\d", t.get("lam_parts") or ""):
-            for p in _q(f"msdyn_workorderproducts?$select=msdyn_workorderproductid,_msdyn_product_value&$filter=_msdyn_workorder_value eq {wid}"):
-                if dv("GET", f"products({p['_msdyn_product_value']})?$select=productnumber")["productnumber"] == pn:
+            for p in _q(f"msdyn_workorderproducts?$select=msdyn_workorderproductid,_msdyn_product_value,msdyn_disableentitlement&$filter=_msdyn_workorder_value eq {wid}"):
+                if dv("GET", f"products({p['_msdyn_product_value']})?$select=productnumber")["productnumber"] == pn and (
+                        p.get("msdyn_disableentitlement") or not _covered(w)):
                     dv("DELETE", f"msdyn_workorderproducts({p['msdyn_workorderproductid']})")
         dv("DELETE", f"msdyn_workorderservicetasks({t['msdyn_workorderservicetaskid']})")
+    for x in _q(f"msdyn_workorderservices?$select=msdyn_workorderserviceid&$filter=_msdyn_workorder_value eq {wid} and msdyn_disableentitlement eq true "
+                "and startswith(msdyn_description,'Extra scope')"):
+        dv("DELETE", f"msdyn_workorderservices({x['msdyn_workorderserviceid']})")
+    for x in _q(f"msdyn_workorderincidents?$select=msdyn_workorderincidentid,msdyn_name&$filter=_msdyn_workorder_value eq {wid} and startswith(msdyn_name,'Scope change')"):
+        held.append(x["msdyn_name"])
+        dv("DELETE", f"msdyn_workorderincidents({x['msdyn_workorderincidentid']})")
     total, est = _estimate(wid)
     dv("PATCH", f"msdyn_workorders({wid})", {"lam_schedulestatus": SCHED["Released"],
                                              "lam_customerauth": f"Scope change denied {dt.date.today()}; original PO scope continues"[:100]})
@@ -976,6 +1037,34 @@ def propose_coverage(c, asset, cov, agr, cnote, decision):
                                                lam_customerauth=f"Held: entitlement review (contract {g['lam_contractnumber']} link missing)"[:100])
 
 
+# BM: the entitlement record is matched on tool + contract + Active + date range containing the event date (never by name)
+def _s5_entitlement(asset_id, agr_id, when):
+    if not asset_id or not agr_id:
+        return None
+    day = when.date() if isinstance(when, dt.datetime) else when
+    for e in _q(f"entitlements?$select=entitlementid,name,startdate,enddate&$filter=_lam_asset_value eq {asset_id} and "
+                f"_lam_agreement_value eq {agr_id} and statecode eq 1&$orderby=startdate desc"):
+        s, f = e.get("startdate"), e.get("enddate")
+        if (not s or _dtp(s).date() <= day) and (not f or day <= _dtp(f).date()):
+            return e
+    return None
+
+
+_s5_prev_propose_coverage_bm = propose_coverage
+
+
+def propose_coverage(c, asset, cov, agr, cnote, decision):
+    cov, agr, cnote, decision, extra = _s5_prev_propose_coverage_bm(c, asset, cov, agr, cnote, decision)
+    if cov != "Covered" or not agr:
+        return cov, agr, cnote, decision, extra
+    when = _dtp(c["lam_alarmtime"]) if c.get("lam_alarmtime") else _dtp(c["createdon"])
+    e = _s5_entitlement(asset["msdyn_customerassetid"], agr["msdyn_agreementid"], when)
+    if not e:
+        return cov, agr, f"{cnote}; no entitlement record on this contract for {when:%Y-%m-%d}", dict(decision, entitlementRecord=None), extra
+    return (cov, agr, f"{cnote}; entitlement {e['name']}", dict(decision, entitlementRecord=e["name"]),
+            dict(extra, **{"lam_entitlement@odata.bind": f"/entitlements({e['entitlementid']})"}))
+
+
 _s5_orig_proposewo = fs_proposewo
 
 
@@ -1011,6 +1100,130 @@ def s5_proposewo(log_id, log):
                                                                                         "reasonCodes": ["CONTRACT_LINK_MISSING"]}, why, 0.9,
                  case_id=cid, wo_id=wid, human=None, ref=f"case {c['lam_caseid']}")
     _done(log_id, f"WO {wo} held for ENTITLEMENT REVIEW (contract {g['lam_contractnumber']} link missing for {eq}), not billed. " + base[0], base[1])
+
+
+# ---- 5.1.E2 (BE/BF): the SAP SO BOM pre-shipment shortage of an install drives its micro-schedule and flags the blocked task WO
+S5A_SO_SHORT = {"54645": "1020045678"}  # demo installs whose SAP sales order has the short install kit (BE); Tool B (KIT_SHORT_TOOLS) as before
+S5A_WAITSUB = "Waiting for parts"
+_s5_kit_lock = threading.Lock()
+_s5_gr_lock = threading.Lock()
+
+
+def _s5_shortages(wid):
+    """{part: {part, qty, eta, task, step, so, reason, gr, received}} from the install's SAP rows. The latest PreShipmentShortage row per part
+    wins (a changed projected ship date replaces the old one); a GoodsReceipt for the part after it closes it (gr = receipt document)."""
+    out = {}
+    for r in _q("lam_integrationlogs?$select=lam_operation,lam_request,lam_response,createdon&$filter=_lam_workorder_value eq "
+                f"{wid} and (lam_operation eq 'PreShipmentShortage' or lam_operation eq 'GoodsReceipt')&$orderby=createdon asc"):
+        rq = _s5i_json(r.get("lam_request"))
+        if r.get("lam_operation") == "PreShipmentShortage":
+            for x in rq.get("shortages") or []:
+                if not x.get("part"):
+                    continue
+                m = re.match(r"Step (\d+)", x.get("neededForTask") or "")
+                out[x["part"]] = {"part": x["part"], "qty": x.get("qty") or 1, "eta": _d(x.get("projectedShipDate")), "task": x.get("neededForTask") or "",
+                                  "step": int(m.group(1)) if m else None, "so": rq.get("salesOrder") or "", "reason": x.get("reason") or "",
+                                  "gr": None, "received": None}
+        elif rq.get("part") in out and _s5i_json(r.get("lam_response")).get("document"):  # the SAP receipt (not the agent request log)
+            out[rq["part"]].update(gr=_s5i_json(r.get("lam_response"))["document"], received=_d(rq.get("receivedOn") or r.get("createdon")))
+    return out
+
+
+def _s5_steps_of(win, pn, x):
+    """Plan steps that need part pn: from the service tasks' parts, else the step the SAP row names."""
+    ns = sorted(n for n, v in win.items() if pn in (v.get("parts") or ""))
+    return ns or ([x["step"]] if x.get("step") in win else [])
+
+
+def _s5_kitplan(w, call):
+    """BF.1: run a micro-schedule build / re-plan of an install with the kit supply read from its open SAP shortage rows instead of the static
+    Tool B table, so a step whose part is short never starts before the part's projected ship date (work that doesn't need it may be pulled
+    ahead). Installs without shortage rows plan exactly as before."""
+    sh = _s5_shortages(w["msdyn_workorderid"]) if _s5_install(w) and w.get("_msdyn_customerasset_value") else {}
+    if not sh:
+        return call()
+    eq = _asset(w["_msdyn_customerasset_value"]).get("lam_equipmentid")
+    sup = {pn: {"onHand": 0, "nextSupply": x["eta"].isoformat(), "plant": "4100",
+                "reason": f"SAP SO {x['so']} pre-shipment BOM check" + (f": {x['reason']}" if x["reason"] else "")}
+           for pn, x in sh.items() if not x["gr"] and x["eta"]}
+    g = globals()
+    with _s5_kit_lock:
+        old = g["KIT_SUPPLY"], g["KIT_SHORT_TOOLS"]
+        g["KIT_SUPPLY"], g["KIT_SHORT_TOOLS"] = sup, {eq}
+        try:
+            return call()
+        finally:
+            g["KIT_SUPPLY"], g["KIT_SHORT_TOOLS"] = old
+
+
+def _s5_kitcite(wid, sh=None):
+    """BF.1: one line citing each SAP shortage and where the plan put the step that needs it."""
+    sh = _s5_shortages(wid) if sh is None else sh
+    if not sh:
+        return ""
+    win = _windows(wid)
+    out = []
+    for pn, x in sh.items():
+        for n in _s5_steps_of(win, pn, x):
+            if x["gr"]:
+                out.append(f"Step {n}: {pn} received {x['gr']}" + (f" {x['received']}" if x["received"] else "") + f" (SO {x['so']}), no longer waits")
+            else:
+                out.append(f"Step {n} after {pn} ETA {x['eta']} (SO {x['so']})" + (f", starts {win[n]['start']:%Y-%m-%d}" if n in win else ""))
+    return ("SAP SO BOM shortage: " + "; ".join(out) + ".") if out else ""
+
+
+def _s5_kitcite_action(wid, cite):
+    """Append the shortage citation to the latest Micro-Schedule agent action (the AI output on the install Gantt)."""
+    aid = cite and _latest_action(wid, AGENT_MICRO)
+    if not aid:
+        return
+    try:
+        a = dv("GET", f"lam_agentactions({aid})?$select=lam_output")
+        if cite not in (a.get("lam_output") or ""):
+            dv("PATCH", f"lam_agentactions({aid})", {"lam_output": ((a.get("lam_output") or "").rstrip() + " " + cite).strip()})
+    except RuntimeError as e:
+        logging.warning("s5a: shortage citation on agent action %s not written: %s", aid, e)
+
+
+def _s5_waitsub():
+    """BF.6: the OOB work order substatus 'Waiting for parts' under system status Scheduled (created if missing)."""
+    return _by_name("msdyn_workordersubstatuses", "msdyn_workordersubstatusid", S5A_WAITSUB,
+                    {"msdyn_systemstatus": WO_SYS["Scheduled"], "msdyn_defaultsubstatus": False})
+
+
+def _s5_flag_tasks(w, sh=None):
+    """BF.3 / BF.4 / BF.6: the task WO of a step whose part is short reads 'Waiting for <part> x<qty>, SAP projected <date>, SO <so>' and carries
+    substatus Waiting for parts; once the part is received it reads 'received GR-...' and the substatus is cleared. Returns the task WOs touched."""
+    wid = w["msdyn_workorderid"]
+    sh = _s5_shortages(wid) if sh is None else sh
+    if not sh:
+        return []
+    win = _windows(wid)
+    nav, sub, done = nav_of("msdyn_workorder", "msdyn_substatus"), None, []
+    for k in _q("msdyn_workorders?$select=msdyn_workorderid,msdyn_name,msdyn_workordersummary,msdyn_systemstatus,lam_partshortages,_msdyn_substatus_value"
+                f"&$filter=_msdyn_parentworkorder_value eq {wid}"):
+        m = re.search(r" phase \d+ - Task (\d+):", k.get("msdyn_workordersummary") or "")
+        hit = [x for pn, x in sh.items() if m and int(m.group(1)) in _s5_steps_of(win, pn, x)]
+        if not hit:
+            continue
+        wait = any(not x["gr"] for x in hit)
+        line = "; ".join((f"{x['part']} \u00d7{x['qty']} received {x['gr']}" + (f" {x['received']}" if x["received"] else "") + f" (SO {x['so']})") if x["gr"]
+                         else f"Waiting for {x['part']} \u00d7{x['qty']}, SAP projected {x['eta']}, SO {x['so']}" for x in hit)
+        if k.get("lam_partshortages") != line:
+            dv("PATCH", f"msdyn_workorders({k['msdyn_workorderid']})", {"lam_partshortages": line})
+        try:
+            if wait and k.get("msdyn_systemstatus") == WO_SYS["Scheduled"]:
+                sub = sub or _s5_waitsub()
+                if k.get("_msdyn_substatus_value") != sub:
+                    dv("PATCH", f"msdyn_workorders({k['msdyn_workorderid']})", {f"{nav}@odata.bind": f"/msdyn_workordersubstatuses({sub})"})
+            elif not wait and k.get("_msdyn_substatus_value"):
+                sub = sub or _s5_waitsub()
+                if k["_msdyn_substatus_value"] == sub:
+                    dv("DELETE", f"msdyn_workorders({k['msdyn_workorderid']})/{nav}/$ref")
+        except RuntimeError as e:
+            logging.warning("s5a: substatus %s on task WO %s not set: %s", S5A_WAITSUB, k["msdyn_name"], e)
+        done.append(k["msdyn_name"])
+    return done
 
 
 _s5_orig_acceptwo = fs_acceptwo
@@ -1117,9 +1330,10 @@ def s5_shipmentconfirmed(log_id, log):
             "lam_moveindate": movein.isoformat(), "msdyn_datewindowend": f"{movein + dt.timedelta(days=45)}T23:59:00Z",
             "msdyn_timefrompromised": f"{movein}T00:00:00Z", "lam_procedureref": "KB-2001", "lam_entitlementstatus": ENT_ST["Warranty"],
             "lam_billingbasis": BILL["Warranty"], "lam_customersignoff": S5A_SIGN["Open"], "lam_signoffrequired": True, "lam_lamstatus": 520000000}
-    # 5.1.E2: SAP's pre-shipment BOM check finds the damaged install kit only on Tool B (KIT_SHORT_TOOLS); Tool A ships complete
+    # 5.1.E2: SAP's pre-shipment BOM check finds the short install kit on Tool B (KIT_SHORT_TOOLS) and, from the S5 packet (BE), on the 54645
+    # sales order (S5A_SO_SHORT); the row is linked to the new install WO and drives its micro-schedule (BF)
     short = []
-    if eq in KIT_SHORT_TOOLS:
+    if eq in KIT_SHORT_TOOLS or eq in S5A_SO_SHORT:
         kb = _kb("KB-2001")
         for s in (_steps(kb) if kb else []):
             fx = KIT_SUPPLY.get(s["part"])
@@ -1143,7 +1357,7 @@ def s5_shipmentconfirmed(log_id, log):
                "config": asset.get("lam_configasshipped")},
               {"installWorkOrder": wno, "moveIn": str(movein)}, f"Shipment of {eq} confirmed in SAP: install WO {wno} created with warranty entitlement.")
     if short:
-        so = rq.get("salesOrder") or f"10200{stable_num(eq, 'so', digits=5):05d}"
+        so = rq.get("salesOrder") or S5A_SO_SHORT.get(eq) or f"10200{stable_num(eq, 'so', digits=5):05d}"
         audit_log("SAP S/4HANA", "PreShipmentShortage", {"lam_workorder": ("msdyn_workorders", wid)},
                   {"salesOrder": so, "equipment": eq, "check": "SO BOM vs available stock before shipment", "shortages": short},
                   {"backorders": len(short)},
@@ -1158,13 +1372,25 @@ def s5_shipmentconfirmed(log_id, log):
 
 # ---- UC5.1-22: short part arrives -> Lam rule creates the WO to install it
 def s5_goodsreceipt(log_id, log):
+    with _s5_gr_lock:  # BG: one receipt at a time, so a double press can't create two INST-02 WOs
+        return _s5_goodsreceipt(log_id, log)
+
+
+def _s5_goodsreceipt(log_id, log):
     w = _wo(log["_lam_workorder_value"])
     wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
-    pn = _s5_req(log).get("part") or S5A_KIT
+    rq = _s5_req(log)
+    pn = rq.get("part") or S5A_KIT
     kids = _q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name,msdyn_instructions,msdyn_workordersummary&$filter=_msdyn_parentworkorder_value eq {wid}")
     ex = [k for k in kids if "rule INST-02" in (k.get("msdyn_instructions") or "") and pn in (k.get("msdyn_workordersummary") or "")]
-    if ex:
-        return _done(log_id, f"Part {pn} receipt already handled: rule INST-02 WO {ex[0]['msdyn_name']} exists (no duplicate).")
+    prior = [r for r in _q("lam_integrationlogs?$select=lam_request,lam_response&$filter=lam_operation eq 'GoodsReceipt' and lam_logstatus eq 520000004 and "
+                           f"_lam_workorder_value eq {wid} and lam_integrationlogid ne {log_id}")
+             if _s5i_json(r.get("lam_request")).get("part") == pn and _s5i_json(r.get("lam_response")).get("document")]
+    if ex or prior:
+        doc = _s5i_json(prior[-1].get("lam_response")).get("document") if prior else None
+        return _done(log_id, f"Part {pn} already received" + (f" ({doc})" if doc else "") + " for this install"
+                     + (f": rule INST-02 WO {ex[0]['msdyn_name']} exists" if ex else "") + " (no duplicate).",
+                     {"workOrder": ex[0]["msdyn_name"] if ex else None, "receipt": doc})
     p = _q(f"products?$select={PROD_COLS}&$filter=productnumber eq '{_s(pn)}'&$top=1")
     if not p:
         return _done(log_id, f"Part {pn} not found.", failed=True)
@@ -1175,9 +1401,16 @@ def s5_goodsreceipt(log_id, log):
     name = f"{wo}-{n}"
     gr = f"GR-{stable_num(wo, pn, digits=7):07d}"
     today = dt.date.today()
+    w1 = _d(w.get("msdyn_datewindowend"))
+    # BH.3: the simulated receipt is dated on/after the SAP projected ship date inside the install window (never before move-in)
+    x = _s5_shortages(wid).get(pn) or {}
+    rdate = _d(rq.get("receivedOn")) or max(d for d in (today, x.get("eta"), _d(w.get("lam_moveindate"))) if d)
+    if w1 and rdate > w1 and not rq.get("receivedOn"):
+        rdate = today
+    qty = x.get("qty") or 1
     # first free shift on/after the receipt inside the install window, same crew and booking helper as release
-    w0 = max(today, _d(w.get("lam_moveindate")) or today)
-    w1 = _d(w.get("msdyn_datewindowend")) or (w0 + dt.timedelta(days=45))
+    w0 = max(rdate, _d(w.get("lam_moveindate")) or rdate)
+    w1 = w1 or (w0 + dt.timedelta(days=45))
     crew, _ = _s5_crew(wid)
     slot, d = None, w0
     while d <= w1 and not slot:
@@ -1187,7 +1420,7 @@ def s5_goodsreceipt(log_id, log):
             slot = (s0, s1)
         d += dt.timedelta(days=1)
     body = {"msdyn_name": name, "msdyn_instructions": f"{FS_SIG}: rule INST-02 short part received -> install WO",
-            "msdyn_workordersummary": f"Install short part {pn} {p[0]['name']} received {today} ({gr}): fit kit, leak check, re-run step 5 checks.",
+            "msdyn_workordersummary": f"Install short part {pn} {p[0]['name']} received {rdate} ({gr}): fit kit, leak check, re-run step 5 checks.",
             "lam_entitlementstatus": w.get("lam_entitlementstatus"), "lam_billingbasis": w.get("lam_billingbasis"), "lam_procedureref": w.get("lam_procedureref")}
     if slot:
         # Field Service rejects from == to promised; promise to the next day
@@ -1201,21 +1434,24 @@ def s5_goodsreceipt(log_id, log):
         _bind(body, "msdyn_workorder", attr, es, w.get(col))
     _bind(body, "msdyn_workorder", "msdyn_parentworkorder", "msdyn_workorders", wid)
     kid = dv("POST", "msdyn_workorders?$select=msdyn_workorderid", body)["msdyn_workorderid"]
-    _add_part(kid, p[0], 1)
+    _add_part(kid, p[0], qty)
     if slot:
         for r in crew:
             _book(f"{name} {r['lam_resourcekey']} {slot[0].date()}", r["bookableresourceid"], kid, slot[0], slot[1])
         booked = f" Booked {slot[0].date()} for {', '.join(r['name'] for r in crew)} (first free shift in the install window)."
     else:
         booked = f" No free crew shift in the install window {w0}..{w1}: left unscheduled for the planner."
-    audit_log("SAP S/4HANA", "GoodsReceipt", {"lam_workorder": ("msdyn_workorders", wid)}, {"part": pn, "qty": 1, "plant": "4100", "for": f"WO {wo}"},
-              {"document": gr}, f"Goods receipt {gr}: {pn} for install WO {wo}; rule INST-02 created WO {name}.")
+    audit_log("SAP S/4HANA", "GoodsReceipt", {"lam_workorder": ("msdyn_workorders", wid)},
+              {"part": pn, "qty": qty, "plant": "4100", "for": f"WO {wo}", "receivedOn": rdate.isoformat(), "salesOrder": x.get("so") or None},
+              {"document": gr}, f"Goods receipt {gr}: {pn} for install WO {wo}, received {rdate}; rule INST-02 created WO {name}.")
     closed = [c["lam_caseid"] for c in _s5_fp_cases([w] + kids)
               if pn in (c.get("title") or "") and _s5_resolve_case(c, f"Part received: {gr} \u2192 WO {name}")]
     sh = (w.get("lam_partshortages") or "")
-    dv("PATCH", f"msdyn_workorders({wid})", {"lam_partshortages": (f"{pn} RECEIVED {today} ({gr}) -> WO {name}. " + sh)[:4000]})
-    _done(log_id, f"Goods receipt {gr} for {pn}: Lam rule INST-02 created WO {name} to install it (child of {wo})." + booked
-          + (f" Field parts case {', '.join(closed)} resolved." if closed else ""), {"workOrder": name})
+    dv("PATCH", f"msdyn_workorders({wid})", {"lam_partshortages": (f"{pn} RECEIVED {rdate} ({gr}) -> WO {name}. " + sh)[:4000]})
+    flagged = _s5_flag_tasks(w) if x else []  # BF.4 / BF.6: the blocked task WO now reads 'received GR-...' and leaves Waiting for parts
+    _done(log_id, f"Goods receipt {gr} for {pn} (received {rdate}): Lam rule INST-02 created WO {name} to install it (child of {wo})." + booked
+          + (f" Field parts case {', '.join(closed)} resolved." if closed else "")
+          + (f" Task WO {', '.join(flagged)} no longer waiting for parts." if flagged else ""), {"workOrder": name})
 
 
 # ---- UC5.1-07: resource requirements from the micro-schedule -> Workday Adaptive
@@ -1278,27 +1514,26 @@ def _s5_positions(eq, cfg, rev):
     return out
 
 
-def s5_installacceptance(log_id, log):
-    w = _wo(log["_lam_workorder_value"])
-    wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
+S5A_NOT_DEBRIEFED = "as-shipped default: not yet debriefed"
+
+
+def _s5_install_ctx(w):
+    """Install WO -> (tool, child WOs, task WOs in task order) for the acceptance and its read-only preview."""
+    wid = w["msdyn_workorderid"]
     a = dv("GET", f"msdyn_customerassets({w['_msdyn_customerasset_value']})?$select=msdyn_customerassetid,msdyn_name,lam_equipmentid,lam_configasshipped,"
                   "lam_asmaintainedbom,lam_asshippedbom")
     kids = _q(f"msdyn_workorders?$select=msdyn_workorderid,msdyn_name,msdyn_instructions,msdyn_workordersummary,msdyn_systemstatus,"
               f"msdyn_timetopromised,msdyn_completedon&$filter=_msdyn_parentworkorder_value eq {wid}")
-    kit = [k for k in kids if "rule INST-02" in (k.get("msdyn_instructions") or "")]
-    # gate: every task (phase) WO before the acceptance task is completed
     tasks = sorted([(int(m.group(2) or m.group(1)), k) for k in kids
                     for m in [re.search(r" phase (\d+) - (?:Task (\d+):)?", k.get("msdyn_workordersummary") or "")] if m], key=lambda t: t[0])
-    if not tasks:
-        return _done(log_id, f"Acceptance of WO {wo} refused: release the micro-schedule first (no task work orders).", failed=True)
-    acc = tasks[-1][1]
-    open_ = [f"task {n}" for n, k in tasks[:-1] if k.get("msdyn_systemstatus") not in (WO_SYS["Completed"], S5A_WO_CLOSED)]
-    if open_:
-        return _done(log_id, f"Acceptance of WO {wo} refused: {', '.join(open_)} not completed ({', '.join(k['msdyn_name'] for n, k in tasks[:-1] if f'task {n}' in open_)}). "
-                             f"Complete tasks 1-{tasks[-1][0] - 1} before acceptance.", {"open": open_}, failed=True)
+    return a, kids, tasks
+
+
+def _s5_install_compare(a, tasks, acc_name=None):
+    """As-shipped positions (Teamcenter, simulated) vs the installed values the task debriefs recorded, in task order; read-only."""
     shipped = a.get("lam_configasshipped") or "as shipped"
     # installed configuration: what the task debriefs recorded (build tasks 4 and 6, acceptance task 8), in task order; else the as-shipped values
-    drq, used, pos_in = {}, [], {}
+    drq, used, pos_in, pos_src, cfg_src = {}, [], {}, {}, None
     for n, k in tasks:
         for d in _q(f"lam_integrationlogs?$select=lam_operation,lam_request,createdon&$filter=_lam_workorder_value eq {k['msdyn_workorderid']} and "
                     f"(lam_operation eq 'Debrief' or lam_operation eq 'Settle' or lam_operation eq 'S5bWarrantyDebrief') and "
@@ -1309,10 +1544,11 @@ def s5_installacceptance(log_id, log):
                 continue
             got = False
             if q.get("installed") or q.get("configuration"):
-                drq["installed"], got = q.get("installed") or q.get("configuration"), True
+                drq["installed"], got, cfg_src = q.get("installed") or q.get("configuration"), True, k["msdyn_name"]
             for pos, val in (q.get("positions") or {}).items():
                 if str(val or "").strip():
                     pos_in[str(pos).strip()], got = str(val).strip(), True
+                    pos_src[str(pos).strip()] = k["msdyn_name"]
             if got and k["msdyn_name"] not in used:
                 used.append(k["msdyn_name"])
     if used:
@@ -1320,19 +1556,56 @@ def s5_installacceptance(log_id, log):
         source = "debrief of task WO" + ("s " if len(used) > 1 else " ") + ", ".join(used)
     else:
         installed = shipped
-        source = f"as-shipped default: no task debrief (build tasks or acceptance task {acc['msdyn_name']}) records an installed configuration"
+        source = f"as-shipped default: no task debrief (build tasks or acceptance task {acc_name or '-'}) records an installed configuration"
     r = _s5_rev(a.get("lam_asshippedbom")) or _s5_rev(a.get("lam_asmaintainedbom"))
     sp = _s5_positions(a.get("lam_equipmentid") or "", shipped, r)
     ip = {p["position"]: p for p in _s5_positions(a.get("lam_equipmentid") or "", installed, r)}
+    src = {p: (f"debrief of {cfg_src} (configuration {installed})" if cfg_src else S5A_NOT_DEBRIEFED) for p in ip}
     canon = {p["position"].lower(): p["position"] for p in sp}
     for pos, val in pos_in.items():
-        pos = canon.get(pos.lower(), pos)
-        ip[pos] = {**ip.get(pos, {"position": pos}), "value": val}
+        cp = canon.get(pos.lower(), pos)
+        ip[cp] = {**ip.get(cp, {"position": cp}), "value": val}
+        src[cp] = f"debrief of {pos_src[pos]}"
     positions = [{"position": p["position"], "asShipped": p["value"], "asInstalled": ip.get(p["position"], {}).get("value", "not installed"),
+                  "installedFrom": src.get(p["position"], f"debrief of {cfg_src} (configuration {installed})" if cfg_src else S5A_NOT_DEBRIEFED),
                   "match": ip.get(p["position"], {}).get("value") == p["value"]} for p in sp]
-    positions += [{"position": k, "asShipped": "not shipped", "asInstalled": v["value"], "match": False} for k, v in ip.items() if k not in {p["position"] for p in sp}]
+    positions += [{"position": k, "asShipped": "not shipped", "asInstalled": v["value"], "installedFrom": src.get(k, ""), "match": False}
+                  for k, v in ip.items() if k not in {p["position"] for p in sp}]
     diffs = [] if installed.replace(" ", "").lower() == shipped.replace(" ", "").lower() else [f"configuration {installed} differs from as-shipped {shipped}"]
     diffs += [f"{p['position']}: installed {p['asInstalled']} vs shipped {p['asShipped']}" for p in positions if not p["match"]]
+    return {"shipped": shipped, "installed": installed, "source": source, "revision": r, "positions": positions, "diffs": diffs}
+
+
+def s5_installconfigview(log_id, log):
+    """BJ (POC 5.1.6): read-only as-shipped vs installed for the install WO panel, before acceptance. Writes nothing but this log."""
+    w = _wo(log["_lam_workorder_value"])
+    a, kids, tasks = _s5_install_ctx(w)
+    c = _s5_install_compare(a, tasks, tasks[-1][1]["msdyn_name"] if tasks else None)
+    nd = sum(1 for p in c["positions"] if p["installedFrom"] != S5A_NOT_DEBRIEFED)
+    _done(log_id, (f"As-shipped vs installed for {a.get('lam_equipmentid') or ''} (WO {w['msdyn_name']}): {len(c['positions'])} positions read from Teamcenter "
+                   f"(simulated); {nd} recorded by a task debrief, {len(c['positions']) - nd} as-shipped default (not yet debriefed). Nothing recorded or accepted."),
+          {"positions": c["positions"], "source": c["source"], "installed": c["installed"], "asShipped": c["shipped"], "revision": c["revision"] or "-",
+           "tasks": len(tasks), "preview": True})
+
+
+INTERNAL.update({"fsagent.installconfigview": s5_installconfigview})
+
+
+def s5_installacceptance(log_id, log):
+    w = _wo(log["_lam_workorder_value"])
+    wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
+    a, kids, tasks = _s5_install_ctx(w)
+    kit = [k for k in kids if "rule INST-02" in (k.get("msdyn_instructions") or "")]
+    # gate: every task (phase) WO before the acceptance task is completed
+    if not tasks:
+        return _done(log_id, f"Acceptance of WO {wo} refused: release the micro-schedule first (no task work orders).", failed=True)
+    acc = tasks[-1][1]
+    open_ = [f"task {n}" for n, k in tasks[:-1] if k.get("msdyn_systemstatus") not in (WO_SYS["Completed"], S5A_WO_CLOSED)]
+    if open_:
+        return _done(log_id, f"Acceptance of WO {wo} refused: {', '.join(open_)} not completed ({', '.join(k['msdyn_name'] for n, k in tasks[:-1] if f'task {n}' in open_)}). "
+                             f"Complete tasks 1-{tasks[-1][0] - 1} before acceptance.", {"open": open_}, failed=True)
+    c = _s5_install_compare(a, tasks, acc["msdyn_name"])
+    shipped, installed, source, r, positions, diffs = c["shipped"], c["installed"], c["source"], c["revision"], c["positions"], c["diffs"]
     idate = ((acc.get("msdyn_completedon") or acc.get("msdyn_timetopromised") or "")[:10]) or dt.date.today().isoformat()
     base = (a.get("lam_asshippedbom") or a.get("lam_asmaintainedbom") or "As-shipped BOM").split("\n")[0]
     bom = (f"As-maintained baseline at install acceptance {idate} (WO {wo}; installed configuration from the {source}): {base}" +
@@ -1468,7 +1741,12 @@ def _s5_conflicts(w):
                     seen.add(bk["name"])
                     out.append({"type": "Resource", "resource": k, "text": f"{r['name']} ({k}) double-booked {d}: {bk['name']}"})
     sh = w.get("lam_partshortages") or ""
-    for n, x in sorted(win.items()):
+    rows = _s5_shortages(wid) if _s5_install(w) else {}
+    for pn, x in rows.items():  # BF: the install's SAP shortage rows (latest ETA, receipts) decide; the WO text is the fallback
+        for n in ([] if x["gr"] or not x["eta"] else _s5_steps_of(win, pn, x)):
+            if x["eta"] > win[n]["start"].date():
+                out.append({"type": "Dependency", "resource": "", "text": f"Step {n} starts {win[n]['start']:%Y-%m-%d} before kit {pn} lands {x['eta']} (SAP SO {x['so']})"})
+    for n, x in sorted(win.items()) if not rows else ():
         pm = PART_RE.search(x.get("parts") or "")
         if pm and pm.group(1) in sh and "RECEIVED" not in sh:
             md = re.search(re.escape(pm.group(1)) + r".{0,200}?next supply (\d{4}-\d\d-\d\d)", sh)
@@ -1551,12 +1829,97 @@ def _s5_stepslip(log_id, w, n):
     _done(log_id, txt, {"conflicts": conf, "step": n, "days": days, "moves": moves})
 
 
+def _s5_partplan(log_id, w, pn):
+    """BF.5: the SAP shortage of part pn changed against a released plan. Late (a step that needs pn starts before its ETA): those steps move to
+    the ETA and the later steps are pushed back in sequence. Received / earlier ETA: the remaining steps are re-sequenced in procedure order from
+    the part date, pulling the waiting step forward. Proposed only, through the same Re-plan Proposed / approve flow as a task slip."""
+    wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
+    x = _s5_shortages(wid).get(pn)
+    win = _windows(wid)
+    need = set(_s5_steps_of(win, pn, x)) if x else set()
+    floor = (x["received"] or x["eta"]) if x and x["gr"] else (x or {}).get("eta")
+    if not need or not floor:
+        return _done(log_id, f"WO {wo}: no SAP shortage of {pn} against a planned step; nothing to re-plan.", failed=True)
+    tasks = {int(t["msdyn_lineorder"]): t for t in _q("msdyn_workorderservicetasks?$select=msdyn_workorderservicetaskid,msdyn_lineorder,msdyn_description"
+                                                       f"&$filter=_msdyn_workorder_value eq {wid}") if t.get("msdyn_lineorder") is not None}
+    bm = re.search(r"Plan basis: move-in (\d{4}-\d\d-\d\d); (.+?) step \d+", tasks[min(need)].get("msdyn_description") or "")
+    day0 = _d(bm.group(1)) if bm else min(v["start"] for v in win.values()).date()
+
+    def off(t):
+        return (t.date() - day0).days * SHIFT_HOURS + t.hour + t.minute / 60.0
+    f0 = max(0, (floor - day0).days) * SHIFT_HOURS
+    order = sorted(win, key=lambda k: win[k]["start"])
+    new = {}
+    late = any(win[n]["start"].date() < floor for n in need)
+    if late:
+        s1 = min(win[n]["start"] for n in need)
+        cur = None
+        for k in order:
+            if win[k]["start"] < s1:
+                continue
+            a, b = off(win[k]["start"]), off(win[k]["end"])
+            a2 = max(a, f0 if k in need else a, cur if cur is not None else a)
+            new[k] = (a2, a2 + (b - a))
+            cur = new[k][1]
+    else:
+        # steps not yet due at the part date keep running in procedure order (dependencies are always on lower step numbers)
+        fixed = [k for k in order if win[k]["start"].date() < floor]
+        cur = max([f0] + [off(win[k]["end"]) for k in fixed])
+        for k in sorted(k for k in order if k not in fixed):
+            a, b = off(win[k]["start"]), off(win[k]["end"])
+            new[k] = (cur, cur + (b - a))
+            cur = new[k][1]
+        if not any(new.get(n, (off(win[n]["start"]),))[0] < off(win[n]["start"]) for n in need):
+            return _done(log_id, f"WO {wo}: step {', '.join(map(str, sorted(need)))} already starts as early as {pn} allows ({floor}); nothing to pull forward.",
+                         {"moves": []})
+    starts = {k: (_wt(day0, new[k][0]) if k in new else win[k]["start"]) for k in win}
+    seq = {k: i for i, k in enumerate(sorted(win, key=lambda k: (starts[k], k)), start=1)}
+    flag = (f"\nWaits for kit {pn} x{x['qty']} (Kinaxis next supply {x['eta']})." if not x["gr"] else "")
+    moves = []
+    for k in sorted(win):
+        d = d0 = tasks[k].get("msdyn_description") or ""
+        if k in new and starts[k] != win[k]["start"]:
+            a2, b2 = new[k]
+            moves.append(f"Step {k}: {_iso(win[k]['start'])[:16]} -> {_iso(starts[k])[:16]}")
+            d = re.sub(r"^Planned: \S+ -> \S+ \(shift day \d+,", f"Planned: {_iso(starts[k])} -> {_iso(_wt(day0, b2, end=True))} (shift day {int(a2 // SHIFT_HOURS) + 1},", d)
+        d = re.sub(r"(\(shift day \d+, sequence )\d+\)", lambda m: f"{m.group(1)}{seq[k]})", d, count=1)
+        if k in need:
+            d = re.sub(r"\nWaits for kit [^\n]*", "", d) + flag
+        if d != d0:
+            dv("PATCH", f"msdyn_workorderservicetasks({tasks[k]['msdyn_workorderservicetaskid']})", {"msdyn_description": d})
+    if not moves:
+        return _done(log_id, f"WO {wo}: the plan already respects {pn} ({'received ' + x['gr'] if x['gr'] else 'ETA ' + str(x['eta'])}); nothing to re-plan.",
+                     {"moves": []})
+    dv("PATCH", f"msdyn_workorders({wid})", {"lam_schedulestatus": SCHED["Re-plan Proposed"]})
+    f0d = max(v["end"] for v in win.values())
+    f1d = max([win[k]["end"] for k in win if k not in new] + [_wt(day0, b2, end=True) for _, b2 in new.values()])
+    what = (f"{pn} x{x['qty']} late to {x['eta']} (SAP SO {x['so']}): step {', '.join(map(str, sorted(need)))} can't start before it"
+            if late else (f"{pn} x{x['qty']} received {x['gr']} {x['received'] or ''} (SAP SO {x['so']}): step {', '.join(map(str, sorted(need)))} pulled forward"
+                          if x["gr"] else f"{pn} x{x['qty']} now due {x['eta']} (SAP SO {x['so']}): step {', '.join(map(str, sorted(need)))} pulled forward"))
+    out = (f"RE-PLAN for the SAP shortage: {what}; finish {f0d:%Y-%m-%d} now {f1d:%Y-%m-%d} ({len(moves)} task(s) moved). Moves: " + "; ".join(moves))
+    agent_action(f"Micro-Schedule: WO {wo} re-plan", AGENT_MICRO,
+                 {"workOrder": wo, "procedure": bm.group(2) if bm else w.get("lam_procedureref"), "moveIn": day0.isoformat(),
+                  "shortage": {"part": pn, "qty": x["qty"], "salesOrder": x["so"], "projectedShipDate": str(x["eta"]), "goodsReceipt": x["gr"],
+                               "receivedOn": str(x["received"]) if x["received"] else None, "steps": sorted(need)}},
+                 out, 0.9, wo_id=wid, human=None, ref=f"WO {wo}")
+    conf, _ = _s5_conflicts(_wo(wid))
+    nk = len(_q(f"msdyn_workorders?$select=msdyn_workorderid&$filter=_msdyn_parentworkorder_value eq {wid}"))
+    txt = (f"SAP part {pn}: {what}. Re-plan PROPOSED, not applied: {nk} task WOs, their crew bookings and the customer move-in stay unchanged until a "
+           "planner approves. ")
+    txt += ("Conflicts: " + "; ".join(c["type"] + ": " + c["text"] for c in conf) + ". Approval is blocked until they are resolved.") if conf else "No conflicts: crew free, eligible, kit in time."
+    _s5_note(wid, f"Re-plan proposed (part {pn} " + (f"late to {x['eta']})" if late else (f"received {x['gr']})" if x["gr"] else f"due {x['eta']})")), txt + "\n\n" + out)
+    _s5_flag_tasks(w)
+    _done(log_id, txt, {"conflicts": conf, "part": pn, "moves": moves})
+
+
 def s5_taskslip(log_id, log):
     w = _wo(log["_lam_workorder_value"])
     wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
     if w.get("lam_schedulestatus") != SCHED["Released"]:
         return _done(log_id, f"WO {wo}: only a released plan is re-planned (status {fv(w, 'lam_schedulestatus')}).", failed=True)
     rq = _s5_req(log)
+    if rq.get("part") and _s5_install(w):
+        return _s5_partplan(log_id, w, rq["part"])
     if rq.get("step") and _s5_install(w):
         return _s5_stepslip(log_id, w, int(rq["step"]))
     days = int(rq.get("days") or 7)
@@ -1568,9 +1931,13 @@ def s5_taskslip(log_id, log):
     # the planner works from the new date, but the WO header keeps the old one until the re-plan is approved (5.1.5)
     dv("PATCH", f"msdyn_workorders({wid})", {"lam_moveindate": (old + dt.timedelta(days=days)).isoformat()})
     try:
-        base = _s5_deferred(fs_microschedule, log_id, log)
+        base = _s5_kitplan(w, lambda: _s5_deferred(fs_microschedule, log_id, log))
         if not base:
             return
+        cite = _s5_kitcite(wid) if inst else ""
+        if cite:
+            _s5_kitcite_action(wid, cite)
+            base = (cite + " " + base[0]), base[1]
         w = _wo(wid)
         conf, _ = _s5_conflicts(w)
         txt = (f"Task slip: {why} (+{days} days, {old} -> {old + dt.timedelta(days=days)}). Re-plan PROPOSED, not applied: {len(kids)} {'child' if inst else 'phase'} WOs and {nbk0} "
@@ -1630,6 +1997,11 @@ def s5_releaseschedule(log_id, log):
             except RuntimeError as e:
                 logging.warning("s5a: task WO detail for %s not written: %s", w["msdyn_name"], e)
                 extra = " Task WO detail not written (see the service log)."
+            try:  # BF.3 / BF.6: the task WO a short part blocks reads 'Waiting for ...' with substatus Waiting for parts
+                fl = _s5_flag_tasks(_wo(wid)) if inst else []
+                extra += f" Task WO {', '.join(fl)} flagged with its SAP part status." if fl else ""
+            except RuntimeError as e:
+                logging.warning("s5a: shortage flags for %s not written: %s", w["msdyn_name"], e)
             _done(log_id, base[0] + extra, base[1])
         return
     _s5_orig_release(log_id, log)
@@ -1734,9 +2106,14 @@ def s5_microschedule(log_id, log):
     wid = w["msdyn_workorderid"]
     kids = _q(f"msdyn_workorders?$select=msdyn_workorderid&$filter=_msdyn_parentworkorder_value eq {wid}")
     nbk0 = sum(len(_q(f"bookableresourcebookings?$select=bookableresourcebookingid&$filter=_msdyn_workorder_value eq {k['msdyn_workorderid']}")) for k in kids)
-    base = _s5_deferred(fs_microschedule, log_id, log)
+    base = _s5_kitplan(w, lambda: _s5_deferred(fs_microschedule, log_id, log))
     if not base:
         return
+    cite = _s5_kitcite(wid)
+    if cite:  # BF.1: the AI output cites the SAP shortage it planned around
+        _s5_kitcite_action(wid, cite)
+        h, s, t = base[0].partition(": ")
+        base = (h + s + cite + " " + t if s else cite + " " + base[0]), base[1]
     w = _wo(wid)
     m = re.search(r"RE-PLAN for the customer's move-in change (\S+) -> (\S+) ", base[0])
     if w.get("lam_schedulestatus") != SCHED["Re-plan Proposed"] or not m:
@@ -1753,6 +2130,7 @@ INTERNAL.update({"fsagent.intakerequest": s5_intakerequest, "fsagent.acceptcase"
                  "fsagent.releaseschedule": s5_releaseschedule, "fsagent.resolvereplan": s5_resolvereplan, "fsagent.microschedule": s5_microschedule})
 
 INTERNAL.update({"fsagent.confirmentitlement": s5_confirmentitlement, "fsagent.endshift": s5_endshift, "fsagent.confirmpassdown": s5_confirmpassdown,
+                 "fsagent.startshift": s5_startshift,
                  "fsagent.debrief": s5_debrief, "fsagent.settle": s5_settle, "fsagent.servicereport": s5_servicereport, "fsagent.signoff": s5_signoff,
                  "fsagent.closewo": s5_closewo, "fsagent.corereturn": s5_corereturn, "fsagent.scopedecision": s5_scopedecision,
                  "fsagent.overrideassign": s5_overrideassign, "fsagent.proposewo": s5_proposewo, "fsagent.acceptwo": s5_acceptwo,
