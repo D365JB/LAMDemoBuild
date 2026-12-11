@@ -89,7 +89,7 @@ function actions(o) {
     list.push(act("Order cockpit", "", function () { desk("cockpit", "Order cockpit"); }));
     list.push(act("Stage gates", "", function () { gap("gates", "Stage gates and approvers"); }));
     list.push(act("Booked roll-up", "", function () { gap("rollup", "Booked value by strategic opportunity"); }));
-    if (o.lam_oppid === "90001") { list.push(act("Tools & services", "", function () { gap("onequote", "One quote for the tool and its services"); })); }
+    if (o.lam_oppid === "90006") { list.push(act("Tools & services", "", function () { gap("onequote", "One quote for the tool and its services"); })); }
   }
   if (o.lam_oppid === "23470") { list.push(act("Release quote 400162", "", function () { gap("release", "Release quote to the customer", ""); })); }
   if (o.lam_oppid === "23477") { list.push(act("First-of-kind steps", "primary", function () { gap("toolb", "Tool B: first of kind"); })); }

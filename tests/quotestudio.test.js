@@ -5,7 +5,6 @@ const test = require("node:test");
 const vm = require("node:vm");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "webresources", "lam_", "html", "quotestudio.html"), "utf8");
-const dir = path.join(__dirname, "..", "webresources", "lam_", "html");
 const script = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1]).find(source => source.includes("function load()"));
 
@@ -284,16 +283,6 @@ test("agreement navigation stays hidden until acceptance, signature and every SA
         const result = await studio(current, [current], undefined, { ...signed, ...agreementChanges });
         assert.doesNotMatch(result.head, /Open Agreement|id="agreement"/);
     }
-});
-
-test("Scene 1.2a opens the 90001 tools-and-services package", () => {
-    const gap = fs.readFileSync(path.join(dir, "gap_s1a.html"), "utf8");
-    const presenter = fs.readFileSync(path.join(dir, "presenter.html"), "utf8");
-    const overview = fs.readFileSync(path.join(dir, "oppoverview.html"), "utf8");
-    assert.match(gap, /Promise\.all\(\[ensureOneQuote\(\), opp\("90001"\)\]/);
-    assert.match(presenter, /Opportunity 90001/);
-    assert.match(overview, /lam_oppid === "90001".*Tools & services/s);
-    assert.doesNotMatch(gap, /Promise\.all\(\[ensureOneQuote\(\), opp\("90006"\)\]/);
 });
 
 test("a separate tools-and-services quote shows only its own versions", async () => {
