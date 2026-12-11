@@ -122,13 +122,13 @@ function render() {
     var type = LK.fv(o, "lam_opptype"), deal = LK.fv(o, "lam_dealstatus");
     var meta = [LK.fv(o, "_parentaccountid_value"), LK.fv(o, "_lam_functionallocation_value"), LK.fv(o, "lam_node"), LK.fv(o, "lam_application")]
       .filter(Boolean).join(" \u00b7 ");
-    var h = '<div class="lk-row" style="align-items:flex-start"><div class="lk-grow">' +
+    var h = '<div class="lk-row" style="align-items:flex-start;flex-wrap:wrap"><div class="lk-grow" style="min-width:260px">' +
       '<div class="lk-row wrap" style="gap:6px;margin-bottom:6px"><span class="lk-pill info">' + LK.esc(type || "Opportunity") + '</span>' +
       (o.lam_transactiontype != null ? '<span class="lk-pill">' + LK.esc(LK.fv(o, "lam_transactiontype")) + '</span>' : "") +
       (deal ? '<span class="lk-pill ' + LK.tone(deal) + '"><span class="lk-dot"></span>' + LK.esc(deal) + '</span>' : "") +
       (o._lam_coveredtoolopp_value ? '<span class="lk-pill">Covers tool: ' + LK.esc(LK.fv(o, "_lam_coveredtoolopp_value")) + '</span>' : "") +
       '<span class="lk-faint lk-small">' + LK.esc(o.lam_oppid || "") + '</span></div>' +
-      '<div class="ttl">' + LK.esc(o.name) + '</div><div class="meta">' + LK.esc(meta) + '</div></div><div class="acts" id="acts"></div></div>';
+      '<div class="ttl">' + LK.esc(o.name) + '</div><div class="meta">' + LK.esc(meta) + '</div></div><div class="acts" id="acts" style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:100%;margin-left:auto"></div></div>';
     h += '<div class="lk-journey" style="margin-top:16px">' + STAGES.map(function (s, i) {
       return '<div class="st ' + (i < stage ? "done" : i === stage ? "cur" : "") + '" title="' + LK.esc(s) + '"><div class="bar"></div><div class="nm">' +
         LK.esc(s.replace("Commercial / Negotiate", "Negotiate")) + '</div></div>'; }).join("") + '</div>';

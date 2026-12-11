@@ -326,11 +326,21 @@ function ensureOneQuote(qid) {
     });
   });
 }
+var addRecommended = null;
 function vRecommended() {
   head("Add recommended services", "Recommended services for Tool B", "A separate strategic opportunity for the tool-and-services demonstration; it does not change 90001 or 90006.");
   Promise.all([opp("90008"), opp("23477"), opp("23459"), q("quote", "?$select=quoteid,name,lam_quoteversionid&$filter=lam_quoteversionid eq '400160_v1'")]).then(function (r) {
     var strategic = r[0], tool = r[1], service = r[2], quote160 = r[3][0];
     if (!strategic) { throw new Error("Strategic opportunity 90008 was not found. Run the s1a reset."); }
+    addRecommended = function () {
+      var body = { name: "(synthetic ID) CID 23459 - Recommended services for Tool B", lam_oppid: "23459", lam_opptype: 520000002,
+        lam_transactiontype: 520000001, lam_opportunitytype: 520000001, lam_stage: 520000000, estimatedvalue: 450000,
+        "lam_parentopportunity@odata.bind": "/opportunities(" + strategic.opportunityid + ")",
+        "customerid_account@odata.bind": "/accounts(" + strategic._parentaccountid_value + ")",
+        "parentaccountid@odata.bind": "/accounts(" + strategic._parentaccountid_value + ")" };
+      if (tool) { body["lam_coveredtoolopp@odata.bind"] = "/opportunities(" + tool.opportunityid + ")"; }
+      W().createRecord("opportunity", body).then(function () { LK.toast("Recommended services transaction 23459 added to 90008"); vRecommended(); }, fail);
+    };
     var kind = LK.fv(strategic, "lam_opportunitytype");
     var h = '<div class="lk-card" style="margin-top:12px"><div class="lk-eyebrow">Dedicated strategic opportunity</div><h3>' +
       lnk("opportunity", strategic.opportunityid, strategic.name) + "</h3>" +
@@ -354,15 +364,7 @@ function vRecommended() {
           .then(function (fresh) { if (LK.fv(fresh, "lam_opportunitytype") === 520000002) { LK.toast("Reclassification confirmed"); } vRecommended(); }, fail);
       } }]);
     } else if (!service) {
-      LK.buttons(document.getElementById("addservice"), [{ label: "Add recommended services", cls: "primary", icon: "plus", fn: function () {
-        var body = { name: "(synthetic ID) CID 23459 - Recommended services for Tool B", lam_oppid: "23459", lam_opptype: 520000002,
-          lam_transactiontype: 520000001, lam_opportunitytype: 520000001, lam_stage: 520000000, estimatedvalue: 450000,
-          "lam_parentopportunity@odata.bind": "/opportunities(" + strategic.opportunityid + ")",
-          "customerid_account@odata.bind": "/accounts(" + strategic._parentaccountid_value + ")",
-          "parentaccountid@odata.bind": "/accounts(" + strategic._parentaccountid_value + ")" };
-        if (tool) { body["lam_coveredtoolopp@odata.bind"] = "/opportunities(" + tool.opportunityid + ")"; }
-        W().createRecord("opportunity", body).then(function () { LK.toast("Recommended services transaction 23459 added to 90008"); vRecommended(); }, fail);
-      } }]);
+      LK.buttons(document.getElementById("addservice"), [{ label: "Add recommended services", cls: "primary", icon: "plus", fn: addRecommended }]);
     }
   }).catch(fail);
 }

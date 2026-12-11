@@ -299,10 +299,10 @@ test("Scene 1.2a splits quote removal from dedicated recommended services", () =
     assert.match(opp, /oppid === "90008"/);
 });
 
-test("process-bar actions use Quote 400161 and Opportunity 90008", () => {
+test("process-bar action is only on Opportunity 90008", () => {
     const quoteStudio = fs.readFileSync(path.join(dir, "quotestudio.html"), "utf8");
     const oppOverview = fs.readFileSync(path.join(dir, "oppoverview.html"), "utf8");
-    assert.match(quoteStudio, /Recommended services/);
+    assert.doesNotMatch(quoteStudio, /Recommended services|openRecommendedServices/);
     assert.match(oppOverview, /lam_oppid === "90008"/);
     assert.match(oppOverview, /Add recommended services/);
     assert.match(oppOverview, /Add recommended services", ""/);
