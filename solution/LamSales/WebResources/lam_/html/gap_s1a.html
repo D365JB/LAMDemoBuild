@@ -327,7 +327,7 @@ function ensureOneQuote() {
 }
 function vOneQuote() {
   head("Quote · tool and services", "One quote for the tool and its services", "Each line keeps its own transactional opportunity (tool FID, service CID) and the tool it covers. Removing a recommended service needs a reason.");
-  Promise.all([ensureOneQuote(), opp("90006")]).then(function (r) {
+  Promise.all([ensureOneQuote(), opp("90001")]).then(function (r) {
     var qt = r[0], s = r[1];
     if (!qt) throw new Error("Quote 400161 could not be loaded");
     return Promise.all([qt, s, q("quotedetail", "?$select=quotedetailid,lineitemnumber,description,priceperunit,lam_coveredtool,_productid_value,_lam_lineopportunity_value,_lam_coveredquoteline_value&$filter=_quoteid_value eq " + qt.quoteid + "&$orderby=lineitemnumber"),

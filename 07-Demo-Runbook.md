@@ -439,21 +439,19 @@ s1a reset. Quote **400161_v1** (on FID 23456, under 90001) has 3 lines (tool + 2
 ### Click path and talk track
 | # | Click | Say |
 |---|---|---|
-| 1 | Opportunity **90006** → Overview → **Tools & services** | "One quote carries the tool and the services we recommend for it. Each line keeps its own transaction, and both of them sit under strategic 90001." [S1-UC1.2-01, S1-UC1.2-03, S1-UC1.2-05, S1-UC1.2-07, S1-UC1.2-09, S1-5.2-01] |
+| 1 | Opportunity **90001** → Overview → **Tools & services** | "One quote carries the tool and the services we recommend for it. Each line keeps its own transaction, and both of them sit under strategic 90001." [S1-UC1.2-01, S1-UC1.2-03, S1-UC1.2-05, S1-UC1.2-07, S1-UC1.2-09, S1-5.2-01] |
 | 2 | Line 3 → **Remove…** → **Remove line** with an empty reason | "A recommended service can't be dropped silently. A reason is required." [S1-UC1.2-04] |
 | 3 | Type a reason (e.g. *Customer self-maintains*) → **Remove line** | "Removed. The reason is recorded on the quote." [S1-UC1.2-04] |
-| 4 | **Reclassify to Tools and Services** (strategic 90006 card) | "The Tool B pursuit started as tools only. The customer now wants services, so it becomes Tools and Services. Tool B keeps its link." [S1-UC1.2-E01] |
-| 5 | **Add services transaction 23459** | "The services transaction is created under 90006 and points to the tool it covers, Tool B 23477." [S1-UC1.2-E02, S1-UC1.2-E03, S1-UC1.2-E04] |
-| 6 | **Customers → Accounts → + New** | "Reps can't create customers directly. The dialog says to create customers through MDM, and the form shows a warning." [S1-UC1.3-E01, S1-UC1.3-03] |
-| 7 | **Raise New Customer Request** | "That opens the new customer request. MDM runs the duplicate and sanctions checks; that's Scene 1.3a." [S1-UC1.3-E01] |
-| 7.1 | Opportunity **90001** → **Evidence** tab → *Contract prices & Icertis*: services quote **400124_v2** / CID 12345 / contract **456743** (service order 23456): parts 716-23455-021 $2,000 × 1,000 (consignment) and 831-87374-086 $96,000 × 10; covered tools 21345, 23435, 64567; 98% within 3 days; 10,000,000 (shot 1.9-7.1) | "The services line is priced from the contract: the parts at contract prices on the tools it covers, one quote and one deal for the package." [S1-5.6-05, S1-UC1.2-06, S1-UC1.2-13] |
-| 7.2 | Same sub-tab → *Icertis calls for this quote*: **ContractAssembly** for 400124_v2 with *termsCheck* **Standard** (simulated endpoint) (shot 1.9-7.2) | "Icertis assembles the contract from the quote and checks the terms: standard, so no legal approval is needed." [S1-5.6-08, S1-C-06] |
+| 4 | **Customers → Accounts → + New** | "Reps can't create customers directly. The dialog says to create customers through MDM, and the form shows a warning." [S1-UC1.3-E01, S1-UC1.3-03] |
+| 5 | **Raise New Customer Request** | "That opens the new customer request. MDM runs the duplicate and sanctions checks; that's Scene 1.3a." [S1-UC1.3-E01] |
+| 5.1 | Opportunity **90001** → **Evidence** tab → *Contract prices & Icertis*: services quote **400124_v2** / CID 12345 / contract **456743** (service order 23456): parts 716-23455-021 $2,000 × 1,000 (consignment) and 831-87374-086 $96,000 × 10; covered tools 21345, 23435, 64567; 98% within 3 days; 10,000,000 (shot 1.9-5.1) | "The services line is priced from the contract: the parts at contract prices on the tools it covers, one quote and one deal for the package." [S1-5.6-05, S1-UC1.2-06, S1-UC1.2-13] |
+| 5.2 | Same sub-tab → *Icertis calls for this quote*: **ContractAssembly** for 400124_v2 with *termsCheck* **Standard** (simulated endpoint) (shot 1.9-5.2) | "Icertis assembles the contract from the quote and checks the terms: standard, so no legal approval is needed." [S1-5.6-08, S1-C-06] |
 
 ### Expected outcome
-400161_v1 has 2 active lines and a note *Service line removed*. 90006 = Tools and Services. 23459 exists under 90006 and covers 23477.
+400161_v1 has 2 active lines and a note *Service line removed*. The package remains on FID 23456 / CID 12345 under strategic 90001.
 
 ### Reset
-s1a reset (restores line 3, deletes the note and 23459, and sets 90006 back to Tools).
+s1a reset (restores line 3 and deletes the note).
 
 ---
 
