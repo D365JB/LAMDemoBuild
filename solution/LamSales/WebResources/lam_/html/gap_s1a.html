@@ -339,7 +339,11 @@ function vRecommended() {
         "customerid_account@odata.bind": "/accounts(" + strategic._parentaccountid_value + ")",
         "parentaccountid@odata.bind": "/accounts(" + strategic._parentaccountid_value + ")" };
       if (tool) { body["lam_coveredtoolopp@odata.bind"] = "/opportunities(" + tool.opportunityid + ")"; }
-      W().createRecord("opportunity", body).then(function () { LK.toast("Recommended services transaction 23459 added to 90008"); vRecommended(); }, fail);
+      LK.toast("Adding recommended services...");
+      W().createRecord("opportunity", body).then(function () {
+        LK.toast("Recommended services transaction 23459 added to 90008", 5000);
+        vRecommended();
+      }, fail);
     };
     var kind = LK.fv(strategic, "lam_opportunitytype");
     var h = '<div class="lk-card" style="margin-top:12px"><div class="lk-eyebrow">Dedicated strategic opportunity</div><h3>' +
