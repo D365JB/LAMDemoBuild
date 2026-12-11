@@ -290,9 +290,10 @@ test("Scene 1.2a opens the 90001 tools-and-services package", () => {
     const gap = fs.readFileSync(path.join(dir, "gap_s1a.html"), "utf8");
     const presenter = fs.readFileSync(path.join(dir, "presenter.html"), "utf8");
     const overview = fs.readFileSync(path.join(dir, "oppoverview.html"), "utf8");
-    assert.match(gap, /ensureOneQuote\(ID\)/);
-    assert.match(presenter, /Quote 400161_v1.*Tools & services/);
-    assert.doesNotMatch(overview, /lam_oppid === "90001".*Tools & services/s);
+    assert.match(gap, /Promise\.all\(\[ensureOneQuote\(\), opp\("90001"\)\]/);
+    assert.match(presenter, /Opportunity 90001/);
+    assert.match(overview, /lam_oppid === "90001".*Tools & services/s);
+    assert.doesNotMatch(gap, /Promise\.all\(\[ensureOneQuote\(\), opp\("90006"\)\]/);
 });
 
 test("a separate tools-and-services quote shows only its own versions", async () => {
