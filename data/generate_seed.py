@@ -241,7 +241,7 @@ write("quotes", [
     dict(version="400127_v1", number="400127", rev=1, oppid="23460", account="100245", versiontype="Accepted", primary="Yes", config="Kiyo GX_4", released=xl(46395), note="(synthetic quote no.) Reliant quote for PO intake ship-to scenario"),
     dict(version="400128_v1", number="400128", rev=1, oppid="23461", account="100245", versiontype="Configured", primary="Yes", config="Kiyo GX, L6, 6 PMs", note="(synthetic quote no.) Upgrade quote against installed tool 21345 (Act II 2.2)"),
     dict(version="400129_v1", number="400129", rev=1, oppid="23463", account="100245", versiontype="Accepted", primary="Yes", months=12, released=xl(46395), note="(synthetic quote no.) EI analytics software subscription, 12 months, renewal uplift 5% (Act II 2.4)"),
-    dict(version="400130_v1", number="400130", rev=1, oppid="23470", account="100260", versiontype="Accepted", primary="Yes", config="Kiyo GX, L6, 6 PMs", released=xl(46395), note="(synthetic quote no.) Prospect customer may be quoted; booking held until MDM activation (Scene 1.6)"),
+    dict(version="400130_v1", number="400130", rev=1, oppid="23470", account="100260", versiontype="Customer", primary="Yes", config="Kiyo GX, L6, 6 PMs", note="(synthetic quote no.) Prospect customer may be quoted; booking held until MDM activation (Scene 1.6)"),
 ])
 QL = []
 QL.append(dict(version="400130_v1", line=1, product="KIYO-GX", qty=1, listprice=12500000, price=9800000, final=9800000, discountpct=21.6, coveredtool="FID 23470 (new tool)"))
