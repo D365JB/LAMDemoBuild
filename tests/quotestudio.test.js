@@ -288,16 +288,98 @@ test("agreement navigation stays hidden until acceptance, signature and every SA
 
 test("Scene 1.2a splits quote removal from dedicated recommended services", () => {
     const gap = fs.readFileSync(path.join(dir, "gap_s1a.html"), "utf8");
+    const solutionGap = fs.readFileSync(path.join(dir, "..", "..", "..", "solution", "LamSales", "WebResources", "lam_", "html", "gap_s1a.html"), "utf8");
     const quote = fs.readFileSync(path.join(dir, "..", "scripts", "quote.js"), "utf8");
     const opp = fs.readFileSync(path.join(dir, "..", "scripts", "opportunity.js"), "utf8");
     assert.match(gap, /function vRecommended\(\)/);
     assert.match(gap, /opp\("90008"\)/);
-    assert.match(gap, /Add recommended services/);
+    assert.match(gap, /FID 23477/);
+    assert.match(gap, /Quote 400160_v1/);
     assert.match(gap, /Reclassify to Tools and Services/);
     assert.match(gap, /Add recommended services/);
-    assert.doesNotMatch(gap, /Add services transaction 23459/);
+    assert.match(gap, /s\.strategic\.lam_opportunitytype !== REC_TYPE\.ToolsAndServices/);
+    assert.match(gap, /lam_transactiontype: REC_TYPE\.Services/);
+    assert.match(gap, /lam_opportunitytype: REC_TYPE\.Services, lam_stage: 520000000/);
+    assert.match(gap, /"lam_parentopportunity@odata\.bind": "\/opportunities\("/);
+    assert.match(gap, /"lam_coveredtoolopp@odata\.bind": "\/opportunities\("/);
+    assert.match(gap, /description: "Tool uptime >90% \/ 12 months"/);
+    assert.match(gap, /lineitemnumber: 2, quantity: 1, ispriceoverridden: true, priceperunit: 30000/);
+    assert.match(gap, /lam_listprice: 30000, lam_offeredprice: 30000, lam_finalprice: 30000/);
+    assert.match(gap, /"lam_lineopportunity@odata\.bind": "\/opportunities\("/);
+    assert.doesNotMatch(gap, /var addRecommended|add-rec-services|id="reclassify"/);
+    const sourceFlow = gap.match(/var REC_TYPE[\s\S]*?\nfunction vOneQuote/)[0];
+    const solutionFlow = solutionGap.match(/var REC_TYPE[\s\S]*?\nfunction vOneQuote/)[0];
+    assert.equal(solutionFlow, sourceFlow);
+    const lineUpsert = sourceFlow.match(/var body = \{\n      lineitemnumber:[\s\S]*?\n    \};/)[0];
+    assert.doesNotMatch(lineUpsert, /lam_coveredtoolopp@odata\.bind/);
     assert.match(quote, /openRecommendedServices/);
     assert.match(opp, /oppid === "90008"/);
+});
+
+test("recommended services creates or repairs one CID and one quote line with valid bindings", async () => {
+    const gap = fs.readFileSync(path.join(dir, "gap_s1a.html"), "utf8");
+    const flow = gap.match(/var REC_TYPE[\s\S]*?\nfunction vOneQuote/)[0].replace(/\nfunction vOneQuote$/, "");
+    async function run(existing) {
+        const writes = [], action = { innerHTML: "" };
+        const state = {
+            strategic: { opportunityid: "90008-guid", lam_opportunitytype: 520000002, _parentaccountid_value: "account-guid" },
+            tool: { opportunityid: "23477-guid", name: "FID 23477" },
+            service: null,
+            quote: { quoteid: "400160-guid" },
+            line: null
+        };
+        const api = {
+            retrieveMultipleRecords: async entity => ({
+                entities: entity === "opportunity" && existing ? [{ opportunityid: "23459-guid" }]
+                    : entity === "quotedetail" && existing ? [{ quotedetailid: "line-guid" }] : []
+            }),
+            createRecord: async (entity, body) => {
+                writes.push({ method: "create", entity, body });
+                return { id: entity === "opportunity" ? "23459-guid" : "line-guid" };
+            },
+            updateRecord: async (entity, id, body) => { writes.push({ method: "update", entity, id, body }); },
+            retrieveRecord: async () => ({ lam_opportunitytype: 520000002 })
+        };
+        const context = {
+            Promise, document: { getElementById: () => action },
+            LK: { toast() {}, buttons: (el, buttons) => { el.buttons = buttons; }, fv: () => "", money: String },
+            OTYPE: {}, E: String, lnk: (_entity, _id, text) => text, out() {}, head() {}, fail(error) { throw error; },
+            W: () => api, one: async entity => entity === "product"
+                ? { productid: "product-guid", _defaultuomid_value: "uom-guid" } : null
+        };
+        vm.runInNewContext(flow, context);
+        context.recommendedState = async () => state;
+        context.vRecommended = () => {};
+        context.addRecommendedServices();
+        await new Promise(resolve => setImmediate(resolve));
+        return writes;
+    }
+
+    for (const existing of [false, true]) {
+        const writes = await run(existing);
+        const cid = writes.find(write => write.entity === "opportunity");
+        const line = writes.find(write => write.entity === "quotedetail");
+        assert.equal(cid.method, existing ? "update" : "create");
+        assert.equal(cid.body.lam_oppid, "23459");
+        assert.equal(cid.body.lam_opptype, 520000002);
+        assert.equal(cid.body.lam_transactiontype, 520000001);
+        assert.equal(cid.body.lam_opportunitytype, 520000001);
+        assert.equal(cid.body.lam_stage, 520000000);
+        assert.equal(cid.body["lam_parentopportunity@odata.bind"], "/opportunities(90008-guid)");
+        assert.equal(cid.body["customerid_account@odata.bind"], "/accounts(account-guid)");
+        assert.equal(cid.body["lam_coveredtoolopp@odata.bind"], "/opportunities(23477-guid)");
+        assert.equal(line.method, existing ? "update" : "create");
+        assert.equal(line.body.lineitemnumber, 2);
+        assert.equal(line.body.quantity, 1);
+        assert.equal(line.body.priceperunit, 30000);
+        assert.equal(line.body.lam_listprice, 30000);
+        assert.equal(line.body.lam_offeredprice, 30000);
+        assert.equal(line.body.lam_finalprice, 30000);
+        assert.equal(line.body.description, "Tool uptime >90% / 12 months");
+        assert.equal(line.body["quoteid@odata.bind"], "/quotes(400160-guid)");
+        assert.equal(line.body["lam_lineopportunity@odata.bind"], "/opportunities(23459-guid)");
+        assert.equal(line.body["lam_coveredtoolopp@odata.bind"], undefined);
+    }
 });
 
 test("process-bar action is only on Opportunity 90008", () => {

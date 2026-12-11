@@ -316,109 +316,128 @@ function ensureOneQuote(qid) {
     });
   });
 }
-var addRecommended = null;
-function vRecommended() {
-  head("Add recommended services", "Recommended services for Tool B", "A separate strategic opportunity for the tool-and-services demonstration; it does not change 90001 or 90006.");
-  Promise.all([opp("90008"), opp("23477"), opp("23459"), q("quote", "?$select=quoteid,name,lam_quoteversionid&$filter=lam_quoteversionid eq '400160_v1'")]).then(function (r) {
-    var strategic = r[0], tool = r[1], service = r[2], quotes = r[3], quote160 = quotes[0];
+var REC_TYPE = { Services: 520000001, ToolsAndServices: 520000002 };
+function recommendedState() {
+  return Promise.all([
+    opp("90008"),
+    opp("23477"),
+    one("quote", "?$select=quoteid,name,lam_quoteversionid,_opportunityid_value&$filter=lam_quoteversionid eq '400160_v1'")
+  ]).then(function (r) {
+    var strategic = r[0], quote160 = r[2];
     if (!strategic) { throw new Error("Strategic opportunity 90008 was not found. Run the s1a reset."); }
-    addRecommended = function () {
-      W().retrieveMultipleRecords("opportunity", "?$select=opportunityid&$filter=lam_oppid eq '23459'&$top=1").then(function (existing) {
-        if (existing.entities.length) {
-          LK.toast("Recommended services transaction 23459 already exists; checking quote line...", 3000);
-          return W().retrieveRecord("opportunity", existing.entities[0].opportunityid, "?$select=opportunityid");
-        }
-      W().retrieveMultipleRecords("opportunity", "?$select=opportunityid&$filter=lam_oppid eq '23459'&$top=1").then(function (existing) {
-        if (existing.entities.length) {
-          LK.toast("Recommended services transaction 23459 already exists", 5000);
-          vRecommended();
-          return;
-        }
-      var body = {
-        name: "(synthetic ID) CID 23459 - Recommended services for Tool B",
-        lam_oppid: "23459", lam_opptype: 520000002, lam_transactiontype: 520000001,
-        lam_opportunitytype: 520000001, lam_stage: 520000000, estimatedvalue: 450000,
-        "lam_parentopportunity@odata.bind": "/opportunities(" + strategic.opportunityid + ")",
-        "customerid_account@odata.bind": "/accounts(" + strategic._parentaccountid_value + ")",
-        "parentaccountid@odata.bind": "/accounts(" + strategic._parentaccountid_value + ")"
-      };
-      if (tool) { body["lam_coveredtoolopp@odata.bind"] = "/opportunities(" + tool.opportunityid + ")"; }
-      LK.toast("Adding recommended services...");
-        return W().createRecord("opportunity", body);
-      }).then(function (cidResult) {
-        var cidId = cidResult.opportunityid || cidResult.id;
-        return Promise.all([
-          cidId ? Promise.resolve({ opportunityid: cidId }) : opp("23459"),
-          one("quote", "?$select=quoteid,name,lam_quoteversionid&$filter=lam_quoteversionid eq '400160_v1'"),
-          one("product", "?$select=productid,_defaultuomid_value&$filter=productnumber eq 'SVC-F-UPTIME'")
-        ]);
-      }).then(function (r) {
-        var cid = r[0], qt = r[1], pr = r[2];
-        if (!cid || !qt || !pr) { throw new Error("CID 23459, quote 400160_v1 or service product SVC-F-UPTIME is missing."); }
-        return W().retrieveMultipleRecords("quotedetail", "?$select=quotedetailid&$filter=_quoteid_value eq " + qt.quoteid +
-          " and _productid_value eq " + pr.productid).then(function (existing) {
-          if (existing.entities.length) { LK.toast("Recommended service line already exists on 400160_v1", 5000); vRecommended(); return; }
-          var ln = {
-            lineitemnumber: 2, quantity: 1, ispriceoverridden: true, priceperunit: 30000,
-            lam_listprice: 30000, lam_offeredprice: 30000, lam_finalprice: 30000,
-            description: "Recommended service offering (Tool uptime >90%, 12 months)",
-            lam_coveredtool: "Kiyo GX_4 - FID 23477",
-            "quoteid@odata.bind": "/quotes(" + qt.quoteid + ")",
-            "productid@odata.bind": "/products(" + pr.productid + ")",
-            "uomid@odata.bind": "/uoms(" + pr._defaultuomid_value + ")",
-            "lam_lineopportunity@odata.bind": "/opportunities(" + cid.opportunityid + ")",
-            "lam_coveredtoolopp@odata.bind": "/opportunities(" + tool.opportunityid + ")"
-          };
-          return W().createRecord("quotedetail", ln).then(function () {
-            LK.toast("Recommended services added: CID 23459 + line 2 on 400160_v1", 5000);
-            vRecommended();
-          });
-        });
-      }, fail);
-      });
+    return Promise.all([
+      Promise.resolve(strategic),
+      Promise.resolve(r[1]),
+      one("opportunity", "?$select=opportunityid,name,lam_oppid,lam_opportunitytype,lam_stage,estimatedvalue,_lam_parentopportunity_value,_lam_coveredtoolopp_value,lam_opptype,lam_transactiontype&$filter=lam_oppid eq '23459' and _lam_parentopportunity_value eq " + strategic.opportunityid),
+      Promise.resolve(quote160),
+      quote160 ? one("quotedetail", "?$select=quotedetailid,lineitemnumber,quantity,priceperunit,lam_listprice,lam_offeredprice,lam_finalprice,description,lam_coveredtool,_productid_value,_lam_lineopportunity_value&$filter=_quoteid_value eq " + quote160.quoteid + " and lineitemnumber eq 2") : null
+    ]);
+  }).then(function (r) {
+    return { strategic: r[0], tool: r[1], service: r[2], quote: r[3], line: r[4] };
+  });
+}
+function recommendedFailure(e) {
+  fail(e);
+  vRecommended();
+}
+function reclassifyRecommended() {
+  document.getElementById("recommendedaction").innerHTML = '<span class="lk-muted lk-small">Saving classification…</span>';
+  recommendedState().then(function (s) {
+    if (s.strategic.lam_opportunitytype === REC_TYPE.ToolsAndServices) { return s.strategic; }
+    return W().updateRecord("opportunity", s.strategic.opportunityid, { lam_opportunitytype: REC_TYPE.ToolsAndServices })
+      .then(function () { return W().retrieveRecord("opportunity", s.strategic.opportunityid, "?$select=lam_opportunitytype"); });
+  }).then(function (fresh) {
+    if (fresh.lam_opportunitytype !== REC_TYPE.ToolsAndServices) { throw new Error("Reclassification did not persist."); }
+    LK.toast("90008 reclassified to Tools and Services", 4000);
+    vRecommended();
+  }).catch(recommendedFailure);
+}
+function addRecommendedServices() {
+  document.getElementById("recommendedaction").innerHTML = '<span class="lk-muted lk-small">Adding recommended services…</span>';
+  var current, cid, product;
+  recommendedState().then(function (s) {
+    current = s;
+    if (s.strategic.lam_opportunitytype !== REC_TYPE.ToolsAndServices) { throw new Error("Reclassify 90008 before adding recommended services."); }
+    if (!s.tool || !s.quote || !s.strategic._parentaccountid_value) { throw new Error("FID 23477, quote 400160_v1, or the 90008 customer is missing."); }
+    var body = {
+      name: "(synthetic ID) CID 23459 - Recommended services for Tool B",
+      lam_oppid: "23459", lam_opptype: 520000002, lam_transactiontype: REC_TYPE.Services,
+      lam_opportunitytype: REC_TYPE.Services, lam_stage: 520000000, estimatedvalue: 450000,
+      "lam_parentopportunity@odata.bind": "/opportunities(" + s.strategic.opportunityid + ")",
+      "customerid_account@odata.bind": "/accounts(" + s.strategic._parentaccountid_value + ")",
+      "parentaccountid@odata.bind": "/accounts(" + s.strategic._parentaccountid_value + ")",
+      "lam_coveredtoolopp@odata.bind": "/opportunities(" + s.tool.opportunityid + ")"
     };
-    var kind = LK.fv(strategic, "lam_opportunitytype");
+    return W().retrieveMultipleRecords("opportunity", "?$select=opportunityid&$filter=lam_oppid eq '23459'&$top=1").then(function (existing) {
+      if (!existing.entities.length) { return W().createRecord("opportunity", body); }
+      cid = { id: existing.entities[0].opportunityid };
+      return W().updateRecord("opportunity", cid.id, body).then(function () { return cid; });
+    });
+  }).then(function (result) {
+    cid = cid || result;
+    cid.id = cid.id || cid.opportunityid;
+    return one("product", "?$select=productid,_defaultuomid_value&$filter=productnumber eq 'SVC-F-UPTIME'");
+  }).then(function (p) {
+    product = p;
+    if (!cid.id || !product || !product._defaultuomid_value) { throw new Error("CID 23459 or service product SVC-F-UPTIME is missing."); }
+    return W().retrieveMultipleRecords("quotedetail", "?$select=quotedetailid,lineitemnumber,_productid_value&$filter=_quoteid_value eq " + current.quote.quoteid +
+      " and (lineitemnumber eq 2 or _productid_value eq " + product.productid + ")");
+  }).then(function (existing) {
+    var body = {
+      lineitemnumber: 2, quantity: 1, ispriceoverridden: true, priceperunit: 30000,
+      lam_listprice: 30000, lam_offeredprice: 30000, lam_finalprice: 30000,
+      description: "Tool uptime >90% / 12 months", lam_coveredtool: "FID 23477",
+      "quoteid@odata.bind": "/quotes(" + current.quote.quoteid + ")",
+      "productid@odata.bind": "/products(" + product.productid + ")",
+      "uomid@odata.bind": "/uoms(" + product._defaultuomid_value + ")",
+      "lam_lineopportunity@odata.bind": "/opportunities(" + cid.id + ")"
+    };
+    if (!existing.entities.length) { return W().createRecord("quotedetail", body); }
+    return W().updateRecord("quotedetail", existing.entities[0].quotedetailid, body);
+  }).then(function () {
+    LK.toast("Recommended services added: CID 23459 + line 2 on 400160_v1", 5000);
+    vRecommended();
+  }).catch(recommendedFailure);
+}
+function refreshRecommendedAction() {
+  recommendedState().then(function (s) {
+    var el = document.getElementById("recommendedaction");
+    if (!el) { return; }
+    if (s.strategic.lam_opportunitytype !== REC_TYPE.ToolsAndServices) {
+      LK.buttons(el, [{ label: "Reclassify to Tools and Services", cls: "primary", fn: reclassifyRecommended }]);
+    } else if (!s.service || !s.line) {
+      LK.buttons(el, [{ label: "Add recommended services", cls: "primary", fn: addRecommendedServices }]);
+    } else {
+      LK.buttons(el, []);
+    }
+  }).catch(fail);
+}
+function vRecommended() {
+  head("Add recommended services", "Recommended services for Tool B", "A dedicated 90008 flow; it does not change 90001 or 90006.");
+  recommendedState().then(function (s) {
+    var kind = OTYPE[s.strategic.lam_opportunitytype] || LK.fv(s.strategic, "lam_opportunitytype") || "-";
+    var complete = !!(s.service && s.line);
     var h = '<div class="lk-card" style="margin-top:12px"><div class="lk-eyebrow">Dedicated strategic opportunity</div><h3>' +
-      lnk("opportunity", strategic.opportunityid, strategic.name) + "</h3>" +
-      '<div class="lk-row" style="gap:8px;margin-top:8px"><span class="lk-pill info">Opportunity type: ' + E(kind || "-") + "</span>";
-    if (kind !== 520000002) {
-      h += LK.icon("arrow-right", { size: 14 }) + '<span id="reclassify"></span>';
-    }
-    h += "</div></div>";
-    h += '<div class="lk-card" style="margin-top:12px"><div class="lk-eyebrow">Tools and services</div>' +
+      lnk("opportunity", s.strategic.opportunityid, "Opportunity 90008") + "</h3>" +
+      '<div class="lk-row" style="gap:8px;margin-top:8px"><span class="lk-pill info">Opportunity type: ' + E(kind) + "</span></div></div>" +
+      '<div class="lk-card" style="margin-top:12px"><div class="lk-eyebrow">Tools and services</div>' +
       '<table><tr><th>Transaction</th><th>Type</th><th>Covers tool</th><th class="n">Expected</th></tr>' +
-      (tool ? "<tr><td>" + lnk("opportunity", tool.opportunityid, tool.name) + "</td><td>Tools</td><td>-</td><td class=\"n\">" + LK.money(tool.estimatedvalue) + "</td></tr>" : "") +
-      (service ? "<tr><td>" + lnk("opportunity", service.opportunityid, service.name) + "</td><td>Services</td><td>" + E(LK.fv(service, "_lam_coveredtoolopp_value")) + '</td><td class="n">' + LK.money(service.estimatedvalue) + "</td></tr>" : "") +
-      '</table><div style="margin-top:10px" id="addservice"></div></div>';
-    if (quote160) {
-      h += '<div class="lk-card" style="margin-top:12px"><div class="lk-eyebrow">Tool B quote</div><h3>' +
-        lnk("quote", quote160.quoteid, quote160.name) + "</h3></div>";
+      (s.tool ? "<tr><td>" + lnk("opportunity", s.tool.opportunityid, "FID 23477 · " + s.tool.name) + "</td><td>Tools</td><td>-</td><td class=\"n\">" + LK.money(s.tool.estimatedvalue) + "</td></tr>" : "") +
+      (s.service ? "<tr><td>" + lnk("opportunity", s.service.opportunityid, "CID 23459 · " + s.service.name) + "</td><td>Services</td><td>FID 23477</td><td class=\"n\">" + LK.money(s.service.estimatedvalue) + "</td></tr>" : "") +
+      '</table><div style="margin-top:10px" id="recommendedaction"></div></div>' +
+      '<div class="lk-card" style="margin-top:12px"><div class="lk-eyebrow">Tool B quote</div><h3>' +
+      (s.quote ? lnk("quote", s.quote.quoteid, "Quote 400160_v1") : "Quote 400160_v1 not found") + "</h3>";
+    if (s.line) {
+      h += '<table><tr><th>Line</th><th>Product</th><th>Description</th><th>Transaction</th><th>Covers</th><th class="n">Price</th></tr>' +
+        '<tr><td>2</td><td>SVC-F-UPTIME</td><td>' + E(s.line.description) + '</td><td>CID 23459</td><td>FID 23477</td><td class="n">' + LK.money(s.line.priceperunit, 1) + "</td></tr></table>";
     }
-    if (service) {
-      h += '<div class="lk-card" style="margin-top:12px;border-left:4px solid #107c10">' +
-        '<div class="lk-eyebrow">Recommended services added</div>' +
-        '<h3>' + lnk("opportunity", service.opportunityid, service.name) + '</h3>' +
-        '<div class="lk-muted lk-small">CID 23459 is under 90008 and linked to FID 23477.</div></div>';
+    h += "</div>";
+    if (complete) {
+      h += '<div class="lk-card" style="margin-top:12px;border-left:4px solid #107c10"><div class="lk-eyebrow">Recommended services added</div>' +
+        '<h3>Completed</h3><div class="lk-muted lk-small">CID 23459 is under 90008 and line 2 is on quote 400160_v1, both linked to FID 23477.</div></div>';
     }
     out(h);
-    if (kind !== 520000002) {
-      LK.buttons(document.getElementById("reclassify"), [{ label: "Reclassify to Tools and Services", cls: "primary", fn: function () {
-        W().updateRecord("opportunity", strategic.opportunityid, { lam_opportunitytype: 520000002 })
-          .then(function () { return W().retrieveRecord("opportunity", strategic.opportunityid, "?$select=lam_opportunitytype"); })
-          .then(function (fresh) {
-            if (LK.fv(fresh, "lam_opportunitytype") !== 520000002) { throw new Error("Reclassification did not persist."); }
-            LK.toast("90008 reclassified to Tools and Services", 4000);
-            LK.buttons(document.getElementById("reclassify"), []);
-            var addEl = document.getElementById("addservice");
-            addEl.innerHTML = '<button type="button" class="lk-btn primary" id="add-rec-services">Add recommended services</button>';
-            document.getElementById("add-rec-services").onclick = addRecommended;
-          }, fail);
-      } }]);
-    } else if (!service) {
-      var addEl = document.getElementById("addservice");
-      addEl.innerHTML = '<button type="button" class="lk-btn primary" id="add-rec-services">Add recommended services</button>';
-      document.getElementById("add-rec-services").onclick = addRecommended;
-    }
+    refreshRecommendedAction();
   }).catch(fail);
 }
 
