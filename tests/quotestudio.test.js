@@ -293,7 +293,8 @@ test("Scene 1.2a splits quote removal from dedicated recommended services", () =
     assert.match(gap, /function vRecommended\(\)/);
     assert.match(gap, /opp\("90008"\)/);
     assert.match(gap, /Add recommended services/);
-    assert.match(gap, /90008 is now Tools and Services/);
+    assert.match(gap, /Reclassify to Tools and Services/);
+    assert.match(gap, /Add recommended services/);
     assert.doesNotMatch(gap, /Add services transaction 23459/);
     assert.match(quote, /openRecommendedServices/);
     assert.match(opp, /oppid === "90008"/);

@@ -360,8 +360,13 @@ function vRecommended() {
     if (kind !== 520000002) {
       LK.buttons(document.getElementById("reclassify"), [{ label: "Reclassify to Tools and Services", cls: "primary", fn: function () {
         W().updateRecord("opportunity", strategic.opportunityid, { lam_opportunitytype: 520000002 })
-          .then(function () { LK.toast("90008 is now Tools and Services"); return one("opportunity", "?$select=opportunityid,lam_oppid,name,lam_opportunitytype,_parentaccountid_value&$filter=opportunityid eq " + strategic.opportunityid); })
-          .then(function (fresh) { if (LK.fv(fresh, "lam_opportunitytype") === 520000002) { LK.toast("Reclassification confirmed"); } vRecommended(); }, fail);
+          .then(function () { return W().retrieveRecord("opportunity", strategic.opportunityid, "?$select=lam_opportunitytype"); })
+          .then(function (fresh) {
+            if (LK.fv(fresh, "lam_opportunitytype") !== 520000002) { throw new Error("Reclassification did not persist."); }
+            LK.toast("90008 reclassified to Tools and Services", 4000);
+            LK.buttons(document.getElementById("reclassify"), []);
+            LK.buttons(document.getElementById("addservice"), [{ label: "Add recommended services", cls: "primary", icon: "plus", fn: addRecommended }]);
+          }, fail);
       } }]);
     } else if (!service) {
       LK.buttons(document.getElementById("addservice"), [{ label: "Add recommended services", cls: "primary", icon: "plus", fn: addRecommended }]);
