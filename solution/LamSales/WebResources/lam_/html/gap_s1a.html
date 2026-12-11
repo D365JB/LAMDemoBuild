@@ -367,6 +367,12 @@ function vRecommended() {
       h += '<div class="lk-card" style="margin-top:12px"><div class="lk-eyebrow">Tool B quote</div><h3>' +
         lnk("quote", quote160.quoteid, quote160.name) + "</h3></div>";
     }
+    if (service) {
+      h += '<div class="lk-card" style="margin-top:12px;border-left:4px solid #107c10">' +
+        '<div class="lk-eyebrow">Recommended services added</div>' +
+        '<h3>' + lnk("opportunity", service.opportunityid, service.name) + '</h3>' +
+        '<div class="lk-muted lk-small">CID 23459 is under 90008 and linked to FID 23477.</div></div>';
+    }
     out(h);
     if (kind !== 520000002) {
       LK.buttons(document.getElementById("reclassify"), [{ label: "Reclassify to Tools and Services", cls: "primary", fn: function () {
