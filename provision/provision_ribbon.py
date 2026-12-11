@@ -30,6 +30,9 @@ S2_LIB = "$webresource:lam_/scripts/s2.js"
 # entity -> buttons: (key, label, tooltip, library, function, enable-rule function, modern image)
 BUTTONS = {
     "opportunity": [
+        ("AddRecommendedServices", "Add recommended services",
+         "Open the dedicated recommended-services view for opportunity 90008.",
+         OPP_LIB, "Lam.Opportunity.openRecommendedServices", "Lam.Opportunity.canAddRecommendedServices", "Add"),
         ("CreateTransactions", "Create Transactional Opportunities",
          "Create Tool A, Tool B and Services opportunities under this strategic opportunity.",
          OPP_LIB, "Lam.Opportunity.createTransactions", "Lam.Opportunity.isStrategic", "New"),
@@ -60,6 +63,9 @@ BUTTONS = {
          INT_LIB, "Lam.Integration.submitSlot", "Lam.Integration.canSubmitSlot", "Send"),
     ],
     "quote": [
+        ("RecommendedServices", "Recommended services",
+         "Open the 400161 recommended-services removal view.",
+         QUOTE_LIB, "Lam.Quote.openRecommendedServices", "Lam.Quote.canRecommendedServices", "Link"),
         ("ValidateConfig", "Validate Config (SAP VC)",
          "Check this configuration against SAP Variant Configuration rules. Invalid configurations hold the quote.",
          INT_LIB, "Lam.Integration.validateConfig", "Lam.Integration.isQuoteSaved", "CheckList"),

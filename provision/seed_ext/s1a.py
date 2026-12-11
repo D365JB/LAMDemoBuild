@@ -128,6 +128,15 @@ def load(L, ctx):
     L.soft_patch("reset 90006", "opportunities", ctx["opp"]["90006"],
                  {"lam_bookedvalue": 0, "lam_gatestatus": None, "lam_opportunitytype": OTYPE["Tools"], "lam_stage": STAGE["Qualification"]})
 
+    print("s1a: dedicated recommended-services opportunity 90008")
+    _opp(L, ctx, "90008", {"name": "90008 - Customer 1 Fab 2 recommended services", "lam_oppid": "90008",
+                           "lam_opptype": STRATEGIC, "lam_opportunitytype": OTYPE["Tools"], "lam_stage": STAGE["Qualification"],
+                           "estimatedvalue": 450000, "lam_node": "130 nm", "lam_application": "Conductor etch",
+                           "description": "Dedicated opportunity for the recommended-services demonstration. FID 23477 is the tool covered by CID 23459."},
+         fab="FAB-2" if ctx["fab"].get("FAB-2") else "FAB-1", buyer="C-5005")
+    L.soft_patch("reset 90008", "opportunities", ctx["opp"]["90008"],
+                 {"lam_bookedvalue": 0, "lam_gatestatus": None, "lam_opportunitytype": OTYPE["Tools"], "lam_stage": STAGE["Qualification"]})
+
     print("s1a: Tool B (first of kind) 23477")
     _opp(L, ctx, "23477", {"name": "(synthetic ID) FID 23477 - Tool B Kiyo GX_4 first of kind (Fab 2)", "lam_oppid": "23477",
                            "lam_opptype": TRANSACTION, "lam_transactiontype": 520000000, "lam_opportunitytype": OTYPE["Tools"],
@@ -214,7 +223,7 @@ def load(L, ctx):
         for v in L.q(f"environmentvariablevalues?$select=environmentvariablevalueid&$filter=_environmentvariabledefinitionid_value eq "
                      f"{d['environmentvariabledefinitionid']}"):
             api.call("DELETE", f"environmentvariablevalues({v['environmentvariablevalueid']})", solution=False)
-    for oid in ("90006", "23477"):
+    for oid in ("90006", "90008", "23477"):
         rid = ctx["opp"].get(oid)
         if rid:
             for tk in L.q(f"tasks?$select=activityid&$filter=_regardingobjectid_value eq {rid} and startswith(subject,'Gate approval')"):
@@ -236,11 +245,12 @@ def load(L, ctx):
         print("  deleted live-created services transaction 23459")
 
     _stage(L, ctx, "90006", PROC_STRAT, "Qualification")
+    _stage(L, ctx, "90008", PROC_STRAT, "Qualification")
     _stage(L, ctx, "23477", PROC_TXN, "Sizing")
     _stage(L, ctx, "19876", PROC_TXN, "Ramp")
 
     print("s1a: strategic booked value = sum of booked transaction/VPA children (no double count)")
-    for oid in ("90001", "90006"):
+    for oid in ("90001", "90006", "90008"):
         rid = ctx["opp"].get(oid)
         if rid:
             kids = L.q(f"opportunities?$select=lam_bookedvalue,lam_opptype&$filter=_lam_parentopportunity_value eq {rid}")

@@ -325,6 +325,21 @@ Lam.Opportunity = (function () {
         return Xrm.WebApi.online.execute(req);
     }
 
+    function openRecommendedServices(primaryControl) {
+        var fc = primaryControl;
+        var id = fc.data.entity.getId().replace(/[{}]/g, "");
+        Xrm.Navigation.navigateTo({
+            pageType: "webresource",
+            webresourceName: "lam_/html/gap_s1a.html",
+            data: JSON.stringify({ view: "recommended", id: id })
+        }, { target: 2, position: 1, width: { value: 82, unit: "%" }, height: { value: 88, unit: "%" }, title: "Add recommended services" });
+    }
+
+    function canAddRecommendedServices(fc) {
+        var oppid = val(fc, "lam_oppid");
+        return fc.ui.getFormType() !== 1 && oppid === "90008";
+    }
+
     function createTransactions(primaryControl) {
         var fc = primaryControl;
         var id = fc.data.entity.getId().replace(/[{}]/g, "");
@@ -375,6 +390,7 @@ Lam.Opportunity = (function () {
         });
     }
 
-    return { onLoad: onLoad, createTransactions: createTransactions, isStrategic: isStrategic, refreshGates: refreshGates,
+    return { onLoad: onLoad, createTransactions: createTransactions, openRecommendedServices: openRecommendedServices,
+        canAddRecommendedServices: canAddRecommendedServices, isStrategic: isStrategic, refreshGates: refreshGates,
         getGateApproval: getGateApproval, requestGateApproval: requestGateApproval, approveGate: approveGate };
 }());

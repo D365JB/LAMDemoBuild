@@ -4,6 +4,7 @@ const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
+const dir = path.join(__dirname, "..", "webresources", "lam_", "html");
 const html = fs.readFileSync(path.join(__dirname, "..", "webresources", "lam_", "html", "quotestudio.html"), "utf8");
 const script = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1]).find(source => source.includes("function load()"));
@@ -283,6 +284,19 @@ test("agreement navigation stays hidden until acceptance, signature and every SA
         const result = await studio(current, [current], undefined, { ...signed, ...agreementChanges });
         assert.doesNotMatch(result.head, /Open Agreement|id="agreement"/);
     }
+});
+
+test("Scene 1.2a splits quote removal from dedicated recommended services", () => {
+    const gap = fs.readFileSync(path.join(dir, "gap_s1a.html"), "utf8");
+    const quote = fs.readFileSync(path.join(dir, "..", "scripts", "quote.js"), "utf8");
+    const opp = fs.readFileSync(path.join(dir, "..", "scripts", "opportunity.js"), "utf8");
+    assert.match(gap, /function vRecommended\(\)/);
+    assert.match(gap, /opp\("90008"\)/);
+    assert.match(gap, /Add recommended services/);
+    assert.match(gap, /90008 is now Tools and Services/);
+    assert.doesNotMatch(gap, /Add services transaction 23459/);
+    assert.match(quote, /openRecommendedServices/);
+    assert.match(opp, /oppid === "90008"/);
 });
 
 test("a separate tools-and-services quote shows only its own versions", async () => {

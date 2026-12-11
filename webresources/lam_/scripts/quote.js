@@ -177,7 +177,21 @@ Lam.Quote = (function () {
         return isSaved(fc) && val(fc, "lam_isprimary") !== true;
     }
 
-    return { onLoad: onLoad, newVersion: newVersion, setPrimary: setPrimary, isSaved: isSaved, canSetPrimary: canSetPrimary };
+    function openRecommendedServices(fc) {
+        if (!isSaved(fc)) { fc.ui.setFormNotification("Save the quote before opening recommended services.", "WARNING", NOTE); return; }
+        Xrm.Navigation.navigateTo({
+            pageType: "webresource",
+            webresourceName: "lam_/html/gap_s1a.html",
+            data: JSON.stringify({ view: "onequote", id: id(fc) })
+        }, { target: 2, position: 1, width: { value: 82, unit: "%" }, height: { value: 88, unit: "%" }, title: "Recommended services" });
+    }
+
+    function canRecommendedServices(fc) {
+        return isSaved(fc) && String(val(fc, "lam_quoteversionid") || "").toLowerCase().startsWith("400161");
+    }
+
+    return { onLoad: onLoad, newVersion: newVersion, setPrimary: setPrimary, openRecommendedServices: openRecommendedServices,
+        isSaved: isSaved, canSetPrimary: canSetPrimary, canRecommendedServices: canRecommendedServices };
 }());
 
 Lam.QuoteLine = (function () {
