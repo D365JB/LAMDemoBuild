@@ -350,7 +350,8 @@ function vRecommended() {
     if (kind !== 520000002) {
       LK.buttons(document.getElementById("reclassify"), [{ label: "Reclassify to Tools and Services", cls: "primary", fn: function () {
         W().updateRecord("opportunity", strategic.opportunityid, { lam_opportunitytype: 520000002 })
-          .then(function () { LK.toast("90008 is now Tools and Services"); vRecommended(); }, fail);
+          .then(function () { LK.toast("90008 is now Tools and Services"); return one("opportunity", "?$select=opportunityid,lam_oppid,name,lam_opportunitytype,_parentaccountid_value&$filter=opportunityid eq " + strategic.opportunityid); })
+          .then(function (fresh) { if (LK.fv(fresh, "lam_opportunitytype") === 520000002) { LK.toast("Reclassification confirmed"); } vRecommended(); }, fail);
       } }]);
     } else if (!service) {
       LK.buttons(document.getElementById("addservice"), [{ label: "Add recommended services", cls: "primary", icon: "plus", fn: function () {

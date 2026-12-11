@@ -439,7 +439,7 @@ s1a reset. Quote **400161_v1** (on FID 23456, under 90001) has 3 lines (tool + 2
 ### Click path and talk track
 | # | Click | Say |
 |---|---|---|
-| 1 | Quote **400161_v1** → **Recommended services** | "The quote shows the tool and recommended services on separate transaction opportunities. Remove only the uptime service if you want to demonstrate required reasons." [S1-UC1.2-01, S1-UC1.2-03, S1-UC1.2-04, S1-UC1.2-05, S1-UC1.2-09] |
+| 1 | Quote **400161_v1** → **Services** in the Quote Studio process bar | "The quote shows the tool and recommended services on separate transaction opportunities. Remove only the uptime service if you want to demonstrate required reasons." [S1-UC1.2-01, S1-UC1.2-03, S1-UC1.2-04, S1-UC1.2-05, S1-UC1.2-09] |
 | 2 | Line 3 → **Remove…** → **Remove line** with an empty reason | "A recommended service can't be dropped silently. A reason is required." [S1-UC1.2-04] |
 | 3 | Type a reason (e.g. *Customer self-maintains*) → **Remove line** | "Removed. The reason is recorded on the quote." [S1-UC1.2-04] |
 | 4 | Opportunity **90008** → **Add recommended services** | "This is a dedicated Tools-and-Services opportunity, separate from Tool B's first-of-kind pursuit." [S1-UC1.2-E01] |

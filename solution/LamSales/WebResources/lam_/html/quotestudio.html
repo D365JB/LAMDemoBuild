@@ -323,6 +323,9 @@ function actions(q, service) {
   var box = LK.$("#acts"), I = Lam && Lam.Integration, Q = Lam && Lam.Quote, list = [];
   if (!fc || !I || !Q) { box.innerHTML = ""; return; }
   function add(label, cls, fn) { list.push({ label: label, cls: cls, fn: fn }); }
+  if (Q.canRecommendedServices && Q.canRecommendedServices(fc)) {
+    add(LK.icon("link", { size: 14 }) + " Services", "primary", function () { Q.openRecommendedServices(fc); });
+  }
   Promise.resolve(I.canConfigureService ? I.canConfigureService(fc) : false).then(function (canCfg) {
     if (service || canCfg) {
       if (canCfg) { add(LK.icon("sliders", { size: 14 }) + " Configure service", q.lam_serviceconfig ? "" : "ai", function () { I.configureService(fc); }); }
