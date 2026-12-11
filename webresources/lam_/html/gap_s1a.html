@@ -318,13 +318,14 @@ function ensureOneQuote(qid) {
 }
 function vOneQuote() {
   head("Quote · tool and services", "One quote for the tool and its services", "Each line keeps its own transactional opportunity (tool FID, service CID) and the tool it covers. Removing a recommended service needs a reason.");
-  Promise.all([ensureOneQuote(ID), opp("90001")]).then(function (r) {
-    var qt = r[0], s = r[1];
+  Promise.all([ensureOneQuote(ID), opp("90001"), opp("90006"), q("opportunity", "?$select=opportunityid,lam_oppid&$filter=lam_oppid eq '23477' or lam_oppid eq '23459'")]).then(function (r) {
+    var qt = r[0], s = r[1], toolB = r[2], toolBs = r[3];
     if (!qt) throw new Error("Quote 400161 could not be loaded");
     return Promise.all([qt, s, q("quotedetail", "?$select=quotedetailid,lineitemnumber,description,priceperunit,lam_coveredtool,_productid_value,_lam_lineopportunity_value,_lam_coveredquoteline_value&$filter=_quoteid_value eq " + qt.quoteid + "&$orderby=lineitemnumber"),
-      s ? q("opportunity", "?$select=opportunityid,name,lam_oppid,lam_transactiontype,_lam_coveredtoolopp_value,estimatedvalue&$filter=_lam_parentopportunity_value eq " + s.opportunityid + "&$orderby=lam_oppid") : []]);
+      s ? q("opportunity", "?$select=opportunityid,name,lam_oppid,lam_transactiontype,_lam_coveredtoolopp_value,estimatedvalue&$filter=_lam_parentopportunity_value eq " + s.opportunityid + "&$orderby=lam_oppid") : [],
+      toolB, toolBs]);
   }).then(function (r) {
-    var qt = r[0], s = r[1], lines = r[2], kids = r[3], h = '<div class="lk-card" style="margin-top:12px"><h3>' + lnk("quote", qt.quoteid, qt.name) + "</h3>" +
+    var qt = r[0], s = r[1], lines = r[2], kids = r[3], toolB = r[4], toolBs = r[5], h = '<div class="lk-card" style="margin-top:12px"><h3>' + lnk("quote", qt.quoteid, qt.name) + "</h3>" +
       '<table><tr><th>Line</th><th>Item</th><th>Transaction opportunity</th><th>Covers</th><th class="n">Price</th><th></th></tr>';
     lines.forEach(function (l) {
       var svc = !!l._lam_coveredquoteline_value;
@@ -340,7 +341,37 @@ function vOneQuote() {
           return "<tr><td>" + lnk("opportunity", k.opportunityid, k.name) + "</td><td>" + E(LK.fv(k, "lam_transactiontype")) + "</td><td>" + E(LK.fv(k, "_lam_coveredtoolopp_value")) + '</td><td class="n">' + LK.money(k.estimatedvalue) + "</td></tr>";
         }).join("") + "</table></div>";
     }
+    if (toolB) {
+      h += '<div class="lk-card" style="margin-top:12px"><div class="lk-eyebrow">Tool B package</div><h3>' + lnk("opportunity", toolB.opportunityid, toolB.name) + "</h3>" +
+        '<div class="lk-row" style="gap:8px;margin-bottom:8px"><span class="lk-pill info">Opportunity type: ' + E(OTYPE[toolB.lam_opportunitytype] || "-") + '</span><span id="tbactions"></span></div>' +
+        '<div class="lk-small lk-muted">Tool B FID 23477 / quote 400160_v1 is separate from package quote 400161_v1.</div></div>';
+    }
     out(h);
+    if (toolB) {
+      var tb = document.getElementById("tbactions"), tbs = [];
+      if (toolB.lam_opportunitytype !== 520000002) {
+        tbs.push({ label: "Reclassify to Tools and Services", cls: "primary", fn: function () {
+          W().updateRecord("opportunity", toolB.opportunityid, { lam_opportunitytype: 520000002 })
+            .then(function () { LK.toast("90006 is now Tools and Services"); vOneQuote(); }, fail);
+        } });
+      } else if (!toolBs.some(function (o) { return o.lam_oppid === "23459"; })) {
+        tbs.push({ label: "Add services transaction 23459", cls: "primary", icon: "plus", fn: function () {
+          var rel = toolBs.filter(function (o) { return o.lam_oppid === "23477"; })[0];
+          var body = {
+            name: "(synthetic ID) CID 23459 - Services for Tool B Kiyo GX_4 (Fab 2)",
+            lam_oppid: "23459", lam_opptype: 520000002, lam_transactiontype: 520000001,
+            lam_opportunitytype: 520000001, lam_stage: 520000000, estimatedvalue: 450000,
+            "lam_parentopportunity@odata.bind": "/opportunities(" + toolB.opportunityid + ")",
+            "customerid_account@odata.bind": "/accounts(" + toolB._parentaccountid_value + ")",
+            "parentaccountid@odata.bind": "/accounts(" + toolB._parentaccountid_value + ")"
+          };
+          if (rel) { body["lam_coveredtoolopp@odata.bind"] = "/opportunities(" + rel.opportunityid + ")"; }
+          W().createRecord("opportunity", body)
+            .then(function () { LK.toast("Services transaction 23459 created under 90006"); vOneQuote(); }, fail);
+        } });
+      }
+      LK.buttons(tb, tbs);
+    }
     lines.filter(function (l) { return l._lam_coveredquoteline_value; }).forEach(function (l) {
       var el = document.getElementById("rm" + l.lineitemnumber);
       LK.buttons(el, [{ label: "Remove…", icon: "minus", fn: function () {

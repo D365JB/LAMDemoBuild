@@ -291,6 +291,9 @@ test("Scene 1.2a opens the 90001 tools-and-services package", () => {
     const presenter = fs.readFileSync(path.join(dir, "presenter.html"), "utf8");
     const overview = fs.readFileSync(path.join(dir, "oppoverview.html"), "utf8");
     assert.match(gap, /ensureOneQuote\(ID\)/);
+    assert.match(gap, /Reclassify to Tools and Services/);
+    assert.match(gap, /Add services transaction 23459/);
+    assert.match(gap, /Tool B package/);
     assert.match(presenter, /Quote 400161_v1.*Tools & services/);
     assert.doesNotMatch(overview, /lam_oppid === "90001".*Tools & services/s);
 });
