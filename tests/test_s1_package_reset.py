@@ -32,6 +32,8 @@ class SceneResetTests(unittest.TestCase):
             "salesorders": [{"salesorderid": "order778", "lam_customerpo": "4500098778"}],
             "lam_integrationlogs": [{"lam_integrationlogid": "keep-log778", "_lam_opportunity_value": "23458",
                                      "_lam_booking_value": "b778", "lam_operation": "POIntake"}],
+            "emails": [{"activityid": "revised-email", "subject": "Revised order confirmation: your PO 4500098780",
+                        "_regardingobjectid_value": "b780"}],
             "tasks": [{"activityid": "keep-task778", "_regardingobjectid_value": "23458", "subject": "Order acknowledgement"}],
             "emails": [], "annotations": [], "lam_agentactions": [],
         }
@@ -96,6 +98,7 @@ class SceneResetTests(unittest.TestCase):
         self.assertEqual(next(r for r in self.data["quotes"] if r["quoteid"] == "qOther"), before["quotes"][2])
         self.assertEqual(self.data["lam_integrationlogs"], before["lam_integrationlogs"])
         self.assertEqual(self.data["tasks"], before["tasks"])
+        self.assertEqual(self.data["emails"], [])
         self.assertFalse(any(rid in ("qOther", "b778", "order778", "23456") for _, _, rid in self.writes))
         self.assertEqual(len([r for r in self.data["quotes"] if r["lam_quoteversionid"].startswith("400231_v")]), 1)
 

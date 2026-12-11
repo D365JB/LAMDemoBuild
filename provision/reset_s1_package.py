@@ -105,6 +105,7 @@ def reset(api, apply=False):
         "lam_changesfromprevious": None, "lam_approvedby": None,
         "lam_releasehold": None, "lam_releaseddate": None,
         "lam_configstatus": ch("quote", "lam_configstatus", "Not Checked"),
+        "lam_quoteapproval": None, "lam_approveddate": None,
     })
     _, _, qty, list_price, price, discount, credit, covered = line
     patch("quotedetails", base_line[0]["quotedetailid"], {
@@ -178,6 +179,12 @@ def reset(api, apply=False):
         "_lam_quote_value": None, "_lam_opportunity_value": None, "lam_holdreason": None,
     }.items()):
         raise RuntimeError("Reset verification failed for PO 4500098780")
+    revised_emails = loader.q("emails?$select=activityid&$filter=startswith(subject,'Revised order confirmation: your PO 4500098780')")
+    if revised_emails:
+        raise RuntimeError("Reset verification failed: revised order confirmation remains after reset")
+    change_logs = loader.q("lam_integrationlogs?$select=lam_integrationlogid&$filter=lam_operation eq 'S1BChangeOrder'")
+    if change_logs:
+        raise RuntimeError("Reset verification failed: change-order integration log remains after reset")
     print("Scene 1.4a reset complete. No approvals, intake or other scenario resets were run.")
 
 
