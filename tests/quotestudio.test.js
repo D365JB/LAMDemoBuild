@@ -299,6 +299,14 @@ test("Scene 1.2a splits quote removal from dedicated recommended services", () =
     assert.match(opp, /oppid === "90008"/);
 });
 
+test("process-bar actions use Quote 400161 and Opportunity 90008", () => {
+    const quoteStudio = fs.readFileSync(path.join(dir, "quotestudio.html"), "utf8");
+    const oppOverview = fs.readFileSync(path.join(dir, "oppoverview.html"), "utf8");
+    assert.match(quoteStudio, /Recommended services/);
+    assert.match(oppOverview, /lam_oppid === "90008"/);
+    assert.match(oppOverview, /Add recommended services/);
+});
+
 test("a separate tools-and-services quote shows only its own versions", async () => {
     const tool = quote("tool-quote", "400123_v3", "opp-1", 10150000);
     const service1 = quote("services-1", "400161_v1", "opp-1", 20030000);

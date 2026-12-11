@@ -432,9 +432,6 @@ function actions(q, service) {
   if (Q.canRecommendedServices && Q.canRecommendedServices(fc)) {
     add(LK.icon("link", { size: 14 }) + " Recommended services", "primary", function () { Q.openRecommendedServices(fc); });
   }
-  if (Q.canRecommendedServices && Q.canRecommendedServices(fc)) {
-    add(LK.icon("link", { size: 14 }) + " Recommended services", "primary", function () { Q.openRecommendedServices(fc); });
-  }
   Promise.resolve(I.canConfigureService ? I.canConfigureService(fc) : false).then(function (canCfg) {
     if (service || canCfg) {
       if (canCfg) { add(LK.icon("sliders", { size: 14 }) + " Configure service", q.lam_serviceconfig ? "" : "ai", function () { I.configureService(fc); }); }
