@@ -60,6 +60,9 @@ BUTTONS = {
          INT_LIB, "Lam.Integration.submitSlot", "Lam.Integration.canSubmitSlot", "Send"),
     ],
     "quote": [
+        ("ToolsServices", "Tools & services",
+         "Open the tool-and-services quote view for quote 400161.",
+         QUOTE_LIB, "Lam.Quote.openToolsServices", "Lam.Quote.canToolsServices", "Link"),
         ("ValidateConfig", "Validate Config (SAP VC)",
          "Check this configuration against SAP Variant Configuration rules. Invalid configurations hold the quote.",
          INT_LIB, "Lam.Integration.validateConfig", "Lam.Integration.isQuoteSaved", "CheckList"),

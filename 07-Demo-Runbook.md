@@ -439,7 +439,7 @@ s1a reset. Quote **400161_v1** (on FID 23456, under 90001) has 3 lines (tool + 2
 ### Click path and talk track
 | # | Click | Say |
 |---|---|---|
-| 1 | Opportunity **90001** → Overview → **Tools & services** | "One quote carries the tool and the services we recommend for it. Each line keeps its own transaction, and both of them sit under strategic 90001." [S1-UC1.2-01, S1-UC1.2-03, S1-UC1.2-05, S1-UC1.2-07, S1-UC1.2-09, S1-5.2-01] |
+| 1 | Quote **400161_v1** → **Tools & services** button (Studio or ribbon) | "One quote carries the tool and the services we recommend for it. Each line keeps its own transaction, and both of them sit under strategic 90001." [S1-UC1.2-01, S1-UC1.2-03, S1-UC1.2-05, S1-UC1.2-07, S1-UC1.2-09, S1-5.2-01] |
 | 2 | Line 3 → **Remove…** → **Remove line** with an empty reason | "A recommended service can't be dropped silently. A reason is required." [S1-UC1.2-04] |
 | 3 | Type a reason (e.g. *Customer self-maintains*) → **Remove line** | "Removed. The reason is recorded on the quote." [S1-UC1.2-04] |
 | 4 | **Customers → Accounts → + New** | "Reps can't create customers directly. The dialog says to create customers through MDM, and the form shows a warning." [S1-UC1.3-E01, S1-UC1.3-03] |

@@ -291,8 +291,9 @@ function vSettings() {
 
 /* ---------- view: one quote, tool + service lines ---------- */
 /* current version of the 400161 family; if none exists, build 400161_v1 the same way the reset does (tool txn 23456 + services txn 12345) */
-function ensureOneQuote() {
+function ensureOneQuote(qid) {
   var SEL = "?$select=quoteid,name,lam_changesfromprevious&$filter=quoteid eq ";
+  if (qid) { return one("quote", SEL + qid); }
   return curQuotes(["400161"]).then(function (c) {
     if (c.length) { return one("quote", SEL + c[0].quoteid); }
     var tool = "Kiyo GX, L6, 6 PMs - FID 23456 (Fab 1)";
@@ -327,7 +328,7 @@ function ensureOneQuote() {
 }
 function vOneQuote() {
   head("Quote · tool and services", "One quote for the tool and its services", "Each line keeps its own transactional opportunity (tool FID, service CID) and the tool it covers. Removing a recommended service needs a reason.");
-  Promise.all([ensureOneQuote(), opp("90001")]).then(function (r) {
+  Promise.all([ensureOneQuote(ID), opp("90001")]).then(function (r) {
     var qt = r[0], s = r[1];
     if (!qt) throw new Error("Quote 400161 could not be loaded");
     return Promise.all([qt, s, q("quotedetail", "?$select=quotedetailid,lineitemnumber,description,priceperunit,lam_coveredtool,_productid_value,_lam_lineopportunity_value,_lam_coveredquoteline_value&$filter=_quoteid_value eq " + qt.quoteid + "&$orderby=lineitemnumber"),
@@ -366,18 +367,8 @@ function vOneQuote() {
         } }]);
       } }]);
     });
-    if (s) {
-      var rc = document.getElementById("rc"), b = [], has = kids.some(function (k) { return k.lam_oppid === "23459"; });
-      if (s.lam_opportunitytype !== 520000002) { b.push({ label: "Reclassify to Tools and Services", cls: "primary", fn: function () {
-        W().updateRecord("opportunity", s.opportunityid, { lam_opportunitytype: 520000002 }).then(function () { LK.toast("90006 is now Tools and Services - transactions keep their links"); vOneQuote(); }, fail); } }); }
-      else if (!has) { b.push({ label: "Add services transaction 23459", cls: "primary", icon: "plus", fn: function () {
-        var rel = kids.filter(function (k) { return k.lam_oppid === "23477"; })[0];
-        var body = { name: "(synthetic ID) CID 23459 - Services for Tool B Kiyo GX_4 (Fab 2)", lam_oppid: "23459", lam_opptype: 520000002, lam_transactiontype: 520000001, lam_opportunitytype: 520000001,
-          lam_stage: 520000000, estimatedvalue: 450000, "lam_parentopportunity@odata.bind": "/opportunities(" + s.opportunityid + ")",
-          "customerid_account@odata.bind": "/accounts(" + s._parentaccountid_value + ")", "parentaccountid@odata.bind": "/accounts(" + s._parentaccountid_value + ")" };
-        if (rel) { body["lam_coveredtoolopp@odata.bind"] = "/opportunities(" + rel.opportunityid + ")"; }
-        if (s._pricelevelid_value) { body["pricelevelid@odata.bind"] = "/pricelevels(" + s._pricelevelid_value + ")"; }
-        W().createRecord("opportunity", body).then(function () { LK.toast("Services transaction 23459 created under 90006"); vOneQuote(); }, fail); } }); }
+  }, fail);
+}
       LK.buttons(rc, b);
     }
   }, fail);

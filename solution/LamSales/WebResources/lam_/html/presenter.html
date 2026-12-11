@@ -135,7 +135,7 @@
           { no: "1.1f", ref: "1.4", tk: "s1.4", t: "Deal cost change and targeted re-approval", who: "Deal Desk", c: "Deal 70001 \u2192 change cost, only the affected approver re-approves", go: opp("70001") },
           { no: "1.1g", ref: "1.5", tk: "s1.5", t: "PO Intake agent on ten POs, then booking", who: "Order Manager", c: "PO board \u2192 Run intake agent", page: "pointake", ai: "\u00a75.4 AI step \u00b7 p19", dep: "Run before 1.3a: it holds PO 4500098767" }]),
         U("1.2", "System plus services on the same deal", "p17", "Recommended services attached to the configured tool, each service line linked to the tool it covers, quoted and ordered on the same transaction.", [
-          { no: "1.2a", ref: "1.9", t: "One quote for tools and services", who: "Sales Rep", c: "Opportunity 90001 \u2192 Tools & services", go: opp("90001") },
+          { no: "1.2a", ref: "1.9", t: "One quote for tools and services", who: "Sales Rep", c: "Quote 400161_v1 \u2192 Tools & services", go: quote("400161_v1") },
           { no: "1.2b", ref: "1.11", t: "One PO, two tools and a service", who: "Order Manager", c: "Order cockpit \u2192 Multi-line PO (PO 779)", page: "gap_s1b_cockpit" }]),
         U("1.3", "New account", "p17", "A customer Lam has never sold to: new customer request from CRM, MDM duplicate and sanctions review, configurable customer statuses and what each status allows.", [
           { no: "1.3a", ref: "1.6a", tk: "s1.6a", t: "New customer through MDM", who: "Master Data", c: "Lead NCR-2002 (Cust-1 APAC Co.) \u2192 duplicate block; then lead NCR-2003 (Customer 4 Foundry) \u2192 activation", go: { e: "lead", set: "leads", f: "contains(subject,'NCR-2002')" }, dep: "Run after 1.1g" }]),
