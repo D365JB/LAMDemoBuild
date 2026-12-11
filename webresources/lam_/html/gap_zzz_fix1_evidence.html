@@ -426,12 +426,17 @@ function vOrders() {
     q("entitlement", "?$select=entitlementid,name,statecode,statuscode,_lam_asset_value,_lam_sourcequoteline_value,lam_servicelevel,createdon&$filter=startswith(name,'ENT-54645') or startswith(name,'ENT-456743')"),
     q("lam_integrationlog", "?$select=lam_system,lam_operation,createdon,_lam_booking_value,_lam_opportunity_value,_lam_quote_value&$filter=_lam_booking_value ne null&$orderby=createdon&$top=500"),
     q("email", "?$select=subject,createdon,_regardingobjectid_value&$filter=contains(subject,'acknowledg')&$orderby=createdon desc&$top=50"),
-    q("systemuser", "?$select=systemuserid&$filter=applicationid ne null or fullname eq 'SYSTEM' or fullname eq 'INTEGRATION'")])
+    q("systemuser", "?$select=systemuserid&$filter=applicationid ne null or fullname eq 'SYSTEM' or fullname eq 'INTEGRATION'"),
+    q("opportunity", "?$select=opportunityid,lam_oppid,_lam_parentopportunity_value&$top=500")])
     .then(function (r) {
       var so = r[0][0], bks = r[1], ents = r[2], logs = r[3], acks = r[4], svc = {}, h = "";
       r[5].forEach(function (u) { svc[u.systemuserid] = 1; });
+      var opps = r[6], strategic = opps.filter(function (o) { return o.lam_oppid === "90001"; })[0];
+      var childIds = {};
+      if (strategic) { opps.forEach(function (o) { if (o._lam_parentopportunity_value === strategic.opportunityid) { childIds[o.opportunityid] = true; } }); }
+      var hBks = strategic ? bks.filter(function (b) { return childIds[b._lam_opportunity_value]; }) : [];
       if (so) {
-        var b = bks.filter(function (x) { return x._lam_salesorder_value === so.salesorderid; })[0];
+        var b = hBks.filter(function (x) { return x._lam_salesorder_value === so.salesorderid; })[0];
         h += card("<h3>Tool sales order " + lnk("salesorder", so.salesorderid, so.name) + "</h3><div class=\"grid2\"><div>" + kv([
           ["SAP sales order", E(so.lam_sapsoid)], ["Customer", E(fv(so, "_customerid_value"))], ["Quote (record link)", lnk("quote", so._quoteid_value, fv(so, "_quoteid_value"))], ["Quote version", E(so.lam_quoteversion)],
           ["Transaction", lnk("opportunity", so._opportunityid_value, fv(so, "_opportunityid_value"))], ["Customer PO", E(so.lam_customerpo || "recorded by the PO Intake agent in Scene 1.1g")],
@@ -442,7 +447,7 @@ function vOrders() {
       }
       /* carried fields: booking vs order */
       var pairs = [], mism = 0;
-      bks.forEach(function (b) {
+      hBks.forEach(function (b) {
         if (!b._lam_salesorder_value) { return; }
         pairs.push(b);
       });
@@ -460,7 +465,7 @@ function vOrders() {
               '</td><td class="n">' + (tTerms === null ? '<span class="lk-faint">terms not applied yet</span>' : dur(tTerms)) + '</td><td class="n">' + (sap ? dur(new Date(sap.createdon) - t0) : "-") + '</td><td class="n">' + (svcd ? dur(new Date(svcd.createdon) - t0) : '<span class="lk-faint">n/a</span>') + "</td></tr>";
           }).join("");
           var bta = pairs.filter(function (b) { return (orders[b._lam_salesorder_value] || {}).lam_bookedtermsapplied; }).length;
-          h += card('<div class="tiles">' + tile(String(mism), "Fields re-keyed booking → order (carried values that differ)") + tile(String(pairs.length), "Bookings with a linked sales order") + tile(bta + " / " + pairs.length, "Orders with the booked terms applied") + tile(M(bks.reduce(function (s, b) { return s + (b.lam_bookedvalue || 0); }, 0)), "Booked value of these bookings") + "</div>" +
+          h += card('<div class="tiles">' + tile(String(mism), "Fields re-keyed booking → order (carried values that differ)") + tile(String(pairs.length), "90001 bookings with a linked sales order") + tile(bta + " / " + pairs.length, "Orders with the booked terms applied") + tile(M(hBks.reduce(function (s, b) { return s + (b.lam_bookedvalue || 0); }, 0)), "Booked value under strategic 90001") + "</div>" +
             "<table style=\"margin-top:10px\"><tr><th>Booking</th><th>Quote</th><th>SAP order (returned ref)</th><th>Carried fields</th><th class=\"n\">Booking → terms on the order</th><th class=\"n\">Booking → SAP order requested</th><th class=\"n\">Booking → service documents requested</th></tr>" + (rows || '<tr><td colspan="7" class="lk-muted">No booked POs yet: run Scene 1.1g.</td></tr>') + "</table>" +
             '<div class="note">Elapsed times run from the booking record being created to the order update that applied the booked terms, the SAP order call and the service-document call (service order, contract activation or licence keys) on the integration log. The audit-log measure across opportunity, quote, deal, booking and order is on Command Center → POC measures (Scene C.4 step 2a).</div>');
           out(h);

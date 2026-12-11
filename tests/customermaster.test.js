@@ -100,6 +100,15 @@ test("existing Evidence customer tab reuses the same renderer and data without r
     assert.deepEqual(h.calls, standaloneHarness.calls);
 });
 
+test("orders and measures scopes booked totals to strategic 90001", () => {
+    const source = fs.readFileSync(path.join(dir, "gap_zzz_fix1_evidence.html"), "utf8");
+    assert.match(source, /q\("opportunity", "\?\$select=opportunityid,lam_oppid,_lam_parentopportunity_value&\$top=500"\)/);
+    assert.match(source, /lam_oppid === "90001"/);
+    assert.match(source, /var hBks = strategic \? bks\.filter/);
+    assert.match(source, /Booked value under strategic 90001/);
+    assert.doesNotMatch(source, /tile\(M\(bks\.reduce/);
+});
+
 test("failed MDM reads and missing app context show an error rather than empty success", async () => {
     for (const options of [{ fail: "lead" }, { noX: true }]) {
         const h = harness(options);
