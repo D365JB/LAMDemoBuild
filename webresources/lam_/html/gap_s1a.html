@@ -318,8 +318,8 @@ function ensureOneQuote(qid) {
 }
 function vRecommended() {
   head("Add recommended services", "Recommended services for Tool B", "A separate strategic opportunity for the tool-and-services demonstration; it does not change 90001 or 90006.");
-  Promise.all([opp("90008"), opp("23477"), opp("23459")]).then(function (r) {
-    var strategic = r[0], tool = r[1], service = r[2];
+  Promise.all([opp("90008"), opp("23477"), opp("23459"), q("quote", "?$select=quoteid,name,lam_quoteversionid&$filter=lam_quoteversionid eq '400160_v1'")]).then(function (r) {
+    var strategic = r[0], tool = r[1], service = r[2], quotes = r[3], quote160 = quotes[0];
     if (!strategic) { throw new Error("Strategic opportunity 90008 was not found. Run the s1a reset."); }
     var kind = LK.fv(strategic, "lam_opportunitytype");
     var h = '<div class="lk-card" style="margin-top:12px"><div class="lk-eyebrow">Dedicated strategic opportunity</div><h3>' +
@@ -334,6 +334,10 @@ function vRecommended() {
       (tool ? "<tr><td>" + lnk("opportunity", tool.opportunityid, tool.name) + "</td><td>Tools</td><td>-</td><td class=\"n\">" + LK.money(tool.estimatedvalue) + "</td></tr>" : "") +
       (service ? "<tr><td>" + lnk("opportunity", service.opportunityid, service.name) + "</td><td>Services</td><td>" + E(LK.fv(service, "_lam_coveredtoolopp_value")) + '</td><td class="n">' + LK.money(service.estimatedvalue) + "</td></tr>" : "") +
       '</table><div style="margin-top:10px" id="addservice"></div></div>';
+    if (quote160) {
+      h += '<div class="lk-card" style="margin-top:12px"><div class="lk-eyebrow">Tool B quote</div><h3>' +
+        lnk("quote", quote160.quoteid, quote160.name) + "</h3></div>";
+    }
     out(h);
     if (kind !== 520000002) {
       LK.buttons(document.getElementById("reclassify"), [{ label: "Reclassify to Tools and Services", cls: "primary", fn: function () {

@@ -136,13 +136,17 @@ def load(L, ctx):
          fab="FAB-2" if ctx["fab"].get("FAB-2") else "FAB-1", buyer="C-5005")
     L.soft_patch("reset 90008", "opportunities", ctx["opp"]["90008"],
                  {"lam_bookedvalue": 0, "lam_gatestatus": None, "lam_opportunitytype": OTYPE["Tools"], "lam_stage": STAGE["Qualification"]})
+    james = L.q("systemusers?$select=systemuserid&$filter=domainname eq 'jbowen@HSOUSCloud.com'")
+    if james:
+        L.soft_patch("owner 90008 James Bowen", "opportunities", ctx["opp"]["90008"],
+                     {"ownerid@odata.bind": f"/systemusers({james[0]['systemuserid']})"})
 
     print("s1a: Tool B (first of kind) 23477")
     _opp(L, ctx, "23477", {"name": "(synthetic ID) FID 23477 - Tool B Kiyo GX_4 first of kind (Fab 2)", "lam_oppid": "23477",
                            "lam_opptype": TRANSACTION, "lam_transactiontype": 520000000, "lam_opportunitytype": OTYPE["Tools"],
                            "lam_stage": STAGE["Sizing"], "estimatedvalue": 11800000, "lam_targetconfiguration": "Kiyo GX_4",
                            "description": "Tool B: configuration never sold to Customer 1; target price set once by the product line manager."},
-         parent="90006", fab="FAB-2" if ctx["fab"].get("FAB-2") else "FAB-1", buyer="C-5005")
+         parent="90008", fab="FAB-2" if ctx["fab"].get("FAB-2") else "FAB-1", buyer="C-5005")
     L.soft_patch("reset 23477", "opportunities", ctx["opp"]["23477"], {"lam_gatestatus": None, "lam_bookedvalue": 0})
     print("s1a: prior sale 19876 / 400100_v1 (Tool A target-price source)")
     _opp(L, ctx, "19876", {"name": "(synthetic ID) FID 19876 - Kiyo GX, L6, 6 PMs (prior sale, 2025)", "lam_oppid": "19876",
@@ -240,6 +244,13 @@ def load(L, ctx):
             print("  deleted 400160_v1")
         except RuntimeError as e:
             print(f"  warn 400160_v1: {str(e)[:120]}")
+    _quote(L, ctx, "400160_v1", "400160", "23477", "100245", "Customer",
+           [{"line": 1, "sku": "CFG-KGX-4", "priceperunit": 11800000, "lam_listprice": 11800000,
+             "lam_targetprice": 11200000, "lam_offeredprice": 11800000, "lam_finalprice": 11800000,
+             "lam_targetpricesource": "Set by product line manager with BD - first of kind",
+             "lam_toolconfiguration": "Kiyo GX_4", "opp": "23477", "description": "Tool line"}],
+           {"lam_configuration": "Kiyo GX_4", "lam_changesfromprevious": None,
+            "description": "Tool B first-of-kind quote under dedicated recommended-services opportunity 90008."})
     for ln in L.q("opportunities?$select=opportunityid&$filter=lam_oppid eq '23459'"):  # services txn added live in Scene 1.9
         api.call("DELETE", f"opportunities({ln['opportunityid']})", solution=False)
         print("  deleted live-created services transaction 23459")

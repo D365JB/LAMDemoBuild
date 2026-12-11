@@ -305,6 +305,7 @@ test("process-bar actions use Quote 400161 and Opportunity 90008", () => {
     assert.match(quoteStudio, /Recommended services/);
     assert.match(oppOverview, /lam_oppid === "90008"/);
     assert.match(oppOverview, /Add recommended services/);
+    assert.match(oppOverview, /Add recommended services", ""/);
 });
 
 test("a separate tools-and-services quote shows only its own versions", async () => {
