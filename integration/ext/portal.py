@@ -11,6 +11,11 @@ PT_CHANNEL_PORTAL = 520000001
 PT_WO_OPEN = (690970000, 690970001, 690970002)
 PT_ID_RE = re.compile(r"\b(?:[A-Z]{2,5}-)?\d{4,}(?:-\d+)*\b", re.I)
 PT_DATE_RE = re.compile(r"^20\d\d(?:-\d\d){0,2}$")
+PT_DOCUMENT_MAX = 4 * 1024 * 1024
+PT_DOCUMENT_TYPES = {".pdf": "application/pdf", ".doc": "application/msword",
+                     ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                     ".xls": "application/vnd.ms-excel",
+                     ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ".txt": "text/plain"}
 
 
 def _pt_s(v):
@@ -422,25 +427,59 @@ def pt_track(acct, ref):
     return {"state": "done", "case": c.get("lam_caseid"), "status": st, "order": bool(o), "message": msg}
 
 
-def pt_submit_po(contact, acct, po, amount, currency, shipto, terms, incoterms, notes):
+def _pt_po_document(document):
+    if document is None:
+        return None
+    if not isinstance(document, dict):
+        raise ValueError("Choose a document to upload.")
+    name, body = document.get("name"), document.get("body")
+    if not isinstance(name, str) or not name or len(name) > 200 or re.search(r'[/\\\x00-\x1f]', name):
+        raise ValueError("Choose a document with a valid filename (up to 200 characters).")
+    ext = "." + name.rsplit(".", 1)[-1].lower()
+    if ext not in PT_DOCUMENT_TYPES:
+        raise ValueError("Use a PDF, Word, Excel or text document.")
+    if not isinstance(body, str) or len(body) > 4 * ((PT_DOCUMENT_MAX + 2) // 3):
+        raise ValueError("The document must be no larger than 4 MB.")
+    try:
+        content = base64.b64decode(body, validate=True)
+    except ValueError as e:
+        raise ValueError("The document could not be read. Choose it again.") from e
+    if not content or len(content) > PT_DOCUMENT_MAX:
+        raise ValueError("Choose a non-empty document no larger than 4 MB.")
+    return {"filename": name, "mimetype": PT_DOCUMENT_TYPES[ext], "documentbody": body}
+
+
+def pt_submit_po(contact, acct, po, amount, currency, shipto, terms, incoterms, notes, quote_ref="", document=None):
+    attachment = _pt_po_document(document)
     if _q(f"lam_bookings?$select=lam_bookingid&$filter=lam_ponumber eq '{_pt_s(po)}'&$top=1"):
         raise ValueError(f"PO {po} has already been submitted")
+    if attachment:
+        note_nav = _q("EntityDefinitions(LogicalName='annotation')/ManyToOneRelationships"
+                      "?$select=ReferencingEntityNavigationPropertyName"
+                      "&$filter=ReferencingAttribute eq 'objectid' and ReferencedEntity eq 'lam_booking'")[0]["ReferencingEntityNavigationPropertyName"]
     partners = _pt_partner_ids(acct["accountid"])
     sold = next((p for p, f in partners.items() if "sold-to" in (f.get("msdyn_name") or "").lower()), None)
     x = {"po": po, "channel": "Portal", "format": "Portal", "language": "en", "poDate": dt.date.today().isoformat(),
          "soldTo": {"name": acct["name"], "partnerId": sold or "", "address": ""}, "buyer": f"{contact['fullname']} <{contact.get('emailaddress1')}>",
-         "shipTo": shipto, "quoteRef": "", "oppRef": "", "vpaRef": "", "requisition": "", "currency": currency or "USD",
+         "shipTo": shipto, "quoteRef": quote_ref, "oppRef": "", "vpaRef": "", "requisition": "", "currency": currency or "USD",
          "paymentTerms": terms or "", "incoterms": incoterms or "", "lines": [], "total": float(amount or 0), "creditApplied": 0,
          "notes": f"Header only: submitted on MyLam by {contact['fullname']}. {notes or ''}".strip(), "original": None}
     b = dv("POST", "lam_bookings?$select=lam_bookingid", {
         "lam_name": f"PO {po}", "lam_ponumber": po, "lam_bookingstatus": BOOKING["Received"], "lam_intakechannel": CHANNEL["Portal"],
-        "lam_language": "en", "lam_poamount": x["total"], "lam_poshipto": shipto or None, "lam_poextract": json.dumps(x, indent=1)})
+        "lam_language": "en", "lam_poamount": x["total"], "lam_poshipto": shipto or None,
+        "lam_poquoteref": quote_ref or None, "lam_poextract": json.dumps(x, indent=1)})
+    if attachment:
+        try:
+            dv("POST", "annotations", {**attachment, "subject": f"Customer PO {po}",
+                "notetext": f"{contact['fullname']} uploaded this document on MyLam.",
+                f"{note_nav}@odata.bind": f"/lam_bookings({b['lam_bookingid']})"})
+        except Exception:
+            logging.exception("PO %s document upload failed; removing the unsubmitted booking", po)
+            dv("DELETE", f"lam_bookings({b['lam_bookingid']})")
+            raise
     log = new_log("PO Intake Agent", "Intake", {"lam_booking": ("lam_bookings", b["lam_bookingid"])},
                   state=f"PO {po} submitted on MyLam by {contact['fullname']}: queued for the PO Intake Agent.")
-    try:
-        WORK.put({"entity": "lam_integrationlog", "id": log["lam_integrationlogid"]})
-    except Exception:  # noqa: BLE001
-        pass
+    WORK.put({"entity": "lam_integrationlog", "id": log["lam_integrationlogid"]})
     return {"po": po, "message": f"PO {po} received. The PO Intake Agent is validating it now; the result appears under My POs."}
 
 
@@ -661,10 +700,16 @@ def _pt_get(h, u):
 
 
 def _pt_post(h, u):
-    raw = h.rfile.read(min(int(h.headers.get("Content-Length") or 0), 65536))
+    limit = 6 * 1024 * 1024 if u.path == "/portal/api/po" else 65536
+    length = int(h.headers.get("Content-Length") or 0)
+    if length < 0 or length > limit:
+        return _pt_reply(h, 413, {"error": "Request too large. Documents must be no larger than 4 MB."})
+    raw = h.rfile.read(length)
     try:
         b = json.loads(raw or b"{}")
     except ValueError:
+        return _pt_reply(h, 400, {"error": "Invalid request"})
+    if not isinstance(b, dict):
         return _pt_reply(h, 400, {"error": "Invalid request"})
     if u.path == "/portal/api/login":
         import hmac
@@ -711,9 +756,16 @@ def _pt_post(h, u):
             amount = -1
         if not re.fullmatch(r"\d{6,12}", po) or amount <= 0:
             return _pt_reply(h, 400, {"error": "Enter your PO number (digits) and the PO total."})
+        quote_ref = str(b.get("quoteRef") or "").strip()
+        if len(quote_ref) > 100 or re.search(r"[\x00-\x1f]", quote_ref):
+            return _pt_reply(h, 400, {"error": "Enter a Quote ID up to 100 characters."})
+        try:
+            _pt_po_document(b.get("document"))
+        except ValueError as e:
+            return _pt_reply(h, 400, {"error": str(e)})
         try:
             return _pt_reply(h, 200, pt_submit_po(contact, acct, po, amount, txt("currency", 3) or "USD", txt("shipto", 10),
-                                                  txt("terms", 40), txt("incoterms", 10), txt("notes", 500)))
+                                                  txt("terms", 40), txt("incoterms", 10), txt("notes", 500), quote_ref, b.get("document")))
         except ValueError as e:
             return _pt_reply(h, 409, {"error": str(e)})
     if u.path == "/portal/api/follow":
@@ -862,15 +914,25 @@ function request(){const sh=D.shiptos.map(s=>`<option value="${esc(s.partner)}">
  if(REQ=="po")h+=`<h3>Submit a purchase order</h3><p class="small muted">Enter the PO header. Line items come from your Lam quote; our PO Intake Agent validates every PO before it is booked.</p>
   <div class="row"><div class="col" style="min-width:200px"><label>PO number</label><input id="pn"></div><div class="col" style="min-width:200px"><label>PO total</label><input id="am" type="number"></div><div class="col" style="min-width:100px"><label>Currency</label><select id="cu"><option>USD</option><option>EUR</option><option>JPY</option></select></div></div>
   <div class="row"><div class="col" style="min-width:200px"><label>Ship-to</label><select id="ps">${sh}</select></div><div class="col" style="min-width:160px"><label>Payment terms</label><input id="tm" value="Net 30"></div><div class="col" style="min-width:120px"><label>Incoterms</label><input id="ic" value="EXW"></div></div>
+  <label for="qr">Quote ID (optional)</label><input id="qr" maxlength="100" placeholder="e.g. 400129_v1">
+  <label for="pd">Document (optional)</label><input id="pd" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.txt" hidden>
+  <button class="s" id="upload" type="button">Upload document</button> <span id="pfile" class="small" role="status">No document selected</span>
+  <button class="s" id="removefile" type="button" hidden>Remove</button><p class="small muted">PDF, Word, Excel or text; up to 4 MB. Uploaded with your PO. PDFs can be read by the PO Intake Agent; other documents are saved for review.</p>
   <label>Notes</label><input id="pnt"><button class="p" id="go">Submit PO</button>`;
  $("#m").innerHTML=h+`<div id="res"></div></div>`;document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{REQ=b.dataset.r;render()});
  if(REQ=="service"){const sc=()=>{const a=D.equipment.find(x=>x.id==$("#as").value);$("#covn").innerHTML=a?pill(a.coverage=="Not Covered"?"Not covered":a.coverage)+" "+esc(a.coverageText):""};$("#as").onchange=sc;sc()}
+ if(REQ=="po"){$("#upload").onclick=()=>$("#pd").click();$("#pd").onchange=()=>{const f=$("#pd").files[0];$("#pfile").textContent=f?f.name:"No document selected";$("#removefile").hidden=!f};
+  $("#removefile").onclick=()=>{$("#pd").value="";$("#pd").onchange()}}
  $("#go").onclick=async()=>{const b=$("#go");b.disabled=true;$("#res").innerHTML=`<p class="muted">Submitting...</p>`;try{let r;
   if(REQ=="service"){r=await api("service",{assetId:$("#as").value,subject:$("#sj").value,details:$("#dt").value,urgency:$("#ug").value,po:$("#sp").value});
    $("#res").innerHTML=`<div class="alert ${r.waitingForPo?"amber":"ok"}"><b>Case ${esc(r.case)} opened.</b> ${pill(r.coverage=="Not Covered"?"Not covered - billable":r.coverage)}<br>${esc(r.message)}</div>`}
   if(REQ=="spares"){const lines=[...document.querySelectorAll("#ln tr")].slice(1).map(t=>({part:t.querySelector(".pn").value.trim(),qty:+t.querySelector(".qt").value||1})).filter(l=>l.part);
    r=await api("spares",{lines,shipto:$("#st").value,need:$("#nd").value,po:$("#op").value,machineDown:$("#md").checked,notes:$("#nt").value});$("#res").innerHTML=`<div class="alert ok" id="trk"><b>${esc(r.ref)}</b>: ${esc(r.message)}</div>`;track(r.ref,0)}
-  if(REQ=="po"){r=await api("po",{po:$("#pn").value.trim(),amount:$("#am").value,currency:$("#cu").value,shipto:$("#ps").value,terms:$("#tm").value,incoterms:$("#ic").value,notes:$("#pnt").value});
+  if(REQ=="po"){const f=$("#pd").files[0];let document=null;if(f){if(!f.size||f.size>4*1024*1024)throw new Error("Choose a non-empty document no larger than 4 MB.");
+    if(!/\.(pdf|docx?|xlsx?|txt)$/i.test(f.name))throw new Error("Use a PDF, Word, Excel or text document.");
+    const body=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(",")[1]);reader.onerror=()=>reject(new Error("The document could not be read. Choose it again."));reader.readAsDataURL(f)});
+    document={name:f.name,body}}
+   r=await api("po",{po:$("#pn").value.trim(),amount:$("#am").value,currency:$("#cu").value,shipto:$("#ps").value,terms:$("#tm").value,incoterms:$("#ic").value,notes:$("#pnt").value,quoteRef:$("#qr").value.trim(),document});
    $("#res").innerHTML=`<div class="alert ok"><b>PO ${esc(r.po)}</b>: ${esc(r.message)} <button class="s" onclick="load().then(()=>{TAB='pos';render()})">View My POs</button></div>`}
  }catch(e){$("#res").innerHTML=`<div class="alert">${esc(e.message)}</div>`;b.disabled=false}}}
 async function track(ref,n){const r=await api("track?ref="+encodeURIComponent(ref)).catch(()=>({state:"processing"}));const el=$("#trk");if(!el)return;
