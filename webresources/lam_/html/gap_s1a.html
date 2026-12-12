@@ -165,12 +165,9 @@ function vToolB() {
       "</div>";
     out(h);
     if (!nsr) { LK.buttons(document.getElementById("a1"), [{ label: "Raise NSR-3102", cls: "primary", icon: "plus", fn: function () {
-      var rec = { title: "NSR-3102 non-standard configuration request (Tool B, Kiyo GX_4 chamber kit)", lam_caseid: "NSR-3102", lam_casetype: NSR.type,
+      W().createRecord("incident", { title: "NSR-3102 non-standard configuration request (Tool B, Kiyo GX_4 chamber kit)", lam_caseid: "NSR-3102", lam_casetype: NSR.type,
         lam_approvalstatus: NSR.Pending, lam_approver: PLM, description: "Raised by: Wei Chen (synthetic), " + today() + ". Non-standard chamber kit on a first-of-kind Kiyo GX_4.",
-        "lam_opportunity@odata.bind": "/opportunities(" + o.opportunityid + ")", "customerid_account@odata.bind": "/accounts(" + o._parentaccountid_value + ")" };
-      // The reset seeds 400160_v1, so the quote can already exist: link the request to its tool line straight away.
-      if (ln) { rec["lam_quotedetail@odata.bind"] = "/quotedetails(" + ln.quotedetailid + ")"; }
-      W().createRecord("incident", rec)
+        "lam_opportunity@odata.bind": "/opportunities(" + o.opportunityid + ")", "customerid_account@odata.bind": "/accounts(" + o._parentaccountid_value + ")" })
         .then(function () { LK.toast("NSR-3102 raised - waiting for the product line manager"); vToolB(); }, fail); } }]); }
     if (!qt) { LK.buttons(document.getElementById("a2"), [{ label: "Create quote 400160_v1", cls: nsr ? "primary" : "", icon: "plus", fn: function () {
       var qid;
@@ -198,8 +195,7 @@ function vToolB() {
     }
     if (qt) {
       var b = [{ label: "Submit quote for approval", cls: pend ? "" : "primary", icon: "send", fn: function () {
-        q("incident", "?$select=lam_caseid&$filter=lam_approvalstatus eq " + NSR.Pending + " and (" + (ln ? "_lam_quotedetail_value eq " + ln.quotedetailid + " or " : "") +
-          "(_lam_opportunity_value eq " + o.opportunityid + " and lam_casetype eq " + NSR.type + "))").then(function (open) {
+        q("incident", "?$select=lam_caseid&$filter=_lam_quotedetail_value eq " + (ln && ln.quotedetailid) + " and lam_approvalstatus eq " + NSR.Pending).then(function (open) {
           var s = open.length ? "Blocked: " + open.map(function (c) { return c.lam_caseid; }).join(", ") + " open - waiting for the product line manager (" + today() + ")"
             : "Approved: no open non-standard requests, target price set (" + today() + ")";
           if (!open.length && !locked) { s = "Blocked: target price not set by the product line manager (" + today() + ")"; }
