@@ -368,6 +368,9 @@ _u53_prev_customerauth = INTERNAL["fsagent.customerauth"]
 
 def u53_customerauth(log_id, log):
     w = _wo(log["_lam_workorder_value"])
+    if (_u53_eq_of_asset(w.get("_msdyn_customerasset_value")) == U53_PAID and (w.get("lam_customerauth") or "").startswith("Held for approval")
+            and _s5_req(log).get("channel") == "MyLam portal"):
+        return _u53_approve_revised(log_id, log, w)
     if _u53_eq_of_asset(w.get("_msdyn_customerasset_value")) != U53_PAID or not (w.get("lam_customerauth") or "").startswith(U53_HELD):
         return _u53_prev_customerauth(log_id, log)
     wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
@@ -406,6 +409,43 @@ def u53_customerauth(log_id, log):
     _done(log_id, f"PO {po} authorised by {by} (limit {limit:,.0f} USD); hold lifted. " + _after_schedule(w, slot, trail, log, "Scheduled"), {"trail": trail})
 
 
+# ---- E2 / BW: the customer approves the revised estimate in MyLam (PO + new limit); the base re-authorisation keeps the booked engineer
+def _u53_approve_revised(log_id, log, w):
+    wid, wo = w["msdyn_workorderid"], w["msdyn_name"]
+    rq = _s5_req(log)
+    po = re.sub(r"^PO[\s#:-]*", "", str(rq.get("po") or "").strip(), flags=re.I)
+    if not re.fullmatch(r"[A-Za-z0-9-]{4,20}", po):
+        return _done(log_id, "Enter the customer PO number.", failed=True)
+    total, est = _estimate(wid)
+    try:
+        limit = float(rq.get("limit") or total)
+    except (TypeError, ValueError):
+        return _done(log_id, "The cost limit must be a number.", failed=True)
+    if limit + 0.005 < total:
+        return _done(log_id, f"Cost limit {limit:,.0f} USD is below the revised estimate {total:,.0f} USD; approve at least the revised estimate.", failed=True)
+    by, when, old = (rq.get("by") or _who(log)), _u53_now(), float(w.get("lam_costlimit") or 0)
+    base = _s5_deferred(_u53_prev_customerauth, log_id, log)
+    if (_wo(wid).get("lam_customerauth") or "").startswith(f"PO {po}"):
+        dv("PATCH", f"msdyn_workorders({wid})", {"lam_customerauth": f"PO {po} approved by {by} {when[:16]}: revised limit {limit:,.0f} USD"[:100],
+                                                 "lam_costlimit": limit})
+        cid = w.get("_msdyn_servicerequest_value")
+        txt = (f"{by} approved the revised estimate via {rq.get('channel')} {when}: PO {po}, cost limit {limit:,.0f} USD (was {old:,.0f} USD). "
+               f"Revised estimate {total:,.0f} USD ({est}). Hold lifted.")
+        _s5_note(wid, f"Revised estimate approved: PO {po}, limit {limit:,.0f} USD", txt)
+        if cid:
+            _s5_note(None, f"Revised estimate approved by {by}: PO {po}", txt, case_id=cid)
+        aid = _latest_action(wid, AGENT_WOGEN)
+        if aid:
+            dv("PATCH", f"lam_agentactions({aid})", {"lam_humandecision": HUMAN["Accepted"], "lam_reviewnote": f"Customer approved: {by} {when}, PO {po}"[:400]})
+        audit_log("Field Service Agent", "ScopeDecision", {"lam_workorder": ("msdyn_workorders", wid), "lam_incident": ("incidents", cid)},
+                  {"workOrder": wo, "decision": "Approved by customer", "po": po, "costLimit": limit, "previousLimit": old, "estimate": total,
+                   "customerDecision": by, "contactId": rq.get("contactId"), "channel": rq.get("channel"), "at": when},
+                  {"status": "Approved", "holdLifted": True}, f"WO {wo}: revised estimate approved by {by} {when}: PO {po}, limit {limit:,.0f} USD; hold lifted.")
+    if not base:
+        return
+    _done(log_id, f"Revised estimate approved by {by}: PO {po}, limit {limit:,.0f} USD; hold lifted. " + base[0], base[1])
+
+
 # ---- E2: scope change above the limit is held for the Service Manager's approval
 _u53_prev_scopechange = INTERNAL["fsagent.scopechange"]
 
@@ -424,11 +464,47 @@ def u53_scopechange(log_id, log):
         lim = float(w.get("lam_costlimit") or 0)
         dv("PATCH", f"msdyn_workorders({w2['msdyn_workorderid']})",
            {"lam_customerauth": f"Held for approval: {total:,.0f} USD > limit {lim:,.0f} USD (Service Manager)"[:100]})
+        sent = _u53_send_revised(w, total, est, lim)
         _s5_note(w2["msdyn_workorderid"], "Scope change held for approval",
-                 f"Re-estimate {total:,.0f} USD ({est}) exceeds the authorised limit {lim:,.0f} USD. Approver: Service Manager. "
-                 f"Authorised work continues; the extra scope waits for the decision. Previous authorization: {w.get('lam_customerauth')}")
-        out = out.replace("WO In Review.", "held for approval (Service Manager).")
+                 f"Re-estimate {total:,.0f} USD ({est}) exceeds the authorised limit {lim:,.0f} USD. Approver: Service Manager, or the customer in MyLam. "
+                 f"Authorised work continues; the extra scope waits for the decision. Previous authorization: {w.get('lam_customerauth')}"
+                 + (f"\nRevised estimate emailed to {sent} {_u53_now()} (approve with PO or decline in MyLam)." if sent else ""))
+        out = out.replace("WO In Review.", "held for approval (Service Manager or the customer in MyLam).")
+        if sent:
+            out = re.sub(r"re-authorisation drafted to [^;]*;", f"revised estimate emailed to {sent} (MyLam);", out)
+            aid = _latest_action(w2["msdyn_workorderid"], AGENT_WOGEN)
+            if aid:
+                act = dv("GET", f"lam_agentactions({aid})?$select=lam_output").get("lam_output") or ""
+                dv("PATCH", f"lam_agentactions({aid})", {"lam_output": re.sub(r"re-authorisation drafted to [^;]*;", f"revised estimate emailed to {sent} (MyLam);", act)})
     _done(log_id, out, base[1])
+
+
+def _u53_send_revised(w, total, est, lim):
+    """BW: the revised estimate goes to the customer (PDF + MyLam link) instead of staying a draft; returns the contact name or None."""
+    wid, wo, cid = w["msdyn_workorderid"], w["msdyn_name"], w.get("_msdyn_servicerequest_value")
+    if not cid:
+        return None
+    c, name = _u53_case_contact(cid)
+    if not c.get("_primarycontactid_value"):
+        return None
+    for e in _q(f"emails?$select=activityid&$filter=_regardingobjectid_value eq {cid} and startswith(subject,'Scope change on WO {wo}') and statecode eq 0"):
+        dv("DELETE", f"emails({e['activityid']})")
+    a = _asset(w["_msdyn_customerasset_value"])
+    over = total - lim
+    pdf = _u53_pdf(f"Lam Research revised estimate - WO {wo} (case {c.get('lam_caseid')})",
+                   [f"Customer: {fv(w, '_msdyn_serviceaccount_value')}", f"Equipment: {a['msdyn_name']} ({U53_PAID})",
+                    f"Authorization so far: {w.get('lam_customerauth') or '-'}", ""]
+                   + [f"- {p}" for p in est.split("; ")]
+                   + ["", f"Revised estimate: {total:,.2f} USD (+{over:,.2f} USD over your {lim:,.2f} USD limit)",
+                      "Approve it with a PO and a new cost limit, or decline the extra scope, on MyLam.",
+                      "Work within your authorized limit continues meanwhile."])
+    link = _u53_link(c["_primarycontactid_value"], wid)
+    _u53_send(wid, c["_primarycontactid_value"], f"Revised estimate for WO {wo} - approval needed (case {c.get('lam_caseid')})",
+              [f"Dear {name},", "", f"On site our engineer found extra work on {a['msdyn_name']}.",
+               f"The revised estimate is {total:,.0f} USD, {over:,.0f} USD over your authorized limit of {lim:,.0f} USD (attached).", "",
+               f"Please approve it with your PO and a new limit, or decline the extra scope, on MyLam: {link}", "",
+               "Work within your authorized limit continues meanwhile.", "", "Lam Research Field Service"], f"Revised estimate WO {wo}.pdf", pdf)
+    return name
 
 
 # ---- P8: Deny keeps the extra scope as a declined line with the approver's typed reason
@@ -444,9 +520,12 @@ def u53_scopedecision(log_id, log):
     reason = (rq.get("reason") or "").strip()
     if not reason:
         return _done(log_id, "Type the reason for the decision.", failed=True)
-    who, when = _who(log), _u53_now()
+    # BW: the customer declines in MyLam -> same decision, recorded as the customer's, the Service Manager's task resolved "Customer declined"
+    cust = rq.get("channel") == "MyLam portal"
+    who, when = (f"{rq.get('by') or 'Customer'} (MyLam)" if cust else _who(log)), _u53_now()
+    res = f"Customer declined: {who} {when}: {reason}" if cust else f"Denied by {who} {when}: {reason}"
     for t in _q(f"tasks?$select=activityid&$filter=lam_detectedby eq 'Field Service Agent' and statecode eq 0 and contains(subject,'scope change on WO {wo}')"):
-        dv("PATCH", f"tasks({t['activityid']})", {"lam_resolution": f"Denied by {who} {when}: {reason}"[:2000], "statecode": 1, "statuscode": 5})
+        dv("PATCH", f"tasks({t['activityid']})", {"lam_resolution": res[:2000], "statecode": 1, "statuscode": 5})
     declined = []
     for t in _q(f"msdyn_workorderservicetasks?$select=msdyn_workorderservicetaskid,msdyn_name,lam_parts,msdyn_estimatedduration,msdyn_description"
                 f"&$filter=_msdyn_workorder_value eq {wid} and startswith(msdyn_name,'Scope change')"):
@@ -475,15 +554,20 @@ def u53_scopedecision(log_id, log):
                                              "lam_customerauth": f"PO {prq.get('po') or '-'}: limit {lim:,.0f} USD; extra scope declined {dt.date.today()}"[:100]})
     aid = _latest_action(wid, AGENT_WOGEN)
     if aid:
-        dv("PATCH", f"lam_agentactions({aid})", {"lam_humandecision": HUMAN["Rejected"], "lam_reviewnote": f"Denied by {who} {when}: {reason}"[:400]})
-    _s5_note(wid, f"Extra scope declined by {who}", f"Decision: Denied. Reason: {reason}. Approver: {who}, {when}.\n"
+        dv("PATCH", f"lam_agentactions({aid})", {"lam_humandecision": HUMAN["Rejected"], "lam_reviewnote": res[:400]})
+    _s5_note(wid, f"Extra scope declined by {who}", f"Decision: {'Declined by the customer' if cust else 'Denied'}. Reason: {reason}. "
+                                                    f"{'Customer' if cust else 'Approver'}: {who}, {when}.\n"
                                                     f"Declined line(s) kept on the work order: {'; '.join(declined) or 'none'}. "
                                                     f"Authorised work continues within {lim:,.0f} USD (estimate now {total:,.0f} USD).")
+    if cust and cid:
+        _s5_note(None, f"Extra scope declined by {who}", f"WO {wo}: {reason}. Declined line(s): {'; '.join(declined) or 'none'}.", case_id=cid)
+    dec = "Declined by customer" if cust else "Denied"
     audit_log("Field Service Agent", "ScopeDecision", {"lam_workorder": ("msdyn_workorders", wid)},
-              {"workOrder": wo, "decision": "Denied", "reason": reason, "approver": who, "at": when, "declined": declined},
-              {"status": "Denied", "authorisedLimit": lim}, f"WO {wo}: extra scope denied by {who} {when}: {reason}")
-    _done(log_id, f"Extra scope on WO {wo} denied by {who} ({reason}): kept as {len(declined)} declined line(s); authorised work continues "
-                  f"within {lim:,.0f} USD.", {"decision": "Denied", "reason": reason, "approver": who, "at": when, "declined": declined})
+              {"workOrder": wo, "decision": dec, "reason": reason, "approver": who, "at": when, "declined": declined,
+               **({"customerDecision": who, "channel": "MyLam portal", "contactId": rq.get("contactId")} if cust else {})},
+              {"status": dec, "authorisedLimit": lim}, f"WO {wo}: extra scope {'declined by the customer' if cust else 'denied by'} {who} {when}: {reason}")
+    _done(log_id, f"Extra scope on WO {wo} {'declined by the customer' if cust else 'denied by'} {who} ({reason}): kept as {len(declined)} declined line(s); "
+                  f"authorised work continues within {lim:,.0f} USD.", {"decision": dec, "reason": reason, "approver": who, "at": when, "declined": declined})
 
 
 # ---- P9: SAP billing basis at debrief carries a billing block until customer sign-off
@@ -700,6 +784,9 @@ def _pt_wo(w):
         r["u53"] = {"woId": w["msdyn_workorderid"], "held": au.startswith(U53_HELD), "approval": au.startswith("Held for approval"),
                     "estimate": x.get("lam_costlimit"), "auth": _pt_cust(au), "signoffOpen": x.get("lam_customersignoff") == S5A_SIGN["Open"],
                     "signed": x.get("lam_customersignoff") == S5A_SIGN["Signed"], "signedBy": x.get("lam_signedby")}
+        if r["u53"]["approval"]:
+            total, est = _estimate(w["msdyn_workorderid"])
+            r["u53"]["revised"] = {"total": total, "limit": float(x.get("lam_costlimit") or 0), "lines": [_pt_cust(s) for s in est.split("; ") if s]}
     return r
 
 
@@ -764,7 +851,7 @@ _U53_GUID = re.compile(r"[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}")
 
 
 def _pt_post(h, u):
-    if u.path not in ("/portal/api/case-authorize", "/portal/api/signoff"):
+    if u.path not in ("/portal/api/case-authorize", "/portal/api/signoff", "/portal/api/case-scope"):
         return _u53_prev_pt_post(h, u)
     raw = h.rfile.read(min(int(h.headers.get("Content-Length") or 0), 600000))
     try:
@@ -776,6 +863,37 @@ def _pt_post(h, u):
     if not contact:
         return _pt_reply(h, 401, {"error": "SIGN_IN"})
     nf = {"error": "That record was not found on your account."}
+    if u.path == "/portal/api/case-scope":
+        # BW: the customer approves (PO + new limit) or declines (reason) the revised estimate held for approval
+        wid, act = str(b.get("woId") or ""), str(b.get("action") or "")
+        if not _U53_GUID.fullmatch(wid) or act not in ("approve", "decline"):
+            return _pt_reply(h, 400, nf)
+        try:
+            w = _u53_pt_wo_of(acct, wid)
+        except PermissionError:
+            return _pt_reply(h, 404, nf)
+        if not (w.get("lam_customerauth") or "").startswith("Held for approval"):
+            return _pt_reply(h, 409, {"error": "There is no revised estimate waiting for your decision on this work order."})
+        who = {"by": contact["fullname"], "contactId": contact["contactid"], "channel": "MyLam portal"}
+        if act == "decline":
+            reason = str(b.get("reason") or "").strip()[:500]
+            if not reason:
+                return _pt_reply(h, 400, {"error": "Tell us why you decline the extra scope."})
+            ok, msg = _u53_run("ScopeDecision", wid, {"decision": "deny", "reason": reason, **who}, w.get("_msdyn_servicerequest_value"))
+            if not ok:
+                return _pt_reply(h, 409, {"error": _pt_cust(msg)})
+            return _pt_reply(h, 200, {"ok": True, "message": "Extra scope declined. The authorized work continues within your limit."})
+        po = str(b.get("po") or "").strip()
+        if not re.fullmatch(r"[A-Za-z0-9-]{4,20}", po):
+            return _pt_reply(h, 400, {"error": "Enter your PO number."})
+        try:
+            limit = float(b.get("limit"))
+        except (TypeError, ValueError):
+            return _pt_reply(h, 400, {"error": "Enter the new cost limit (USD)."})
+        ok, msg = _u53_run("CustomerAuth", wid, {"po": po, "limit": limit, **who}, w.get("_msdyn_servicerequest_value"))
+        if not ok:
+            return _pt_reply(h, 409, {"error": _pt_cust(msg)})
+        return _pt_reply(h, 200, {"ok": True, "message": f"Revised estimate approved: PO {po}, cost limit USD {limit:,.0f}. The extra work goes ahead."})
     if u.path == "/portal/api/case-authorize":
         case_id, po = str(b.get("caseId") or ""), str(b.get("po") or "").strip()
         if not _U53_GUID.fullmatch(case_id):
@@ -825,6 +943,10 @@ const u53m=v=>"USD "+Math.round(v||0).toLocaleString();
 function u53row(c){const u=c.wo.u53;let h=`<tr class="sub"><td></td><td colspan="6">`;
  if(u.held)h+=`<div class="alert amber" style="margin:0 0 6px"><b>Estimate ${u53m(u.estimate)} is waiting for your authorization.</b> Not covered: billable.</div>Your PO <input style="width:150px" id="u53po_${u.woId}" placeholder="PO number"> Cost limit (USD) <input style="width:110px" id="u53lim_${u.woId}" value="${Math.round(u.estimate||0)}"> <button class="p" data-u53auth="${c.id}" data-wo="${u.woId}">Authorize estimate</button>`;
  else if(u.auth)h+=`<span class="small">Authorization: ${esc(u.auth)}</span>`;
+ if(u.approval&&u.revised){const v=u.revised,o=v.total-v.limit;h+=`<div class="alert amber" style="margin:6px 0"><b>Revised estimate ${u53m(v.total)} (+${u53m(o).slice(4)} over your ${u53m(v.limit).slice(4)} limit).</b> Our engineer found extra work on site; work within your limit continues.</div>
+  <div class="small" style="margin-bottom:6px">${v.lines.map(l=>`&middot; ${esc(l)}`).join("<br>")}</div>
+  Your PO <input style="width:140px" id="u53rpo_${u.woId}" placeholder="PO number"> New cost limit (USD) <input style="width:110px" id="u53rlim_${u.woId}" value="${Math.round(v.total)}"> <button class="p" data-u53scope="approve" data-wo="${u.woId}">Approve with PO</button>
+  <div style="margin-top:6px">Or decline the extra scope: <input style="width:260px" id="u53rwhy_${u.woId}" placeholder="Reason"> <button class="s" data-u53scope="decline" data-wo="${u.woId}">Decline</button></div>`}
  if(u.signoffOpen||u.signed)h+=`<div style="margin-top:6px">${u.signed?`<span class="pill green">Signed</span> ${esc(u.signedBy||"")}`:"<b>Your service report is ready for sign-off.</b>"} <button class="s" data-u53rep="${u.woId}">Open the report</button><div id="u53r_${u.woId}"></div></div>`;
  return h+"</td></tr>"}
 function u53pad(cv){const x=cv.getContext("2d");let d=false;cv.dataset.ink="";x.lineWidth=2.2;x.lineCap="round";
@@ -840,11 +962,14 @@ async function u53open(id){const el=$("#u53r_"+id);el.innerHTML=`<p class="muted
  el.innerHTML=t+"</div>";const cv=$("#u53pad_"+id);if(cv){u53pad(cv);$("#u53sign_"+id).onclick=async()=>{if(!cv.dataset.ink){alert("Sign in the box first.");return}
   const b=$("#u53sign_"+id);b.disabled=true;try{const s=await api("signoff",{woId:id,png:cv.toDataURL("image/png")});alert(s.message);await load()}catch(e){alert(e.message);b.disabled=false}}}}catch(e){el.innerHTML=`<div class="alert">${esc(e.message)}</div>`}}
 function u53bind(){document.querySelectorAll("[data-u53auth]").forEach(b=>b.onclick=async()=>{const w=b.dataset.wo;b.disabled=true;try{const r=await api("case-authorize",{caseId:b.dataset.u53auth,po:$("#u53po_"+w).value,limit:Number($("#u53lim_"+w).value)});alert(r.message);await load()}catch(e){alert(e.message);b.disabled=false}});
+ document.querySelectorAll("[data-u53scope]").forEach(b=>b.onclick=async()=>{const w=b.dataset.wo,ap=b.dataset.u53scope=="approve";
+  if(!ap&&!$("#u53rwhy_"+w).value.trim()){alert("Tell us why you decline the extra scope.");return}
+  b.disabled=true;try{const r=await api("case-scope",ap?{woId:w,action:"approve",po:$("#u53rpo_"+w).value,limit:Number($("#u53rlim_"+w).value)}:{woId:w,action:"decline",reason:$("#u53rwhy_"+w).value});alert(r.message);await load()}catch(e){alert(e.message);b.disabled=false}});
  document.querySelectorAll("[data-u53rep]").forEach(b=>b.onclick=()=>u53open(b.dataset.u53rep));
  const q=new URLSearchParams(location.search).get("wo");if(q&&document.querySelector(`[data-u53rep="${q}"]`)&&!window.u53auto){window.u53auto=1;u53open(q)}}
 /* AY.1: the Service cases page re-reads its list when the window regains focus and every 30 s (5.3 rows only; never while typing or signing) */
 function u53busy(){const a=document.activeElement;return[...document.querySelectorAll('[id^="u53r_"]')].some(e=>e.innerHTML)||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))
- ||[...document.querySelectorAll('[id^="u53po_"],[id^="po_"]')].some(i=>i.value)}
+ ||[...document.querySelectorAll('[id^="u53po_"],[id^="po_"],[id^="u53rpo_"],[id^="u53rwhy_"]')].some(i=>i.value)}
 let u53busyRefresh=false;
 async function u53refresh(){if(u53busyRefresh||TAB!="cases"||!D||document.hidden||!D.cases.some(c=>c.wo&&c.wo.u53)||u53busy())return;u53busyRefresh=true;
  try{const n=await api("data");if(TAB!="cases"||u53busy())return;const same=JSON.stringify(n.cases)==JSON.stringify(D.cases);D=n;if(!same){const y=scrollY;render();scrollTo(0,y)}}catch(e){}finally{u53busyRefresh=false}}

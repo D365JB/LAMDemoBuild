@@ -93,8 +93,8 @@
         return '<div class="hit" data-i="' + i + '"><b>' + LK.esc(p.productnumber) + '</b><span class="lk-grow">' + LK.esc(p.name) + '</span><span>' +
           money(p.price) + '</span>' + (st.n != null ? '<span class="lk-muted">stock ' + st.n + '</span>' : "") + '</div>'; }).join("")
         : '<div class="hit lk-muted">No product matches</div>';
-      LK.$("#hits").style.display = "";
-    }).catch(function () { LK.$("#hits").innerHTML = '<div class="hit lk-muted">Search failed</div>'; LK.$("#hits").style.display = ""; });
+      LK.$("#hits").style.display = "block";
+    }).catch(function () { LK.$("#hits").innerHTML = '<div class="hit lk-muted">Search failed</div>'; LK.$("#hits").style.display = "block"; });
   }
   LK.$("#q").addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(search, 250); });
   LK.$("#hits").addEventListener("click", function (e) {

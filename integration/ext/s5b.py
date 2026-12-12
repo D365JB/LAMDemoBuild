@@ -157,7 +157,14 @@ def s5b_partsrequest(log_id, log):
         return _done(log_id, "No parts in the request.", failed=True)
     need = rq.get("needBy") or (dt.date.today() + dt.timedelta(days=1 if urgency == "Machine Down" else 3)).isoformat()
     why = f"Reason: {reason}" + (f" Removed: {rq['condition']}" if rq.get("condition") else "") + (f" ({'; '.join(notes)})" if notes else "")
-    cno, created = _field_parts(w, [(p, int(q)) for p, q, _, _ in parts], urgency, need, why)
+    # BZ: a second press on a WO with an open parts case adds only the new parts and keeps the engineer's first reason / condition / serial
+    open_fp = _q(f"incidents?$select=incidentid,lam_caseid&$filter=lam_casetype eq {CASE_FIELDPARTS} and "
+                 f"contains(description,'{FS_SIG}: field parts for WO {_s(wo)}')&$top=1")
+    have = _s5b_charges(wid, ["Part"]) if open_fp else []
+    if open_fp:
+        held = {g.get("_lam_product_value") for g in have}
+        parts = [x for x in parts if x[0]["productid"] not in held]
+    cno, created = _field_parts(w, [(p, int(q)) for p, q, _, _ in parts], urgency, need, why) if parts or not open_fp else (open_fp[0]["lam_caseid"], False)
     entitled = w.get("lam_billingbasis") == BILL["Entitled"]
     for p, q, ln, sup in parts:
         _add_part(wid, p, q)
@@ -168,6 +175,20 @@ def s5b_partsrequest(log_id, log):
             "lam_serialremoved": (ln.get("removedSerial") or rq.get("removedSerial")) if ln.get("serialised", True) else None,
             "lam_extref": f"{cno} ({urgency})", "lam_commitdate": need}, p["productid"])
     lines = ", ".join(f"{p['productnumber']} x{q:g}" for p, q, _, _ in parts)
+    if open_fp:
+        first = reason + (f" | Removed part: {rq['condition']}" if rq.get("condition") else "")
+        differs = bool(have) and not any((g.get("lam_reason") or "").startswith(first) for g in have)
+        stamp = dt.datetime.utcnow().strftime("%Y-%m-%d %H:%M UTC")
+        if differs:
+            follow = f"Follow-up request {stamp}: {reason} / {rq.get('condition') or '-'}"
+            _s5_note(None, f"Follow-up parts request - WO {wo}", follow + (f"\nLines added: {lines}." if lines else ""), case_id=open_fp[0]["incidentid"])
+            _s5_note(wid, f"Follow-up parts request on {cno}", follow + (f"\nLines added: {lines}." if lines else "\nNo new lines; the earlier reason is kept."))
+        elif lines:
+            _s5_note(wid, f"Field parts request {cno} ({urgency}): lines added", f"Added to {cno} from WO {wo}: {lines}. Need by {need}.")
+        msg = (f"{cno} already open: {len(parts)} line(s) added" + (f" ({lines})" if lines else "") + (", earlier reason kept" if have else "")
+               + ("; follow-up noted on the case" if differs else "") + ".")
+        return _done(log_id, f"WO {wo}: {msg}" + (f" {'; '.join(notes)}." if notes and lines else ""),
+                     {"case": cno, "need": need, "notes": notes, "added": len(parts), "followUp": differs})
     _s5_note(wid, f"Field parts request {cno} ({urgency})", f"Requested from WO {wo}: {lines}. Need by {need}. {why}")
     _done(log_id, f"WO {wo}: field parts request {cno} ({urgency}) for {lines}" + (" sent to the spares flow; SAP order being created." if created
                                                                                  else " already open; lines added to the WO.")
@@ -298,8 +319,10 @@ def _s5b_core(w, action, part=None, serial=None, reason=None):
         pn = part or "part"
         dv("PATCH", f"msdyn_workorders({wid})", {"lam_corereturn": f"Open {rma}: core {pn} s/n {serial or '-'} to factory (started {dt.date.today()})"[:100]})
         p = _s5b_prod(pn) if part else None
+        # BZ: an existing core return keeps the reason it was started with
+        old = [g for g in _s5b_charges(wid, ["Core Return"]) if g.get("lam_name") == name and g.get("lam_reason")]
         _s5b_charge(wid, name, {"lam_linetype": S5B_LINE["Core Return"], "lam_chargestatus": S5B_ST["Return Open"], "lam_qty": 1,
-                                "lam_serialremoved": serial, "lam_extref": rma, "lam_reason": reason}, p and p["productid"])
+                                "lam_serialremoved": serial, "lam_extref": rma, "lam_reason": None if old else reason}, p and p["productid"])
         audit_log("SAP S/4HANA", "CoreReturn", {"lam_workorder": ("msdyn_workorders", wid)},
                   {"workOrder": wo, "part": pn, "serial": serial, "type": "Exchange core return"}, {"rma": rma, "status": "Awaiting core"},
                   f"WO {wo}: core return {rma} started for {pn} s/n {serial or '-'}.")

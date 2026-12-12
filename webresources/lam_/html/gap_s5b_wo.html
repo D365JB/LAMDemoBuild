@@ -25,6 +25,11 @@
   .h { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-weight: 600; }
   .sub { font-size: 12px; color: var(--ink3); }
   .ans { background: var(--bg2, #f6f7f9); border-radius: 6px; padding: 8px; margin-top: 6px; font-size: 12.5px; }
+  .psearch { position: relative; flex: 1; max-width: 340px; }
+  .phits { display: none; position: absolute; left: 0; right: 0; top: 100%; z-index: 5; background: #fff; border: 1px solid var(--line); border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.12); max-height: 260px; overflow-y: auto; font-size: 12.5px; }
+  .phit { padding: 5px 8px; cursor: pointer; border-bottom: 1px solid var(--line); }
+  .phit:hover { background: var(--bg2, #f6f7f9); }
 </style>
 </head>
 <body class="lk-embed">
@@ -35,7 +40,7 @@
 <div>
   <div class="lk-card" id="c-parts"><div class="h"><span data-icon="package"></span>Request parts from the field</div>
     <div class="sub">Check the part first: supersession, approved alternates and stocking plants come from Teamcenter / SAP.</div>
-    <div class="lk-row" style="gap:6px;margin-top:6px"><input id="pchk" value="716-23455-020" style="max-width:220px" /><span id="pchkb"></span></div>
+    <div class="lk-row" style="gap:6px;margin-top:6px"><div class="psearch"><input id="pchk" value="716-23455-020" autocomplete="off" placeholder="Part number or name (scan or type 3+ characters)" /><div class="phits" id="phits"></div></div><span id="pchkb"></span></div>
     <div id="pchkr" class="res"></div>
     <table class="lines" style="margin-top:10px"><thead><tr><th>Part</th><th class="n">Qty</th><th>Removed s/n</th></tr></thead><tbody id="lines">
       <tr><td><input value="716-23989-009" /></td><td class="n"><input value="1" style="width:50px" /></td><td><input value="SH-88123" /></td></tr>
@@ -110,13 +115,54 @@ function checkPart() {
   var pn = LK.$("#pchk").value.trim();
   q("product", "?$select=productnumber,name,price,lam_plants,lam_alternates,_lam_supersededby_value&$filter=productnumber eq '" + pn.replace(/'/g, "''") + "'").then(function (r) {
     if (!r.length) { LK.$("#pchkr").innerHTML = '<span class="lk-faint">' + E(pn) + " not found.</span>"; return; }
-    var p = r[0], sup = LK.fv(p, "_lam_supersededby_value");
-    LK.$("#pchkr").innerHTML = "<b>" + E(p.productnumber) + "</b> " + E(p.name) + " \u00b7 " + usd(p.price) +
-      (sup ? '<div style="margin-top:4px">' + pill("Superseded by " + sup, "warn", "shuffle") + ' <span class="lk-small">order the successor (KB-2004); the request swaps it automatically</span></div>' : "") +
-      '<div class="lk-small lk-faint" style="margin-top:4px">Approved alternates: ' + E(p.lam_alternates || "none") + " \u00b7 stocked at: " + E(p.lam_plants || "-") + "</div>" +
-      '<div id="pchka" style="margin-top:6px"></div>';
-    LK.buttons(LK.$("#pchka"), [{ label: "Add to request", cls: "ghost", icon: "plus", fn: function () { addLine(p.productnumber); } }]);
+    var p = r[0];
+    // BX: name the successor by its part number first, then its name
+    var succ = p._lam_supersededby_value ? LK.X().WebApi.retrieveRecord("product", p._lam_supersededby_value, "?$select=productnumber,name").catch(function () { return null; }) : Promise.resolve(null);
+    return succ.then(function (s) {
+      var sup = s ? [s.productnumber, shortName(s.name)].filter(Boolean).join(" \u00b7 ") : LK.fv(p, "_lam_supersededby_value");
+      LK.$("#pchkr").innerHTML = "<b>" + E(p.productnumber) + "</b> " + E(p.name) + " \u00b7 " + usd(p.price) +
+        (sup ? '<div style="margin-top:4px">' + pill("Superseded by " + sup, "warn", "shuffle") + ' <span class="lk-small">order the successor (KB-2004); the request swaps it automatically</span></div>' : "") +
+        '<div class="lk-small lk-faint" style="margin-top:4px">Approved alternates: ' + E(p.lam_alternates || "none") + " \u00b7 stocked at: " + E(p.lam_plants || "-") + "</div>" +
+        '<div id="pchka" style="margin-top:6px"></div>';
+      LK.buttons(LK.$("#pchka"), [{ label: "Add to request", cls: "ghost", icon: "plus", fn: function () { addLine(p.productnumber); } }]);
+    });
   });
+}
+function shortName(n) { return String(n || "").replace(/^\((synthetic( desc)?)\)\s*/i, ""); }
+// BY: type-ahead part search; parts that fit the WO tool's platform first, superseded parts marked
+var PH = [], PT = null;
+function platform() {
+  var t = [A && LK.fv(A, "_msdyn_product_value"), A && A.lam_configasmaintained, W && LK.fv(W, "_msdyn_customerasset_value")].filter(Boolean).join(" ");
+  var m = /(Kiyo\s*\w+|Vantex\s*\w+|Flex\s*\w+|Vector\s*\w+|Striker\s*\w*|Altus\s*\w*|Sense\.i\s*\w*)/i.exec(t);
+  return m ? m[1].replace(/\s+/g, " ").toLowerCase() : "";
+}
+function hideHits() { LK.$("#phits").style.display = "none"; }
+function partSearch() {
+  var v = LK.$("#pchk").value.trim();
+  if (v.length < 3) { hideHits(); return; }
+  var s = v.replace(/'/g, "''"), plat = platform();
+  q("product", "?$select=productid,productnumber,name,lam_compatibleconfigs,lam_spareeligible,_lam_supersededby_value&$filter=productnumber ne null and (contains(productnumber,'" + s + "') or contains(name,'" + s + "'))&$orderby=productnumber&$top=40").then(function (r) {
+    if (LK.$("#pchk").value.trim() !== v) { return; }
+    PH = r.filter(function (p) { return p.lam_spareeligible !== false; }).map(function (p) {
+      p._fit = !!(plat && String(p.lam_compatibleconfigs || "").toLowerCase().indexOf(plat) >= 0); return p;
+    }).sort(function (a, b) { return (b._fit - a._fit) || String(a.productnumber).localeCompare(String(b.productnumber)); }).slice(0, 12);
+    LK.$("#phits").innerHTML = PH.length ? PH.map(function (p, i) {
+      return '<div class="phit" data-i="' + i + '"><b>' + E(p.productnumber) + "</b> " + E(shortName(p.name)) +
+        (p._lam_supersededby_value ? " " + pill("superseded", "warn") : "") + (p._fit ? " " + pill("fits this tool", "ok") : "") + "</div>";
+    }).join("") : '<div class="phit lk-muted">No spare part matches</div>';
+    LK.$("#phits").style.display = "block";
+  });
+}
+function wirePartSearch() {
+  var inp = LK.$("#pchk");
+  inp.addEventListener("input", function () { clearTimeout(PT); PT = setTimeout(partSearch, 250); });
+  // A barcode scanner types the number and sends Enter: run Check part directly
+  inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); hideHits(); checkPart(); } else if (e.key === "Escape") { hideHits(); } });
+  LK.$("#phits").addEventListener("click", function (e) {
+    var h = e.target.closest(".phit[data-i]"); if (!h) { return; }
+    inp.value = PH[+h.getAttribute("data-i")].productnumber; hideHits(); checkPart();
+  });
+  document.addEventListener("click", function (e) { if (!e.target.closest(".psearch")) { hideHits(); } });
 }
 function requestParts() {
   var lines = Array.prototype.map.call(document.querySelectorAll("#lines tr"), function (tr) {
@@ -198,7 +244,7 @@ function render() {
     if (w._lam_fieldchange_value) { notice(w); }
     return Promise.all([
       q("lam_wocharge", "?$select=lam_name,lam_linetype,lam_coverage,lam_chargestatus,lam_qty,lam_hours,lam_amountusd,lam_resource,lam_serialremoved,lam_serialnew,lam_commitdate,lam_extref,lam_ibrule,lam_reason,_lam_product_value&$filter=_lam_workorder_value eq " + id + "&$orderby=createdon asc"),
-      LK.X().WebApi.retrieveRecord("msdyn_customerasset", w._msdyn_customerasset_value, "?$select=lam_equipmentid,lam_toolstatus,_msdyn_functionallocation_value,lam_configasmaintained,lam_configasshipped").catch(function () { return {}; }),
+      LK.X().WebApi.retrieveRecord("msdyn_customerasset", w._msdyn_customerasset_value, "?$select=lam_equipmentid,lam_toolstatus,_msdyn_functionallocation_value,_msdyn_product_value,lam_configasmaintained,lam_configasshipped").catch(function () { return {}; }),
       q("lam_fsrule", "?$select=lam_ruleid,lam_name,lam_ruletype,lam_ruleoutcome,lam_condition,lam_ruleactive&$orderby=lam_ruleid"),
       w._msdyn_parentworkorder_value ? LK.X().WebApi.retrieveRecord("msdyn_workorder", w._msdyn_parentworkorder_value, "?$select=msdyn_name,_msdyn_workordertype_value").catch(function () { return null; }) : null
     ]);
@@ -279,6 +325,7 @@ function fieldChanges() {
 }
 
 LK.buttons(LK.$("#pchkb"), [{ label: "Check part", cls: "ghost", icon: "layers", fn: checkPart }]);
+wirePartSearch();
 LK.buttons(LK.$("#pacts"), [{ label: "Request parts", cls: "primary", icon: "package", fn: requestParts }]);
 LK.buttons(LK.$("#tacts"), [{ label: "Capture lines", cls: "primary", icon: "receipt", fn: function () {
   run("S5bCaptureLine", { travel: Number(LK.$("#trv").value) || 0, expenses: Number(LK.$("#exp").value) || 0, expenseNote: LK.$("#expn").value }, LK.$("#tres"), "Capturing labor, parts, travel and expenses...");
