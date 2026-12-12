@@ -338,7 +338,7 @@ write("work_order_labor", [
 ])
 write("warranty_claims", [dict(id="WC-5501", wo="34534", asset="45643", parts="716-23989-009 Si HER, serial (synthetic) SH-88123", failure="Premature failure of Silicon HER; etch rate deviation", labor=8, decision="Pending", owner="(synthetic) Warranty Administrator", status="Submitted", note="(synthetic claim ID) S5 5.5")])
 write("field_changes", [
-    dict(id="PCN-6001", type="Product Change Notice", pcn="PCN-6001", tools="", parts="", timing="Customer 2 confirmed Q2 2027 window", status="Draft", note="(synthetic) S5 5.6: Teamcenter released FCO-2026-131 (Akara BX ESC helium manifold). Scope not yet determined: run Find affected tools."),
+    dict(id="PCN-6001", type="Product Change Notice", pcn="PCN-6001", tools="", parts="", timing="Customer 2 proposed Q2 2027, not yet confirmed", status="Draft", note="(synthetic) S5 5.6: Teamcenter released FCO-2026-131 (Akara BX ESC helium manifold). Scope not yet determined: run Find affected tools."),
     dict(id="LN-4401", type="Part Lifecycle Notice", pcn="", tools="", parts="716-23455-020 -> 716-23455-021", effective=xl(46388), disposition="Convert open order lines to successor", status="Complete", note="(synthetic) S4 4.4"),
 ])
 

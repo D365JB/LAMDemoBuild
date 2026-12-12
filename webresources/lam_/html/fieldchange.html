@@ -147,7 +147,10 @@ function draw(d) {
   var sched = aff.filter(function (t) { return woBy[t.equipmentId] && done.indexOf(t) < 0; });
   var inScope = aff.length + okT.length, compliant = okT.length + done.length;
   var pct = inScope ? Math.round(compliant / inScope * 100) : (f.lam_compliancepct || 0);
-  var stage = pct === 100 && inScope ? 4 : d.wos.length ? 3 : tc ? (f.lam_customertiming ? 2 : 1) : 0;
+  // the window only counts once the customer's confirmation is recorded (S5bFCWindow writes "recorded by"); a completed pilot WO is not a campaign
+  var confirmed = /recorded by/i.test(f.lam_customertiming || "");
+  var campaign = aff.some(function (t) { var w = woBy[t.equipmentId]; return w && WO_DONE.indexOf(w.msdyn_systemstatus) < 0; });
+  var stage = pct === 100 && inScope ? 4 : !tc ? 0 : !confirmed ? 1 : campaign ? 3 : 2;
 
   var brief = /(FCO-[\d-]+)\s*\(([^)]+)\)/.exec(f.lam_criteria || "");
   var title = tc ? tc.title.replace(/^\(synthetic\)\s*/, "") : brief ? brief[2] + " (" + brief[1] + ")" : "Product change " + (f.lam_pcn || f.lam_name);
@@ -170,7 +173,7 @@ function draw(d) {
     btns.push({ label: f.lam_priorityrank ? "Re-rank tools" : "Prioritize tools", cls: f.lam_priorityrank ? "" : "ai", icon: "target",
       fn: function () { s5bRun("S5bFCPrioritize", {}, fb, "Ranking affected tools by criticality and risk..."); } });
     btns.push({ label: "Confirm customer window", icon: "calendar", fn: function () {
-      s5bRun("S5bFCWindow", { window: "Q2 2027 (Apr-Jun, weekend tool-down slots)", contact: "(synthetic) Customer 2 fab manager, Fab 12A", date: new Date().toISOString().slice(0, 10) },
+      s5bRun("S5bFCWindow", { window: "Q2 2027 (Apr-Jun)", contact: "(synthetic) Customer 2 fab manager, Fab 12A", date: new Date().toISOString().slice(0, 10) },
         fb, "Recording the customer's confirmed window...");
     } });
   }
@@ -216,7 +219,7 @@ function draw(d) {
               '<span class="lk-btn sm" data-verify="' + w.msdyn_workorderid + '" style="cursor:pointer;font-size:12px;color:var(--brand)">' + LK.icon("shield-check", { size: 12 }) + ' Verify &amp; close</span>')
           : pill("Needs change", "warn");
       } else {
-        side = pill(t.status === "COMPLIANT" ? "Compliant" : "Not applicable", t.status === "COMPLIANT" ? "ok" : "");
+        side = t.status === "COMPLIANT" ? pill("Compliant", "ok") : !t.configAsMaintained ? pill("Check configuration", "warn") : pill("Not applicable", "");
       }
       // after a verified closure the tool is at the fixed BOM revision (Teamcenter as-maintained), not the where-used snapshot
       var bom = isDone && tc.appliesTo ? tc.appliesTo.fixedInBom : t.bomRevision;
@@ -270,12 +273,17 @@ function draw(d) {
       (na.length ? '<div><i class="sw" style="background:#d7dade"></i>Not applicable<b>' + na.length + '</b></div>' : "") + '</div></div></div>';
   }
   if (d.wos.length) {
-    var ws = d.wos.map(function (w) { return { w: w, a: dd(w.msdyn_timefrompromised), b: dd(w.msdyn_timetopromised) }; }).filter(function (x) { return x.a && x.b; });
+    var ws = d.wos.map(function (w) { return { w: w, a: dd(w.msdyn_timefrompromised), b: dd(w.msdyn_timetopromised) }; }).filter(function (x) { return x.a && x.b; })
+      .sort(function (x, y) { return x.a - y.a; });
+    // anchor the quarter on the first open visit so the completed pilot does not pull the axis back to its own quarter
+    var firstOpen = ws.filter(function (x) { return WO_DONE.indexOf(x.w.msdyn_systemstatus) < 0; })[0];
+    var anchor = (firstOpen || ws[0] || {}).a;
+    var qs = anchor && new Date(anchor.getFullYear(), Math.floor(anchor.getMonth() / 3) * 3, 1), qe = qs && new Date(qs.getFullYear(), qs.getMonth() + 3, 0);
+    if (firstOpen) { ws = ws.filter(function (x) { return x.b >= qs && x.a <= qe; }); }
     if (ws.length) {
-      var qs = new Date(ws[0].a.getFullYear(), Math.floor(ws[0].a.getMonth() / 3) * 3, 1), qe = new Date(qs.getFullYear(), qs.getMonth() + 3, 0);
       var span = qe - qs || 1;
-      R += '<div class="lk-card" style="margin-top:12px"><div class="h">' + LK.icon("calendar", { size: 16 }) + '<span class="lk-grow">Customer window</span><span class="lk-small lk-faint">' +
-        LK.esc(f.lam_customertiming || "") + '</span></div><div class="gantt">' + ws.map(function (x) {
+      R += '<div class="lk-card" style="margin-top:12px"><div class="h">' + LK.icon("calendar", { size: 16 }) + '<span class="lk-grow">Customer window</span></div>' +
+        (f.lam_customertiming ? '<div class="lk-small lk-faint" style="margin:-4px 0 8px;overflow-wrap:anywhere">' + LK.esc(f.lam_customertiming) + '</div>' : "") + '<div class="gantt">' + ws.map(function (x) {
           var l = Math.max(0, (x.a - qs) / span * 100), wd = Math.max(2.5, (x.b - x.a) / span * 100), isDone = WO_DONE.indexOf(x.w.msdyn_systemstatus) >= 0;
           return '<div class="row"><span class="lbl">' + LK.esc(eqOf(lk(x.w, "_msdyn_customerasset_value"))) + '</span><div class="lane"><i class="bar ' + (isDone ? "done" : "") +
             '" style="left:' + l + '%;width:' + wd + '%" title="WO ' + LK.esc(x.w.msdyn_name) + '"></i></div></div>';

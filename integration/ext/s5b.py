@@ -922,7 +922,7 @@ def s5b_fcwindow(log_id, log):
         booked = _q(f"bookableresourcebookings?$select=bookableresourcebookingid&$filter=_msdyn_workorder_value eq {w['msdyn_workorderid']}&$top=1")
         if eq in eqs and not w.get("lam_fcverified") and not booked:
             ws = start + dt.timedelta(days=7 + eqs.index(eq) * slot)
-            body.update(msdyn_timefrompromised=ws.isoformat(), msdyn_timetopromised=(ws + dt.timedelta(days=days)).isoformat())
+            body.update(msdyn_timefrompromised=f"{ws.isoformat()}T16:00:00Z", msdyn_timetopromised=f"{(ws + dt.timedelta(days=days)).isoformat()}T16:00:00Z")
             moved.append(f"{eqs.index(eq) + 1}. {eq} WO {w['msdyn_name']} from {ws:%d %b %Y}")
         dv("PATCH", f"msdyn_workorders({w['msdyn_workorderid']})", body)
     moved.sort()

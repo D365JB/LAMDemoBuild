@@ -141,7 +141,7 @@ function draw(d) {
     stat("Claimed", usd(claimed), d.prods.length + " part line(s) + " + laborH + " h labor"),
     stat("Warranty credit", decided ? usd(v.credit) : "-", decided ? Math.round(v.credit / (claimed || 1) * 100) + "% of the claim" : "Decided by evidence", decided ? "ok" : ""),
     bills.length ? stat("Billed to customer", usd(billed), (brId ? brId + " \u00b7 " : "") + bills.length + " uncovered line(s) via SAP", "warn")
-      : stat("Not claimable", decided ? usd(Math.max(0, claimed - v.credit)) : "-", decided ? rej.length + " line(s) with a reason" : "PM work stays under the contract"),
+      : stat("Not claimable", decided ? usd(Math.max(0, claimed - v.credit)) : "-", decided ? rej.length + " line(s) with a reason" : "Parts and labour without premature-failure evidence (R-WAR-03)"),
     stat("Quality loop", ids.length ? ids[0] : "Not raised", ids.length > 1 ? "+ " + ids.slice(1).join(", ") : decided ? "ComplianceQuest" : "NCR raised on decision", ids.length ? "info" : "")
   ].join("");
 

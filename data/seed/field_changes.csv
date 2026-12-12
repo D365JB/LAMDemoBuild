@@ -1,3 +1,3 @@
 id,type,pcn,tools,parts,timing,status,note,effective,disposition
-PCN-6001,Product Change Notice,PCN-6001,,,Customer 2 confirmed Q2 2027 window,Draft,(synthetic) S5 5.6: Teamcenter released FCO-2026-131 (Akara BX ESC helium manifold). Scope not yet determined: run Find affected tools.,,
+PCN-6001,Product Change Notice,PCN-6001,,,"Customer 2 proposed Q2 2027, not yet confirmed",Draft,(synthetic) S5 5.6: Teamcenter released FCO-2026-131 (Akara BX ESC helium manifold). Scope not yet determined: run Find affected tools.,,
 LN-4401,Part Lifecycle Notice,,,716-23455-020 -> 716-23455-021,,Complete,(synthetic) S4 4.4,2027-01-01,Convert open order lines to successor

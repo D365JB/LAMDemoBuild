@@ -331,7 +331,7 @@ QUOTE_UI = {
             {"name": "lam_wctab_det", "label": "Claim Details", "columns": [
                 ("lam_wcsec_det", "Claim", [
                     ("lam_claimstatus", "Claim Status"), ("lam_workorder", "Work Order"), ("lam_asset", "Asset"),
-                    ("lam_laborhours", "Labor Hours"), ("lam_parts", "Covered Parts / Serials")]),
+                    ("lam_laborhours", "Warranty labor hours"), ("lam_parts", "Covered Parts / Serials")]),
                 ("lam_wcsec_dec", "Decision", [
                     ("lam_decision", "Decision"), ("lam_decisionowner", "Decision Owner"), ("lam_cqncrid", "ComplianceQuest NCR ID"),
                     ("lam_failurecontext", "Failure Context")])]},

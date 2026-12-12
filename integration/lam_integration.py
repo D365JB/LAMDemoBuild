@@ -6338,7 +6338,9 @@ def mock_teamcenter_whereused(req, fx):
         rec = fx.get("asMaintained", {}).get(t["equipmentId"], {})
         bom = rec.get("bom", ap["baseBom"])
         row = {**t, "bomRevision": bom, "installedUpgrades": rec.get("installedUpgrades")}
-        if (t.get("configAsMaintained") or "").lower() != ap["config"].lower():
+        if not (t.get("configAsMaintained") or "").strip():
+            row.update(status="NOT_APPLICABLE", reason="No configuration on record: check the tool before ruling it out.")
+        elif (t.get("configAsMaintained") or "").lower() != ap["config"].lower():
             row.update(status="NOT_APPLICABLE", reason=f"Configuration {t.get('configAsMaintained') or '-'} is outside the change ({ap['config']}).")
         elif bom >= ap["fixedInBom"]:
             row.update(status="COMPLIANT", reason=f"Already compliant: BOM revision {bom}" + (f", {rec['installedUpgrades']}" if rec.get("installedUpgrades") else "") + ".")
@@ -6389,6 +6391,9 @@ def fs_createcampaignwos(log_id, log):
     _, ch = _fc_change(fc)
     if not ch:
         return _done(log_id, f"{fc['lam_name']}: no released change in Teamcenter for this notice.", failed=True)
+    # campaign WOs need the customer's confirmed window (S5bFCWindow records it as "...; recorded by <user>")
+    if "recorded by" not in (fc.get("lam_customertiming") or "").lower():
+        return _done(log_id, f"{fc['lam_name']}: the customer hasn't confirmed the window yet. No work orders created.", failed=True)
     test = _fc_zz(fc["lam_name"])
     start, end = _quarter(fc.get("lam_customertiming"))
     slot = max(7, ((end - start).days - 14) // max(len(eqs), 1))
@@ -6418,7 +6423,7 @@ def fs_createcampaignwos(log_id, log):
         body = {"msdyn_name": wno, "msdyn_workordersummary": f"{fc['lam_name']} field change on {eq}: {ch['title']}. {ch['reason']}"[:4000],
                 "msdyn_instructions": f"{FS_SIG} for campaign {fc['lam_name']} ({ch['fco']}). Lam-funded; customer window {fc.get('lam_customertiming') or ''}.",
                 "lam_entitlementstatus": ENT_ST["Covered"], "lam_billingbasis": BILL["Entitled"], "lam_schedulestatus": SCHED["Released"],
-                "lam_procedureref": ch["fco"], "msdyn_timefrompromised": ws.isoformat(), "msdyn_timetopromised": we.isoformat()}
+                "lam_procedureref": ch["fco"], "msdyn_timefrompromised": f"{ws.isoformat()}T16:00:00Z", "msdyn_timetopromised": f"{we.isoformat()}T16:00:00Z"}
         for attr, es, rid in (("msdyn_serviceaccount", "accounts", a["_msdyn_account_value"]), ("msdyn_billingaccount", "accounts", a["_msdyn_account_value"]),
                               ("msdyn_pricelist", "pricelevels", pl), ("transactioncurrencyid", "transactioncurrencies", cur),
                               ("msdyn_workordertype", "msdyn_workordertypes", wot), ("msdyn_primaryincidenttype", "msdyn_incidenttypes", inc),

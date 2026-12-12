@@ -748,7 +748,7 @@ Lam.Integration = (function () {
     }
 
     function canCreateCampaignWos(fc) {
-        return fc.ui.getFormType() !== 1 && val(fc, "lam_fcstatus") === FC_CONFIRM && !!val(fc, "lam_affectedtools") && !!val(fc, "lam_customertiming");
+        return fc.ui.getFormType() !== 1 && val(fc, "lam_fcstatus") === FC_CONFIRM && !!val(fc, "lam_affectedtools") && /recorded by/i.test(val(fc, "lam_customertiming") || "");
     }
 
     /* Form onLoad for the Act V forms (work order, case, warranty claim): hands the form context to every lam_ HTML tab so its
