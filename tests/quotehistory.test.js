@@ -30,7 +30,7 @@ const lines = [
 ];
 
 function harness(overrides = {}) {
-    const nodes = {}, calls = [], writes = [], downloads = [], buttons = [], entitlementLinks = [], opened = [], navigation = [], notifications = [], timers = [], renewalLinks = [];
+    const nodes = {}, calls = [], writes = [], downloads = [], buttons = [], entitlementLinks = [], opened = [], navigation = [], notifications = [], timers = [], renewalLinks = [], approvals = [];
     const esc = text => String(text ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
     const element = selector => nodes[selector] ||= {
         innerHTML: "", textContent: "", style: {}, value: "",
@@ -56,6 +56,10 @@ function harness(overrides = {}) {
     const api = {
         retrieveRecord: async (entity, id, query) => {
             calls.push({ entity, id, query });
+            if (overrides.record) {
+                const result = await overrides.record(entity, id, query);
+                if (result !== undefined) { return result; }
+            }
             if (entity === "annotation") { return { documentbody: "aHRtbA==", filename: "V1.html", mimetype: "text/html" }; }
             if (entity === "quote") { return row; }
             if (entity === "msdyn_agreement") { return overrides.agreement; }
@@ -106,13 +110,81 @@ function harness(overrides = {}) {
             param: () => overrides.agreement ? "msdyn_agreement" : "quote",
             icon: () => "", fv: (r, key) => r[key] ?? "", day: value => value || "", ago: () => "recently",
             open: (entity, id) => opened.push({ entity, id }),
+            approval: async id => { approvals.push(id); return overrides.approval?.(id); },
             toast: message => notifications.push(message),
             get: async (entity, query) => (await api.retrieveMultipleRecords(entity, query)).entities
         }
     });
     vm.runInContext(historyScript, context);
-    return { context, helper: context.LQH, row, element, calls, writes, downloads, buttons, api, entitlementLinks, opened, navigation, notifications, timers, renewalLinks };
+    return { context, helper: context.LQH, row, element, calls, writes, downloads, buttons, api, entitlementLinks, opened, navigation, notifications, timers, renewalLinks, approvals };
 }
+
+test("agreement Approve deal opens the linked deal's existing approval card and refreshes without leaving Contract Desk", async () => {
+    const agreement = { msdyn_agreementid: "agreement", lam_contractnumber: "345346", _lam_quote_value: "accepted-quote" };
+    let closeCard;
+    const h = harness({
+        agreement, current: { _opportunityid_value: "accepted-cid" }, cid: { _lam_deal_value: "related-deal" },
+        approval: () => new Promise(resolve => { closeCard = resolve; })
+    });
+    vm.runInContext(inline("gap_s3_desk.html"), h.context);
+    await settle();
+    assert.match(h.element("#app").innerHTML, /id="neg"[^>]*>Receive negotiated change<\/button>.*id="approveDeal"[^>]*>Approve deal<\/button>.*id="exe"[^>]*>Execute in Icertis<\/button>/);
+    const button = h.element("#approveDeal");
+    const action = button.onclick();
+    await settle();
+    assert.equal(button.disabled, true);
+    await button.onclick();
+    assert.deepEqual(h.approvals, ["related-deal"]);
+    assert.ok(h.calls.some(call => call.entity === "quote" && call.id === "accepted-quote"));
+    assert.ok(h.calls.some(call => call.entity === "opportunity" && call.id === "accepted-cid"));
+    agreement.lam_activationstatus = "Legal decision recorded; ready to execute";
+    closeCard();
+    await action;
+    assert.equal(button.disabled, false);
+    assert.equal(h.calls.filter(call => call.entity === "msdyn_agreement").length, 2);
+    assert.match(h.element("#app").innerHTML, /Legal decision recorded; ready to execute/);
+    assert.deepEqual(h.opened, []);
+    assert.deepEqual(h.writes, []);
+});
+
+test("agreement deal approval reports missing quote, opportunity or deal links instead of choosing another record", async () => {
+    for (const missing of ["quote", "opportunity", "deal"]) {
+        const h = harness({
+            agreement: { msdyn_agreementid: "agreement", _lam_quote_value: missing === "quote" ? null : "accepted-quote" },
+            current: { _opportunityid_value: missing === "opportunity" ? null : "cid" },
+            cid: { _lam_deal_value: missing === "deal" ? null : "deal" }
+        });
+        vm.runInContext(inline("gap_s3_desk.html"), h.context);
+        await settle();
+        await h.element("#approveDeal").onclick();
+        assert.match(h.notifications[0], /Could not review the deal approval: .*no .*linked/);
+        assert.equal(h.element("#approveDeal").disabled, false);
+        assert.deepEqual(h.approvals, []);
+        assert.deepEqual(h.writes, []);
+    }
+});
+
+test("agreement deal approval read, dialog and refresh errors are visible and allow retry", async () => {
+    for (const failing of ["quote", "opportunity", "dialog", "refresh"]) {
+        let agreementReads = 0;
+        const h = harness({
+            agreement: { msdyn_agreementid: "agreement", _lam_quote_value: "accepted-quote" },
+            record: (entity) => {
+                if (entity === "msdyn_agreement") { agreementReads++; }
+                if (entity === failing || failing === "refresh" && entity === "msdyn_agreement" && agreementReads > 1) {
+                    throw new Error(failing + " unavailable");
+                }
+            },
+            approval: () => { if (failing === "dialog") { throw new Error("dialog unavailable"); } }
+        });
+        vm.runInContext(inline("gap_s3_desk.html"), h.context);
+        await settle();
+        await h.element("#approveDeal").onclick();
+        assert.equal(h.notifications[0], "Could not review the deal approval: " + failing + " unavailable");
+        assert.equal(h.element("#approveDeal").disabled, false);
+        assert.deepEqual(h.writes, []);
+    }
+});
 
 test("family history is scoped, version-labelled and available on V2 without opening V1", async () => {
     const h = harness({ family: [old, current, { ...old, quoteid: "other", _opportunityid_value: "other" },

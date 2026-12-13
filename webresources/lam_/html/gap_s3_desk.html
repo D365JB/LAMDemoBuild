@@ -320,7 +320,7 @@
       (a.lam_renewalleaddays || 120) + '" /><span class="mut">window opens ' + d10(a.lam_renewalwindowstart) + '</span><button class="lk-btn" id="save">Save settings</button></div></div>' +
       '<div class="grid2"><div class="lk-card box"><h3>' + LK.icon("history", { size: 15 }) + " Icertis status events</h3>" + (evs || '<div class="mut">No events yet.</div>') +
       '<div class="row"><input class="w" id="clause" placeholder="Customer redline (negotiated change)" value="Service credits capped at 10% of the annual fee" /><button class="lk-btn" id="neg">Receive negotiated change</button>' +
-      '<button class="lk-btn" id="exe">Execute in Icertis</button></div></div>' +
+      '<button class="lk-btn" id="approveDeal">Approve deal</button><button class="lk-btn" id="exe">Execute in Icertis</button></div></div>' +
       '<div class="lk-card box"><h3>' + LK.icon("inbox", { size: 15 }) + " Customer PO</h3>" +
       '<div class="mut">' + (a.lam_ponumber ? "PO " + esc(a.lam_ponumber) + " &middot; ref " + esc(a.lam_pocontractref || "none") + " &middot; " + money(a.lam_poamount, 1) : "No PO received yet.") + "</div>" +
       '<div class="row"><input id="po" placeholder="PO number" value="' + esc(a.lam_ponumber || "PO-4500") + '" style="width:120px" /><input id="poref" placeholder="Contract ref on PO" value="" style="width:130px" />' +
@@ -356,6 +356,23 @@
     });
     on("#save", function () { run(SYS.engine, "ContractSettings", "Saving activation trigger and renewal lead time", { trigger: val("#trig"), leadDays: val("#lead") }, "lam_agreement@odata.bind"); });
     on("#neg", function () { run(SYS.icertis, "NegotiatedChange", "Icertis: negotiated change on " + a.lam_contractnumber, { clause: val("#clause") }, "lam_agreement@odata.bind"); });
+    on("#approveDeal", function () {
+      var button = LK.$("#approveDeal");
+      if (button.disabled) { return; }
+      button.disabled = true;
+      return Promise.resolve().then(function () {
+        if (!a._lam_quote_value) { throw new Error("This agreement has no accepted quote linked. Complete customer acceptance first."); }
+        return X().WebApi.retrieveRecord("quote", a._lam_quote_value, "?$select=_opportunityid_value");
+      }).then(function (q) {
+        if (!q._opportunityid_value) { throw new Error("The agreement's accepted quote has no opportunity linked."); }
+        return X().WebApi.retrieveRecord("opportunity", q._opportunityid_value, "?$select=_lam_deal_value");
+      }).then(function (cid) {
+        if (!cid._lam_deal_value) { throw new Error("The accepted quote's opportunity has no deal linked."); }
+        return LK.approval(cid._lam_deal_value);
+      }).then(loadAgreement).catch(function (e) {
+        LK.toast("Could not review the deal approval: " + e.message, 6000);
+      }).then(function () { button.disabled = false; });
+    });
     on("#exe", function () { run(SYS.icertis, "Execute", "Icertis: execute " + a.lam_contractnumber, null, "lam_agreement@odata.bind"); });
     on("#rpo", function () { run(SYS.engine, "ReceivePO", "Customer PO " + val("#po"), { po: val("#po"), contractRef: val("#poref"), amount: val("#poamt") }, "lam_agreement@odata.bind"); });
     on("#chk", function () { run(SYS.engine, "BookingCheck", "Services clean booking checklist for " + a.lam_contractnumber, null, "lam_agreement@odata.bind"); });
