@@ -98,6 +98,8 @@ def seed(L, ctx):
             bind(body, "opportunity", "lam_functionallocation", "msdyn_functionallocations", fab)
             bind(body, "opportunity", "lam_shipto", "msdyn_functionallocations", ship)
         ctx["opp"][key] = write("opportunities", "opportunityid", existing[key], body)
+        if hasattr(L, "opportunity_ids"):
+            L.opportunity_ids.add(ctx["opp"][key])
 
     qbody = {
         "name": f"Quote {QUOTE}", "lam_quoteversionid": QUOTE, "lam_versiontype": M.ch("quote", "lam_versiontype", "Configured"),

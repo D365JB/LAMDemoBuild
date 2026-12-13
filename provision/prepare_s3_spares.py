@@ -1,7 +1,7 @@
 """Create only the isolated Scene 3.3a chain; never reset an existing rehearsal."""
 import argparse
 
-from load_seed import Api, Loader
+from load_seed import Api, Loader, finalize_opportunities
 from seed_ext.s3_spares import CID, DEAL, QUOTE, records, seed
 
 
@@ -25,6 +25,7 @@ def prepare(api, apply=False):
     if apply:
         ctx = {key: {} for key in ("acct", "fab", "prod", "opp", "quote")}
         seed(loader, ctx)
+        finalize_opportunities(loader)
         if loader.fail:
             raise RuntimeError(f"Scene 3.3a preparation failed: {loader.fail}")
     else:

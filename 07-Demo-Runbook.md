@@ -35,6 +35,32 @@ is available). It moves back one stage on the active native process, so Software
 It is absent at the first stage and remains available when a forward gate is incomplete. Native stage-change handling
 saves the new position; moving back does not submit or approve a gate or undo business actions already completed.
 
+**Opportunity data and reset consistency:** the shared policy in `provision/opportunity_state.py` sets explicit
+scenario entry stages after all selected reset steps/extensions have finished. It only finalizes opportunities written
+by that reset, not unrelated legacy records. Ready-to-transact scenarios start at Commercial / Negotiate; transactions
+with booked value are at Ramp. Gate demonstrations deliberately remain earlier: 90006/90008 at Qualification,
+23466 at Qualification, 23477 at Sizing, and unconfigured services 12360/12361/12363 at Sizing.
+Software/Services still use their five-stage path. Service-generated records use the same classification/stage rules.
+Classified opportunity forms require Transaction Type and Lam Stage; unrelated unclassified records are unaffected.
+
+Deal/VPA journeys display **Draft → Deal Analysis → Approval → Approved**, not the eight equipment stages.
+Their separate Lam Stage follows actual Deal Status: Draft = Sizing; Reopened = DTOR; In Approval/Rejected = PTOR;
+Approved = Commercial / Negotiate (approval alone does not mean Ramp). Transaction Type retains an existing value;
+missing values are inferred from services/refurbished/upgrade classification, otherwise equipment-primary
+Deals/VPAs/Strategic/Package records use Tools. An ambiguous untyped Transaction is blocked, not guessed.
+
+**VPA agreement details:** Overview shows agreement terms and opportunity product lines (product/configuration,
+committed quantity and list unit price), separately from the negotiated unit-price/discount bands. The agreement
+exists before release opportunities and quotes; an empty Quotes section is not missing agreement scope.
+Creating VPA-5002 copies VPA-5001's product scope; retrying only adds missing toolsets and never overwrites existing lines.
+
+**Read-only repair preview:** `python provision/repair_opportunity_state.py --org https://forge-lam.crm.dynamics.com --out preview.json`.
+Inspect and obtain explicit approval before applying with `--apply-plan preview.json`. This is not a reset:
+only classification/stage/native-path corrections are proposed for open Lam-classified opportunities, including generated ones.
+It preserves later native progress, rejects unknown progressed stages, and refuses a preview if records/processes changed.
+No prices, approvals, balances, bookings, terms or unrelated legacy opportunities are edited. A failed correction
+is explicit and readback verifies each applied record; there is no cross-record transaction or automatic rollback.
+
 **Presenter mode (how to)**
 Each use-case header (for example **1.1** or **1.2**, not every individual scene) includes **What we're solving for**
 bullets to introduce the customer's requirement and intended outcomes before opening records. The summaries paraphrase

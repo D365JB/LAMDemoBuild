@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / "provision"))
 import prepare_s2_eval as setup
 from load_seed import Loader
 from seed_ext.s2 import BUYOUT_PO
+from provision_processes import PROCESSES, gid
 
 
 class Store:
@@ -25,9 +26,11 @@ class Store:
             "lam_slotrequests": "lam_slotrequestid", "lam_legalreviews": "lam_legalreviewid", "lam_toolrequirements": "lam_toolrequirementid"}
 
     def __init__(self):
+        self.keys = {**self.keys, **{p["uniquename"] + "es": "businessprocessflowinstanceid" for p in PROCESSES}}
         self.rows = {key: {} for key in self.keys}
         self.writes = []
         self.sequence = 0
+        self.processes = {}
 
     def add(self, es, rid, **body):
         row = {self.keys[es]: rid, "statecode": 0, **body}
@@ -35,6 +38,18 @@ class Store:
         return row
 
     def call(self, method, path, body=None, **_):
+        if path.startswith("RetrieveProcessInstances"):
+            oid = path.split("EntityId=")[1].split(",")[0]
+            process = self.processes.get(oid)
+            instance = next((r for r in self.rows.get((process or "") + "es", {}).values()
+                             if r.get("_bpf_opportunityid_value") == oid), None)
+            return {"value": [{"_processid_value": gid(process), "processstageid": instance["_activestageid_value"]}]
+                    if instance else []}
+        if path == "SetProcess":
+            oid = body["Target"]["opportunityid"]
+            self.processes[oid] = next(p["uniquename"] for p in PROCESSES if gid(p["uniquename"]) == body["NewProcess"]["workflowid"])
+            self.writes.append((method, path, "", copy.deepcopy(body)))
+            return {}
         resource, _, query = path.partition("?")
         es, _, rid = resource.partition("(")
         rid = rid.removesuffix(")")

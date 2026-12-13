@@ -84,11 +84,12 @@ jobs:
             echo "base=$base" >> "$GITHUB_OUTPUT"
             opportunity_paths=$(has '^provision/(provision_opportunity_paths|provision_processes)\.py$')
             web=$(has '^webresources/')
-            pack=$(has '^(provision/(load_seed|provision_schema|provision_processes|build_reset_pack|prepare_s3_spares|prepare_s2_eval|reset_s1_package)\.py|provision/seed_ext/|data/(seed|seed_ext|notices|po)/|agents/A07-change-assessment/tests\.jsonl)')
+            pack=$(has '^(provision/(load_seed|provision_schema|provision_processes|opportunity_state|build_reset_pack|prepare_s3_spares|prepare_s2_eval|reset_s1_package)\.py|provision/seed_ext/|data/(seed|seed_ext|notices|po)/|agents/A07-change-assessment/tests\.jsonl)')
             if [ "$opportunity_paths" = "true" ]; then web=true; pack=true; fi
             echo "web=$web" >> "$GITHUB_OUTPUT"
             echo "web_all=false" >> "$GITHUB_OUTPUT"
             app=$(has '^(integration/|agents/|infra/(main\.bicep|deploy\.ps1|pack_code\.py)$)')
+            if [ "$(has '^provision/opportunity_state\.py$')" = "true" ]; then app=true; fi
             # Force tags in the commit message, for when "Run workflow" isn't handy
             case "$COMMIT_MSG" in *"[deploy integration]"*) app=true;; esac
             echo "app=$app" >> "$GITHUB_OUTPUT"

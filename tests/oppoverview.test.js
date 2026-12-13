@@ -63,6 +63,10 @@ async function overview(opportunity, bookings = [], options = {}) {
             icon: () => "", tone: () => "", money: String, day: String,
             get: async (entity, query) => {
                 requests.push({ entity, query });
+                if (entity === "opportunityproduct") {
+                    if (options.failProducts) { throw new Error("Agreement scope unavailable"); }
+                    return options.productLines || [];
+                }
                 if (entity !== "lam_booking") { return []; }
                 if (options.failBookings) { throw new Error("Booking lookup unavailable"); }
                 const filter = /_lam_opportunity_value eq ([^& ]+)/.exec(query);
@@ -101,12 +105,47 @@ test("the installed-tool button opens the asset linked to this opportunity", asy
     assert.deepEqual(card.navigations, [{ entity: "msdyn_customerasset", id: "other-asset" }]);
 });
 
+test("Deal and VPA journeys use their four-stage approval path, not the equipment pipeline", async () => {
+    for (const kind of [520000001, 520000004]) {
+        const card = await overview({ name: "Agreement approval", lam_opptype: kind,
+            lam_dealstatus: 520000001, lam_stage: 520000005 });
+        const hero = card.elements["#hero"].innerHTML;
+        const stages = [...hero.matchAll(/class="st ([^"]*)" title="([^"]+)"/g)];
+        assert.deepEqual(stages.map(match => match[2]), ["Draft", "Deal Analysis", "Approval", "Approved"]);
+        assert.deepEqual(stages.filter(match => match[1] === "cur").map(match => match[2]), ["Approval"]);
+        assert.deepEqual(card.writes, []);
+    }
+});
+
+test("VPA Overview shows agreement products, quantity and negotiated terms without requiring a quote", async () => {
+    const card = await overview({ name: "VPA-5001", lam_opptype: 520000004, lam_dealstatus: 520000002,
+        lam_committedvolume: 3, lam_pricemin: 9500000, lam_pricemax: 10500000, lam_discountmin: 16, lam_discountmax: 24,
+        lam_termstart: "2027-01-01", lam_termend: "2029-12-31" }, [], {
+        productLines: [{ quantity: 3, priceperunit: 12500000, lam_toolconfiguration: "Kiyo GX, L6, 6 PMs",
+            "_productid_value@OData.Community.Display.V1.FormattedValue": "Kiyo GX <configured>" }]
+    });
+    const details = card.elements["#kids"].innerHTML;
+    assert.match(details, /Agreement scope and terms/);
+    assert.match(details, /Kiyo GX &lt;configured&gt;/);
+    assert.match(details, /Kiyo GX, L6, 6 PMs<\/td><td>3<\/td><td>12500000/);
+    assert.match(details, /Agreed unit price: <b>9500000 - 10500000/);
+    assert.match(details, /16%.*24%/);
+    assert.match(details, /2027-01-01.*2029-12-31/);
+    assert.match(details, /List prices below are not the negotiated agreement price/);
+    assert.match(card.requests.find(r => r.entity === "opportunityproduct").query, /_opportunityid_value eq opportunity-1/);
+    assert.deepEqual(card.writes, []);
+    const failed = await overview({ lam_opptype: 520000004 }, [], { failProducts: true });
+    assert.match(failed.elements["#kids"].innerHTML, /Could not load opportunity details: Agreement scope unavailable/);
+    const missing = await overview({ lam_opptype: 520000004 });
+    assert.match(missing.elements["#kids"].innerHTML, /No agreement product lines are recorded/);
+});
+
     function gateCommands() {
         const state = {
             stage: "Qualification", processId: "e94b7573-a72e-5dc6-8009-713f3987fda1", opportunityType: 520000000,
             config: { lam_strategicopportunityprocess: { Qualification: { approval: true, approver: "Sales Director (strategic accounts)" } } },
             path: ["Research", "Sizing", "Resourcing", "Qualification", "DTOR", "PTOR", "Commercial / Negotiate", "Ramp"],
-            tasks: [], reads: [], writes: [], notifications: []
+            tasks: [], reads: [], writes: [], notifications: [], required: {}
         };
         const fc = {
             data: {
@@ -134,6 +173,7 @@ test("the installed-tool button opens the asset linked to this opportunity", asy
             getAttribute: name => name === "name" ? { getValue: () => "Current opportunity" } :
                 name === "lam_opptype" ? { getValue: () => state.opportunityType, addOnChange() {} } :
                 name === "lam_transactiontype" ? { getValue: () => state.transactionType,
+                    setRequiredLevel: level => { state.required[name] = level; },
                     addOnChange: callback => { state.transactionChanged = callback; } } : null,
             getControl: () => null,
             ui: { clearFormNotification() {}, setFormNotification: message => state.notifications.push(message), getFormType: () => 2,
@@ -183,6 +223,19 @@ test("the installed-tool button opens the asset linked to this opportunity", asy
         vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "webresources", "lam_", "scripts", "opportunity.js"), "utf8"), context);
         return { state, fc, commands: context.Lam.Opportunity };
     }
+
+    test("classified forms require Transaction Type and Lam Stage without forcing them on legacy opportunities", async () => {
+        for (const classified of [true, false]) {
+            const { state, fc, commands } = gateCommands();
+            if (!classified) { state.opportunityType = null; }
+            const getAttribute = fc.getAttribute;
+            fc.getAttribute = name => name === "lam_stage" ? {
+                getValue: () => 520000003, setRequiredLevel: level => { state.required[name] = level; }
+            } : getAttribute(name);
+            await commands.onLoad({ getFormContext: () => fc });
+            assert.deepEqual(state.required, classified ? { lam_transactiontype: "required", lam_stage: "required" } : {});
+        }
+    });
 
     test("Previous stage follows the native full or short path and appears immediately before Next stage", async () => {
         for (const shortened of [false, true]) {

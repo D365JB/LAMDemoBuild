@@ -82,6 +82,7 @@ def g_cfg(r):
 class Loader:
     def __init__(self, api):
         self.api, self.nav_cache, self.ok, self.fail = api, {}, 0, []
+        self.opportunity_ids = set()
 
     def q(self, path):
         return self.api.call("GET", path, solution=False).get("value", [])
@@ -136,6 +137,8 @@ class Loader:
             rid = self.api.call("POST", f"{entityset}?$select={pk}", body, solution=False, prefer=True).get(pk)
             print(f"  created {label}")
         self.ok += 1
+        if entityset == "opportunities" and rid:
+            self.opportunity_ids.add(rid)
         return rid
 
     def _failed(self, label, e):
@@ -149,6 +152,8 @@ class Loader:
             return
         try:
             self.api.call("PATCH", f"{entityset}({rid})", body, solution=False)
+            if entityset == "opportunities" and {"lam_stage", "lam_transactiontype", "lam_dealstatus"} & body.keys():
+                self.opportunity_ids.add(rid)
         except RuntimeError as e:
             print(f"  warn {label}: {str(e)[:160]}")
 
@@ -1190,6 +1195,7 @@ def load_processes(L, ctx):
                 L.api.call("PATCH", f"{es}({inst})", body, solution=False)
             else:
                 L.api.call("POST", es, {**body, "bpf_opportunityid@odata.bind": f"/opportunities({oid})"}, solution=False)
+            L.opportunity_ids.add(oid)
             L.ok += 1
             print(f"  {r['oppid']} -> {defs[uname]['name']} @ {stage}")
         except RuntimeError as e:
@@ -1595,6 +1601,20 @@ def prime(L, ctx):
         ctx["uomschedule"], ctx["uom"] = sid, (u[0]["uomid"] if u else None)
 
 
+def finalize_opportunities(L):
+    """Run after the selected seed steps, including extensions, and only on records they wrote."""
+    from opportunity_state import STATE_COLUMNS, opportunity_plan, opportunity_apply
+    for oid in sorted(L.opportunity_ids):
+        found = L.q(f"opportunities?$select={STATE_COLUMNS}&$filter=opportunityid eq {oid}")
+        if not found:  # an earlier extension may have intentionally deleted a generated record
+            continue
+        plan = opportunity_plan(L.api.call, found[0], baseline=True)
+        if plan:
+            opportunity_apply(L.api.call, plan)
+            print(f"  aligned {plan['oppid']}: {plan['fields']}, {plan['process']}")
+    L.opportunity_ids.clear()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--org", required=True)
@@ -1609,6 +1629,7 @@ def main():
     for name, fn in STEPS:
         if name in only or (not only and name not in NAMED_ONLY):
             fn(L, ctx)
+    finalize_opportunities(L)
     print(f"\n{L.ok} records upserted, {len(L.fail)} failures")
     for f in L.fail:
         print("  FAIL", *f)

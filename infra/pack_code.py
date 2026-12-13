@@ -23,6 +23,9 @@ LIMIT = 120000
 def combined():
     main = open(SRC, encoding="utf-8").read()
     mods = {}
+    policy = os.path.join(HERE, "..", "provision", "opportunity_state.py")
+    mods["00_opportunity_state.py"] = open(policy, encoding="utf-8").read()
+    compile(mods["00_opportunity_state.py"], policy, "exec")
     for p in sorted(glob.glob(os.path.join(EXT, "*.py"))):
         name = os.path.basename(p)
         src = open(p, encoding="utf-8").read()

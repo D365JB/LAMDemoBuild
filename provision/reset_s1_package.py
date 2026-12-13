@@ -1,7 +1,7 @@
 """Reset only Scene 1.4a after shared-instance approval; omit --apply for a read-only preflight."""
 import argparse
 
-from load_seed import Api, FORECAST, Loader, PUBLISHED, ch, reset_scene_deal, rows
+from load_seed import Api, FORECAST, Loader, PUBLISHED, ch, finalize_opportunities, reset_scene_deal, rows
 from seed_ext.s1b import OPPS, QUOTES, SLOTS
 
 
@@ -146,6 +146,8 @@ def reset(api, apply=False):
         children = loader.q(f"opportunities?$select=lam_bookedvalue,lam_opptype&$filter=_{lookup}_value eq {rid}")
         booked = sum(c.get("lam_bookedvalue") or 0 for c in children if c["lam_opptype"] in (520000002, 520000004))
         patch("opportunities", rid, {"lam_bookedvalue": booked})
+    loader.opportunity_ids.update(opps[key]["opportunityid"] for key in ("70001", "70012", "23457", "23458"))
+    finalize_opportunities(loader)
     for es, pk, records in preserved:
         for before in records:
             after = api.call("GET", f"{es}({before[pk]})", solution=False)

@@ -6785,7 +6785,7 @@ def _run_reset(log_id, groups):
     try:
         root = _reset_pack()
         for m in list(sys.modules):
-            if m in ("load_seed", "provision_schema", "provision_processes", "make_po_pdfs", "prepare_s2_eval") or m == "seed_ext" or m.startswith("seed_ext."):
+            if m in ("load_seed", "provision_schema", "provision_processes", "opportunity_state", "make_po_pdfs", "prepare_s2_eval") or m == "seed_ext" or m.startswith("seed_ext."):
                 sys.modules.pop(m, None)
         sys.path.insert(0, os.path.join(root, "provision"))
         import load_seed as ls
@@ -6807,6 +6807,7 @@ def _run_reset(log_id, groups):
                 for name, fn in ls.STEPS:
                     if name in names:
                         fn(L, ctx)
+                ls.finalize_opportunities(L)
                 ok += L.ok
                 fails += [(g,) + tuple(f) for f in L.fail]
             except Exception as e:

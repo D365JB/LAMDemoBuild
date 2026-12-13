@@ -27,6 +27,8 @@
   .desk { white-space: pre-wrap; color: var(--ink2); font-size: 12.5px; max-height: 7.5em; overflow: hidden; }
   .desk.open { max-height: none; }
   .lk-journey { width: 100%; }
+  .agreement-lines { width: 100%; border-collapse: collapse; text-align: left; }
+  .agreement-lines th, .agreement-lines td { padding: 8px; border-bottom: 1px solid var(--line); }
 </style>
 </head>
 <body class="lk-embed" data-s2-styles="false">
@@ -50,11 +52,12 @@ function setContext(formContext, lam) {
   render();
 }
 var STAGES = ["Research", "Sizing", "Resourcing", "Qualification", "DTOR", "PTOR", "Commercial / Negotiate", "Ramp"];
+var DEAL_STAGES = ["Draft", "Deal Analysis", "Approval", "Approved"];
 var oid = LK.recordId();
 var OPP = "name,lam_oppid,lam_opptype,lam_transactiontype,lam_stage,estimatedvalue,estimatedclosedate,lam_margin,lam_margintarget,lam_marginlow,lam_marginhigh," +
   "lam_bookedvalue,lam_committedvolume,lam_bookedvolume,lam_remainingvolume,lam_committedshipdate,lam_orderreference,lam_dealstatus,lam_approvalroute," +
   "lam_dealdesksummary,lam_gatestatus,_parentaccountid_value,_lam_functionallocation_value,lam_node,lam_application,_lam_parentopportunity_value,_lam_deal_value,_lam_coveredtoolopp_value,_lam_installedasset_value," +
-  "msdyn_forecastcategory,lam_shippingapproval,lam_acceptanceresult";
+  "msdyn_forecastcategory,lam_shippingapproval,lam_acceptanceresult,lam_termstart,lam_termend,lam_pricemin,lam_pricemax,lam_discountmin,lam_discountmax";
 
 function gateItems() {
   if (!fc || !fc.data.process) { return null; }
@@ -175,10 +178,14 @@ function render() {
       if (shipping) { shipping.cls = "primary"; shipping.onComplete = refreshOverview; h += S2.bar([shipping]); }
       h += '</div>';
     }
-    var visibleStages = o.lam_transactiontype === 520000001 || o.lam_transactiontype === 520000005
+    var isDeal = o.lam_opptype === 520000001 || o.lam_opptype === 520000004;
+    var visibleStages = isDeal ? DEAL_STAGES : o.lam_transactiontype === 520000001 || o.lam_transactiontype === 520000005
       ? STAGES.filter(function (s) { return s !== "Resourcing" && s !== "DTOR" && s !== "PTOR"; }) : STAGES;
+    var currentStage = isDeal ? ({ 520000000: "Draft", 520000001: "Approval", 520000002: "Approved", 520000003: "Deal Analysis", 520000004: "Approval" })[o.lam_dealstatus] : STAGES[stage];
+    if (g && visibleStages.indexOf(g.stage) >= 0) { currentStage = g.stage; }
+    stage = visibleStages.indexOf(currentStage);
     h += '<div class="lk-journey" style="margin-top:16px">' + visibleStages.map(function (s) {
-      var i = STAGES.indexOf(s);
+      var i = visibleStages.indexOf(s);
       return '<div class="st ' + (i < stage ? "done" : i === stage ? "cur" : "") + '" title="' + LK.esc(s) + '"><div class="bar"></div><div class="nm">' +
         LK.esc(s.replace("Commercial / Negotiate", "Negotiate")) + '</div></div>'; }).join("") + '</div>';
     if (g) {
@@ -234,7 +241,7 @@ function render() {
     LK.$("#desk").innerHTML = o.lam_dealdesksummary ? '<div class="sect"><span class="lk-eyebrow">Deal desk \u00b7 AI summary</span><a class="lk-link lk-small" id="dmore">Show all</a></div>' +
       '<div class="lk-card ai"><div class="desk" id="dtext">' + LK.esc(o.lam_dealdesksummary) + '</div></div>' : "";
     if (LK.$("#dmore")) { LK.$("#dmore").onclick = function () { LK.$("#dtext").classList.add("open"); this.remove(); }; }
-    kids(type);
+    kids(type, o);
   }, function (e) { LK.$("#hero").innerHTML = '<div class="lk-empty">' + LK.esc(e.message) + '</div>'; });
 }
 
@@ -243,14 +250,31 @@ function card(entity, id, name, pill, value, sub) {
     (pill ? '<span class="lk-pill ' + LK.tone(pill) + '">' + LK.esc(pill) + '</span>' : "") + '</div><div class="v">' + LK.esc(value || "") + '</div>' +
     '<div class="lk-small lk-faint">' + LK.esc(sub || "") + '</div></div>';
 }
-function kids(type) {
+function kids(type, opportunity) {
   var sel = "?$select=name,lam_stage,estimatedvalue,lam_opptype,lam_transactiontype,lam_bookedvalue,statecode&$orderby=name asc&$top=12&$filter=";
   Promise.all([
     LK.get("opportunity", sel + "_lam_parentopportunity_value eq " + oid + " or _lam_deal_value eq " + oid),
     LK.get("quote", "?$select=name,quotenumber,totalamount,lam_versiontype,lam_quoteversionid,statecode,modifiedon&$orderby=modifiedon desc&$top=6&$filter=_opportunityid_value eq " + oid),
-    LK.get("lam_slotrequest", "?$select=lam_name,lam_slotstatus,lam_requesteddate,lam_committedshipdate&$orderby=createdon desc&$top=6&$filter=_lam_opportunity_value eq " + oid).catch(function () { return []; })
+    LK.get("lam_slotrequest", "?$select=lam_name,lam_slotstatus,lam_requesteddate,lam_committedshipdate&$orderby=createdon desc&$top=6&$filter=_lam_opportunity_value eq " + oid).catch(function () { return []; }),
+    opportunity.lam_opptype === 520000004 ? LK.get("opportunityproduct",
+      "?$select=quantity,priceperunit,lam_toolconfiguration,lam_toolset,_productid_value&$orderby=lam_toolset&$filter=_opportunityid_value eq " + oid) : []
   ]).then(function (r) {
     var h = "";
+    if (opportunity.lam_opptype === 520000004) {
+      h += '<div class="sect"><span class="lk-eyebrow">Agreement scope and terms</span></div><div class="lk-card">';
+      h += '<div class="lk-small lk-muted">Agreement scope is defined before individual release opportunities and quotes. List prices below are not the negotiated agreement price.</div>';
+      h += '<div class="lk-row wrap" style="gap:16px;margin-top:10px">' +
+        '<span>Term: <b>' + LK.esc(LK.day(opportunity.lam_termstart) || "Not set") + ' - ' + LK.esc(LK.day(opportunity.lam_termend) || "Not set") + '</b></span>' +
+        '<span>Agreed unit price: <b>' + LK.esc(opportunity.lam_pricemin == null ? "Not set" : LK.money(opportunity.lam_pricemin)) + ' - ' + LK.esc(opportunity.lam_pricemax == null ? "Not set" : LK.money(opportunity.lam_pricemax)) + '</b></span>' +
+        '<span>Discount: <b>' + LK.esc(opportunity.lam_discountmin == null ? "Not set" : opportunity.lam_discountmin + "%") + ' - ' +
+        LK.esc(opportunity.lam_discountmax == null ? "Not set" : opportunity.lam_discountmax + "%") + '</b></span></div>';
+      h += r[3].length ? '<div style="overflow-x:auto;margin-top:12px"><table class="agreement-lines"><thead><tr><th>Product</th><th>Configuration</th><th>Committed quantity</th><th>List unit price</th></tr></thead><tbody>' +
+        r[3].map(function (line) { return '<tr><td>' + LK.esc(LK.fv(line, "_productid_value")) + '</td><td>' +
+          LK.esc(line.lam_toolconfiguration || "") + '</td><td>' + LK.esc(line.quantity) + '</td><td>' +
+          LK.esc(LK.money(line.priceperunit)) + '</td></tr>'; }).join("") + '</tbody></table></div>' :
+        '<div class="lk-small" style="margin-top:12px">No agreement product lines are recorded. Review the agreement scope before creating a release.</div>';
+      h += '</div>';
+    }
     if (r[0].length) {
       h += '<div class="sect"><span class="lk-eyebrow">' + (type === "Strategic" ? "Transactions" : "Opportunities under this deal") + ' \u00b7 ' + r[0].length + '</span></div><div class="lk-grid c3">' +
         r[0].map(function (k) { return card("opportunity", k.opportunityid, k.name, LK.fv(k, "lam_stage"), LK.money(k.lam_bookedvalue || k.estimatedvalue),
@@ -270,7 +294,7 @@ function kids(type) {
     Array.prototype.forEach.call(document.querySelectorAll(".mini"), function (m) {
       m.onclick = function () { LK.open(m.getAttribute("data-e"), m.getAttribute("data-id")); };
     });
-  });
+  }, function (e) { LK.$("#kids").innerHTML = '<div class="lk-card">' + LK.esc("Could not load opportunity details: " + e.message) + '</div>'; });
 }
 render();
 </script>

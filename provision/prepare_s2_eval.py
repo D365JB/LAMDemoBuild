@@ -8,7 +8,7 @@ import io
 import os
 import sys
 
-from load_seed import Api, Loader, prime
+from load_seed import Api, Loader, prime, finalize_opportunities
 
 
 class StrictLoader(Loader):
@@ -133,6 +133,7 @@ def seed_chain(api, ctx, reset=False):
     ready = L.q(f"lam_bookings?$select=lam_bookingstatus,_lam_opportunity_value&$filter=lam_bookingid eq {bid}")
     if len(ready) != 1 or ready[0]["lam_bookingstatus"] != 520000000 or ready[0].get("_lam_opportunity_value") != oid:
         raise RuntimeError("Buy-out preparation readback failed")
+    finalize_opportunities(L)
     print("23469 / EV-23469 ready; PO 4500099136 Received, certificate ACC-23469-01 attached. No intake submitted.")
 
 

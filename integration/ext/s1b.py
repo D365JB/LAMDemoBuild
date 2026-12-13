@@ -1056,13 +1056,46 @@ VPA_COPY = ("estimatedvalue,lam_dealtype,lam_committedvolume,lam_pricemin,lam_pr
             "lam_termstart,lam_termend,lam_paymentterms,lam_costsnapshot,lam_margin,lam_agreedvolume,lam_contracttype")
 
 
+def _s1b_vpa_scope(source):
+    scope = _q("opportunityproducts?$select=quantity,priceperunit,lam_toolset,lam_toolconfiguration,_productid_value,_uomid_value"
+               f"&$filter=_opportunityid_value eq {source}")
+    if not scope:
+        raise RuntimeError(f"{S1B_VPA_SRC} has no agreement product scope; cannot finish {S1B_VPA}")
+    toolsets = [line.get("lam_toolset") for line in scope]
+    if None in toolsets or len(set(toolsets)) != len(toolsets):
+        raise RuntimeError(f"{S1B_VPA_SRC} agreement scope needs unique toolset numbers")
+    if any(not line.get("_productid_value") or not line.get("_uomid_value") or (line.get("quantity") or 0) <= 0 for line in scope):
+        raise RuntimeError(f"{S1B_VPA_SRC} agreement scope needs product, unit and positive quantity")
+    return scope
+
+
+def _s1b_copy_vpa_scope(source, target, scope=None):
+    scope = _s1b_vpa_scope(source) if scope is None else scope
+    existing = _q(f"opportunityproducts?$select=lam_toolset&$filter=_opportunityid_value eq {target}")
+    if len({line.get("lam_toolset") for line in existing}) != len(existing):
+        raise RuntimeError(f"{S1B_VPA} has duplicate agreement toolsets; inspect before retrying")
+    for line in scope:
+        if any(saved.get("lam_toolset") == line.get("lam_toolset") for saved in existing):
+            continue
+        dv("POST", "opportunityproducts", {
+            **{k: line[k] for k in ("quantity", "priceperunit", "lam_toolset", "lam_toolconfiguration") if line.get(k) is not None},
+            "ispriceoverridden": True, "opportunityid@odata.bind": f"/opportunities({target})",
+            "productid@odata.bind": f"/products({line['_productid_value']})", "uomid@odata.bind": f"/uoms({line['_uomid_value']})"})
+
+
 def s1b_create_vpa(log_id, log):
     sid = log["_lam_opportunity_value"]
     s = dv("GET", f"opportunities({sid})?$select=lam_oppid,name,_customerid_value,_parentaccountid_value,_pricelevelid_value,_ownerid_value")
-    if _s1b_opp(S1B_VPA):
+    existing = _s1b_opp(S1B_VPA)
+    if existing:
+        source = _s1b_opp(S1B_VPA_SRC, "opportunityid")
+        _s1b_copy_vpa_scope(source["opportunityid"], existing["opportunityid"])
         _done(log_id, f"{S1B_VPA} already exists.")
         return
-    src = _s1b_opp(S1B_VPA_SRC, VPA_COPY) or {}
+    src = _s1b_opp(S1B_VPA_SRC, "opportunityid," + VPA_COPY)
+    if not src:
+        raise RuntimeError(f"Source agreement {S1B_VPA_SRC} is missing")
+    scope = _s1b_vpa_scope(src["opportunityid"])
     body = {k: src.get(k) for k in VPA_COPY.split(",") if src.get(k) is not None}
     body.update({"name": f"{S1B_VPA} - Customer 1 Kiyo GX volume agreement (2027-2029)", "lam_oppid": S1B_VPA, "lam_opptype": OPPTYPE["VPA"],
                  "lam_dealstatus": DEAL["Draft"], "lam_bookedvolume": 0, "lam_remainingvolume": src.get("lam_committedvolume") or 3,
@@ -1075,6 +1108,7 @@ def s1b_create_vpa(log_id, log):
     if s.get("_pricelevelid_value"):
         body["pricelevelid@odata.bind"] = f"/pricelevels({s['_pricelevelid_value']})"
     vid = dv("POST", "opportunities?$select=opportunityid", body)["opportunityid"]
+    _s1b_copy_vpa_scope(src["opportunityid"], vid, scope)
     vol = int(src.get("lam_committedvolume") or 3)
     new_log("Kinaxis", "ForecastUpdate", {"lam_opportunity": ("opportunities", vid)}, request={
         "opportunityId": S1B_VPA, "name": body["name"], "customerId": "100245", "customer": "Customer 1", "category": "Commit",

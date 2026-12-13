@@ -206,6 +206,9 @@ Lam.Opportunity = (function () {
         var fc = ctx.getFormContext();
         var stage = ctx.getEventArgs().getStage();
         var idx = STAGES.indexOf(stage.getName());
+        if (val(fc, "lam_opptype") === OPPTYPE.Deal || val(fc, "lam_opptype") === OPPTYPE.VPA) {
+            idx = { Draft: 1, "Deal Analysis": 4, Approval: 5, Approved: 6 }[stage.getName()];
+        }
         var attr = fc.getAttribute("lam_stage");
         if (idx >= 0 && attr && attr.getValue() !== 520000000 + idx) {
             attr.setValue(520000000 + idx);
@@ -256,6 +259,12 @@ Lam.Opportunity = (function () {
         var fc = ctx.getFormContext();
         if (fc.ui.process) {
             fc.ui.process.setVisible(false);
+        }
+        if (val(fc, "lam_opptype") != null) {
+            ["lam_transactiontype", "lam_stage"].forEach(function (name) {
+                var attr = fc.getAttribute(name);
+                if (attr && attr.setRequiredLevel) { attr.setRequiredLevel("required"); }
+            });
         }
         if (!fc.data.process) {
             return;
