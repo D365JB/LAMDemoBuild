@@ -21,7 +21,7 @@ test("New Version retains required pricing context and terms on every successive
             lam_pricerounds: "Round 1: $100", lam_creditamount: 0, lam_refurbished: false, lam_onsite: 520000000,
             _productid_value: "product", _uomid_value: "unit", _lam_lineopportunity_value: "split-opportunity" }]
     };
-    const opened = [], errors = [];
+    const opened = [], navigation = [], errors = [];
     function project(row, query) {
         const fields = query.match(/\$select=([^&]+)/)[1].split(",");
         return Object.fromEntries(fields.filter(field => row[field] != null).map(field => [field, row[field]]));
@@ -53,15 +53,18 @@ test("New Version retains required pricing context and terms on every successive
                     return { id };
                 }
             },
-            Navigation: { openForm: record => opened.push(record.entityId) }
+            Navigation: {
+                openForm: record => opened.push(record.entityId),
+                navigateTo: record => { navigation.push(record); opened.push(record.entityId); }
+            }
         }
     });
     vm.runInContext(script, context);
     for (const source of ["original", "version-1"]) {
-        context.Lam.Quote.newVersion({
+        await context.Lam.Quote.newVersion({
             data: { entity: { getId: () => source }, save: async () => {} },
             ui: { setFormNotification: (...args) => errors.push(args) }
-        });
+        }, source === "original" ? "lam_qtab_studio" : undefined);
         await settle();
         const created = quotes[opened.at(-1)], line = created.quote_details[0];
         assert.equal(line.lam_overrideapprover, "Business development");
@@ -80,4 +83,9 @@ test("New Version retains required pricing context and terms on every successive
     }
     assert.deepEqual(errors, []);
     assert.equal(quotes["version-2"].lam_quoteversionid, "400123_v8");
+    assert.deepEqual(JSON.parse(JSON.stringify(navigation)), [{
+        pageType: "entityrecord", entityName: "quote", entityId: "version-1", tabName: "lam_qtab_studio"
+    }]);
+    assert.equal(quotes.original.lam_isprimary, true);
+    assert.equal(lines.original[0].lam_finalprice, 100);
 });

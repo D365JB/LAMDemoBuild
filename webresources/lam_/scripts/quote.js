@@ -88,9 +88,9 @@ Lam.Quote = (function () {
     }
 
     /* ---------- New Version ---------- */
-    function newVersion(fc) {
+    function newVersion(fc, tabName) {
         var qid = id(fc);
-        fc.data.save().then(function () {
+        return fc.data.save().then(function () {
             return Xrm.WebApi.retrieveRecord("quote", qid, "?$select=name,quotenumber,lam_quoteversionid," + COPY.join(",") +
                 ",_customerid_value,_opportunityid_value,_pricelevelid_value,_transactioncurrencyid_value");
         }).then(function (q) {
@@ -127,8 +127,9 @@ Lam.Quote = (function () {
             });
             return Xrm.WebApi.createRecord("quote", rec).then(function (r) { return { id: r.id, vid: vid }; });
         }).then(function (r) {
-            Xrm.Navigation.openForm({ entityName: "quote", entityId: r.id });
-        }, function (e) {
+            if (tabName) { return Xrm.Navigation.navigateTo({ pageType: "entityrecord", entityName: "quote", entityId: r.id, tabName: tabName }); }
+            return Xrm.Navigation.openForm({ entityName: "quote", entityId: r.id });
+        }).catch(function (e) {
             fc.ui.setFormNotification("New version failed: " + e.message, "ERROR", NOTE);
         });
     }

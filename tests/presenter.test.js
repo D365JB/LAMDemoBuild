@@ -25,7 +25,7 @@ async function presenter(agreement = null, quote = null, account = null, reset =
             get: async (entity, query) => {
                 queries.push({ entity, query });
                 if (entity === "webresource" && reset) { return [{ webresourceid: "pack" }]; }
-                return entity === "msdyn_agreement" && agreement ? [agreement] : entity === "quote" && quote ? [quote] :
+                return entity === "msdyn_agreement" && agreement ? [agreement] : entity === "quote" && quote ? (Array.isArray(quote) ? quote : [quote]) :
                     entity === "account" && account ? [account] : [];
             },
             esc: String, icon: () => "", fv: (row, field) => row[field], ago: String,
@@ -133,6 +133,35 @@ test("Scene 3.2c reports the missing prerequisite instead of opening a context-f
     assert.deepEqual(h.pages, []);
     assert.deepEqual(h.navigation, []);
     assert.deepEqual(h.notifications, ["Agreement 345346 was not found. Complete Scene 3.2b before opening its Contract Desk."]);
+});
+
+test("Scene 2.5a follows the current primary, not a fixed version, directly into Studio", async () => {
+    for (const version of [5, 12]) {
+        const h = await presenter(null, { quoteid: "primary-v" + version });
+        h.window.lamShow("2.5a");
+        await new Promise(resolve => setImmediate(resolve));
+        assert.deepEqual(h.queries, [{
+            entity: "quote",
+            query: "?$select=quoteid&$filter=startswith(lam_quoteversionid,'400123_v') and lam_isprimary eq true and opportunityid/lam_oppid eq '23456'&$top=2"
+        }]);
+        assert.deepEqual(JSON.parse(JSON.stringify(h.navigation)), [{
+            pageType: "entityrecord", entityName: "quote", entityId: "primary-v" + version, tabName: "lam_qtab_studio"
+        }]);
+        assert.match(h.elements["#scenes"].innerHTML, /Quote 400123 \(current primary\).*Start revision/);
+        assert.deepEqual(h.writes, []);
+    }
+});
+
+test("Scene 2.5a stops on a missing or ambiguous primary without falling back to an old quote", async () => {
+    for (const quotes of [null, [{ quoteid: "one" }, { quoteid: "two" }]]) {
+        const h = await presenter(null, quotes);
+        h.window.lamShow("2.5a");
+        await new Promise(resolve => setImmediate(resolve));
+        assert.deepEqual(h.navigation, []);
+        assert.equal(h.notifications.length, 1);
+        assert.match(h.notifications[0], quotes ? /duplicate primary/ : /No primary quote.*400123.*23456/);
+        assert.deepEqual(h.writes, []);
+    }
 });
 
 test("Scene 3.3a opens the current primary quote in its isolated family directly in Studio", async () => {

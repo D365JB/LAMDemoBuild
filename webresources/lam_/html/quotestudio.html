@@ -448,8 +448,9 @@ function actions(q, service) {
       if (I.canAcceptService && I.canAcceptService(fc)) { add(LK.icon("check", { size: 14 }) + " Customer accepted", needsRelease ? "" : "primary", function () { I.acceptService(fc); }); }
       if (I.canGenerateProposal && I.canGenerateProposal(fc)) { add(LK.icon("sparkles", { size: 14 }) + " Generate proposal", "ai", function () { I.generateProposal(fc); }); }
     } else {
+      if (q.lam_isprimary === true) { add(LK.icon("plus", { size: 14 }) + " Start revision", "primary", function () { return Q.newVersion(fc, "lam_qtab_studio"); }); }
       if (q.lam_configstatus !== CFG.Valid) { add(LK.icon("check", { size: 14 }) + " Validate configuration", "ai", function () { I.validateConfig(fc); }); }
-      if (I.canSubmitRevision && I.canSubmitRevision(fc)) { add(LK.icon("send", { size: 14 }) + " Submit revision", list.length ? "" : "primary", function () { I.submitRevision(fc); }); }
+      if (q.lam_isprimary !== true && I.canSubmitRevision && I.canSubmitRevision(fc)) { add(LK.icon("send", { size: 14 }) + " Submit revision", list.length ? "" : "primary", function () { I.submitRevision(fc); }); }
     }
     if (Q.canSetPrimary && Q.canSetPrimary(fc)) { add(LK.icon("star", { size: 14 }) + " Set primary", "", function () { Q.setPrimary(fc); }); }
     add(LK.icon("plus", { size: 14 }) + " New version", "ghost", function () { Q.newVersion(fc); });

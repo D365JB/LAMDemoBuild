@@ -460,6 +460,40 @@ function serviceCommands(current) {
     return { commands, fc };
 }
 
+test("equipment revisions start from the primary and remain submittable on later saved draft versions", async () => {
+    for (const version of [5, 12]) {
+        const current = { ...quote("current", "400123_v" + version, "tool", 100), lam_isprimary: true, lam_configstatus: 520000001 };
+        const result = await studio(current, [current], {}, null, {
+            lines: [{ quotedetailid: "price-line", quantity: 1, lam_finalprice: 100 }]
+        });
+        const { commands, fc } = serviceCommands(current), calls = [];
+        result.context.fc = fc;
+        result.context.Lam = {
+            Integration: { canSubmitRevision: commands.canSubmitRevision, submitRevision: () => calls.push("submit") },
+            Quote: { newVersion: (form, tab) => { assert.equal(form, fc); calls.push(tab || "default"); } }
+        };
+        result.context.actions(current, false);
+        await new Promise(resolve => setImmediate(resolve));
+        assert.match(result.elements["#acts"].innerHTML, /class="lk-btn primary" data-i="0"> Start revision/);
+        assert.doesNotMatch(result.elements["#acts"].innerHTML, /Submit revision/);
+        result.actionButtons[0].onclick();
+        assert.deepEqual(calls, ["lam_qtab_studio"]);
+        assert.match(result.elements["#acts"].innerHTML, /New version/);
+
+        const draft = { ...current, lam_isprimary: false, totalamount: 110 };
+        const draftContext = serviceCommands(draft).fc;
+        result.context.fc = draftContext;
+        result.context.actions(draft, false);
+        await new Promise(resolve => setImmediate(resolve));
+        assert.doesNotMatch(result.elements["#acts"].innerHTML, /Start revision/);
+        assert.match(result.elements["#acts"].innerHTML, /Submit revision/);
+        result.actionButtons[0].onclick();
+        assert.deepEqual(calls, ["lam_qtab_studio", "submit"]);
+        assert.equal(current.totalamount, 100);
+        assert.equal(current.lam_isprimary, true);
+    }
+});
+
 test("renewal-sweep quotes expose service acceptance using the real shared commands", async () => {
     const current = {
         ...quote("renewal", "400315_v1", "cid", 5849516.40),

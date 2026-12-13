@@ -1060,20 +1060,22 @@ Seed run.
 **Revision data:** Both **New version** and configuration-created revisions retain the existing lines' pricing method, override approver/reason, targets and price-round history, commercial context, unit and transaction linkage. Payment terms carry forward too. These are inherited data, not a new approval: the existing revision guardrails still apply. New products do not borrow another line's override evidence; complete their required pricing fields when applicable.
 
 ### Before the demo
-Run the full reset. Deal **70001** is **Approved** (20M, payment terms 30 Net). Quote **400123_v3** (opportunity 23456) is primary. Presenter mode → Scenario 2 → scene 2.5a opens 400123_v3. The Treasury approval is answered on the in-app approval card (Teams also works).
+For the original baseline and exact figures below, run the full reset: Deal **70001** is **Approved** (20M, payment terms 30 Net), and quote **400123_v3** (opportunity 23456) is primary. A reset is not required just to navigate from Scenario 1 into this scene. Presenter mode → Scenario 2 → scene 2.5a resolves the **current primary** in family **400123** on opportunity **23456**, whatever its version number, and opens **Studio**. Missing or duplicate primaries produce an explicit message instead of opening an older quote. The Treasury approval is answered on the in-app approval card (Teams also works).
 
 ### Click path and talk track
 | # | Click | Say |
 |---|---|---|
-| 1 | Quote **400123_v3** → **Studio** → **New version** | "The customer asks for a change after approval. We revise the quote as v4." |
-| 2 | On **400123_v4**: Studio → click line 1 (opens the line) → **Lam Pricing** → raise **Offered Price** by 100,000 → save (Final Price and quoted Price Per Unit follow) → back on the quote, Studio → **Submit revision** → Agent run pane (about 10 s). *Classic path:* **Submit Revision** | "A higher price is inside every approver's guardrails: discount no higher, margin and value no lower. It's auto re-approved, nobody is asked." |
-| 3 | Deal **70001** → Overview → refresh (**Approval history**) | "Gate status: auto re-approved, Business Development and Financial ADM approvals kept. Deal value 20.1M." |
-| 4 | Back on 400123_v4: *Payment Terms* = **Net 90** → save → Studio → **Submit revision** | "Now the customer wants Net 90. That's outside Treasury's guardrail of 60 days." |
+| 1 | Current primary → **Studio** → **Start revision** | "The customer asks for a change after approval. We create the next numbered draft, keeping the primary unchanged." |
+| 2 | On the **new draft**, which opens in Studio: click line 1 → **Lam Pricing** → raise **Offered Price** by 100,000 → save (Final Price and quoted Price Per Unit follow) → back on the draft, Studio → **Submit revision** → Agent run pane (about 10 s). *Classic path:* **Submit Revision** | "A higher price is inside every approver's guardrails: discount no higher, margin and value no lower. It's auto re-approved, nobody is asked." |
+| 3 | Deal **70001** → Overview → refresh (**Approval history**) | "Gate status: auto re-approved, Business Development and Financial ADM approvals kept." From the original baseline, the deal value is 20.1M. |
+| 4 | Back on the **same draft**: *Payment Terms* = **Net 90** → save → Studio → **Submit revision** | "Now the customer wants Net 90. From the original Net 30 baseline, that's outside Treasury's guardrail of 60 days." |
 | 5 | Deal 70001 → Overview → refresh: status In Approval, **Review & decide** (or Command Center → *Waiting for you*) | "Only Treasury is asked. Business Development and Financial ADM keep their approvals because their inputs didn't get worse." |
 | 6 | **Review & decide** → approval card (route shows the kept roles) → **Approve** (Ctrl+Enter) → **Done**. Alternative: Teams → approve as Treasury → deal 70001 → refresh | "Approved. The deal now carries Net 90, and the quote records who approved the revision." |
-| 7 | 400123_v4 → Studio → **Set primary**. *Classic path:* **Set as Primary** | "Now v4 is the version that books." |
+| 7 | Approved **draft** → Studio → **Set primary**. *Classic path:* **Set as Primary** | "Now this version is the version that books." |
 
-**Rule:** an approval stays valid while every input its role watches is no worse than what it approved: discount ≤, margin ≥, deal value ≥, payment days ≤. **Submit revision** (ribbon: **Submit Revision**) is only shown on a non-primary version, so submit before **Set primary**. The baseline is the primary version of the same quote (v3).
+**Rule:** an approval stays valid while every input its role watches is no worse than what it approved: discount ≤, margin ≥, deal value ≥, payment days ≤. **Submit revision** (ribbon: **Submit Revision**) remains available on saved non-primary versions regardless of version number, so submit before **Set primary**. Start the revision **before editing the price**; editing the primary directly does not turn it into a draft. **Start revision** uses the existing **New version** copier and opens the new draft in Studio. The original **New version** action remains available; service-quote actions and approval/booking rules are unchanged.
+
+**Repeated runs:** Scenario 1 shares opportunity **23456**, quote family **400123**, and deal **70001**. The dynamic scene link follows their latest primary, not the highest draft. Previously approved values and terms are not reset: exact totals depend on the current approved baseline, and Net 90 will not reopen Treasury if Net 90 was already approved. Restore the original baseline before promising the exact Treasury-only route and figures below.
 
 ### Expected outcome
 | Step | Deal 70001 | Quote 400123_v4 |
@@ -1087,7 +1089,7 @@ Full reset: `opportunities` restores deal 70001 (value, payment terms, approval 
 ### Troubleshooting
 | Symptom | Fix |
 |---|---|
-| No **Submit revision** (Studio) / **Submit Revision** (ribbon) button | The version is primary, or not saved yet. Save, then hard refresh (Ctrl+Shift+R). |
+| No **Submit revision** (Studio) / **Submit Revision** (ribbon) button | On a primary, use **Start revision** first, then edit/save the new draft and submit it before **Set primary**. An unsaved quote must be saved first. Refresh if the form still shows stale status. |
 | *"no earlier version … to compare with"* in the Integration Log | The quote is a v1 with no other version under the same opportunity. |
 | *"is not under a deal"* | The quote's opportunity has no *Deal* link (use 23456/400123). |
 

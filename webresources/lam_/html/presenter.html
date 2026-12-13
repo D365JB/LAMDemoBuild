@@ -206,7 +206,9 @@
           "Automatically re-approve changes within approved guardrails, with the reason recorded.",
           "Reopen approval for negotiation or configuration changes outside the guardrails, involving only affected approvers."
         ], [
-          { no: "2.5a", ref: "2.5", tk: "s2.5", t: "Quote revision inside vs. outside guardrails", who: "Sales Ops", c: "Quote 400123_v3 \u2192 New Version", go: quote("400123_v3") },
+          { no: "2.5a", ref: "2.5", tk: "s2.5", t: "Quote revision inside vs. outside guardrails", who: "Sales Ops", c: "Quote 400123 (current primary) \u2192 Studio \u2192 Start revision",
+            go: { e: "quote", set: "quotes", f: "startswith(lam_quoteversionid,'400123_v') and lam_isprimary eq true and opportunityid/lam_oppid eq '23456'", tab: "lam_qtab_studio", unique: true },
+            miss: "No primary quote was found for family 400123 on opportunity 23456. Select the intended primary before starting Scene 2.5a." },
           { no: "2.5b", ref: "2.10", t: "Revisions of the approved refurb quote", who: "Sales Ops", c: "Deal 70004 \u2192 Rules & Revisions (400134): config change last", go: opp("70004") }])) },
     { n: "3", t: "Service-only deal", s: "Scenario 3 \u00b7 PDF p29\u201335", checks: [dealChk("70002", "Draft", "services")],
       rs: ["services", "gaps"],
@@ -554,7 +556,8 @@
     if (s.url) { window.open(s.url, "lamportal"); return; }
     if (s.list) { LK.X().Navigation.navigateTo({ pageType: "entitylist", entityName: s.list }, { target: 1 }); return; }
     var k = KEY[s.go.e];
-    LK.get(s.go.e, "?$select=" + k + "&$filter=" + s.go.f + "&$top=1").then(function (r) {
+    LK.get(s.go.e, "?$select=" + k + "&$filter=" + s.go.f + "&$top=" + (s.go.unique ? 2 : 1)).then(function (r) {
+      if (s.go.unique && r.length > 1) { LK.toast("More than one start record matches. Resolve the duplicate primary quotes before starting this scene.", 6000); return; }
       if (r[0] && s.go.tab) { LK.X().Navigation.navigateTo({ pageType: "entityrecord", entityName: s.go.e, entityId: r[0][k], tabName: s.go.tab }); }
       else if (r[0]) { LK.open(s.go.e, r[0][k]); } else { LK.toast(s.miss || "Start record not found: run this scenario's reset", 5000); }
     }, function (e) { LK.toast(e.message, 5000); });
