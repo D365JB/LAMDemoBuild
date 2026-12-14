@@ -32,6 +32,15 @@
   .btn.p { background: var(--brand); color: #fff; border-color: var(--brand); }
   .btn.r { color: var(--bad); }
   .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .tabs { display: flex; gap: 6px; margin: 0 0 10px; flex-wrap: wrap; }
+  .tabs button { font: inherit; font-size: 12px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .tabs button.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+  details.box > summary { cursor: pointer; font-size: 14px; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 8px; }
+  details.box > summary::-webkit-details-marker { display: none; }
+  details.box > summary::after { content: "\25B8"; margin-left: auto; color: var(--ink3); }
+  details.box[open] > summary::after { content: "\25BE"; }
+  details.box[open] > summary { margin-bottom: 8px; }
+  .em td:first-child b { font-weight: 600; }
 </style>
 </head>
 <body class="lk-embed">
@@ -185,37 +194,52 @@
   function kv(k, v) { return '<div><div class="k">' + esc(k) + '</div><div class="v">' + v + "</div></div>"; }
 
   /* ------------------------------------------------------------ standalone (desk) mode */
+  var open_ = {};
+  function emNo(e) { return parseInt((/^EM-(\d+)/.exec(e.lam_expectedclassification || "") || [0, 0])[1], 10); }
   function loadDesk() {
     return Promise.all([
-      LK.get("email", "?$select=activityid,subject,lam_expectedclassification,statecode,createdon&$filter=directioncode eq false and startswith(lam_expectedclassification,'EM-')&$orderby=lam_expectedclassification asc"),
+      LK.get("email", "?$select=activityid,subject,sender,lam_expectedclassification,statecode,createdon,_regardingobjectid_value&$filter=directioncode eq false and startswith(lam_expectedclassification,'EM-')&$orderby=lam_expectedclassification asc"),
       LK.get("incident", "?$select=incidentid,lam_caseid,title,statuscode,lam_commitdate,modifiedon&$filter=startswith(lam_caseid,'SP-') or lam_caseid eq 'BL-678678'&$orderby=lam_caseid asc"),
       LK.get("lam_supplyrequest", "?$select=lam_name,lam_qty,lam_supplycommitdate,lam_srstatus,lam_cases,lam_expeditecost&$expand=lam_product($select=productnumber)"),
       LK.get("lam_sparesconfig", "?$select=lam_name,lam_area,lam_value&$orderby=lam_area asc")
     ]).then(function (r) {
-      var ems = r[0].filter(function (e) { var k = parseInt((/^EM-(\d+)/.exec(e.lam_expectedclassification) || [0, 0])[1], 10); return k >= 11; });
-      var h = '<div class="grid2"><div><div class="lk-card box"><h3>' + LK.icon("mail", { size: 14 }) + " Spares inbox - S4 requests EM-11..EM-32</h3>" +
-        '<div class="row" style="margin:0 0 8px"><button class="btn p" id="runall">Run all new</button></div><table class="t"><tr><th>Email</th><th>Expected</th><th></th></tr>' +
-        ems.map(function (e) {
-          var ref = e.lam_expectedclassification.split(":")[0];
-          return "<tr><td><b>" + esc(ref) + "</b><div class=\"mut\">" + esc(e.subject) + "</div></td><td class=\"mut\">" + esc(e.lam_expectedclassification.split(":").slice(1).join(":")) +
-            "</td><td>" + (e.statecode === 0 ? '<button class="btn" data-em="' + esc(ref) + '">Run</button>' : '<span class="tag OK">done</span>') + "</td></tr>";
-        }).join("") + "</table></div></div><div>";
-      h += '<div class="lk-card box"><h3>' + LK.icon("clipboard", { size: 14 }) + " S4 cases</h3><table class=\"t\"><tr><th>Case</th><th>Title</th><th>Status</th><th>Commit</th></tr>" +
+      var ems = r[0].filter(function (e) { return emNo(e) >= 11; });
+      var cases = {};
+      r[1].forEach(function (c) { cases[c.incidentid] = c; });
+      var shown = ems;
+      var h = '<div class="lk-row" style="margin:2px 2px 12px"><span class="lk-pill ai">' + LK.icon("sparkles", { size: 12 }) + ' Spares Intake Agent</span>' +
+        '<h2 style="margin:0;font-size:20px;font-weight:600">Spares Intake Desk</h2></div>' +
+        '<div class="grid2"><div><div class="lk-card box"><h3>' + LK.icon("mail", { size: 14 }) + " Spares inbox</h3>" +
+        '<div class="row" style="margin:0 0 8px"><button class="btn p" id="runall">Run all new</button></div><table class="t em"><tr><th>From / subject</th><th>Received</th><th>Case</th></tr>' +
+        shown.map(function (e) {
+          var ref = e.lam_expectedclassification.split(":")[0], note = e.lam_expectedclassification.split(":").slice(1).join(":").trim();
+          var c = cases[e._regardingobjectid_value];
+          var act = e.statecode === 0 ? '<button class="btn p" data-em="' + esc(ref) + '">Run agent</button>'
+            : c ? '<span class="lnk" data-case="' + c.incidentid + '">' + esc(c.lam_caseid) + '</span><div class="mut">' + esc(LK.fv(c, "statuscode")) + "</div>"
+            : '<span class="tag OK">processed</span>';
+          return '<tr title="' + esc(ref + ": " + note) + '"><td><b>' + esc(e.sender || "Customer") + '</b><div>' + esc(e.subject) + '</div><div class="mut">' + esc(ref) + "</div></td><td class=\"mut\">" +
+            esc(String(e.createdon || "").slice(0, 16).replace("T", " ")) + "</td><td>" + act + "</td></tr>";
+        }).join("") + "</table>" + (shown.length ? "" : '<div class="mut">No emails in this group.</div>') + "</div></div><div>";
+      h += '<div class="lk-card box"><h3>' + LK.icon("clipboard", { size: 14 }) + " Cases from this inbox</h3><table class=\"t\"><tr><th>Case</th><th>Title</th><th>Status</th><th>Commit</th></tr>" +
         r[1].map(function (c) {
           return '<tr><td><span class="lnk" data-case="' + c.incidentid + '">' + esc(c.lam_caseid) + "</span></td><td>" + esc(c.title) + "</td><td>" + esc(LK.fv(c, "statuscode")) + "</td><td>" + d10(c.lam_commitdate) + "</td></tr>";
-        }).join("") + "</table></div>";
-      h += '<div class="lk-card box"><h3>' + LK.icon("refresh", { size: 14 }) + " Supply requests (shared shortages)</h3><table class=\"t\"><tr><th>Request</th><th>Part</th><th>Supply commit</th><th>Status</th><th>Cases</th><th></th></tr>" +
+        }).join("") + "</table>" + (r[1].length ? "" : '<div class="mut">No cases yet. Run an email.</div>') + "</div>";
+      h += '<details class="lk-card box"' + (open_.supply ? " open" : "") + ' data-p="supply"><summary>' + LK.icon("refresh", { size: 14 }) + " Supply requests (shared shortages)</summary><table class=\"t\"><tr><th>Request</th><th>Part</th><th>Supply commit</th><th>Status</th><th>Cases</th><th></th></tr>" +
         r[2].map(function (s) {
           var pn = (s.lam_product || {}).productnumber || "";
           return "<tr><td>" + esc(s.lam_name) + "</td><td>" + esc(pn) + "</td><td>" + d10(s.lam_supplycommitdate) + "</td><td>" + esc(s.lam_srstatus || "") + "</td><td>" + esc(s.lam_cases || "") +
             '</td><td style="white-space:nowrap"><button class="btn" data-slip="' + esc(pn) + '" data-d="1">Slips 1d</button> <button class="btn" data-slip="' + esc(pn) + '" data-d="4">Supplier slips 4d</button></td></tr>';
-        }).join("") + "</table>" + '<div class="row"><button class="btn" id="qn">ComplianceQuest: confirm quality issue on 716-98900-001</button><button class="btn" id="qn0">Negative test: quality issue on 716-99232-001 (no rule)</button></div></div>';
-      h += '<div class="lk-card box"><h3>' + LK.icon("sliders", { size: 14 }) + " Spares rules (configurable)</h3><table class=\"t\"><tr><th>Rule</th><th>Area</th><th>Setting</th></tr>" +
-        r[3].map(function (x) { return "<tr><td>" + esc(x.lam_name) + "</td><td>" + esc(x.lam_area || "") + "</td><td>" + esc(x.lam_value || "") + "</td></tr>"; }).join("") + "</table></div>";
+        }).join("") + "</table>" + '<div class="row"><button class="btn" id="qn">ComplianceQuest: confirm quality issue on 716-98900-001</button><button class="btn" id="qn0">Negative test: quality issue on 716-99232-001 (no rule)</button></div></details>';
+      h += '<details class="lk-card box"' + (open_.rules ? " open" : "") + ' data-p="rules"><summary>' + LK.icon("sliders", { size: 14 }) + ' Spares rules (configurable)</summary>' +
+        '<div class="mut" style="margin-bottom:6px">Lam-owned settings, shared by every run. A change applies to the next email the agent works.</div><table class="t"><tr><th>Rule</th><th>Area</th><th>Setting</th></tr>' +
+        r[3].map(function (x) { return "<tr><td>" + esc(x.lam_name) + "</td><td>" + esc(x.lam_area || "") + "</td><td>" + esc(x.lam_value || "") + "</td></tr>"; }).join("") + "</table></details>";
       h += "</div></div>";
       app.innerHTML = h;
       on("button[data-em]", function () { var em = this.getAttribute("data-em"); run("S4Run", "Spares intake: " + em, { refs: [em] }); });
-      on("#runall", function () { run("S4Run", "Spares intake: all new S4 emails", { refs: [] }); });
+      on("#runall", function () { run("S4Run", "Spares intake: all new emails", { refs: [] }); });
+      Array.prototype.forEach.call(document.querySelectorAll("details[data-p]"), function (d) {
+        d.addEventListener("toggle", function () { open_[d.getAttribute("data-p")] = d.open; });
+      });
       on("[data-case]", function () { LK.open("incident", this.getAttribute("data-case")); });
       on("button[data-slip]", function () { var p = this.getAttribute("data-slip"), d = parseInt(this.getAttribute("data-d"), 10) || 4; run("S4Action", "Supplier slip +" + d + " day(s): " + p, { action: "slip", part: p, days: d }); });
       on("#qn0", function () { run("S4Action", "Quality issue confirmed on 716-99232-001 (no governed rule)", { action: "quality", part: "716-99232-001" }); });
