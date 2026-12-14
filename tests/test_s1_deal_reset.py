@@ -353,6 +353,7 @@ class ChangeOrderTests(unittest.TestCase):
     def setUp(self):
         self.booking = {"lam_ponumber": "4500098780", "lam_bookingstatus": 520000004,
                         "_lam_quote_value": "quote-v3", "_lam_account_value": "customer",
+                        "lam_poextract": '{"buyer":"PO Buyer <buyer@example.invalid>"}',
                         "lam_bookedvalue": 10220000, "lam_sapsoid": "8509075"}
         self.quotes = {"quote-v3": {"lam_quoteversionid": "400231_v3", "totalamount": 10220000}}
         self.lines = {"quote-v3": [("CFG-KGX-L6-6PM", 1, 10220000, 10220000, None, None, None)]}
@@ -424,7 +425,7 @@ class ChangeOrderTests(unittest.TestCase):
         self.assertIn("awaiting customer PO change", self.booking["lam_holdreason"])
         self.assertTrue(self.emails["email"]["sent"])
         self.assertEqual(self.emails["email"]["email_activity_parties"], [
-            {"participationtypemask": 2, "partyid_contact@odata.bind": "/contacts(buyer)"}])
+            {"participationtypemask": 2, "addressused": "buyer@example.invalid"}])
         self.assertIn("60,000", self.emails["email"]["description"])
         self.assertIn("recorded as sent", self.booking["lam_agentfindings"])
         self.env["_s1b_log"].assert_not_called()
@@ -452,6 +453,13 @@ class ChangeOrderTests(unittest.TestCase):
         self.assertTrue(self.env["_done"].call_args.kwargs["failed"])
         self.assertIn("could not be recorded as sent", self.env["_done"].call_args.args[1])
         self.assertNotIn("re-notified", self.env["_done"].call_args.args[1])
+
+    def test_primary_contact_is_used_only_when_the_po_has_no_buyer_email(self):
+        self.booking["lam_poextract"] = "{}"
+        self.change({"price": True, "part": "UPG-KGX-LINER", "amount": 60000})
+        self.assertTrue(self.emails["email"]["sent"])
+        self.assertEqual(self.emails["email"]["email_activity_parties"], [
+            {"participationtypemask": 2, "partyid_contact@odata.bind": "/contacts(buyer)"}])
 
 
 

@@ -610,14 +610,19 @@ def s1b_change_order(log_id, log):
                             f"difference of USD {delta:,.0f}. Payment terms are unchanged.<br><br>Lam Research order management"),
             f"{regarding_nav('email', 'lam_booking')}@odata.bind": f"/lam_bookings({bid})", "directioncode": True}
     try:
-        if not b.get("_lam_account_value"):
-            raise RuntimeError("The booking has no customer account for the revised confirmation.")
-        account = dv("GET", f"accounts({b['_lam_account_value']})?$select=_primarycontactid_value")
-        if not account.get("_primarycontactid_value"):
-            raise RuntimeError("Set the customer's primary contact before recording the revised confirmation.")
-        body["email_activity_parties"] = [{
-            "participationtypemask": 2,
-            "partyid_contact@odata.bind": f"/contacts({account['_primarycontactid_value']})"}]
+        from email.utils import parseaddr
+        buyer_address = parseaddr(p.get("buyer") or "")[1]
+        party = {"participationtypemask": 2}
+        if "@" in buyer_address:
+            party["addressused"] = buyer_address
+        else:
+            if not b.get("_lam_account_value"):
+                raise RuntimeError("The booking has neither a PO buyer email nor a customer account.")
+            account = dv("GET", f"accounts({b['_lam_account_value']})?$select=_primarycontactid_value")
+            if not account.get("_primarycontactid_value"):
+                raise RuntimeError("Set a PO buyer email or customer primary contact before recording the revised confirmation.")
+            party["partyid_contact@odata.bind"] = f"/contacts({account['_primarycontactid_value']})"
+        body["email_activity_parties"] = [party]
         eid = dv("POST", "emails?$select=activityid", body)["activityid"]
         dv("POST", f"emails({eid})/Microsoft.Dynamics.CRM.SendEmail", {"IssueSend": False})
     except RuntimeError as e:
