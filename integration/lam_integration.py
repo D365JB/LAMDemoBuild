@@ -1081,6 +1081,27 @@ def release_exception(exc, approved, who):
     return f" PO {exc['po']} stays held."
 
 
+_deal_action_lock = threading.RLock()
+
+
+def _serialize_deal_action(handler):
+    def run(*args, **kwargs):
+        with _deal_action_lock:
+            return handler(*args, **kwargs)
+    return run
+
+
+def active_approval_requests(oid):
+    return _q("lam_integrationlogs?$select=lam_integrationlogid,lam_request,lam_logstatus"
+              f"&$filter=_lam_opportunity_value eq {oid} and lam_operation eq 'RequestApproval'"
+              f" and lam_logstatus ne {LOG['Completed']}&$orderby=createdon desc")
+
+
+def approval_context(snap):
+    return {k: snap[k] for k in ("scopeChange", "exception", "revision") if snap.get(k)}
+
+
+@_serialize_deal_action
 def route_deal(log_id, log):
     """SubmitDeal: decide which roles must (re-)approve and start the first approval."""
     rq = json.loads(log["lam_request"]) if log.get("lam_request") else {}
@@ -1097,17 +1118,26 @@ def route_deal(log_id, log):
         snap.setdefault("exceptions", {})[exc["po"]] = {**exc, "status": "Pending"}
     if rev:
         snap["revision"] = rev
+    if rq.get("scopeAdded"):
+        snap["scopeChange"] = log_id
     inputs = effective_inputs(o, snap)
     auto = {}
     req = required_roles(o, inputs, auto)
+    outstanding = active_approval_requests(oid)
+    waiting = set(snap["pending"]) | {json.loads(a["lam_request"])["role"] for a in outstanding}
     pending, kept = [], []
     for r in req:
         prev = snap["roles"].get(r["role"])
         worse = approval_changes(prev["inputs"] if prev else None, r["inputs"], bool(rq.get("scopeAdded")))
-        if prev and not worse:
+        if prev and not worse and r["role"] not in waiting:
             kept.append(r["role"])
         else:
             pending.append({**r, "changed": worse if prev else []})
+    for a in outstanding:
+        if json.loads(a["lam_request"])["role"] not in {p["role"] for p in pending}:
+            dv("PATCH", f"lam_integrationlogs({a['lam_integrationlogid']})", {
+                "lam_logstatus": LOG["Completed"], "lam_httpstatus": 409,
+                "lam_businessstate": "Superseded: this approver role is no longer required; no decision recorded."})
     request = {"deal": o.get("lam_oppid") or o["name"], "reason": reason, "inputs": inputs,
                "requiredRoles": [r["role"] for r in req], "reapprove": [p["role"] for p in pending], "keep": kept,
                "guardrail": "An approval stands while every input its role watches is no worse than what it approved; "
@@ -1164,6 +1194,22 @@ def route_deal(log_id, log):
 
 def start_next(oid, o, role_req, reason):
     inp = role_req["inputs"]
+    snap = load_snapshot(dv("GET", f"opportunities({oid})?$select={DEAL_COLS}"))
+    context = approval_context(snap)
+    reuse = False
+    for a in active_approval_requests(oid):
+        req = json.loads(a["lam_request"])
+        if req["role"] != role_req["role"]:
+            continue
+        if not reuse and a["lam_logstatus"] != LOG["Failed"] and req["inputs"] == inp and (
+                req.get("context") or {}) == context and req["rules"] == role_req["rules"]:
+            reuse = True
+            continue
+        dv("PATCH", f"lam_integrationlogs({a['lam_integrationlogid']})", {
+            "lam_logstatus": LOG["Completed"], "lam_httpstatus": 409,
+            "lam_businessstate": "Superseded by the current approval request; no decision recorded."})
+    if reuse:
+        return
     lines = [f"Deal: {o['name']}", f"Reason: {reason}", f"Approver role: {role_req['role']}",
              f"Rules: {'; '.join(role_req['rules'])}"]
     if role_req.get("changed"):
@@ -1172,7 +1218,8 @@ def start_next(oid, o, role_req, reason):
     if o.get("lam_costdifference"):
         lines.append(f"Cost difference vs approval: {o['lam_costdifference']:,.0f}")
     new_log("Power Automate Approvals", "RequestApproval", {"lam_opportunity": ("opportunities", oid)},
-            request={"role": role_req["role"], "rules": role_req["rules"], "inputs": inp, "changed": role_req.get("changed", []),
+            request={"role": role_req["role"], "rules": role_req["rules"], "inputs": inp, "context": context,
+                     "changed": role_req.get("changed", []),
                      "title": f"Deal approval ({role_req['role']}): {o['name']}", "details": "\n\n".join(lines),
                      "approver": approver_email(o)},
             state=f"Waiting to send approval to {role_req['role']}.")
@@ -1180,18 +1227,22 @@ def start_next(oid, o, role_req, reason):
 
 def request_approval(log_id, log):
     """RequestApproval: start the Power Automate approval flow (HTTP trigger) for one role."""
-    req = json.loads(log["lam_request"])
-    url = env_value("lam_ApprovalFlowUrl")
-    if not url:
-        dv("PATCH", f"lam_integrationlogs({log_id})", {"lam_logstatus": LOG["Failed"],
-                                                       "lam_businessstate": "Approval flow URL (env var lam_ApprovalFlowUrl) not set."})
-        return
-    oid = log["_lam_opportunity_value"]
-    payload = {"logId": log_id, "title": req["title"], "details": req["details"], "approver": req["approver"],
-               "link": f"{DV}/main.aspx?pagetype=entityrecord&etn=opportunity&id={oid}", "linkText": "Open deal in D365",
-               "callbackUrl": f"{PUBLIC_BASE}/api/approvals/callback?code={urllib.parse.quote(KEY)}"}
-    dv("PATCH", f"lam_integrationlogs({log_id})", {"lam_logstatus": LOG["Acknowledged"], "lam_correlationid": log_id,
-                                                   "lam_endpoint": "Power Automate: Lam Deal Approval (HTTP trigger)"})
+    with _deal_action_lock:
+        current = dv("GET", f"lam_integrationlogs({log_id})?$select=lam_logstatus")
+        if current.get("lam_logstatus") == LOG["Completed"]:
+            return
+        req = json.loads(log["lam_request"])
+        url = env_value("lam_ApprovalFlowUrl")
+        if not url:
+            dv("PATCH", f"lam_integrationlogs({log_id})", {"lam_logstatus": LOG["Failed"],
+                                                           "lam_businessstate": "Approval flow URL (env var lam_ApprovalFlowUrl) not set."})
+            return
+        oid = log["_lam_opportunity_value"]
+        payload = {"logId": log_id, "title": req["title"], "details": req["details"], "approver": req["approver"],
+                   "link": f"{DV}/main.aspx?pagetype=entityrecord&etn=opportunity&id={oid}", "linkText": "Open deal in D365",
+                   "callbackUrl": f"{PUBLIC_BASE}/api/approvals/callback?code={urllib.parse.quote(KEY)}"}
+        dv("PATCH", f"lam_integrationlogs({log_id})", {"lam_logstatus": LOG["Acknowledged"], "lam_correlationid": log_id,
+                                                       "lam_endpoint": "Power Automate: Lam Deal Approval (HTTP trigger)"})
     attempts = []
     for n in range(1, MAX_ATTEMPTS + 1):
         t0 = time.time()
@@ -1209,20 +1260,25 @@ def request_approval(log_id, log):
         time.sleep(2 ** n)
     ok = 200 <= status < 300
     safe = {k: v for k, v in payload.items() if k != "callbackUrl"}
-    dv("PATCH", f"lam_integrationlogs({log_id})", {
-        "lam_logstatus": LOG["Acknowledged"] if ok else LOG["Failed"], "lam_httpstatus": status, "lam_retrycount": len(attempts) - 1,
-        "lam_request": json.dumps({**req, "flowPayload": safe}, indent=2),
-        "lam_response": json.dumps({"attempts": attempts}, indent=2),
-        "lam_businessstate": (f"Waiting for {req['role']} to approve in Teams / Outlook ({req['approver']})." if ok
-                              else f"Could not start the approval flow (HTTP {status}).")})
+    with _deal_action_lock:
+        current = dv("GET", f"lam_integrationlogs({log_id})?$select=lam_logstatus")
+        if current.get("lam_logstatus") == LOG["Completed"]:
+            return
+        dv("PATCH", f"lam_integrationlogs({log_id})", {
+            "lam_logstatus": LOG["Acknowledged"] if ok else LOG["Failed"], "lam_httpstatus": status, "lam_retrycount": len(attempts) - 1,
+            "lam_request": json.dumps({**req, "flowPayload": safe}, indent=2),
+            "lam_response": json.dumps({"attempts": attempts}, indent=2),
+            "lam_businessstate": (f"Waiting for {req['role']} to approve in Teams / Outlook ({req['approver']})." if ok
+                                  else f"Could not start the approval flow (HTTP {status}).")})
 
 
+@_serialize_deal_action
 def complete_approval(m):
     """Callback from the flow when the approver responds."""
     log_id = m["logId"]
     log = dv("GET", f"lam_integrationlogs({log_id})?$select=lam_logstatus,lam_request,_lam_opportunity_value")
     if log.get("lam_logstatus") == LOG["Completed"]:
-        return
+        return False
     req = json.loads(log["lam_request"])
     resp = (m.get("responses") or [{}])[0] if isinstance(m.get("responses"), list) else {}
     who = ((resp.get("responder") or {}).get("displayName")) or (resp.get("responder") or {}).get("email") or "approver"
@@ -1231,24 +1287,35 @@ def complete_approval(m):
     role, oid = req["role"], log["_lam_opportunity_value"]
     o = dv("GET", f"opportunities({oid})?$select={DEAL_COLS}")
     snap = load_snapshot(o)
+    current = next((r for r in required_roles(o, effective_inputs(o, snap)) if r["role"] == role), None)
+    if role not in snap["pending"] or not current or req["inputs"] != current["inputs"] or (
+            req.get("context") or {}) != approval_context(snap) or req["rules"] != current["rules"]:
+        dv("PATCH", f"lam_integrationlogs({log_id})", {
+            "lam_logstatus": LOG["Completed"], "lam_httpstatus": 409,
+            "lam_businessstate": "Stale approval response ignored: the pending role, scope or inputs changed.",
+            "lam_response": json.dumps({"outcome": m.get("outcome"), "responses": m.get("responses"), "ignored": True})})
+        if current and role in snap["pending"]:
+            start_next(oid, o, current, snap.get("reason") or "Deal approval")
+        return False
     note = f"{'Approved' if approved else 'Rejected'} by {who} ({role})" + (f": {comments}" if comments else "")
     dv("PATCH", f"lam_integrationlogs({log_id})", {"lam_logstatus": LOG["Completed"], "lam_businessstate": note[:400],
                                                    "lam_response": json.dumps({"outcome": m.get("outcome"), "responses": m.get("responses")}, indent=2)})
     if not approved:
         snap["pending"] = []
+        snap.pop("scopeChange", None)
         if decide_revision(snap, oid, False, who):  # a rejected revision leaves the approved deal in force
             dv("PATCH", f"opportunities({oid})", {"lam_dealstatus": DEAL["Approved"], "lam_approvalsnapshot": json.dumps(snap, indent=1),
                                                   "lam_gatestatus": f"Quote revision rejected; approved figures stand. {note}"[:1000]})
-            return
+            return True
         exc = decide_exception(snap, False, who)
         if exc:  # a rejected release exception leaves the approved agreement in force
             dv("PATCH", f"opportunities({oid})", {"lam_dealstatus": DEAL["Approved"], "lam_approvalsnapshot": json.dumps(snap, indent=1),
                                                   "lam_gatestatus": f"Release exception for PO {exc['po']} rejected. {note}"[:1000]})
             release_exception(exc, False, who)
-            return
+            return True
         dv("PATCH", f"opportunities({oid})", {"lam_dealstatus": DEAL["Rejected"], "lam_approvalsnapshot": json.dumps(snap, indent=1),
                                               "lam_gatestatus": note[:1000]})
-        return
+        return True
     snap["roles"][role] = {"inputs": req["inputs"], "approvedOn": dt.datetime.utcnow().isoformat(timespec="seconds") + "Z", "approver": who}
     snap["pending"] = [p for p in snap["pending"] if p != role]
     patch = {"lam_approvalsnapshot": json.dumps(snap, indent=1)}
@@ -1260,25 +1327,28 @@ def complete_approval(m):
             prev = (snap["roles"].get(nxt["role"]) or {}).get("inputs") or {}
             nxt["changed"] = worse_inputs(prev, nxt["inputs"]) if prev else []
             start_next(oid, o, nxt, snap.get("reason") or "Deal approval")
-        return
+        return True
+    snap.pop("scopeChange", None)
+    patch["lam_approvalsnapshot"] = json.dumps(snap, indent=1)
     rev = decide_revision(snap, oid, True, who)
     if rev:
         patch.update(lam_approvalsnapshot=json.dumps(snap, indent=1), lam_dealstatus=DEAL["Approved"],
                      lam_gatestatus=f"Quote revision {rev['quote']} approved. Last approval: {note}."[:1000])
         dv("PATCH", f"opportunities({oid})", patch)
-        return
+        return True
     exc = decide_exception(snap, True, who)
     if exc:
         patch.update(lam_approvalsnapshot=json.dumps(snap, indent=1), lam_dealstatus=DEAL["Approved"],
                      lam_gatestatus=f"Release exception for PO {exc['po']} ({exc['discount']}% discount) approved. Last approval: {note}."[:1000])
         dv("PATCH", f"opportunities({oid})", patch)
         release_exception(exc, True, who)
-        return
+        return True
     inputs = deal_inputs(o)
     patch.update(lam_dealstatus=DEAL["Approved"], lam_costatapproval=o.get("lam_costsnapshot") or o.get("lam_costatapproval"),
                  lam_costdifference=0, lam_approveddealvalue=inputs["Deal Value"],
                  lam_gatestatus=f"Deal approved. Last approval: {note}.")
     dv("PATCH", f"opportunities({oid})", patch)
+    return True
 
 
 def decide_in_d365(log_id, log):
@@ -1293,8 +1363,13 @@ def decide_in_d365(log_id, log):
         return
     role = json.loads(t.get("lam_request") or "{}").get("role", "approver")
     outcome = "Approve" if rq.get("outcome") == "Approve" else "Reject"
-    complete_approval({"logId": target, "outcome": outcome,
-                       "responses": [{"responder": {"displayName": rq.get("responder") or "approver"}, "comments": rq.get("comments") or ""}]})
+    accepted = complete_approval({"logId": target, "outcome": outcome,
+                                 "responses": [{"responder": {"displayName": rq.get("responder") or "approver"},
+                                                "comments": rq.get("comments") or ""}]})
+    if not accepted:
+        dv("PATCH", f"lam_integrationlogs({log_id})", {"lam_logstatus": LOG["Completed"], "lam_httpstatus": 409,
+                                                       "lam_businessstate": "Approval response ignored: the request is no longer current. Refresh the approvals."})
+        return
     dv("PATCH", f"lam_integrationlogs({log_id})", {"lam_logstatus": LOG["Completed"], "lam_httpstatus": 200,
                                                    "lam_businessstate": f"{'Approved' if outcome == 'Approve' else 'Rejected'} in D365 by "
                                                                         f"{rq.get('responder') or 'approver'} ({role})."[:400]})

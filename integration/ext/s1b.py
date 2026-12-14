@@ -321,15 +321,37 @@ def _s1b_preview_config(rq):
             "part": part, "partName": _s1b_pname(part), "price": price, "total": [old, old + price], "slot": sl[0] if sl else None}
 
 
+def _s1b_change_inputs(rq):
+    if not isinstance(rq.get("price"), bool):
+        raise ValueError("Choose No price impact or Price change explicitly.")
+    if not rq["price"]:
+        if rq.get("amount") not in (None, "", 0, "0"):
+            raise ValueError("A nonzero amount requires Price change; nothing was submitted.")
+        return None, 0
+    try:
+        amount = float(rq.get("amount"))
+    except (TypeError, ValueError):
+        raise ValueError("A price change requires a finite amount greater than zero.") from None
+    if isinstance(rq.get("amount"), bool) or not math.isfinite(amount) or amount <= 0:
+        raise ValueError("A price change requires a finite amount greater than zero.")
+    part = rq.get("part")
+    if not isinstance(part, str) or not part.strip():
+        raise ValueError("Select the part for the price change.")
+    return part.strip(), amount
+
+
 def _s1b_preview_change(rq):
+    try:
+        part, amt = _s1b_change_inputs(rq)
+    except ValueError as e:
+        return {"ok": False, "problems": [str(e)]}
     b = _q(f"lam_bookings?$select=lam_bookingid,lam_ponumber,lam_bookingstatus,_lam_quote_value&$filter=lam_ponumber eq '{_s(rq.get('po') or '')}'&$top=1")
     if not b or b[0].get("lam_bookingstatus") not in BOOKED or not b[0].get("_lam_quote_value"):
         return {"ok": False, "problems": [f"PO {rq.get('po')} is not booked yet"]}
     q = dv("GET", f"quotes({b[0]['_lam_quote_value']})?$select=lam_quoteversionid")
     old = sum(l[1] * l[3] for l in _s1b_lines_of(b[0]["_lam_quote_value"]))
-    amt = float(rq.get("amount") or 60000) if rq.get("price") else 0
     return {"ok": True, "po": rq.get("po"), "quote": q["lam_quoteversionid"], "newVersion": _s1b_next_ver(q["lam_quoteversionid"].split("_v")[0]),
-            "price": bool(rq.get("price")), "part": rq.get("part") or ("UPG-KGX-LINER" if rq.get("price") else None),
+            "price": rq["price"], "part": part,
             "total": [old, old + amt], "hold": bool(rq.get("price"))}
 
 
@@ -525,20 +547,30 @@ Intake.ref_quote = _s1b_ref_quote
 
 
 # ------------------------------------------------------------------ UC1.4: change after booking (change order)
+@_serialize_deal_action
 def s1b_change_order(log_id, log):
+    if log.get("lam_logstatus") == LOG["Completed"]:
+        return
     bid, rq = log["_lam_booking_value"], _s1b_req(log)
+    try:
+        part, amt = _s1b_change_inputs(rq)
+    except ValueError as e:
+        _done(log_id, str(e), failed=True)
+        return
     b = dv("GET", f"lam_bookings({bid})?$select=lam_name,lam_ponumber,lam_bookingstatus,lam_agentfindings,lam_bookedvalue,lam_sapsoid,"
                   "_lam_quote_value,_lam_opportunity_value,_lam_account_value,lam_poextract")
     if b.get("lam_bookingstatus") not in BOOKED or not b.get("_lam_quote_value"):
         _done(log_id, f"PO {b.get('lam_ponumber')} is not booked yet; change it before booking instead.", failed=True)
         return
     q = dv("GET", f"quotes({b['_lam_quote_value']})?$select=lam_quoteversionid,totalamount,lam_configuration")
+    if rq.get("baseQuote") and rq["baseQuote"] != q["lam_quoteversionid"]:
+        _done(log_id, "The booked quote changed since this preview. Nothing was changed; refresh and preview again.", failed=True)
+        return
     root = q["lam_quoteversionid"].split("_v")[0]
     ver = _s1b_next_ver(root)
     lines = _s1b_lines_of(b["_lam_quote_value"])
     price = bool(rq.get("price"))
     if price:
-        part, amt = rq.get("part") or "UPG-KGX-LINER", float(rq.get("amount") or 60000)
         pname = _s1b_pname(part)
         lines.append((part, 1, amt, amt, None, None, "FID 23457 (new tool)" if not rq.get("part") else "Change order"))
         cfg, what = (q.get("lam_configuration") or "") + f" + {pname}", f"{pname} {part} added ({amt:+,.0f})"
@@ -566,7 +598,7 @@ def s1b_change_order(log_id, log):
         _done(log_id, f"Change order {ver} on PO {b['lam_ponumber']}: revalidated, price/terms unchanged; SAP order updated; customer not re-notified.")
         return
     delta = total - old_total
-    found.append(f"[HOLD] Price changes by {delta:+,.0f} ({old_total:,.0f} -> {total:,.0f}): revised order confirmation sent to the buyer; "
+    found.append(f"[HOLD] Price changes by {delta:+,.0f} ({old_total:,.0f} -> {total:,.0f}): revised order confirmation pending; "
                  "booking held until the customer confirms the PO change.")
     dv("PATCH", f"lam_bookings({bid})", {"lam_bookingstatus": BOOKING["Held"],
                                          "lam_holdreason": f"Change order {ver}: price {delta:+,.0f}; awaiting customer PO change.",
@@ -577,11 +609,24 @@ def s1b_change_order(log_id, log):
                             f"PO {b['lam_ponumber']} changes from USD {old_total:,.0f} to USD {total:,.0f}. Please send a PO change for the "
                             f"difference of USD {delta:,.0f}. Payment terms are unchanged.<br><br>Lam Research order management"),
             f"{regarding_nav('email', 'lam_booking')}@odata.bind": f"/lam_bookings({bid})", "directioncode": True}
-    eid = dv("POST", "emails?$select=activityid", body)["activityid"]
     try:
-        dv("PATCH", f"emails({eid})", {"statecode": 1, "statuscode": 2})
-    except RuntimeError:
-        pass
+        if not b.get("_lam_account_value"):
+            raise RuntimeError("The booking has no customer account for the revised confirmation.")
+        account = dv("GET", f"accounts({b['_lam_account_value']})?$select=_primarycontactid_value")
+        if not account.get("_primarycontactid_value"):
+            raise RuntimeError("Set the customer's primary contact before recording the revised confirmation.")
+        body["email_activity_parties"] = [{
+            "participationtypemask": 2,
+            "partyid_contact@odata.bind": f"/contacts({account['_primarycontactid_value']})"}]
+        eid = dv("POST", "emails?$select=activityid", body)["activityid"]
+        dv("POST", f"emails({eid})/Microsoft.Dynamics.CRM.SendEmail", {"IssueSend": False})
+    except RuntimeError as e:
+        _done(log_id, f"Change order {ver}: booking held, but the revised confirmation could not be recorded as sent: {e}",
+              failed=True)
+        return
+    found[-1] = found[-1].replace("revised order confirmation pending", "revised order confirmation recorded as sent to the buyer (demo)")
+    dv("PATCH", f"lam_bookings({bid})", {
+        "lam_agentfindings": "\n".join(filter(None, [b.get("lam_agentfindings"), *found]))[:100000]})
     _done(log_id, f"Change order {ver} on PO {b['lam_ponumber']}: price {delta:+,.0f}; booking held, customer re-notified (revised confirmation).")
 
 
@@ -1261,11 +1306,14 @@ def complete_approval(m):
         before = json.loads(o.get("lam_approvalsnapshot") or "{}")
     except ValueError:
         before = {}
-    _s1b_prev_complete(m)
+    accepted = _s1b_prev_complete(m)
+    if not accepted:
+        return False
     try:
         _s1b_after_vpa(oid, before)
     except Exception:
         logging.exception("s1b: VPA follow-up failed")
+    return True
 
 
 def _s1b_after_vpa(oid, before):
