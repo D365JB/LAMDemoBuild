@@ -463,6 +463,8 @@ def spares_fix4action(log_id, log):
         out = _f4_send(req["case"])
     elif a == "shipmail":
         out = _f4_shipmail(req["case"])
+    elif a == "complete":
+        out = _f4_complete(req["case"])
     elif a == "changerecord":
         _f4_change_record()
         out = "order-change record written"
@@ -472,3 +474,54 @@ def spares_fix4action(log_id, log):
 
 
 INTERNAL["spares.fix4action"] = spares_fix4action
+
+
+# ------------------------------------------------------------------ 4.1 touchless completion after the SAP order
+# Clean orders finish without a button: source systems, part information, acknowledgment and one email per shipment.
+# Runs as its own Fix4Action log, so a failure here is retried on its own and never replays the SAP order.
+F4_AUTO_KINDS = ("Acknowledgment", "Part information", "Shipment status")
+
+
+def _f4_complete(cno):
+    c = _f4_case(cno)
+    cid = c["incidentid"]
+    done = []
+    if not _q(f"lam_integrationlogs?$select=lam_integrationlogid&$filter=_lam_incident_value eq {cid} and lam_operation eq 'GetPartData'&$top=1"):
+        done.append(_f4_endpoints(cno, reply=True))
+    subjects = {e.get("subject") for e in _q(f"emails?$select=subject&$filter=_regardingobjectid_value eq {cid} and directioncode eq true")}
+    if not any((s or "").startswith("Shipment ") for s in subjects):
+        done.append(_f4_shipmail(cno))
+    sent, failed = [], []
+    for e in _q(f"emails?$select=activityid,subject,lam_expectedclassification&$filter=_regardingobjectid_value eq {cid} "
+                f"and directioncode eq true and statecode eq 0"):
+        if not (e.get("lam_expectedclassification") or "").endswith(F4_AUTO_KINDS):
+            continue  # answers, clarifications and exception drafts stay for a person
+        try:
+            dv("POST", f"emails({e['activityid']})/Microsoft.Dynamics.CRM.SendEmail", {"IssueSend": False})
+            sent.append(e["subject"])
+        except Exception as ex:  # noqa: BLE001 - reported below so the log fails and can be retried
+            failed.append(f"{e['subject']}: {ex}")
+    if sent:
+        _f4_hist(cid, f"{len(sent)} customer email(s) sent (demo: recorded as Sent, no external delivery): " + "; ".join(sent)[:600])
+    if failed:
+        raise RuntimeError(f"{cno}: {len(failed)} email(s) not sent - " + "; ".join(failed)[:300])
+    return f"{cno}: order complete - source systems checked, part information, acknowledgment and shipment status sent to the customer" + (
+        f" ({len(sent)} email(s))" if sent else "")
+
+
+def _f4_auto_complete(prev):
+    def wrapped(log, req, res):
+        out = prev(log, req, res)
+        cno = str(req.get("caseId") or "")
+        if cno.startswith("SP-") and log.get("_lam_incident_value"):
+            new_log("Spares Intake Agent", "Fix4Action", {"lam_incident": ("incidents", log["_lam_incident_value"])},
+                    {"action": "complete", "case": cno}, state=f"{cno}: completing the order - part information, acknowledgment, shipment status.")
+        return out
+    return wrapped
+
+
+if not getattr(apply_sap_createsparesorder, "_f4_auto", False):
+    # wrap what is registered (keeps the s5b work-order wrapper) and the global the S4 desk calls directly
+    APPLY["sap.createsparesorder"] = _f4_auto_complete(APPLY["sap.createsparesorder"])
+    apply_sap_createsparesorder = _f4_auto_complete(apply_sap_createsparesorder)
+    apply_sap_createsparesorder._f4_auto = True
