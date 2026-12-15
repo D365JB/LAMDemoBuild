@@ -229,7 +229,9 @@ function plan(d) {
       kit: kit ? { pn: kit[1], qty: kit[2], at: utc(kit[3]) } : null, seq: seq ? +seq[1] : null };
   }).filter(function (t) { return t.s; });
   var m0 = utc(d.w.lam_moveindate) || Math.min.apply(null, tasks.map(function (t) { return t.s; }));
-  function x(ms) { var o = ms - m0, dd = Math.floor(o / DAY); return dd * SHIFT + (o - dd * DAY) / 36e5; }
+  /* CH: the axis starts at the earliest dated item (move-in, tasks, previous plan, crew bookings, goods-receipt WOs); "Day 1" stays on move-in */
+  var a0 = m0, pre = 0;
+  function x(ms) { var o = ms - a0, dd = Math.floor(o / DAY); return dd * SHIFT + (o - dd * DAY) / 36e5; }
   var micro = d.acts.filter(function (a) { return a.lam_agent === 520000005; })[0];
   var moves = {};
   if (micro && /^RE-PLAN/.test(micro.lam_output || "")) {
@@ -258,6 +260,9 @@ function plan(d) {
     var s = Math.max(dd(a) - dd(t.s), b ? dd(b) - dd(t.e) : 0);
     if (s > 0) { late[n] = s; }
   });
+  var lo = [m0].concat(tasks.map(function (t) { return t.s; }), Object.keys(moves).map(function (n) { return moves[n]; }),
+    d.kidBks.map(function (b) { return utc(b.starttime); }), grs.map(function (g) { return g.s; })).filter(function (v) { return v; });
+  if (m0 && lo.length) { pre = Math.max(0, Math.floor(m0 / DAY) - Math.floor(Math.min.apply(null, lo) / DAY)); a0 = m0 - pre * DAY; }
   var maxX = 0, sap = d.sap || {};
   tasks.forEach(function (t) {
     t.x0 = x(t.s); t.x1 = x(t.e); t.kid = kidOf[t.n] || null; t.kidRec = kidRec[t.n] || null;
@@ -280,7 +285,7 @@ function plan(d) {
   tasks.forEach(function (t) { if (t.kit) { kitAt = t.kit; } });
   var days = Math.max(1, Math.ceil(maxX / SHIFT), kitAt ? Math.floor(x(kitAt.at) / SHIFT) + 1 : 0);
   var finish = tasks.length ? Math.max.apply(null, tasks.map(function (t) { return t.e; })) : null;
-  return { tasks: tasks, m0: m0, x: x, days: days, finish: finish, kit: kitAt, micro: micro, moves: moves, late: late, grs: grs, sap: sap,
+  return { tasks: tasks, m0: m0, a0: a0, pre: pre, x: x, days: days, finish: finish, kit: kitAt, micro: micro, moves: moves, late: late, grs: grs, sap: sap,
     moveIn: basis[1] || null, proc: basis[2] || null, ver: basis[3] || null };
 }
 
@@ -305,7 +310,7 @@ function installView(d) {
   d.kidBks.forEach(function (b) { crew[lk(b, "_resource_value")] = 1; });
   LK.$("#stats").innerHTML = [
     stat("Customer move-in", p.m0 ? dlab(p.m0, { year: "numeric" }) : "-", w.lam_procedureref ? "Plan basis \u00b7 " + LK.esc(w.lam_procedureref) : ""),
-    stat("Install complete", p.finish ? dlab(p.finish, { year: "numeric" }) : "Not planned", p.tasks.length ? p.days + " shift days \u00b7 " + p.tasks.length + " steps" : "Build the micro-schedule"),
+    stat("Install complete", p.finish ? dlab(p.finish, { year: "numeric" }) : "Not planned", p.tasks.length ? (p.days - p.pre) + " shift days \u00b7 " + p.tasks.length + " steps" : "Build the micro-schedule"),
     stat("Ahead of target", ahead != null ? ahead + " days" : "-", target ? "Target " + dlab(target, { year: "numeric" }) : "", ahead != null && ahead >= 0 ? "ok" : ahead != null ? "bad" : ""),
     stat("Crew", Object.keys(crew).length ? Object.keys(crew).length + " engineers" : "Not booked", d.kidBks.length ? d.kidBks.length + " shift bookings \u00b7 " + d.kids.length +
       (d.kids.some(function (k) { return taskOf(k); }) ? " task WOs" : " phase WOs") : "Booked on release")
@@ -355,18 +360,18 @@ function installView(d) {
   h += '<div class="lk-card gantt" style="--days:' + p.days + '">';
   var axis = "";
   for (var i = 0; i < p.days; i++) {
-    var dt = p.m0 + i * DAY, wd = new Date(dt).getUTCDay();
-    axis += '<div class="g-day' + (wd === 0 || wd === 6 ? " we" : "") + '" style="left:' + (100 * i / p.days) + '%"><b>' + dlab(dt) + '</b>Day ' + (i + 1) + '</div>';
+    var dt = p.a0 + i * DAY, wd = new Date(dt).getUTCDay();
+    axis += '<div class="g-day' + (wd === 0 || wd === 6 ? " we" : "") + '" style="left:' + (100 * i / p.days) + '%"><b>' + dlab(dt) + '</b>' + (i >= p.pre ? 'Day ' + (i - p.pre + 1) : '&nbsp;') + '</div>';
   }
   var marks = "";
   if (p.kit) { marks += '<div class="mark" style="left:' + (100 * p.x(p.kit.at) / (p.days * SHIFT)) + '%"></div>'; }
-  h += '<div class="g-row g-axis"><div class="g-lab lk-eyebrow">Step</div><div class="g-track">' + axis +
-    (p.kit ? '<div class="mark" style="left:' + (100 * p.x(p.kit.at) / (p.days * SHIFT)) + '%;border:0"><span class="tag" style="top:auto;bottom:-2px">' +
+  h += '<div class="g-row g-axis"><div class="g-lab lk-eyebrow">Step</div><div class="g-track"' + (p.kit ? ' style="min-height:54px"' : '') + '>' + axis +
+    (p.kit ? '<div class="mark" style="left:' + (100 * p.x(p.kit.at) / (p.days * SHIFT)) + '%;border:0"><span class="tag" style="top:auto;bottom:2px">' +
       LK.icon("truck", { size: 11 }) + ' Kit lands ' + dlab(p.kit.at) + '</span></div>' : "") + '</div></div>';
   p.tasks.slice().sort(function (a, b) { return a.x0 - b.x0; }).forEach(function (t) {
     var ph = phaseOf(t.n), W = p.days * SHIFT, bd = [];
     if (t.reseq) { bd.push(pill("Pulled ahead", "ai", "shuffle")); }
-    if (t.kit) { bd.push(pill("Waits for kit", "warn", "package")); }
+    if (t.kit && !(t.sap && t.sap.gr)) { bd.push(pill("Waits for kit", "warn", "package")); }
     if (t.kidRec) { bd.push(kidChip(t.kidRec)); }
     if (t.sap) {
       bd.push(t.sap.gr ? pill("Received " + t.sap.gr, "ok", "check") :
@@ -420,7 +425,10 @@ function installView(d) {
   h += '</div>';
   /* why: the agent's reasoning, the shortage and the released phases */
   var side = [];
-  if (p.micro) { side.push(aiCard(p.micro, /^RE-PLAN/.test(p.micro.lam_output) ? "Re-plan for the new move-in date" : "Micro-Schedule Agent")); }
+  if (p.micro) {
+    var rpSlip = /RE-PLAN for the task (\d+) slip/.exec(p.micro.lam_output || "");
+    side.push(aiCard(p.micro, rpSlip ? "Re-plan for the task " + rpSlip[1] + " slip" : /^RE-PLAN/.test(p.micro.lam_output) ? "Re-plan for the new move-in date" : "Micro-Schedule Agent"));
+  }
   if (w.lam_partshortages && w.lam_partshortages !== "No shortages") {
     side.push('<div class="lk-card hl-warn"><div class="lk-row" style="margin-bottom:6px">' + LK.icon("package", { size: 16 }) + '<b class="lk-grow">Kit shortage handled</b>' +
       pill("Kinaxis", "") + '</div><div class="lk-small lk-muted">' + LK.esc(w.lam_partshortages) + '</div></div>');
@@ -518,6 +526,14 @@ function trail(d) {
       out.cands.push({ name: m[1], key: m[2], ftf: +m[3], k: k, why: v.replace(/^excluded - /, "").replace(/^busy - /, "Busy: ").replace("SELECTED", "Selected") });
     } else if (l.trim()) { out.cands.push({ name: l.split(":")[0], key: "", ftf: null, k: "warn", why: l.split(":").slice(1).join(":").trim() }); }
   });
+  /* CM: extra hours booked beside a kept booking: the kept engineer keeps the kept slot; the extra hours show on a second line */
+  var km = /(\d{4}-\d\d-\d\d) (\d\d):(\d\d)-(\d\d):(\d\d) UTC; existing booking kept: (.+?) (\d{4}-\d\d-\d\d \d\d:\d\d-\d\d:\d\d UTC)/.exec(out.slot);
+  if (km) {
+    var bk = (d.bks || []).filter(function (b) { return (b.starttime || "").slice(0, 16) === km[1] + "T" + km[2] + ":" + km[3]; })[0];
+    var hrs = Math.round(((+km[4] * 60 + +km[5]) - (+km[2] * 60 + +km[3])) / 6) / 10;
+    out.extra = "+" + hrs + " h: " + (bk ? lk(bk, "_resource_value") : "extra engineer") + " " + km[2] + ":" + km[3] + "-" + km[4] + ":" + km[5] + " UTC";
+    out.slot = km[6] + " " + km[7];
+  }
   return out;
 }
 function journey(w, billable, bks) {
@@ -552,7 +568,7 @@ function serviceView(d) {
     if (ix.canAcceptWo(fc) && !(billable && !/^PO /.test(w.lam_customerauth || ""))) {
       acts.push({ label: "Accept & schedule", cls: "primary", icon: "calendar", fn: function () { ix.acceptWo(fc); } });
     }
-    if (ix.canDebrief(fc)) { acts.push({ label: "Debrief", cls: acts.length ? "" : "primary", icon: "clipboard", fn: function () { ix.debrief(fc); } }); }
+    if (ix.canDebrief(fc)) { acts.push({ label: "Debrief", cls: acts.length ? "" : "primary", icon: "clipboard", fn: function () { debriefOrCard(w, ix); } }); }
     if (ix.canScopeChange(fc) && billable) { acts.push({ label: "Scope change", cls: "", icon: "wrench", fn: function () { ix.scopeChange(fc); } }); }
   }
   if (w._msdyn_servicerequest_value) {
@@ -577,7 +593,7 @@ function serviceView(d) {
     stat("Authorised", billable ? (limit != null ? money(limit) : "-") : "Entitled", LK.esc((w.lam_customerauth || (billable ? "" : "No PO needed")).slice(0, 60)),
       billable ? (/^PO /.test(w.lam_customerauth || "") && !over ? "ok" : "warn") : "ok"),
     stat("Engineer", tr && tr.cands.filter(function (c) { return c.k === "ok"; })[0] ? tr.cands.filter(function (c) { return c.k === "ok"; })[0].name : "Not booked",
-      LK.esc(tr ? tr.slot.replace(/^.*?(\d{4}-\d\d-\d\d)/, "$1") : "Scheduling agent books on accept"))
+      LK.esc(tr ? tr.slot.replace(/^.*?(\d{4}-\d\d-\d\d)/, "$1") : "Scheduling agent books on accept") + (tr && tr.extra ? "<br>" + LK.esc(tr.extra) : ""))
   ].join("");
 
   var left = billable ? calcCard(d, est, limit) : review ? reviewCard(d, est) : entitledCard(d, est);
@@ -587,6 +603,21 @@ function serviceView(d) {
   LK.$("#body").innerHTML = h;
   wireRecLinks();
   wireWhatIf(d, est, limit);
+}
+/* CP: on a WO from a non-alarm case (not the warranty WO) the hero Debrief opens the Engineer debrief card (Submit debrief settles) */
+function debriefOrCard(w, ix) {
+  var toCard = function () {
+    var el = document.getElementById("s5a-deb"), c = el && el.closest(".lk-card");
+    if (!c) { return false; }
+    c.scrollIntoView({ behavior: "smooth", block: "start" });
+    c.style.outline = "2px solid var(--brand, #0f6cbd)"; setTimeout(function () { c.style.outline = ""; }, 2500);
+    return true;
+  };
+  if (!w._msdyn_servicerequest_value || w.lam_billingbasis === 520000001) { ix.debrief(fc); return; }
+  LK.X().WebApi.retrieveRecord("incident", w._msdyn_servicerequest_value, "?$select=lam_casetype").then(function (c) {
+    if (c.lam_casetype === 520000005) { ix.debrief(fc); return; }
+    if (!toCard()) { LK.toast("Use Submit debrief on the Engineer debrief card.", 4000); }
+  }, function () { ix.debrief(fc); });
 }
 // BM: contract and entitlement names open their records
 function recLink(w, col, ent) {
@@ -694,7 +725,7 @@ function crewCard(tr) {
     var cobot = /COBOT/.test(tr.slot);
     h += '<div class="pick"><span class="avatar">' + initials(pick.name) + '</span><div class="lk-grow"><b>' + LK.esc(pick.name) + '</b>' +
       (cobot ? ' <span class="lk-small lk-muted">+ Dextro Cobot</span>' : "") + '<div class="lk-small lk-muted">' +
-      LK.esc(tr.slot.replace(/^.*?(\d{4}-\d\d-\d\d)/, "$1")) + '</div></div><div style="text-align:right"><div class="lk-h2" style="color:var(--ok)">' + pick.ftf + '%</div>' +
+      LK.esc(tr.slot.replace(/^.*?(\d{4}-\d\d-\d\d)/, "$1")) + (tr.extra ? "<br>" + LK.esc(tr.extra) : "") + '</div></div><div style="text-align:right"><div class="lk-h2" style="color:var(--ok)">' + pick.ftf + '%</div>' +
       '<div class="lk-small lk-faint">first-time fix</div></div></div>';
   }
   tr.cands.filter(function (c) { return c.k !== "ok"; }).forEach(function (c) {

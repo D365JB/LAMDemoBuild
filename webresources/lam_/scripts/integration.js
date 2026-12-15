@@ -650,8 +650,20 @@ Lam.Integration = (function () {
     }
 
     function debrief(fc) {
-        fsCall(fc, "Debrief", "lam_workorder", "msdyn_workorders", "Engineer completed the work: debrief.",
-            "Debrief: installed base, CQ failure record, SAP confirmation, knowledge draft...", 120);
+        var go = function () {
+            fsCall(fc, "Debrief", "lam_workorder", "msdyn_workorders", "Engineer completed the work: debrief.",
+                "Debrief: installed base, CQ failure record, SAP confirmation, knowledge draft...", 120);
+        };
+        /* CP: a work order from a non-alarm case (e.g. a billable service request) settles on the Overview's Engineer debrief card */
+        var cs = fc.getAttribute("msdyn_servicerequest"), cv = cs && cs.getValue();
+        if (!cv || !cv.length || val(fc, "lam_billingbasis") === 520000001) { go(); return; }
+        Xrm.WebApi.retrieveRecord("incident", cv[0].id.replace(/[{}]/g, ""), "?$select=lam_casetype").then(function (c) {
+            if (c.lam_casetype === CASE_ALARM) { go(); return; }
+            var t = fc.ui.tabs.get("lam_wotab_hero");
+            if (t) { t.setFocus(); }
+            Xrm.Navigation.openAlertDialog({ text: "This work order is not an alarm (break-fix) job. Use Submit debrief on the Engineer debrief card in the Overview: " +
+                "it settles labor, parts, travel and expenses." });
+        }, go);
     }
 
     function canDebrief(fc) {

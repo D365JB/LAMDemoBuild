@@ -271,19 +271,28 @@ def _s5_shift_facts(w):
     esc = _q(f"annotations?$select=notetext&$filter=_objectid_value eq {wid} and (startswith(subject,'Product support guidance') or "
              "startswith(subject,'Escalation answer'))&$orderby=createdon desc&$top=1")
     if esc:
-        out.append("escalation answer: " + re.sub(r"\s+", " ", esc[0].get("notetext") or "").strip()[:200])
+        out.append("escalation answer: " + _s5_sentences(re.sub(r"\s+", " ", esc[0].get("notetext") or "").strip()))
     else:
         ex = _q(f"lam_integrationlogs?$select=lam_businessstate&$filter=_lam_workorder_value eq {wid} and lam_logstatus eq {LOG['Completed']} and "
                 "(lam_operation eq 'S5bExpertAsk' or lam_operation eq 'EscalatePSE') and startswith(lam_businessstate,'AI expert')"
                 "&$orderby=createdon desc&$top=1")
         if ex:
-            out.append("escalation answer: " + ex[0]["lam_businessstate"][:200].rstrip("."))
+            out.append("escalation answer: " + _s5_sentences(ex[0]["lam_businessstate"]).rstrip("."))
     scope = _q(f"tasks?$select=subject&$filter=statecode eq 0 and startswith(subject,'Approve scope change on WO {_s(wo)}:')&$top=1")
     if scope:
         out.append("scope change awaiting approval")
     if w.get("lam_customerauth"):
         out.append("scope / PO: " + w["lam_customerauth"])
     return out
+
+
+def _s5_sentences(t, n=600):
+    """The whole text, or cut at the end of a sentence (never mid-word) when it is long."""
+    t = (t or "").strip()
+    if len(t) <= n:
+        return t
+    cut = max(t.rfind(". ", 0, n), t.rfind("; ", 0, n))
+    return t[:cut + 1] if cut > 0 else t
 
 
 def s5_endshift(log_id, log):
@@ -295,10 +304,14 @@ def s5_endshift(log_id, log):
     out_b = next((b for b in bks if "COBOT" not in b["name"]), None)
     eng = fv(out_b, "_resource_value") if out_b else "the engineer"
     shift_end = _dtp(out_b["endtime"]) if out_b and out_b.get("endtime") else dt.datetime.utcnow()
-    done = "; ".join([(rq.get("done") or S5A_PASSDOWN).rstrip(".")] + _s5_shift_facts(w))
+    done = [(rq.get("done") or S5A_PASSDOWN).rstrip(".")] + _s5_shift_facts(w)
     open_ = [f"{t['msdyn_name']}" + (f" (parts {t['lam_parts']})" if t.get("lam_parts") else "") for t in tasks]
-    text = (f"Outgoing: {eng}. Shift end {shift_end:%Y-%m-%d %H:%M} UTC.\nDone: {done}.\nOpen: " + ("; ".join(open_) or "none")
-            + ".\nSafety: tool remains under LOTO; " + (tasks[0].get("lam_safety") or "follow the procedure") + ".\nNext: continue from the open task above.")
+    # CN: one section per block, the name on its own line and one "- " item per line (ConfirmPassdown / start of shift read both layouts)
+    sec = lambda k, items: k + "\n" + "\n".join(f"- {i}" for i in items)
+    text = "\n\n".join([f"Outgoing: {eng}. Shift end {shift_end:%Y-%m-%d %H:%M} UTC.", sec("Done", done), sec("Open", open_ or ["none"]),
+                        sec("Safety", ["tool remains under LOTO", tasks[0].get("lam_safety") or "follow the procedure"] if tasks else
+                            ["tool remains under LOTO", "follow the procedure"]),
+                        sec("Next", ["continue from the open task above"])])
     nid = _s5_note(wid, f"Shift pass-down (draft, from WO activity) - WO {wo}", text)
     agent_action(f"Pass-down draft: WO {wo}", AGENT_KBDRAFT, {"workOrder": wo, "sources": ["WO tasks", "bookings", "engineer entry"]}, text, 0.85,
                  wo_id=wid, human=None, ref=f"WO {wo}")
@@ -335,7 +348,7 @@ def s5_confirmpassdown(log_id, log):
     _book(f"{wo} {key} (shift 2)", r["bookableresourceid"], wid, start, end)
     dv("PATCH", f"annotations({notes[0]['annotationid']})", {"subject": f"Shift pass-down (confirmed by outgoing engineer) - WO {wo}"[:200],
                                                              "notetext": text + f"\nHanded to: {r['name']} ({key}), shift 2 from {start:%Y-%m-%d %H:%M} UTC."})
-    obs = [s.strip() for s in re.split(r"[.\n]", text) if re.search(r"purge|evacuat|LOTO|vibration|damper|bearing", s, re.I)][:3]
+    obs = [re.sub(r"^-\s+", "", s.strip()) for s in re.split(r"[.\n]", text) if re.search(r"purge|evacuat|LOTO|vibration|damper|bearing", s, re.I)][:3]
     art = _kb_candidate(wid, {
         "title": f"Pass-down observations: {model} turbo pump replacement (WO {wo})"[:160],
         "content": _html_body(["Reusable observations from the shift pass-down:"] + [f"- {o}" for o in obs] + [f"Source: pass-down WO {wo} [PASSDOWN]"]),
@@ -356,13 +369,19 @@ def s5_startshift(log_id, log):
         return _done(log_id, f"WO {wo}: no confirmed pass-down to start from yet.", failed=True)
     m = re.search(r"Handed to: ([^(\n]+?) \(([^)]+)\)", pd[0].get("notetext") or "")
     name, key = (m.group(1).strip(), m.group(2)) if m else ("The incoming engineer", "")
-    bks = _q(f"bookableresourcebookings?$select=bookableresourcebookingid,name,starttime&$filter=_msdyn_workorder_value eq {wid}"
+    bks = _q(f"bookableresourcebookings?$select=bookableresourcebookingid,name,starttime,endtime&$filter=_msdyn_workorder_value eq {wid}"
              "&$orderby=starttime desc")
     b = next((x for x in bks if "(shift 2)" in (x.get("name") or "") and (not key or key in x["name"])), None)
     if not b:
         return _done(log_id, f"WO {wo}: no shift booking found for {name}.", failed=True)
     now = dt.datetime.utcnow()
-    dv("PATCH", f"bookableresourcebookings({b['bookableresourcebookingid']})", {"BookingStatus@odata.bind": f"/bookingstatuses({_bstatus('In Progress')})"})
+    bid = b["bookableresourcebookingid"]
+    dv("PATCH", f"bookableresourcebookings({bid})", {"BookingStatus@odata.bind": f"/bookingstatuses({_bstatus('In Progress')})"})
+    # CO: Field Service moves the start to "now" on In Progress; keep the booking on its scheduled shift
+    after = dv("GET", f"bookableresourcebookings({bid})?$select=starttime,endtime")
+    if b.get("starttime") and (after.get("starttime") != b["starttime"] or after.get("endtime") != b.get("endtime")):
+        s0, s1 = _dtp(b["starttime"]), _dtp(b.get("endtime") or b["starttime"])
+        dv("PATCH", f"bookableresourcebookings({bid})", {"starttime": _iso(s0), "endtime": _iso(s1), "duration": int((s1 - s0).total_seconds() // 60)})
     text = f"{name} started from the pass-down at {now:%Y-%m-%d %H:%M} UTC."
     _s5_note(wid, f"Start of shift: {name} - WO {wo}", text + f"\nBooking {b['name']} set to In Progress.")
     agent_action(f"Start of shift: WO {wo}", AGENT_KBDRAFT, {"workOrder": wo, "booking": b["name"], "acknowledgedBy": name}, text, 0.95,
@@ -1351,6 +1370,10 @@ def s5_shipmentconfirmed(log_id, log):
                           ("msdyn_functionallocation", "msdyn_functionallocations", asset.get("_msdyn_functionallocation_value")),
                           ("msdyn_priority", "msdyn_priorities", _priority())):
         _bind(body, "msdyn_workorder", attr, es, rid)
+    # CG: the tool's warranty entitlement (e.g. ENT-54645-WAR) on the install WO's Entitlement lookup
+    ent = _q(f"entitlements?$select=entitlementid&$filter=_lam_asset_value eq {asset['msdyn_customerassetid']} and endswith(name,'-WAR')&$top=1")
+    if ent:
+        body["lam_entitlement@odata.bind"] = f"/entitlements({ent[0]['entitlementid']})"
     wid = dv("POST", "msdyn_workorders?$select=msdyn_workorderid", body)["msdyn_workorderid"]
     audit_log("SAP S/4HANA", "ShipmentConfirmation", {"lam_workorder": ("msdyn_workorders", wid)},
               {"equipment": eq, "delivery": rq.get("delivery") or "80012345", "shipDate": str(ship), "soldTo": fv(asset, "_msdyn_account_value"),
@@ -1411,13 +1434,35 @@ def _s5_goodsreceipt(log_id, log):
     # first free shift on/after the receipt inside the install window, same crew and booking helper as release
     w0 = max(rdate, _d(w.get("lam_moveindate")) or rdate)
     w1 = w1 or (w0 + dt.timedelta(days=45))
-    crew, _ = _s5_crew(wid)
-    slot, d = None, w0
+    crew, res = _s5_crew(wid)
+    # CI: book on the receipt day, or the day of the step that needs the part when later, and before customer acceptance;
+    # free crew first, then other eligible engineers (same skill, badge, export class); else today's first free crew shift
+    win = _windows(wid)
+    need = [v["start"].date() for v in win.values() if pn in (v.get("parts") or "")]
+    acc = [v["start"].date() for v in win.values() if re.search(r"acceptance", v.get("name") or "", re.I)]
+    t0, t1 = max([rdate] + need), (min(acc) - dt.timedelta(days=1)) if acc else w1
+    asset = _asset(w["_msdyn_customerasset_value"]) if w.get("_msdyn_customerasset_value") else {}
+    model = _model(asset) if asset else ""
+    fab = _fab_of(asset.get("_msdyn_functionallocation_value") or w.get("_msdyn_functionallocation_value")) if asset else ""
+    elig = lambda r: (not model or (any(c in r["chars"] for c in (f"{model} L2", f"{model} L3")) and f"Badge-{fab}" in r["chars"]
+                                    and f"ExportControl-{EXPORT_REQ.get(model, 'EC-2')}" in r["chars"]))
+    keys = {r["lam_resourcekey"] for r in crew}
+    pool = crew + [r for r in res.values() if r["lam_resourcekey"] not in keys and re.match(r"(ENG|LSP)-", r["lam_resourcekey"] or "") and elig(r)]
+    slot, d, team, fallback = None, t0, crew, False
+    while d <= t1 and not slot:
+        s0 = dt.datetime.combine(d, dt.time())
+        s1 = s0 + dt.timedelta(hours=SHIFT_HOURS)
+        if s1 > dt.datetime.utcnow():
+            free = [r for r in pool if not _busy(r["bookableresourceid"], s0, s1)]
+            if len(free) >= max(1, len(crew)):
+                slot, team = (s0, s1), free[:max(1, len(crew))]
+        d += dt.timedelta(days=1)
+    d = w0
     while d <= w1 and not slot:
         s0 = dt.datetime.combine(d, dt.time())
         s1 = s0 + dt.timedelta(hours=SHIFT_HOURS)
         if s1 > dt.datetime.utcnow() and not any(_busy(r["bookableresourceid"], s0, s1) for r in crew):
-            slot = (s0, s1)
+            slot, team, fallback = (s0, s1), crew, True
         d += dt.timedelta(days=1)
     body = {"msdyn_name": name, "msdyn_instructions": f"{FS_SIG}: rule INST-02 short part received -> install WO",
             "msdyn_workordersummary": f"Install short part {pn} {p[0]['name']} received {rdate} ({gr}): fit kit, leak check, re-run step 5 checks.",
@@ -1436,9 +1481,11 @@ def _s5_goodsreceipt(log_id, log):
     kid = dv("POST", "msdyn_workorders?$select=msdyn_workorderid", body)["msdyn_workorderid"]
     _add_part(kid, p[0], qty)
     if slot:
-        for r in crew:
+        for r in team:
             _book(f"{name} {r['lam_resourcekey']} {slot[0].date()}", r["bookableresourceid"], kid, slot[0], slot[1])
-        booked = f" Booked {slot[0].date()} for {', '.join(r['name'] for r in crew)} (first free shift in the install window)."
+        booked = (f" Booked {slot[0].date()} for {', '.join(r['name'] for r in team)} "
+                  + (f"(first free shift in the install window: nobody eligible was free {t0}..{t1}, before customer acceptance)." if fallback else
+                     "(" + ("install crew" if team == crew else "eligible engineers, install crew busy") + f"; part needed from {t0}, before customer acceptance)."))
     else:
         booked = f" No free crew shift in the install window {w0}..{w1}: left unscheduled for the planner."
     audit_log("SAP S/4HANA", "GoodsReceipt", {"lam_workorder": ("msdyn_workorders", wid)},
@@ -1683,7 +1730,7 @@ def s5_intakerequest(log_id, log):
 # ---- V-10 / UC5.2-01: the coordinator reviews and accepts the case before any work order is proposed
 def s5_acceptcase(log_id, log):
     cid = log.get("_lam_incident_value")
-    c = dv("GET", f"incidents({cid})?$select=lam_caseid,title,lam_alarmid,lam_urgency,statecode,_lam_asset_value,description")
+    c = dv("GET", f"incidents({cid})?$select=lam_caseid,title,lam_alarmid,lam_alarmtime,lam_urgency,statecode,_lam_asset_value,description")
     if _q(f"msdyn_workorders?$select=msdyn_name&$filter=_msdyn_servicerequest_value eq {cid}&$top=1"):
         return _done(log_id, f"Case {c['lam_caseid']} already has a work order.", failed=True)
     if _q(f"annotations?$select=annotationid&$filter=_objectid_value eq {cid} and startswith(subject,'Case accepted')&$top=1"):
@@ -1692,7 +1739,8 @@ def s5_acceptcase(log_id, log):
     checks = []
     if c.get("_lam_asset_value"):
         asset = _asset(c["_lam_asset_value"])
-        cov, agr, note, _ = coverage_decision(asset, dt.date.today())
+        # CJ: an alarm case is judged on the alarm date, like the alarm intake and ProposeWO
+        cov, agr, note, _ = coverage_decision(asset, _dtp(c["lam_alarmtime"]).date() if c.get("lam_alarmtime") else dt.date.today())
         checks.append(f"tool {asset['msdyn_name']} at {fv(asset, '_msdyn_functionallocation_value') or 'site on record'}")
         checks.append(f"coverage {cov}" + (f" (contract {agr.get('lam_contractnumber')})" if agr else ""))
     checks.append(f"urgency {fv(c, 'lam_urgency') or 'Standard'}")
@@ -1701,6 +1749,11 @@ def s5_acceptcase(log_id, log):
     checks.append("no other open case on the tool" if not dup else f"related open case(s) {', '.join(dup)} noted")
     txt = f"Reviewed and accepted by {who} {dt.datetime.utcnow():%Y-%m-%d %H:%M} UTC: " + "; ".join(checks) + ". No work order yet: the agent may now propose one."
     _s5_note(None, f"Case accepted by {who}", txt, case_id=cid)
+    if log.get("_createdby_value"):
+        try:
+            dv("PATCH", f"incidents({cid})", {"ownerid@odata.bind": f"/systemusers({log['_createdby_value']})"})
+        except Exception as e:  # the acceptance stands even if the owner can't be set
+            logging.warning("AcceptCase owner %s: %s", c.get("lam_caseid"), e)
     _done(log_id, f"Case {c['lam_caseid']} accepted: " + "; ".join(checks) + ".")
 
 

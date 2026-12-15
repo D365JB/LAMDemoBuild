@@ -935,7 +935,10 @@ def _pt_post(h, u):
                                         "channel": "MyLam portal"}, w.get("_msdyn_servicerequest_value"))
     if not ok:
         return _pt_reply(h, 409, {"error": _pt_cust(msg)})
-    return _pt_reply(h, 200, {"ok": True, "message": "Thank you. The service report is signed and the work order is closed."})
+    # CQ: only say "closed" when SignOff actually closed (posted) the work order; never name the internal hold to the customer
+    closed = dv("GET", f"msdyn_workorders({wid})?$select=msdyn_systemstatus").get("msdyn_systemstatus") == S5A_WO_CLOSED
+    return _pt_reply(h, 200, {"ok": True, "closed": closed, "message": "Thank you. The service report is signed and the work order is closed." if closed else
+                              "Thank you. The service report is signed. Lam closes the work order once the last open step is done."})
 
 
 _U53_JS = r"""

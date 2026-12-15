@@ -52,8 +52,11 @@ var LK = (function () {
     /* Dialogs opened with Xrm.Navigation.navigateTo(target 2) have no close API from inside the page */
     function closeDialog() {
         try {
-            var b = window.parent.document.querySelector("button[data-id='dialogCloseIconButton'], button[aria-label='Close']");
-            if (b) { b.click(); return; }
+            /* Last visible dialog close button (top dialog); other panes (e.g. Teams chats) have their own hidden "Close" */
+            var d = window.parent.document, vis = function (e) { return !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length); };
+            var bs = Array.prototype.filter.call(d.querySelectorAll("button[data-id='dialogCloseIconButton']"), vis);
+            if (!bs.length) bs = Array.prototype.filter.call(d.querySelectorAll("[role='dialog'] button[aria-label='Close']"), vis);
+            if (bs.length) { bs[bs.length - 1].click(); return; }
         } catch (e) { /* cross-frame access blocked */ }
         window.close();
     }
