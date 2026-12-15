@@ -52,6 +52,9 @@ async function presenter(agreement = null, quote = null, account = null, reset =
             get: async (entity, query) => {
                 queries.push({ entity, query });
                 if (entity === "webresource" && reset) { return [{ webresourceid: "pack" }]; }
+                if (entity === "lam_integrationlog" && reset?.logs) {
+                    return reset.logs.filter(log => !query.includes("lam_operation eq 'Reset'") || log.lam_operation === "Reset").slice(0, 1);
+                }
                 return entity === "msdyn_agreement" && agreement ? [agreement] : entity === "quote" && quote ? (Array.isArray(quote) ? quote : [quote]) :
                     entity === "account" && account ? [account] : [];
             },
@@ -64,7 +67,8 @@ async function presenter(agreement = null, quote = null, account = null, reset =
                 },
                 WebApi: {
                     createRecord: async (entity, body) => { writes.push({ entity, body }); return { id: "reset-log" }; },
-                    retrieveRecord: async () => ({ lam_logstatus: 520000004, lam_httpstatus: 200 })
+                    retrieveRecord: async (_entity, id) => reset?.logs?.find(log => log.lam_integrationlogid === id) ||
+                        ({ lam_logstatus: 520000004, lam_httpstatus: 200 })
                 }
             })
         }
@@ -115,6 +119,20 @@ test("Demo status starts collapsed and stays closed when readiness checks refres
     h.key("r");
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(h.elements["#demo-status"].open, false);
+});
+
+test("reopening Presenter watches the actual reset, not a newer completed Disarm operation", async () => {
+    const now = new Date().toISOString();
+    const h = await presenter(null, null, null, { logs: [
+        { lam_integrationlogid: "disarm", lam_operation: "Disarm", lam_name: "Demo Control Disarm (reset)",
+            lam_logstatus: 520000004, lam_httpstatus: 200, createdon: now, modifiedon: now },
+        { lam_integrationlogid: "actual-reset", lam_operation: "Reset", lam_name: "Demo reset: Scenario 2 data",
+            lam_logstatus: 520000001, lam_businessstate: "Step 3 of 3: gaps", createdon: now, modifiedon: now }
+    ] });
+    assert.match(h.elements["#rst"].innerHTML, /Demo reset: Scenario 2 data/);
+    assert.match(h.elements["#rst"].innerHTML, /Resetting/);
+    assert.doesNotMatch(h.elements["#rst"].innerHTML, /Reset complete|Disarm/);
+    assert.equal(h.elements["#resetall"].disabled, true);
 });
 
 test("returning to Presenter restores the scenario, scene, scroll and status expansion", async () => {

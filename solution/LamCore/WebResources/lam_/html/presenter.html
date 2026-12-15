@@ -522,7 +522,7 @@
     return LK.get("webresource", "?$select=webresourceid&$filter=name eq 'lam_/reset/resetpack.js'").then(function (r) {
       CAN = r.length > 0; syncBtns(); paintReady();
       if (!CAN) { return; }
-      return LK.get("lam_integrationlog", "?$select=lam_integrationlogid,lam_logstatus,modifiedon&$filter=lam_system eq " + DC + "&$orderby=createdon desc&$top=1").then(function (x) {
+      return LK.get("lam_integrationlog", "?$select=lam_integrationlogid,lam_logstatus,modifiedon&$filter=lam_system eq " + DC + " and lam_operation eq 'Reset'&$orderby=createdon desc&$top=1").then(function (x) {
         var l = x[0];
         if (l && (l.lam_logstatus === LOGST.sent || l.lam_logstatus === LOGST.ack || Date.now() - new Date(l.modifiedon) < 30 * 60000)) { return watch(l.lam_integrationlogid); }
       });
