@@ -563,6 +563,17 @@ class S4Email(SparesEmail):
                 self.note("EXCEPTION", txt, 0.05)
                 L["post"].append(("task", "Price Discrepancy", "Spares pricing analyst", f"Price discrepancy: {p['productnumber']} line {(i + 1) * 10}", txt,
                                   {"kind": "price_discrepancy", "part": p["productnumber"], "poPrice": ln["unitPrice"], "price": L["price"]}))
+        # superseded part -> successor proposed, line held until approved
+        if ln.get("superseded"):
+            alts = p.get("lam_alternates") or "none"
+            txt = (f"{ln['superseded']} is superseded -> successor {p['productnumber']} {p['name']} proposed "
+                   f"({L['price']:,.0f} each); approved alternates: {alts} -> line held until the successor is approved, then ordered"
+                   if L["price"] else f"{ln['superseded']} is superseded -> successor {p['productnumber']} proposed; approved alternates: {alts}")
+            self.note("EXCEPTION", txt, 0.05)
+            L.update(status="Exception", restriction=f"Superseded {ln['superseded']} - successor {p['productnumber']} pending approval")
+            L["post"].append(("task", "Lifecycle Notice", "Spares CSR", f"Superseded part: {ln['superseded']} -> {p['productnumber']}", txt,
+                              {"kind": "supersede", "from": ln["superseded"], "toNo": p["productnumber"], "alternates": alts}))
+            return L
         # not sold as a spare -> FRU, line held
         if p.get("lam_spareeligible") is False:
             fru = dv("GET", f"products({p['_lam_fru_value']})?$select=productid,productnumber,name,price") if p.get("_lam_fru_value") else None
@@ -769,6 +780,7 @@ class S4Email(SparesEmail):
                 s = dv("GET", f"products({p['_lam_supersededby_value']})?$select={PROD_COLS},lam_stockbyplant,lam_lastorderdate,lam_leadtimedays,"
                               "lam_cancellable,lam_qualityblock")
                 self.note("OK", f"{p['productnumber']} superseded -> {s['productnumber']}; approved alternates: {s.get('lam_alternates') or 'none'}")
+                ln["superseded"] = p["productnumber"]
                 p = s
             resolved.append((ln, p))
         if not resolved:
@@ -1271,6 +1283,15 @@ def _s4_decide(t, approve, note):
         else:
             dv("PATCH", f"incidents({cid})", {"lam_urgency": URG["Standard"], "prioritycode": 2})
             res = "Override REJECTED: processed at entitled (standard) priority -> " + _s4_release_if_clear(cid, "Standard")
+    elif kind == "supersede":
+        if approve:
+            dv("PATCH", f"salesorderdetails({pend['line']})", {"lam_linestatus": S4_LINE["Validated"],
+                                                               "lam_restriction": f"Successor {pend['toNo']} approved (replaces {pend['from']})",
+                                                               "lam_commitdate": _s4_bd_add(today, 3, _s4_holidays(rules)).isoformat()})
+            res = f"Successor {pend['toNo']} approved in place of {pend['from']} -> " + _s4_release_if_clear(cid)
+        else:
+            dv("PATCH", f"salesorderdetails({pend['line']})", {"lam_linestatus": S4_LINE["Rejected"]})
+            res = f"Successor {pend['toNo']} rejected; line not ordered, customer told {pend['from']} is discontinued (alternates: {pend.get('alternates')})"
     elif kind == "fru":
         if approve and pend.get("fru"):
             fru = dv("GET", f"products({pend['fru']})?$select=productid,productnumber,price,_defaultuomid_value")
