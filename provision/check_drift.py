@@ -48,6 +48,20 @@ def web_resources(api):
     return len(local), changed
 
 
+PACK_MARKERS = ["delete_services_entitlement", "seed_scene_deal_approvals", "CUSTOMER_REQUEST_ADDRESS_FIELDS", "activitymimeattachments"]
+
+
+def pack_safeguards(api):
+    """Names of the reset-logic safeguards missing from the published reset pack."""
+    import io
+    import zipfile
+    r = api.call("GET", "webresourceset?$select=content&$filter=name eq 'lam_/reset/resetpack.js'", solution=False)["value"]
+    if not r:
+        return PACK_MARKERS
+    src = zipfile.ZipFile(io.BytesIO(base64.b64decode(r[0]["content"]))).read("provision/load_seed.py").decode("utf-8")
+    return [m for m in PACK_MARKERS if m not in src]
+
+
 def repo_code_hash():
     """Same recipe as infra/deploy.ps1: SHA256 of the five code parts + mocks.json + agent-pack.json, first 16 hex chars."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -90,6 +104,10 @@ def main():
     print("Opportunity Quick Find: " + ("OUT OF LINE: missing Lam Opportunity ID in " + ", ".join(missing)
                                         if missing else "Lam Opportunity ID searchable and visible"))
     drift |= bool(missing)
+
+    lost = pack_safeguards(api)
+    print("Reset pack: " + ("OUT OF LINE: missing safeguards " + ", ".join(lost) if lost else "entitlement, approval-history, NCR address and attachment safeguards present"))
+    drift |= bool(lost)
 
     if not a.skip_app:
         want = repo_code_hash()

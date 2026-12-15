@@ -147,6 +147,9 @@ jobs:
           subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
       - name: Validate deployment guards
         run: python -m unittest discover -s tests -p test_webresource_release.py
+      - name: Block overwriting live-only edits
+        if: github.event_name == 'push'
+        run: python provision/predeploy_guard.py --org ${{ env.FORGE_URL }} --base ${{ needs.plan.outputs.base }} --head ${{ github.sha }}
       - name: Publish web resources
         shell: pwsh
         run: |
@@ -209,6 +212,9 @@ jobs:
           client-id: ${{ env.AZURE_CLIENT_ID }}
           tenant-id: ${{ env.AZURE_TENANT_ID }}
           subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+      - name: Block overwriting live-only reset logic
+        if: github.event_name == 'push'
+        run: python provision/predeploy_guard.py --org ${{ env.FORGE_URL }} --base ${{ needs.plan.outputs.base }} --head ${{ github.sha }} --pack
       - name: Build and upload reset pack
         run: python provision/build_reset_pack.py --org ${{ env.FORGE_URL }}
       - name: Prepare isolated Scene 3.3a records without resetting existing demos
@@ -230,8 +236,7 @@ jobs:
           client-id: ${{ env.AZURE_CLIENT_ID }}
           tenant-id: ${{ env.AZURE_TENANT_ID }}
           subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
-      - name: Publish explicitly changed Opportunity Quick Find settings
-        if: needs.plan.outputs.quick_find == 'true'
+      - name: Re-apply Opportunity Quick Find settings (idempotent, additive)
         run: python provision/quick_find.py --org ${{ env.FORGE_URL }} --apply
       - name: Compare forge with main
         run: python provision/check_drift.py --org ${{ env.FORGE_URL }}
