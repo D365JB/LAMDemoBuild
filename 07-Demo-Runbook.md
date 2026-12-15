@@ -492,7 +492,7 @@ Yes. The PO Intake Agent sends the PDF attached to each booking to a GPT model (
 > **PDF:** Use case 1.2, p17
 
 ### Before the demo
-s1a reset. Quote **400161_v1** (on FID 23456, under 90001) has 3 lines (tool + 2 recommended services). Strategic **90006** remains the Tool B pursuit. Dedicated strategic **90008** starts at Tools with no 23459.
+s1a reset. Quote **400161_v1** (on FID 23456, under 90001) has 3 lines (tool + 2 recommended services). Reset queues an Icertis **TermsCheck** for that quote's actual service lines and payment terms; the integration worker records the real simulated-endpoint request and response. Dedicated strategic **90008** holds Tool B 23477; **90006** has the independent stage-gate transaction 23488.
 
 ### Click path and talk track
 | # | Click | Say |
@@ -504,11 +504,11 @@ s1a reset. Quote **400161_v1** (on FID 23456, under 90001) has 3 lines (tool + 2
 | 5 | **Reclassify to Tools and Services**, then **Add recommended services** | "The dedicated opportunity is reclassified and CID 23459 is created, linked to FID 23477 and not used by 90006 or 90001." [S1-UC1.2-E02, S1-UC1.2-E03, S1-UC1.2-E04] |
 | 6 | **Customers → Accounts → + New** | "Reps can't create customers directly. The dialog says to create customers through MDM, and the form shows a warning." [S1-UC1.3-E01, S1-UC1.3-03] |
 | 7 | **Raise New Customer Request** | "That opens the new customer request. MDM runs the duplicate and sanctions checks; that's Scene 1.3a." [S1-UC1.3-E01] |
-| 7.1 | Opportunity **90001** → **Evidence** tab → *Contract prices & Icertis*: services quote **400124_v2** / CID 12345 / contract **456743** (service order 23456): parts 716-23455-021 $2,000 × 1,000 (consignment) and 831-87374-086 $96,000 × 10; covered tools 21345, 23435, 64567; 98% within 3 days; 10,000,000 (shot 1.9-7.1) | "The services line is priced from the contract: the parts at contract prices on the tools it covers, one quote and one deal for the package." [S1-5.6-05, S1-UC1.2-06, S1-UC1.2-13] |
-| 7.2 | Same sub-tab → *Icertis calls for this quote*: **ContractAssembly** for 400124_v2 with *termsCheck* **Standard** (simulated endpoint) (shot 1.9-7.2) | "Icertis assembles the contract from the quote and checks the terms: standard, so no legal approval is needed." [S1-5.6-08, S1-C-06] |
+| 7.1 | Opportunity **90001** → **Evidence** → **Services, coverage & Icertis** → quote **400161_v1**: actual service prices, CID 12345 and covered tool line on that combined quote (shot 1.9-7.1) | "One quote contains the tool and service lines. Each service retains its own transaction and covered-tool link." [S1-5.6-05, S1-UC1.2-06, S1-UC1.2-13] |
+| 7.2 | Same view → **Icertis calls linked to 400161_v1**: latest **TermsCheck**, its **Request** and **Response**. If pending, use **Refresh service evidence** (shot 1.9-7.2) | "Icertis checks these quoted service terms against its template. This is a quotation-stage check, not contract assembly, signature or activation. The simulated endpoint's actual call and response are logged against this quote." [S1-5.6-08, S1-C-06] |
 
 ### Expected outcome
-400161_v1 has 2 active lines and a note *Service line removed*. 90008 = Tools and Services. 23459 exists under 90008 and covers 23477.
+400161_v1 has 2 active lines and a note *Service line removed*. Opening its tool-and-services workflow checks the current service snapshot; removing a service requests a new check, while an unchanged snapshot reuses its existing non-failed call. Evidence is read-only and never borrows 400124_v2's ContractAssembly history. 90008 = Tools and Services. 23459 exists under 90008 and covers 23477.
 
 ### Reset
 s1a reset (restores line 3, deletes the note and 23459, and sets 90008 and 90006 back to Tools).

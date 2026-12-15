@@ -292,7 +292,7 @@ function vSettings() {
 /* ---------- view: one quote, tool + service lines ---------- */
 /* current version of the 400161 family; if none exists, build 400161_v1 the same way the reset does (tool txn 23456 + services txn 12345) */
 function ensureOneQuote(qid) {
-  var SEL = "?$select=quoteid,name,lam_changesfromprevious&$filter=quoteid eq ";
+  var SEL = "?$select=quoteid,name,lam_quoteversionid,lam_changesfromprevious,paymenttermscode,_customerid_value&$filter=quoteid eq ";
   if (qid) { return one("quote", SEL + qid); }
   return curQuotes(["400161"]).then(function (c) {
     if (c.length) { return one("quote", SEL + c[0].quoteid); }
@@ -539,12 +539,53 @@ function vRecommended() {
   }).catch(recommendedFailure);
 }
 
+function oneQuoteTerms(quote, lines) {
+  if (!/^400161_v\d+$/.test(quote.lam_quoteversionid || "")) { return Promise.resolve(null); }
+  var services = lines.filter(function (line) { return !!line._lam_coveredquoteline_value; });
+  if (!services.length || services.some(function (line) { return !lines.some(function (tool) { return tool.quotedetailid === line._lam_coveredquoteline_value; }); })) {
+    return Promise.reject(new Error("Cannot check quoted-service terms: service coverage is missing"));
+  }
+  return (quote.paymenttermscode == null
+    ? LK.get("account", "?$select=paymenttermscode&$filter=accountid eq " + quote._customerid_value).then(function (accounts) {
+      if (accounts.length !== 1) { throw new Error("Cannot check quoted-service terms: customer is missing or ambiguous"); }
+      return accounts[0].paymenttermscode;
+    }) : Promise.resolve(quote.paymenttermscode)).then(function (payment) {
+    var terms = { 1: "Net 30", 2: "2% 10, Net 30", 3: "Net 45", 4: "Net 60", 520000000: "Net 90" };
+    if (!terms[payment]) { throw new Error("Cannot check quoted-service terms: record valid payment terms"); }
+    var tools = [], value = 0;
+    var details = services.map(function (line) {
+      var price = line.lam_finalprice != null ? line.lam_finalprice : line.priceperunit;
+      if (typeof price !== "number" || !isFinite(price) || typeof line.quantity !== "number" || !isFinite(line.quantity)) {
+        throw new Error("Cannot check quoted-service terms: a service line has no valid price or quantity");
+      }
+      value += price * line.quantity;
+      if (line.lam_coveredtool && tools.indexOf(line.lam_coveredtool) < 0) { tools.push(line.lam_coveredtool); }
+      return { lineId: line.quotedetailid, lineNumber: line.lineitemnumber, lineOpportunity: line._lam_lineopportunity_value || null,
+        coveredQuoteLine: line._lam_coveredquoteline_value, quantity: line.quantity, finalPrice: price,
+        serviceLevel: line.lam_servicelevel || null, terms: line.lam_contractpriceterms || null };
+    });
+    var request = { quote: quote.lam_quoteversionid, contractType: "Service (Fixed Price)", paymentTerms: terms[payment],
+      clauses: [], value: value, tools: tools, serviceLines: details };
+    return LK.get("lam_integrationlog", "?$select=lam_integrationlogid,lam_request,lam_logstatus&$filter=_lam_quote_value eq " + quote.quoteid +
+      " and lam_system eq 520000004 and lam_operation eq 'TermsCheck'").then(function (logs) {
+      var existing = logs.find(function (log) { return log.lam_request && JSON.stringify(JSON.parse(log.lam_request)) === JSON.stringify(request) && log.lam_logstatus !== 520000002; });
+      if (existing) { return existing; }
+      return W().createRecord("lam_integrationlog", {
+        lam_name: "Icertis TermsCheck - quoted services " + quote.lam_quoteversionid, lam_system: 520000004,
+        lam_operation: "TermsCheck", lam_direction: 520000000, lam_logstatus: 520000000, lam_retrycount: 0,
+        lam_request: JSON.stringify(request),
+        lam_businessstate: "Check the actual quoted service lines and payment terms; no contract assembly, signature or activation.",
+        "lam_quote@odata.bind": "/quotes(" + quote.quoteid + ")"
+      }).then(function (row) { return { lam_integrationlogid: row.id, lam_logstatus: 520000000 }; });
+    });
+  });
+}
 function vOneQuote() {
   head("Quote · tool and services", "One quote for the tool and its services", "Each line keeps its own transactional opportunity (tool FID, service CID) and the tool it covers. Removing a recommended service needs a reason.");
   Promise.all([ensureOneQuote(ID), opp("90001")]).then(function (r) {
     var qt = r[0], s = r[1];
     if (!qt) throw new Error("Quote 400161 could not be loaded");
-    return Promise.all([qt, s, q("quotedetail", "?$select=quotedetailid,lineitemnumber,description,priceperunit,lam_coveredtool,_productid_value,_lam_lineopportunity_value,_lam_coveredquoteline_value&$filter=_quoteid_value eq " + qt.quoteid + "&$orderby=lineitemnumber"),
+    return Promise.all([qt, s, LK.get("quotedetail", "?$select=quotedetailid,lineitemnumber,quantity,description,priceperunit,lam_finalprice,lam_coveredtool,lam_servicelevel,lam_contractpriceterms,_productid_value,_lam_lineopportunity_value,_lam_coveredquoteline_value&$filter=_quoteid_value eq " + qt.quoteid + "&$orderby=lineitemnumber"),
       s ? q("opportunity", "?$select=opportunityid,name,lam_oppid,lam_transactiontype,_lam_coveredtoolopp_value,estimatedvalue&$filter=_lam_parentopportunity_value eq " + s.opportunityid + "&$orderby=lam_oppid") : []]);
   }).then(function (r) {
     var qt = r[0], s = r[1], lines = r[2], kids = r[3], h = '<div class="lk-card" style="margin-top:12px"><h3>' + lnk("quote", qt.quoteid, qt.name) + "</h3>" +
@@ -563,7 +604,18 @@ function vOneQuote() {
           return "<tr><td>" + lnk("opportunity", k.opportunityid, k.name) + "</td><td>" + E(LK.fv(k, "lam_transactiontype")) + "</td><td>" + E(LK.fv(k, "_lam_coveredtoolopp_value")) + '</td><td class="n">' + LK.money(k.estimatedvalue) + "</td></tr>";
         }).join("") + "</table></div>";
     }
-    out(h);
+    out(h + '<div class="lk-card" id="oneQuoteTerms">Checking the quoted-service Icertis request...</div>');
+    var termsPanel = document.getElementById("oneQuoteTerms");
+    oneQuoteTerms(qt, lines).then(function (log) {
+      if (!log) { termsPanel.textContent = "Quoted-service terms checking applies to the 400161 quote family."; return; }
+      termsPanel.textContent = log.lam_logstatus === 520000004
+        ? "Icertis terms check completed for these service lines. Review the request and response under Evidence > Services, coverage & Icertis."
+        : "Icertis terms check requested for these service lines. Review its current status under Evidence > Services, coverage & Icertis.";
+    }).catch(function (error) {
+      termsPanel.innerHTML = '<div role="alert">' + E(error.message || error) + '</div><div id="retryOneQuoteTerms"></div>';
+      LK.buttons(document.getElementById("retryOneQuoteTerms"), [{ label: "Retry service terms check", fn: vOneQuote }]);
+      fail(error);
+    });
     lines.filter(function (l) { return l._lam_coveredquoteline_value; }).forEach(function (l) {
       var el = document.getElementById("rm" + l.lineitemnumber);
       LK.buttons(el, [{ label: "Remove…", icon: "minus", fn: function () {

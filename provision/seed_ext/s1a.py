@@ -14,6 +14,9 @@ demo reset for what the s1a scenes (1.7-1.9) and the Scene 1.6a insert create li
 - 23459  services transaction created live in Scene 1.9 (deleted on reset).
 """
 
+import json
+import math
+
 PROC_STRAT, PROC_TXN = "lam_strategicopportunityprocess", "lam_transactionopportunityprocess"
 STRATEGIC, TRANSACTION = 520000000, 520000002
 STAGE = {"Research": 520000000, "Sizing": 520000001, "Resourcing": 520000002, "Qualification": 520000003, "DTOR": 520000004,
@@ -150,6 +153,60 @@ def reset_first_kind(L, ctx):
     print("  Scene 1.1d ready: raise NSR-3102, then create quote 400160_v1 live")
 
 
+def reset_one_quote_terms(L, ctx):
+    """Queue an actual quote-scoped Icertis call, never seed a successful response."""
+    qid = ctx.get("quote", {}).get("400161_v1")
+    if not qid:
+        raise RuntimeError("Cannot check quoted-service terms: 400161_v1 is missing")
+    quotes = L.q(f"quotes?$select=quoteid,lam_quoteversionid,paymenttermscode,_customerid_value&$filter=quoteid eq {qid}")
+    if len(quotes) != 1 or quotes[0]["lam_quoteversionid"] != "400161_v1":
+        raise RuntimeError("Cannot check quoted-service terms: quote is missing or ambiguous")
+    quote = quotes[0]
+    lines = L.q(f"quotedetails?$select=quotedetailid,lineitemnumber,quantity,priceperunit,lam_finalprice,"
+                f"_lam_lineopportunity_value,_lam_coveredquoteline_value,lam_coveredtool,lam_servicelevel,lam_contractpriceterms"
+                f"&$filter=_quoteid_value eq {qid}&$orderby=lineitemnumber")
+    services = [line for line in lines if line.get("_lam_coveredquoteline_value")]
+    if not services or any(line["_lam_coveredquoteline_value"] not in {row["quotedetailid"] for row in lines} for line in services):
+        raise RuntimeError("Cannot check quoted-service terms: service coverage is missing")
+    payment = quote.get("paymenttermscode")
+    if payment is None:
+        accounts = L.q(f"accounts?$select=paymenttermscode&$filter=accountid eq {quote.get('_customerid_value')}")
+        if len(accounts) != 1:
+            raise RuntimeError("Cannot check quoted-service terms: customer is missing or ambiguous")
+        payment = accounts[0].get("paymenttermscode")
+    terms = {1: "Net 30", 2: "2% 10, Net 30", 3: "Net 45", 4: "Net 60", 520000000: "Net 90"}
+    if payment not in terms:
+        raise RuntimeError("Cannot check quoted-service terms: record valid payment terms")
+    details = []
+    for line in services:
+        price = line.get("lam_finalprice") if line.get("lam_finalprice") is not None else line.get("priceperunit")
+        if (not isinstance(price, (int, float)) or not math.isfinite(price)
+                or not isinstance(line.get("quantity"), (int, float)) or not math.isfinite(line["quantity"])):
+            raise RuntimeError("Cannot check quoted-service terms: a service line has no valid price or quantity")
+        details.append({"lineId": line["quotedetailid"], "lineNumber": line["lineitemnumber"],
+                        "lineOpportunity": line.get("_lam_lineopportunity_value"), "coveredQuoteLine": line["_lam_coveredquoteline_value"],
+                        "quantity": line["quantity"], "finalPrice": price, "serviceLevel": line.get("lam_servicelevel") or None,
+                        "terms": line.get("lam_contractpriceterms") or None})
+    request = {"quote": quote["lam_quoteversionid"], "contractType": "Service (Fixed Price)", "paymentTerms": terms[payment],
+               "clauses": [], "value": sum(line["quantity"] * line["finalPrice"] for line in details),
+               "tools": list(dict.fromkeys(line["lam_coveredtool"] for line in services if line.get("lam_coveredtool"))),
+               "serviceLines": details}
+    for log in L.q(f"lam_integrationlogs?$select=lam_integrationlogid,lam_request,lam_logstatus&$filter=_lam_quote_value eq {qid}"
+                   " and lam_system eq 520000004 and lam_operation eq 'TermsCheck'"):
+        if log.get("lam_request") and json.loads(log["lam_request"]) == request and log["lam_logstatus"] != 520000002:
+            return log["lam_integrationlogid"]
+    result = L.api.call("POST", "lam_integrationlogs", {
+        "lam_name": "Icertis TermsCheck - quoted services 400161_v1", "lam_system": 520000004,
+        "lam_operation": "TermsCheck", "lam_direction": 520000000, "lam_logstatus": 520000000, "lam_retrycount": 0,
+        "lam_request": json.dumps(request),
+        "lam_businessstate": "Check the actual quoted service lines and payment terms; no contract assembly, signature or activation.",
+        "lam_quote@odata.bind": f"/quotes({qid})",
+    }, prefer=True, solution=False)
+    if not result or not result.get("lam_integrationlogid"):
+        raise RuntimeError("Icertis quoted-service terms request was not created")
+    return result["lam_integrationlogid"]
+
+
 def load(L, ctx):
     api = L.api
     print("s1a: second buyer C-5005 (synthetic); Fab 2 is s1b's FAB-2")
@@ -269,6 +326,7 @@ def load(L, ctx):
            {"lam_configuration": "Kiyo GX, L6, 6 PMs", "lam_changesfromprevious": None,
             "description": "One quote for the package: tool line (FID 23456) and service lines (CID 12345), each linked to its transaction."})
     L.soft_patch("reset 400161 changes", "quotes", ctx["quote"].get("400161_v1"), {"lam_changesfromprevious": None, "lam_quoteapproval": None})
+    reset_one_quote_terms(L, ctx)
     for n in L.q(f"annotations?$select=annotationid&$filter=_objectid_value eq {ctx['quote'].get('400161_v1')} and subject eq 'Service line removed'"):
         api.call("DELETE", f"annotations({n['annotationid']})", solution=False)
     if ctx["opp"].get("70001"):

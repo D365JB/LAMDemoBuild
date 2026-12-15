@@ -52,6 +52,7 @@
 <script src="customermaster.js"></script>
 <script>
 var D = LK.data(), TAB = D.tab || "rollup", RID = (LK.recordId() || "").replace(/[{}]/g, "").toLowerCase();
+var PAGE_VIEW = 0;
 var BK = { Received: 520000000, Validating: 520000001, Held: 520000002, Booked: 520000003, Released: 520000004 };
 var LAMCAT = { 100000001: "Pipeline", 100000002: "Upside", 100000003: "Commit", 100000004: "Omitted", 100000005: "Won", 100000006: "Lost" };
 var RFQ = ["23456", "12345"], WB_RFQ = 19850000;
@@ -78,7 +79,15 @@ function one(e, s) { return q(e, s).then(function (r) { return r[0] || null; });
 function fv(r, c) { return r ? LK.fv(r, c) : ""; }
 function out(h) { document.getElementById("out").innerHTML = h; }
 function head(eb, t, lead) { document.getElementById("eb").innerHTML = E(eb); document.getElementById("ttl").textContent = t; document.getElementById("lead").textContent = lead; }
-function fail(e) { out(card('<div class="lk-empty">' + E(e && e.message || e) + "</div>")); }
+function fail(e) { out(card('<div class="lk-empty" role="alert">' + E(e && e.message || e) + "</div>")); }
+function viewState() {
+  var version = PAGE_VIEW;
+  return {
+    current: function () { return version === PAGE_VIEW; },
+    write: function (html) { if (version === PAGE_VIEW) { out(html); } },
+    error: function (error) { if (version === PAGE_VIEW) { fail(error); } }
+  };
+}
 function lnk(entity, id, text) { return id ? '<a class="lnk" data-e="' + entity + '" data-i="' + id + '">' + E(text) + "</a>" : E(text); }
 function card(h, style) { return '<div class="lk-card" style="margin-top:12px' + (style ? ";" + style : "") + '">' + h + "</div>"; }
 function pill(text, tone) { return '<span class="lk-pill ' + (tone || "") + '">' + E(text) + "</span>"; }
@@ -105,6 +114,7 @@ document.addEventListener("click", function (ev) {
   var b = ev.target.closest && ev.target.closest(".tabs button"); if (b) { go(b.getAttribute("data-t")); }
 });
 function go(t) {
+  PAGE_VIEW++; SERVICE_VIEW++;
   TAB = t;
   document.getElementById("tabs").innerHTML = TABS.map(function (x) { return '<button data-t="' + x[0] + '"' + (x[0] === TAB ? ' class="on"' : "") + ">" + E(x[1]) + "</button>"; }).join("");
   out(card('<div class="lk-shimmer"></div>'));
@@ -122,6 +132,7 @@ function strategic() {
 
 /* ---------- roll-up & forecast ---------- */
 function vRollup() {
+  var view = viewState();
   head("Strategic opportunity · roll-up", "Children, forecast categories and agreement volume", "Every child of the strategic opportunity with its forecast category in D365 and Lam terms, booked value counted once, and the volume agreement's committed / booked / remaining volume.");
   strategic().then(function (s) {
     return Promise.all([s, q("opportunity", "?$select=opportunityid,name,lam_oppid,lam_opptype,lam_transactiontype,estimatedvalue,lam_bookedvalue,msdyn_forecastcategory,lam_publishedcategory,lam_committedvolume,lam_bookedvolume,lam_remainingvolume,lam_dealstatus&$filter=_lam_parentopportunity_value eq " + s.opportunityid + "&$orderby=lam_oppid"),
@@ -149,7 +160,7 @@ function vRollup() {
         '<div class="tiles">' + tile(M(v.lam_committedvolume), "Committed volume") + tile(M(v.lam_bookedvolume), "Booked volume") + tile(M(v.lam_remainingvolume), "Remaining volume") + tile(M(v.lam_bookedvalue), "Booked value against the agreement") + "</div>" +
         '<div class="note">Workbook start: committed 3, booked 1, remaining 2. PO 4500098769 (Scene 1.1g) books release 2; PO 4500098774 (Scene 1.5b) books release 3. <span id="vpab"></span></div>');
       q("lam_booking", "?$select=lam_name,lam_ponumber,lam_bookingstatus,lam_bookedvalue,lam_bookeddate&$filter=_lam_opportunity_value eq " + v.opportunityid + "&$orderby=lam_ponumber").then(function (bs) {
-        var el = document.getElementById("vpab"); if (!el) { return; }
+        var el = document.getElementById("vpab"); if (!el || !view.current()) { return; }
         el.innerHTML = bs.length ? "Bookings: " + bs.map(function (b) { return E(b.lam_ponumber) + " " + pill(fv(b, "lam_bookingstatus"), tone(fv(b, "lam_bookingstatus"))) + (b.lam_bookedvalue ? " " + M(b.lam_bookedvalue) : ""); }).join(" · ") : "";
       });
     });
@@ -157,12 +168,13 @@ function vRollup() {
       h += card("<h3>Fleet matching " + lnk("opportunity", f.opportunityid, f.lam_oppid) + "</h3>" + kv([["D365 forecast category", E(fv(f, "msdyn_forecastcategory"))], ["Lam category", pill(LAMCAT[f.msdyn_forecastcategory] || "-", tone(LAMCAT[f.msdyn_forecastcategory]))],
         ["Last published to planning", E(f.lam_publishedcategory || "-")], ["Expected value", M(f.estimatedvalue)]]) + '<div class="note">Scene 1.6b moves it from Upside (D365 Best case) to Commit (D365 Committed).</div>');
     }
-    out(h);
-  }).catch(fail);
+    view.write(h);
+  }).catch(view.error);
 }
 
 /* ---------- Tool A / Tool B ---------- */
 function vTools() {
+  var view = viewState();
   head("Use case 1.1 · two tools", "Tool A and Tool B: same model, different configuration, buyer and site", "Tool A repeats a configuration already sold to Customer 1; Tool B is a first-of-kind configuration of the same Kiyo GX model with its own buyer and site.");
   Promise.all([opp("23456"), opp("23477"), q("msdyn_customerasset", "?$select=msdyn_name,lam_equipmentid,lam_configasshipped,lam_originalfid,_msdyn_functionallocation_value,_msdyn_product_value,lam_installdate&$filter=lam_originalfid eq '19876' or lam_originalfid eq '23456'&$orderby=lam_equipmentid"),
     null,
@@ -200,12 +212,13 @@ function vTools() {
           repk.map(function (k) { return "<tr><td>" + lnk("opportunity", k.opportunityid, k.lam_oppid) + "</td><td>" + E(k.name) + "</td><td>" + E(fv(k, "_lam_functionallocation_value")) + "</td></tr>"; }).join("") + "</table>" +
           '<div class="note">Fab 2 is a new site for Customer 1 (no installed tools yet). The Fab 1 process is replicated there under strategic opportunity 90002. Tool B (FID 23477) is pursued under 90008; the independent stage-gate example uses FID 23488 under 90006.</div>');
       }
-      out(h);
-    }).catch(fail);
+      view.write(h);
+    }).catch(view.error);
 }
 
 /* ---------- proposal & line prices ---------- */
 function vProposal() {
+  var view = viewState();
   head("Proposal & line prices", "Loading saved proposal", "The saved proposal's exact quote versions and actual opportunity relationships.");
   return LPR.load(RID).then(function (c) {
       head("Proposal & line prices", c.record.name, "Complete saved proposal contents; inclusion does not change Deal membership or strategic ownership.");
@@ -218,12 +231,13 @@ function vProposal() {
         ["Transaction → deal", "Lookup <b>Deal</b> (lam_deal) establishes actual deal membership; a saved proposal quote list alone does not set this lookup"],
         ["PO → transactions", "Each PO line is matched to a quote line, so the booking carries the quote and the line's transaction (lam_quote, lam_opportunity)"],
         ["Order → quote", "The SAP sales order record keeps quoteid + opportunityid; the SAP number comes back on the booking and the order"]]));
-      out(h);
-    }).catch(fail);
+      view.write(h);
+    }).catch(view.error);
 }
 
 /* ---------- thresholds & stage gates ---------- */
 function vApprovals() {
+  var view = viewState();
   head("Approvals · configuration", "Approval thresholds, deal 70001 route, stage definitions", "Approval rules with their thresholds (configuration), how deal 70001's route follows from them, and each sales stage with its required information and gate approver.");
   Promise.all([q("lam_approvalrule", "?$select=lam_name,lam_sequence,lam_dimension,lam_threshold,lam_approverrole,lam_appliesto,statecode&$orderby=lam_sequence"),
     one("opportunity", "?$select=opportunityid,name,lam_approveddealvalue,lam_costsnapshot,lam_costatapproval,lam_margin,lam_discountmax,lam_paymentterms,lam_approvalroute,lam_dealstatus&$filter=lam_oppid eq '70001'"),
@@ -273,8 +287,8 @@ function vApprovals() {
         h += card("<h3>" + E(PN[p]) + ": stage definitions</h3><table><tr><th>Stage</th><th>Required to leave the stage</th><th>Also captured</th><th>Gate owner / approver</th><th>Gate</th></tr>" + rows + "</table>" +
           '<div class="note">Stages and their required information are read from the business process flow definition (Settings \u2192 Processes \u2192 ' + E(PN[p]) + '). Gate owners and approvals are read from the environment variable lam_StageGateApprovers (' + (vv ? "current value" : "default value") + '), edited with Overview \u2192 Stage gates \u2192 Save gate configuration. Both are configuration: no code change.</div>');
       });
-      out(h);
-    }).catch(fail);
+      view.write(h);
+    }).catch(view.error);
 }
 
 /* ---------- contract prices & Icertis ---------- */
@@ -285,16 +299,18 @@ function serviceLine(context, quote, line) {
     owner && owner.lam_transactiontype === 520000001);
 }
 function vContract() {
+  var view = viewState();
   head("Use case 1.2 · quoted services", "Quoted services, covered tools and contract status", "Actual service lines on quotes linked to this record. Combined tool-and-service quotes appear first. Contract and Icertis evidence is shown only when linked to the selected quote.");
   LPR.load(RID, { linkedQuotesOnly: true }).then(function (context) {
+    if (!view.current()) { return; }
     var quotes = context.quotes.filter(function (qt) { return qt.lines.some(function (line) { return serviceLine(context, qt, line); }); });
     quotes.sort(function (a, b) {
       function mixed(qt) { return qt.lines.some(function (line) { return !serviceLine(context, qt, line); }) ? 1 : 0; }
       return mixed(b) - mixed(a);
     });
-    if (!quotes.length) { out(card("<h3>No quoted services found</h3><div>No service lines are linked to this record or its descendants. No unrelated contract example is substituted.</div>")); return; }
+    if (!quotes.length) { view.write(card("<h3>No quoted services found</h3><div>No service lines are linked to this record or its descendants. No unrelated contract example is substituted.</div>")); return; }
     renderServiceEvidence(context, quotes, quotes[0].quoteid);
-  }).catch(fail);
+  }).catch(view.error);
 }
 function renderServiceEvidence(context, quotes, id) {
   var qt = quotes.filter(function (quote) { return quote.quoteid === id; })[0], request = ++SERVICE_VIEW;
@@ -309,7 +325,7 @@ function renderServiceEvidence(context, quotes, id) {
     if (qt._lam_agreement_value && agreements.length !== 1) { throw new Error("The agreement linked to this quote could not be found or accessed."); }
     var h = card('<label for="serviceQuote"><b>Quote being reviewed</b></label> <select id="serviceQuote">' +
       quotes.map(function (quote) { return '<option value="' + E(quote.quoteid) + '"' + (quote.quoteid === id ? " selected" : "") + ">" + E(quote.lam_quoteversionid || quote.name) + "</option>"; }).join("") +
-      "</select><h3 style=\"margin-top:12px\">" + lnk("quote", qt.quoteid, qt.lam_quoteversionid || qt.name) + "</h3>" +
+      '</select> <button class="lk-btn" id="refreshServiceEvidence">Refresh service evidence</button><h3 style="margin-top:12px">' + lnk("quote", qt.quoteid, qt.lam_quoteversionid || qt.name) + "</h3>" +
       kv([["Opened from", lnk("opportunity", context.current.opportunityid, context.current.name)],
         ["Quote owner", owner ? lnk("opportunity", owner.opportunityid, owner.name) : "No opportunity linked"],
         ["Linked agreement", agreements.length ? lnk("msdyn_agreement", agreements[0].msdyn_agreementid, agreements[0].msdyn_name) : "No agreement linked to this quote"],
@@ -334,22 +350,28 @@ function renderServiceEvidence(context, quotes, id) {
     h += card("<h3>Icertis calls linked to " + E(qt.lam_quoteversionid || qt.name) + "</h3>" + (logs.length ? logs.map(function (log) {
       return "<h3>" + E(log.lam_name) + "</h3>" + pill(fv(log, "lam_logstatus"), tone(fv(log, "lam_logstatus"))) +
         '<div class="note">' + E(log.lam_endpoint) + " · HTTP " + E(log.lam_httpstatus) + " · " + ts(log.createdon) + "</div><div>" + E(log.lam_businessstate) +
-        '</div><div class="grid2"><pre class="f">' + E(log.lam_request) + '</pre><pre class="f">' + E(log.lam_response) + "</pre></div>";
+        '</div><div class="grid2"><div><b>Request</b><pre class="f">' + E(log.lam_request) +
+        '</pre></div><div><b>Response</b><pre class="f">' + E(log.lam_response || "Awaiting Icertis response") + "</pre></div></div>";
     }).join("") : "<div>No Icertis call is logged for this quote. Contract assembly and terms approval are not demonstrated by this record.</div>") +
       '<div class="note">Integration endpoints in this POC are simulated. The request and response must belong to the quote selected above.</div>');
     out(h);
     document.getElementById("serviceQuote").onchange = function () { renderServiceEvidence(context, quotes, this.value); };
+    document.getElementById("refreshServiceEvidence").onclick = function () { go("contract"); };
   }).catch(function (error) { if (request === SERVICE_VIEW && TAB === "contract") { fail(error); } });
 }
 
 /* ---------- customer master (MDM) ---------- */
 function vCustomer() {
   head("Use case 1.3 · customer master", "New customer requests, minimum data and MDM results", "Every new customer request with the minimum information MDM needs, the duplicate and sanctions results, the account it produced or points to, and the evidence kept.");
-  LamCustomerMaster.load(document.getElementById("out"));
+  out("");
+  var mount = document.createElement("div");
+  document.getElementById("out").appendChild(mount);
+  LamCustomerMaster.load(mount);
 }
 
 /* ---------- run sheet ---------- */
 function vRunsheet() {
+  var view = viewState();
   head("Scene 1.1g · PO run sheet", "Ten POs: quote version, starting snapshot, expected match and live result", "The run sheet for the overnight batch, side by side with what the PO Intake agent recorded on each PO.");
   q("lam_booking", "?$select=lam_bookingid,lam_name,lam_ponumber,lam_intakechannel,lam_language,lam_touchless,lam_bookingstatus,lam_poquoteref,lam_pooppref,lam_poamount,lam_bookedvalue,lam_holdreason,lam_sapsoid,lam_agentfindings,lam_poextract,_lam_quote_value,_lam_opportunity_value,_lam_salesorder_value&$filter=" + RUN.map(function (x) { return "lam_ponumber eq '" + x[0] + "'"; }).join(" or "))
     .then(function (bs) {
@@ -363,10 +385,10 @@ function vRunsheet() {
           '</td><td class="lk-small">' + E(x[4]) + "</td><td>" + (st ? pill(st, tone(st)) : "-") + (b.lam_holdreason ? '<div class="lk-small lk-muted">' + E(b.lam_holdreason.slice(0, 90)) + "</div>" : "") + "</td><td>" + (fin ? (b.lam_touchless ? pill("touchless", "ok") : pill("manual", "warn")) : "") +
           '</td><td class="n">' + (b.lam_bookedvalue ? M(b.lam_bookedvalue) : "-") + "</td><td>" + E(b.lam_sapsoid || "") + "</td></tr>";
       }).join("");
-      out(card('<div class="tiles">' + tile(tl + " / " + RUN.length, "Booked touchless (no manual step) of the ten") + tile(done + " / " + RUN.length, "Processed by the agent") + tile(M(booked), "Booked value of the ten") + tile("7 / 10", "Run-sheet expectation (5 clean + 773 + 99120)") + "</div>") +
+      view.write(card('<div class="tiles">' + tile(tl + " / " + RUN.length, "Booked touchless (no manual step) of the ten") + tile(done + " / " + RUN.length, "Processed by the agent") + tile(M(booked), "Booked value of the ten") + tile("7 / 10", "Run-sheet expectation (5 clean + 773 + 99120)") + "</div>") +
         card("<table><tr><th>PO</th><th>Use case</th><th>Accepted quote version</th><th>Starting snapshot</th><th>Format</th><th>Language</th><th>Expected match / outcome</th><th>Disposition (live)</th><th>Manual?</th><th class=\"n\">Booked value</th><th>SAP SO</th></tr>" + rows + "</table>" +
           '<div class="note">Before Scene 1.1g every PO is Received. Format is the channel plus the PDF the agent reads; disposition, touchless flag, booked value and SAP order are written by the agent. Select ▸ next to a PO to see its sales orders and entitlements.</div>'));
-    }).catch(fail);
+    }).catch(view.error);
 }
 /* nested detail under a run-sheet PO: the sales orders and entitlements created from its booking (same matching as the booking's Automation results) */
 var PO_BK = {};
@@ -427,6 +449,7 @@ function poToggle(t) {
 
 /* ---------- orders & measures ---------- */
 function vOrders() {
+  var view = viewState();
   head("Bookings → orders · measures", "Sale details on the tool sales order, references back to the quote, re-keying and elapsed time", "Live from the bookings, sales orders, entitlements, integration log and the Dataverse audit log for the Scenario 1 records.");
   Promise.all([q("salesorder", "?$select=salesorderid,name,lam_sapsoid,lam_customerpo,lam_quoteversion,lam_bookedtermsapplied,lam_releaseddate,lam_orderstatus,description,_quoteid_value,_opportunityid_value,_lam_shipto_value,_lam_buyer_value,_customerid_value,createdon,modifiedon&$filter=lam_sapsoid eq '1020045678'"),
     q("lam_booking", "?$select=lam_bookingid,lam_name,lam_ponumber,lam_bookingstatus,lam_bookedvalue,lam_sapsoid,_lam_quote_value,_lam_opportunity_value,_lam_salesorder_value,_lam_shipto_value,createdon,modifiedon&$filter=lam_bookingstatus eq " + BK.Booked + " or lam_bookingstatus eq " + BK.Released),
@@ -475,13 +498,14 @@ function vOrders() {
           h += card('<div class="tiles">' + tile(String(mism), "Fields re-keyed booking → order (carried values that differ)") + tile(String(pairs.length), "90001 bookings with a linked sales order") + tile(bta + " / " + pairs.length, "Orders with the booked terms applied") + tile(M(hBks.reduce(function (s, b) { return s + (b.lam_bookedvalue || 0); }, 0)), "Booked value under strategic 90001") + "</div>" +
             "<table style=\"margin-top:10px\"><tr><th>Booking</th><th>Quote</th><th>SAP order (returned ref)</th><th>Carried fields</th><th class=\"n\">Booking → terms on the order</th><th class=\"n\">Booking → SAP order requested</th><th class=\"n\">Booking → service documents requested</th></tr>" + (rows || '<tr><td colspan="7" class="lk-muted">No booked POs yet: run Scene 1.1g.</td></tr>') + "</table>" +
             '<div class="note">Elapsed times run from the booking record being created to the order update that applied the booked terms, the SAP order call and the service-document call (service order, contract activation or licence keys) on the integration log. The audit-log measure across opportunity, quote, deal, booking and order is on Command Center → POC measures (Scene C.4 step 2a).</div>');
-          out(h);
+          view.write(h);
         });
-    }).catch(fail);
+    }).catch(view.error);
 }
 
 /* ---------- spec confidentiality ---------- */
 function vSpec() {
+  var view = viewState();
   head("Use case 1.1 · specification", "Spec questions and which library answers each customer may see", "The customer's technical and commercial questions, and the response library with customer-scoped answers withheld from other customers.");
   Promise.all([q("lam_specresponse", "?$select=lam_specresponseid,lam_name,lam_question,lam_answer,lam_suggestion,lam_sourcereference,lam_customerscoped,lam_specstatus,_lam_quote_value,_lam_account_value&$orderby=lam_name"),
     q("lam_agentaction", "?$select=lam_name,lam_input,createdon&$filter=contains(lam_name,'Spec')&$orderby=createdon desc&$top=3")]).then(function (r) {
@@ -498,23 +522,24 @@ function vSpec() {
     });
     if (acts.length) { h += card("<h3>Latest spec-response agent run</h3><pre class=\"f\">" + E(acts[0].lam_name + "\n" + (acts[0].lam_input || "")) + "</pre>"); }
     h += card('<div class="note">The spec-response agent only draws on generic library answers and on answers scoped to the same customer; customer-scoped answers for anyone else are filtered out before the suggestion is made, and the filtered list is recorded on the agent action.</div>');
-    out(h);
-  }).catch(fail);
+    view.write(h);
+  }).catch(view.error);
 }
 
 /* ---------- PDF data set ---------- */
 function vDataset() {
+  var view = viewState();
   head("Section 5.6 · data set", "Customer A: two sites and three installed tools", "The PDF data set for Scenario 1 against the live records: Customer 1 APAC Ltd. sites and the three installed tools covered by contract 456743.");
   Promise.all([q("msdyn_functionallocation", "?$select=msdyn_functionallocationid,msdyn_name,lam_code,lam_partnerfunction,_msdyn_parentfunctionallocation_value&$filter=_lam_account_value eq 148dee26-88e7-f111-84ea-70a8a5b246f4 and _msdyn_parentfunctionallocation_value eq null and (lam_code eq 'FAB-1' or lam_code eq 'FAB-2')&$orderby=lam_code"),
     q("msdyn_customerasset", "?$select=msdyn_customerassetid,msdyn_name,lam_equipmentid,lam_configasshipped,lam_originalfid,lam_coveragenote,_msdyn_functionallocation_value&$filter=lam_equipmentid eq '21345' or lam_equipmentid eq '23435' or lam_equipmentid eq '64567'&$orderby=lam_equipmentid"),
     q("msdyn_customerasset", "?$select=msdyn_customerassetid&$filter=_msdyn_account_value eq 148dee26-88e7-f111-84ea-70a8a5b246f4")]).then(function (r) {
     var sites = r[0], tools = r[1], allA = r[2];
-    out(card('<div class="tiles">' + tile(String(sites.length), "Sites (PDF: two)") + tile(String(tools.length), "Installed tools in the data set (PDF: three)") + tile("456743", "Service contract on the three tools") + tile(String(allA.length), "All assets on the account (other scenarios add tools)") + "</div>") +
+    view.write(card('<div class="tiles">' + tile(String(sites.length), "Sites (PDF: two)") + tile(String(tools.length), "Installed tools in the data set (PDF: three)") + tile("456743", "Service contract on the three tools") + tile(String(allA.length), "All assets on the account (other scenarios add tools)") + "</div>") +
       card("<h3>Sites</h3><table><tr><th>Site</th><th>Code</th><th>Function</th></tr>" + sites.map(function (s) { return "<tr><td>" + lnk("msdyn_functionallocation", s.msdyn_functionallocationid, s.msdyn_name) + "</td><td>" + E(s.lam_code) + "</td><td>" + E(fv(s, "lam_partnerfunction")) + "</td></tr>"; }).join("") + "</table>" +
         "<h3 style=\"margin-top:12px\">Installed tools (contract 456743, quote 400124_v2)</h3><table><tr><th>Tool</th><th>Configuration</th><th>Original FID</th><th>Location</th><th>Coverage</th></tr>" +
         tools.map(function (t) { return "<tr><td>" + lnk("msdyn_customerasset", t.msdyn_customerassetid, t.msdyn_name) + "</td><td>" + E(t.lam_configasshipped) + "</td><td>" + E(t.lam_originalfid) + "</td><td>" + E(fv(t, "_msdyn_functionallocation_value")) + "</td><td>" + E(t.lam_coveragenote) + "</td></tr>"; }).join("") + "</table>" +
         '<div class="note">The Lineage tab counts every site record and every asset on the account across all five scenarios (docks, the S4 order location, tools added for service scenarios), which is why it shows more. The Scenario 1 data set is Fab 1 + Fab 2 and the three tools above.</div>'));
-  }).catch(fail);
+  }).catch(view.error);
 }
 
 var VIEWS = { rollup: vRollup, tools: vTools, proposal: vProposal, approvals: vApprovals, contract: vContract, customer: vCustomer, runsheet: vRunsheet, orders: vOrders, spec: vSpec, dataset: vDataset };
