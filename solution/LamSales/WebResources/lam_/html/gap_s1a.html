@@ -31,9 +31,11 @@
   <div class="lk-muted" id="lead"></div></div>
   <div id="acts" class="lk-row" style="gap:6px"></div></div></div>
 <div id="out"><div class="lk-card" style="margin-top:12px"><div class="lk-shimmer"></div></div></div>
-<script src="lamkit.js"></script>
+<script src="lamkit.js?v=proposal-manifest-2"></script>
+<script src="proposal_evidence.js?v=proposal-evidence-20261215"></script>
 <script>
 var D = LK.data(), VIEW = D.view || "gates", ID = (D.id || "").replace(/[{}]/g, "").toLowerCase();
+var PROPOSAL_ID = ID;
 var W = function () { return LK.X().WebApi; };
 var NSR = { type: 520000006, Pending: 520000000, Approved: 520000001 };
 var OTYPE = { 520000000: "Tools", 520000001: "Services", 520000002: "Tools and Services" };
@@ -49,7 +51,7 @@ function out(h) { document.getElementById("out").innerHTML = h; }
 function head(eb, t, lead) { document.getElementById("eb").textContent = eb; document.getElementById("ttl").textContent = t; document.getElementById("lead").textContent = lead; }
 function fail(e) { LK.toast("Error: " + (e && e.message || e), 5000); }
 function lnk(entity, id, text) { return '<a class="lnk" data-e="' + entity + '" data-i="' + id + '">' + E(text) + "</a>"; }
-document.addEventListener("click", function (ev) { var a = ev.target.closest && ev.target.closest("a.lnk"); if (a) { LK.open(a.getAttribute("data-e"), a.getAttribute("data-i")); } });
+document.addEventListener("click", function (ev) { var a = ev.target.closest && ev.target.closest("a.lnk"); if (a) { ev.preventDefault(); LK.open(a.getAttribute("data-e"), a.getAttribute("data-i")); } });
 function opp(oid) { return one("opportunity", "?$select=opportunityid,name,lam_oppid,lam_opportunitytype,lam_stage,lam_bookedvalue,estimatedvalue,lam_gatestatus,_parentaccountid_value,_pricelevelid_value,_lam_parentopportunity_value,_lam_coveredtoolopp_value,lam_opptype,lam_transactiontype,lam_dealstatus&$filter=lam_oppid eq '" + oid + "'"); }
 
 /* ---------- settings in environment variables ---------- */
@@ -72,33 +74,23 @@ function gates() { return env("lam_StageGateApprovers").then(function (e) { try 
 /* ---------- view: stage gates ---------- */
 function vGates() {
   head("Sales settings · stage gates", "Stage gates and approvers", "Gates are configuration, not code: per business process stage, who owns the gate and whether moving on needs a recorded approval. Changes apply on the next stage move.");
-  Promise.all([gates(), ID ? one("opportunity", "?$select=opportunityid,name,lam_oppid,lam_stage,lam_gatestatus,lam_opptype&$filter=opportunityid eq " + ID) : null,
+  Promise.all([gates(), ID ? one("opportunity", "?$select=opportunityid,name,lam_oppid,lam_stage,lam_gatestatus,lam_opptype,lam_transactiontype&$filter=opportunityid eq " + ID) : null,
     ID ? q("task", "?$select=activityid,subject,statecode,description,createdon,modifiedon&$filter=_regardingobjectid_value eq " + ID + " and startswith(subject,'Gate approval')&$orderby=createdon desc") : []])
     .then(function (r) {
       var cfg = r[0], o = r[1], tasks = r[2], h = "";
       if (o) {
-        var cur = STAGES[(o.lam_stage || 520000000) - 520000000], nxt = STAGES[STAGES.indexOf(cur) + 1];
-        var rule = (cfg.lam_strategicopportunityprocess || {})[cur] || {}, subj = "Gate approval: " + cur + " → " + nxt;
+        var path = o.lam_transactiontype === 520000001 || o.lam_transactiontype === 520000005
+          ? STAGES.filter(function (s) { return s !== "Resourcing" && s !== "DTOR" && s !== "PTOR"; }) : STAGES;
+        var cur = STAGES[(o.lam_stage || 520000000) - 520000000], nxt = path[path.indexOf(cur) + 1];
+        var configKey = o.lam_opptype === 520000002 ? "lam_transactionopportunityprocess" : "lam_strategicopportunityprocess";
+        var rule = (cfg[configKey] || {})[cur] || {}, subj = "Gate approval: " + cur + " → " + nxt;
         var t = tasks.filter(function (x) { return x.subject === subj; })[0];
         h += '<div class="lk-card" style="margin-top:12px"><div class="lk-eyebrow">This opportunity</div><h3>' + lnk("opportunity", o.opportunityid, o.name) + "</h3>" +
           '<div class="lk-row" style="gap:8px;margin-bottom:8px"><span class="lk-pill info">Stage: ' + E(cur) + '</span><span class="lk-pill">Next: ' + E(nxt || "-") + "</span>" +
           (rule.approval ? '<span class="lk-pill warn">Approval needed: ' + E(rule.approver) + "</span>" : '<span class="lk-pill ok">No approval needed</span>') +
           (t ? '<span class="lk-pill ' + (t.statecode === 1 ? "ok" : "warn") + '">' + (t.statecode === 1 ? "Approved " + E(LK.ago(t.modifiedon)) : "Requested " + E(LK.ago(t.createdon))) + "</span>" : "") +
-          '</div><div class="lk-muted lk-small">' + E(o.lam_gatestatus || "") + '</div><div id="gact" class="lk-row" style="gap:6px;margin-top:10px"></div></div>';
-        setTimeout(function () {
-          var b = [];
-          if (rule.approval && !t) { b.push({ label: "Request gate approval", cls: "primary", icon: "send", fn: function () {
-            W().createRecord("task", { subject: subj, description: "Approver: " + rule.approver + ". Requested by " + me() + " on " + today() + " for " + o.name + ".",
-              "regardingobjectid_opportunity_task@odata.bind": "/opportunities(" + o.opportunityid + ")", scheduledend: new Date(Date.now() + 2 * 864e5).toISOString() })
-              .then(function () { return W().updateRecord("opportunity", o.opportunityid, { lam_gatestatus: "Awaiting gate approval " + cur + " → " + nxt + " from " + rule.approver + " (requested " + today() + ")" }); })
-              .then(function () { LK.toast("Approval requested from " + rule.approver); vGates(); }, fail); } }); }
-          if (t && t.statecode === 0) { b.push({ label: "Approve as " + rule.approver, cls: "primary", icon: "check-circle", fn: function () {
-            W().updateRecord("task", t.activityid, { description: (t.description || "") + "\nApproved by " + me() + " (" + rule.approver + ") on " + today() + "." })
-              .then(function () { return W().updateRecord("task", t.activityid, { statecode: 1, statuscode: 5 }); })
-              .then(function () { return W().updateRecord("opportunity", o.opportunityid, { lam_gatestatus: "Gate approved " + cur + " → " + nxt + " by " + rule.approver + " (" + today() + ")" }); })
-              .then(function () { LK.toast("Gate approved - the stage can move on"); vGates(); }, fail); } }); }
-          LK.buttons(document.getElementById("gact"), b);
-        });
+          '</div><div class="lk-muted lk-small">' + E(o.lam_gatestatus || "") +
+          '</div><div class="lk-small" style="margin-top:10px">Request and review gate approval on the opportunity Overview. This dialog manages gate configuration.</div></div>';
       }
       Object.keys(PROC).forEach(function (p) {
         h += '<div class="lk-card" style="margin-top:12px"><h3>' + E(PROC[p]) + '</h3><table><tr><th>Stage</th><th>Gate owner / approver</th><th>Approval to move on</th></tr>';
@@ -148,6 +140,15 @@ function vRollup() {
 }
 
 /* ---------- view: Tool B first of kind ---------- */
+function includeToolBProposal() {
+  return LK.get("opportunity", "?$select=opportunityid,lam_proposalquotes&$filter=lam_proposalid eq 'PR-7001'").then(function (rows) {
+    if (rows.length !== 1) { throw new Error("Quote created, but PR-7001 is missing or ambiguous. Restore the proposal, then retry Combined proposal."); }
+    var proposal = rows[0], parts = (proposal.lam_proposalquotes || "").split(";").map(function (part) { return part.trim(); }).filter(Boolean);
+    if (parts.some(function (part) { return part.replace(/^Quote\s+/i, "").toLowerCase() === "400160_v1"; })) { return; }
+    parts.push("Quote 400160_v1");
+    return W().updateRecord("opportunity", proposal.opportunityid, { lam_proposalquotes: parts.join("; "), lam_proposalreleased: null });
+  });
+}
 function vToolB() {
   head("Opportunity · first-of-kind tool", "Tool B: non-standard request, target price, quote approval", "A configuration never sold to this customer: raise the non-standard request before the quote, the product line manager sets the target price once, and the quote cannot be approved while the request is open.");
   opp("23477").then(function (o) {
@@ -175,9 +176,11 @@ function vToolB() {
       "</div>";
     out(h);
     if (!nsr) { LK.buttons(document.getElementById("a1"), [{ label: "Raise NSR-3102", cls: "primary", icon: "plus", fn: function () {
-      W().createRecord("incident", { title: "NSR-3102 non-standard configuration request (Tool B, Kiyo GX_4 chamber kit)", lam_caseid: "NSR-3102", lam_casetype: NSR.type,
+      var request = { title: "NSR-3102 non-standard configuration request (Tool B, Kiyo GX_4 chamber kit)", lam_caseid: "NSR-3102", lam_casetype: NSR.type,
         lam_approvalstatus: NSR.Pending, lam_approver: PLM, description: "Raised by: Wei Chen (synthetic), " + today() + ". Non-standard chamber kit on a first-of-kind Kiyo GX_4.",
-        "lam_opportunity@odata.bind": "/opportunities(" + o.opportunityid + ")", "customerid_account@odata.bind": "/accounts(" + o._parentaccountid_value + ")" })
+        "lam_opportunity@odata.bind": "/opportunities(" + o.opportunityid + ")", "customerid_account@odata.bind": "/accounts(" + o._parentaccountid_value + ")" };
+      if (ln) { request["lam_quotedetail@odata.bind"] = "/quotedetails(" + ln.quotedetailid + ")"; }
+      W().createRecord("incident", request)
         .then(function () { LK.toast("NSR-3102 raised - waiting for the product line manager"); vToolB(); }, fail); } }]); }
     if (!qt) { LK.buttons(document.getElementById("a2"), [{ label: "Create quote 400160_v1", cls: nsr ? "primary" : "", icon: "plus", fn: function () {
       var qid;
@@ -187,14 +190,14 @@ function vToolB() {
           description: "Tool B first-of-kind quote (Fab 2).", "customerid_account@odata.bind": "/accounts(" + o._parentaccountid_value + ")",
           "opportunityid@odata.bind": "/opportunities(" + o.opportunityid + ")", "pricelevelid@odata.bind": "/pricelevels(" + p[1]._pricelevelid_value + ")" })
           .then(function (rq) { qid = rq.id; return W().createRecord("quotedetail", { lineitemnumber: 1, quantity: 1, ispriceoverridden: true, priceperunit: 11800000, lam_listprice: 11800000,
-            lam_offeredprice: 11800000, lam_finalprice: 11800000, lam_toolconfiguration: "Kiyo GX_4", description: "Tool line",
+            lam_offeredprice: 11800000, lam_finalprice: 11800000, lam_toolconfiguration: "Kiyo GX_4", description: "First of Kind configuration",
             lam_targetpricesource: "No prior sale of Kiyo GX_4 to Customer 1 - first of kind: the product line manager sets the target price.",
             "quoteid@odata.bind": "/quotes(" + qid + ")", "productid@odata.bind": "/products(" + p[0].productid + ")", "uomid@odata.bind": "/uoms(" + p[0]._defaultuomid_value + ")",
             "lam_lineopportunity@odata.bind": "/opportunities(" + o.opportunityid + ")" }); });
       }).then(function (ln) {
         return q("incident", "?$select=incidentid&$filter=_lam_opportunity_value eq " + o.opportunityid + " and lam_casetype eq " + NSR.type + " and lam_approvalstatus eq " + NSR.Pending + " and _lam_quotedetail_value eq null")
           .then(function (open) { return Promise.all(open.map(function (c) { return W().updateRecord("incident", c.incidentid, { "lam_quotedetail@odata.bind": "/quotedetails(" + ln.id + ")" }); })); });
-      }).then(function () { LK.toast("Quote 400160_v1 created; open non-standard request linked to line 1"); vToolB(); }, fail); } }]); }
+      }).then(includeToolBProposal).then(function () { LK.toast("Quote 400160_v1 created; NSR linked to line 1 and quote included in PR-7001"); vToolB(); }).catch(function (error) { fail(error); vToolB(); }); } }]); }
     if (ln && !locked) {
       document.getElementById("a3").innerHTML = '<input type="number" id="tp" value="11200000" style="width:120px">';
       var box = document.createElement("span"); document.getElementById("a3").appendChild(box);
@@ -205,18 +208,21 @@ function vToolB() {
     }
     if (qt) {
       var b = [{ label: "Submit quote for approval", cls: pend ? "" : "primary", icon: "send", fn: function () {
-        q("incident", "?$select=lam_caseid&$filter=_lam_quotedetail_value eq " + (ln && ln.quotedetailid) + " and lam_approvalstatus eq " + NSR.Pending).then(function (open) {
+        if (!ln) { fail(new Error("The tool quote line is missing. Restore it before requesting approval.")); return; }
+        LK.get("incident", "?$select=lam_caseid&$filter=lam_casetype eq " + NSR.type + " and (_lam_quotedetail_value eq " + ln.quotedetailid + " or _lam_opportunity_value eq " + o.opportunityid + ") and lam_approvalstatus eq " + NSR.Pending).then(function (open) {
           var s = open.length ? "Blocked: " + open.map(function (c) { return c.lam_caseid; }).join(", ") + " open - waiting for the product line manager (" + today() + ")"
             : "Approved: no open non-standard requests, target price set (" + today() + ")";
           if (!open.length && !locked) { s = "Blocked: target price not set by the product line manager (" + today() + ")"; }
           return W().updateRecord("quote", qt.quoteid, { lam_quoteapproval: s }).then(function () { LK.toast(s, 4000); vToolB(); });
-        }, fail); } }];
+        }).catch(fail); } }];
       if (pend) { b.push({ label: "Approve NSR-3102 (PLM)", icon: "check-circle", fn: function () {
         W().updateRecord("incident", nsr.incidentid, { lam_approvalstatus: NSR.Approved, lam_approvedprice: 180000, description: "Approved by " + PLM + " (" + me() + ") on " + today() + " at $180,000." })
           .then(function () { LK.toast("NSR-3102 approved"); vToolB(); }, fail); } }); }
       LK.buttons(document.getElementById("a4"), b);
     }
-    LK.buttons(document.getElementById("acts"), [{ label: "Combined proposal PR-7001", icon: "file-text", fn: function () { go("proposal"); } }]);
+    LK.buttons(document.getElementById("acts"), [{ label: "Combined proposal", icon: "file-text", fn: function () {
+      return (qt ? includeToolBProposal() : Promise.resolve()).then(function () { go("proposal", o.opportunityid); }).catch(fail);
+    } }]);
   }
 }
 
@@ -232,41 +238,35 @@ function curQuotes(fams) {
   });
 }
 function vProposal() {
-  head("Deal 70001 · proposal", "Proposal PR-7001 - one customer document", "Both tool quotes and the service quote in a single proposal for the round, each at its primary version. Columns follow the price method set for the organisation; release needs the approved deal.");
-  Promise.all([opp("70001"), env("lam_PriceMethod"), curQuotes(["400123", "400124", "400160"])])
-    .then(function (r) {
-      var deal = r[0], method = r[1].value || "Override", quotes = r[2];
-      return Promise.all(quotes.map(function (qt) {
-        return q("quotedetail", "?$select=lineitemnumber,productdescription,lam_toolconfiguration,lam_coveredtool,lam_listprice,lam_targetprice,lam_offeredprice,lam_discountpct,lam_finalprice,priceperunit,_productid_value&$filter=_quoteid_value eq " + qt.quoteid + "&$orderby=lineitemnumber")
-          .then(function (l) { qt.lines = l; return qt; });
-      })).then(function (qs) { draw(deal, method, qs); });
-    }, fail);
-  function draw(deal, method, qs) {
-    var disc = method === "Discount", tot = 0, approved = deal && deal.lam_dealstatus === 520000002;
-    var h = '<div class="lk-card" style="margin-top:12px"><div class="lk-row" style="gap:8px;margin-bottom:8px"><span class="lk-pill info">PR-7001 · Round 2</span>' +
-      (deal ? lnk("opportunity", deal.opportunityid, deal.name) : "") + ' <span class="lk-pill ' + (approved ? "ok" : "warn") + '">Deal ' + E(deal ? LK.fv(deal, "lam_dealstatus") || "Draft" : "-") + "</span>" +
-      '<span class="lk-pill">Price method: ' + E(method) + "</span></div>" +
-      '<table><tr><th>Quote</th><th>Line</th><th>Item</th><th class="n">List</th><th class="n">Target</th><th class="n">' + (disc ? "Discount %" : "Offered (override)") + '</th><th class="n">Final</th></tr>';
-    qs.forEach(function (qt) {
-      qt.lines.forEach(function (l, i) {
-        var fin = l.lam_finalprice != null ? l.lam_finalprice : l.priceperunit;
-        tot += fin || 0;
-        h += "<tr><td>" + (i ? "" : lnk("quote", qt.quoteid, qt.lam_quoteversionid)) + "</td><td>" + l.lineitemnumber + "</td><td>" + E(LK.fv(l, "_productid_value") || l.productdescription) +
-          (l.lam_coveredtool ? '<div class="lk-faint lk-small">covers ' + E(l.lam_coveredtool) + "</div>" : "") + '</td><td class="n">' + LK.money(l.lam_listprice, 1) + '</td><td class="n">' + (l.lam_targetprice ? LK.money(l.lam_targetprice, 1) : "-") +
-          '</td><td class="n">' + (disc ? (l.lam_discountpct != null ? l.lam_discountpct + "%" : (l.lam_listprice && fin ? Math.round((1 - fin / l.lam_listprice) * 1000) / 10 + "%" : "-")) : (l.lam_offeredprice ? LK.money(l.lam_offeredprice, 1) : "-")) +
-          '</td><td class="n">' + LK.money(fin, 1) + "</td></tr>";
-      });
-    });
-    h += '<tr class="tot"><td colspan="6">Proposal total</td><td class="n">' + LK.money(tot, 1) + "</td></tr></table></div>";
-    out(h);
+  if (ID) { PROPOSAL_ID = ID; }
+  head("Proposal", "Loading saved proposal", "Exact saved quote versions, their live prices and actual opportunity relationships.");
+  return Promise.resolve().then(function () {
+    if (typeof LPR === "undefined" || typeof LPR.load !== "function") { throw new Error("The proposal helper did not load. Refresh this dialog and retry Load proposals."); }
+    return Promise.all([LPR.load(PROPOSAL_ID), env("lam_PriceMethod")]);
+  }).then(function (r) {
+    var c = r[0], method = r[1].value, deal = c.record, held = LPR.releaseError(c);
+    if (method !== "Override" && method !== "Discount") { throw new Error("The organisation's price method could not be read. Open Price method setting to correct it."); }
+    head("Proposal", (deal.lam_proposalid ? "Proposal " + deal.lam_proposalid : "Linked quotes") + " - one customer document",
+      "Saved proposal contents. Price method: " + method + ". Inclusion does not move a quote or its opportunity into another Deal.");
+    document.getElementById("eb").innerHTML = LPR.link("opportunity", deal.opportunityid, deal.name) + " &middot; proposal";
+    out(LPR.render(c, method));
     LK.buttons(document.getElementById("acts"), [
       { label: "Price method setting", icon: "sliders", fn: function () { go("settings"); } },
-      { label: approved ? "Release PR-7001 to customer" : "Release (needs approved deal)", cls: approved ? "primary" : "", icon: "send", fn: function () {
-        if (!approved) { LK.toast("Deal 70001 is not approved - the proposal cannot be released yet", 4000); return; }
-        W().createRecord("annotation", { subject: "PR-7001 released to customer", notetext: "Proposal PR-7001 (" + qs.map(function (x) { return x.lam_quoteversionid; }).join(", ") + ", total " + LK.money(tot, 1) + ") released by " + me() + " on " + today() + ".",
-          "objectid_opportunity@odata.bind": "/opportunities(" + deal.opportunityid + ")" }).then(function () { LK.toast("PR-7001 released - recorded on deal 70001"); }, fail);
-      } }]);
-  }
+      { label: "Refresh proposal", icon: "refresh", fn: vProposal },
+      { label: held ? "Release (approval required)" : "Release " + deal.lam_proposalid + " to customer", cls: held ? "" : "primary", icon: "send", fn: function () {
+        return LPR.load(deal.opportunityid).then(function (fresh) {
+          var reason = LPR.releaseError(fresh);
+          if (reason) { LK.toast(reason, 6000); return vProposal(); }
+          return W().createRecord("annotation", { subject: fresh.record.lam_proposalid + " released to customer",
+            notetext: "Proposal " + fresh.record.lam_proposalid + " (" + fresh.record.lam_proposalquotes + ", total " + LK.money(fresh.total, 1) + ") released by " + me() + " on " + today() + ".",
+            "objectid_opportunity@odata.bind": "/opportunities(" + fresh.record.opportunityid + ")" })
+            .then(function () { return W().updateRecord("opportunity", fresh.record.opportunityid, { lam_proposalreleased: today() }); })
+            .then(function () { LK.toast("Proposal release recorded on " + fresh.record.name); return vProposal(); });
+        }).catch(showError);
+      } }
+    ]);
+  }).catch(showError);
+  function showError(error) { out('<div class="lk-card" role="alert">' + E(error.message || error) + "</div>"); fail(error); }
 }
 
 /* ---------- view: settings (price method, customer status rules) ---------- */
@@ -282,7 +282,7 @@ function vSettings() {
         return '<td><input type="checkbox" data-r="' + s.lam_customerstatusruleid + '" data-f="' + f + '"' + (s[f] ? " checked" : "") + "></td>"; }).join("") + "</tr>";
     });
     out(h + "</table></div>");
-    LK.buttons(document.getElementById("acts"), [{ label: "Proposal PR-7001", icon: "file-text", fn: function () { go("proposal"); } }, { label: "Quote 400162 release", icon: "send", fn: function () { go("release"); } }]);
+    LK.buttons(document.getElementById("acts"), [{ label: "Proposal", icon: "file-text", fn: function () { go("proposal"); } }, { label: "Quote 400162 release", icon: "send", fn: function () { go("release"); } }]);
     document.querySelectorAll("input[name=pm]").forEach(function (i) { i.onchange = function () { setEnv("lam_PriceMethod", i.value).then(function () { LK.toast("Price method: " + i.value); }, fail); }; });
     document.querySelectorAll("input[data-r]").forEach(function (i) { i.onchange = function () { var b = {}; b[i.getAttribute("data-f")] = i.checked;
       W().updateRecord("lam_customerstatusrule", i.getAttribute("data-r"), b).then(function () { LK.toast("Rule saved"); }, fail); }; });
@@ -327,28 +327,84 @@ function ensureOneQuote(qid) {
   });
 }
 var REC_TYPE = { Services: 520000001, ToolsAndServices: 520000002 };
+var REC_PRICE = 450000;
+var REC_LEVEL = "Tool uptime >90% / 12 months";
+var REC_TERMS = "Fixed price USD 450,000 for 12 months of uptime services; covers FID 23477.";
+function recommendedOne(entity, query) {
+  return LK.get(entity, query).then(function (rows) {
+    if (rows.length > 1) { throw new Error("More than one " + entity + " matched the recommended-services record."); }
+    return rows[0] || null;
+  });
+}
+function recommendedChildren(id) {
+  return LK.get("opportunity", "?$select=opportunityid,estimatedvalue&$filter=_lam_parentopportunity_value eq " + id + " and lam_opptype eq 520000002");
+}
+function recommendedTotal(children) {
+  return children.reduce(function (total, child) {
+    if (typeof child.estimatedvalue !== "number" || !isFinite(child.estimatedvalue)) { throw new Error("A transaction under 90008 has no valid estimated revenue."); }
+    return total + child.estimatedvalue;
+  }, 0);
+}
 function recommendedState() {
+  var columns = "opportunityid,name,lam_oppid,lam_opportunitytype,lam_stage,estimatedvalue,_parentaccountid_value,_lam_parentopportunity_value,_lam_coveredtoolopp_value";
   return Promise.all([
-    opp("90008"),
-    opp("23477"),
-    one("quote", "?$select=quoteid,name,lam_quoteversionid,_opportunityid_value&$filter=lam_quoteversionid eq '400160_v1'")
+    recommendedOne("opportunity", "?$select=" + columns + "&$filter=lam_oppid eq '90008'"),
+    recommendedOne("opportunity", "?$select=" + columns + "&$filter=lam_oppid eq '23477'"),
+    recommendedOne("quote", "?$select=quoteid,name,lam_quoteversionid,paymenttermscode,_opportunityid_value&$filter=lam_quoteversionid eq '400160_v1'")
   ]).then(function (r) {
     var strategic = r[0], quote160 = r[2];
     if (!strategic) { throw new Error("Strategic opportunity 90008 was not found. Run the s1a reset."); }
     return Promise.all([
       Promise.resolve(strategic),
       Promise.resolve(r[1]),
-      one("opportunity", "?$select=opportunityid,name,lam_oppid,lam_opportunitytype,lam_stage,estimatedvalue,_lam_parentopportunity_value,_lam_coveredtoolopp_value,lam_opptype,lam_transactiontype&$filter=lam_oppid eq '23459' and _lam_parentopportunity_value eq " + strategic.opportunityid),
+      recommendedOne("opportunity", "?$select=" + columns + "&$filter=lam_oppid eq '23459' and _lam_parentopportunity_value eq " + strategic.opportunityid),
       Promise.resolve(quote160),
-      quote160 ? one("quotedetail", "?$select=quotedetailid,lineitemnumber,quantity,priceperunit,lam_listprice,lam_offeredprice,lam_finalprice,description,lam_coveredtool,_productid_value,_lam_lineopportunity_value&$filter=_quoteid_value eq " + quote160.quoteid + " and lineitemnumber eq 2") : null
+      quote160 ? recommendedOne("quotedetail", "?$select=quotedetailid,lineitemnumber,quantity,priceperunit,lam_listprice,lam_offeredprice,lam_finalprice,description,lam_servicelevel,lam_contractpriceterms,lam_coveredtool,_lam_coveredquoteline_value,_productid_value,_lam_lineopportunity_value&$filter=_quoteid_value eq " + quote160.quoteid + " and lineitemnumber eq 2") : null,
+      quote160 ? recommendedOne("quotedetail", "?$select=quotedetailid,_lam_lineopportunity_value&$filter=_quoteid_value eq " + quote160.quoteid + " and lineitemnumber eq 1") : null,
+      recommendedChildren(strategic.opportunityid),
+      strategic._parentaccountid_value ? W().retrieveRecord("account", strategic._parentaccountid_value, "?$select=paymenttermscode") : null,
+      quote160 ? LK.get("lam_integrationlog", "?$select=lam_integrationlogid,lam_logstatus,lam_request,lam_businessstate&$filter=_lam_quote_value eq " + quote160.quoteid +
+        " and lam_system eq 520000004 and lam_operation eq 'TermsCheck'&$orderby=createdon desc") : []
     ]);
   }).then(function (r) {
-    return { strategic: r[0], tool: r[1], service: r[2], quote: r[3], line: r[4] };
+    return { strategic: r[0], tool: r[1], service: r[2], quote: r[3], line: r[4], toolLine: r[5], children: r[6], account: r[7], logs: r[8] };
   });
+}
+function recommendedReady(s) {
+  return !!(s.tool && s.quote && s.service && s.line && s.toolLine &&
+    s.strategic.lam_opportunitytype === REC_TYPE.ToolsAndServices &&
+    s.tool._lam_parentopportunity_value === s.strategic.opportunityid &&
+    s.quote._opportunityid_value === s.tool.opportunityid &&
+    s.service._lam_coveredtoolopp_value === s.tool.opportunityid && s.service.estimatedvalue === REC_PRICE &&
+    s.line._lam_lineopportunity_value === s.service.opportunityid &&
+    s.line._lam_coveredquoteline_value === s.toolLine.quotedetailid &&
+    s.line.quantity === 1 && s.line.priceperunit === REC_PRICE && s.line.lam_listprice === REC_PRICE &&
+    s.line.lam_offeredprice === REC_PRICE && s.line.lam_finalprice === REC_PRICE &&
+    s.line.lam_servicelevel === REC_LEVEL && s.line.lam_contractpriceterms === REC_TERMS &&
+    s.strategic.estimatedvalue === recommendedTotal(s.children));
+}
+function recommendedTermsRequest(s) {
+  var terms = { 1: "Net 30", 2: "2% 10, Net 30", 3: "Net 45", 4: "Net 60", 520000000: "Net 90" };
+  var quoteTerms = s.quote.paymenttermscode, payment = terms[quoteTerms == null ? s.account && s.account.paymenttermscode : quoteTerms];
+  if (!payment) { throw new Error("Record valid payment terms on the quote or customer before the Icertis terms check."); }
+  return { quote: s.quote.lam_quoteversionid, contractType: "Service (Fixed Price)", paymentTerms: payment,
+    paymentTermsSource: quoteTerms == null ? "Customer account default; not an executed contract" : "Quote",
+    clauses: [], value: s.line.quantity * s.line.lam_finalprice, tools: ["FID 23477"],
+    serviceLines: [{ lineId: s.line.quotedetailid, cid: s.service.lam_oppid, coveredQuoteLine: s.toolLine.quotedetailid,
+      serviceLevel: s.line.lam_servicelevel, terms: s.line.lam_contractpriceterms }] };
+}
+function recommendedTermsLog(s) {
+  if (!recommendedReady(s)) { return null; }
+  var request = JSON.stringify(recommendedTermsRequest(s));
+  return s.logs.find(function (log) {
+    return log.lam_request && JSON.stringify(JSON.parse(log.lam_request)) === request;
+  }) || null;
 }
 function recommendedFailure(e) {
   fail(e);
-  vRecommended();
+  out('<div class="lk-card"><h3>Recommended services not completed</h3><p>' + E(e.message || e) +
+    '</p><div id="recommendedaction"></div></div>');
+  LK.buttons(document.getElementById("recommendedaction"), [{ label: "Reload current records", fn: vRecommended }]);
 }
 function reclassifyRecommended() {
   document.getElementById("recommendedaction").innerHTML = '<span class="lk-muted lk-small">Saving classification…</span>';
@@ -365,14 +421,17 @@ function reclassifyRecommended() {
 function addRecommendedServices() {
   document.getElementById("recommendedaction").innerHTML = '<span class="lk-muted lk-small">Adding recommended services…</span>';
   var current, cid, product;
-  recommendedState().then(function (s) {
+  return recommendedState().then(function (s) {
     current = s;
     if (s.strategic.lam_opportunitytype !== REC_TYPE.ToolsAndServices) { throw new Error("Reclassify 90008 before adding recommended services."); }
-    if (!s.tool || !s.quote || !s.strategic._parentaccountid_value) { throw new Error("FID 23477, quote 400160_v1, or the 90008 customer is missing."); }
+    if (!s.tool || !s.quote || !s.toolLine || !s.strategic._parentaccountid_value ||
+        s.tool._lam_parentopportunity_value !== s.strategic.opportunityid || s.quote._opportunityid_value !== s.tool.opportunityid ||
+        s.toolLine._lam_lineopportunity_value !== s.tool.opportunityid) { throw new Error("FID 23477, its tool quote line, or the 90008 customer is missing or incorrectly linked."); }
+    recommendedTermsRequest({ quote: s.quote, account: s.account, line: { quantity: 1, lam_finalprice: REC_PRICE }, service: {}, toolLine: s.toolLine });
     var body = {
       name: "(synthetic ID) CID 23459 - Recommended services for Tool B",
       lam_oppid: "23459", lam_opptype: 520000002, lam_transactiontype: REC_TYPE.Services,
-      lam_opportunitytype: REC_TYPE.Services, lam_stage: 520000000, estimatedvalue: 450000,
+      lam_opportunitytype: REC_TYPE.Services, lam_stage: 520000000, estimatedvalue: REC_PRICE,
       "lam_parentopportunity@odata.bind": "/opportunities(" + s.strategic.opportunityid + ")",
       "customerid_account@odata.bind": "/accounts(" + s.strategic._parentaccountid_value + ")",
       "parentaccountid@odata.bind": "/accounts(" + s.strategic._parentaccountid_value + ")",
@@ -386,7 +445,7 @@ function addRecommendedServices() {
   }).then(function (result) {
     cid = cid || result;
     cid.id = cid.id || cid.opportunityid;
-    return one("product", "?$select=productid,_defaultuomid_value&$filter=productnumber eq 'SVC-F-UPTIME'");
+    return recommendedOne("product", "?$select=productid,_defaultuomid_value&$filter=productnumber eq 'SVC-F-UPTIME'");
   }).then(function (p) {
     product = p;
     if (!cid.id || !product || !product._defaultuomid_value) { throw new Error("CID 23459 or service product SVC-F-UPTIME is missing."); }
@@ -394,9 +453,11 @@ function addRecommendedServices() {
       " and (lineitemnumber eq 2 or _productid_value eq " + product.productid + ")");
   }).then(function (existing) {
     var body = {
-      lineitemnumber: 2, quantity: 1, ispriceoverridden: true, priceperunit: 30000,
-      lam_listprice: 30000, lam_offeredprice: 30000, lam_finalprice: 30000,
+      lineitemnumber: 2, quantity: 1, ispriceoverridden: true, priceperunit: REC_PRICE,
+      lam_listprice: REC_PRICE, lam_offeredprice: REC_PRICE, lam_finalprice: REC_PRICE,
       description: "Tool uptime >90% / 12 months", lam_coveredtool: "FID 23477",
+      lam_servicelevel: REC_LEVEL, lam_contractpriceterms: REC_TERMS,
+      "lam_coveredquoteline@odata.bind": "/quotedetails(" + current.toolLine.quotedetailid + ")",
       "quoteid@odata.bind": "/quotes(" + current.quote.quoteid + ")",
       "productid@odata.bind": "/products(" + product.productid + ")",
       "uomid@odata.bind": "/uoms(" + product._defaultuomid_value + ")",
@@ -405,7 +466,26 @@ function addRecommendedServices() {
     if (!existing.entities.length) { return W().createRecord("quotedetail", body); }
     return W().updateRecord("quotedetail", existing.entities[0].quotedetailid, body);
   }).then(function () {
-    LK.toast("Recommended services added: CID 23459 + line 2 on 400160_v1", 5000);
+    return recommendedChildren(current.strategic.opportunityid);
+  }).then(function (children) {
+    return W().updateRecord("opportunity", current.strategic.opportunityid, { estimatedvalue: recommendedTotal(children) });
+  }).then(recommendedState).then(function (s) {
+    if (!recommendedReady(s)) { throw new Error("The service price, coverage link or strategic revenue did not persist correctly."); }
+    var existing = recommendedTermsLog(s);
+    if (existing && existing.lam_logstatus !== 520000002) { return existing; }
+    return W().createRecord("lam_integrationlog", {
+      lam_name: "Icertis TermsCheck - recommended services " + s.quote.lam_quoteversionid,
+      lam_system: 520000004, lam_operation: "TermsCheck", lam_direction: 520000000,
+      lam_logstatus: 520000000, lam_retrycount: 0,
+      lam_businessstate: "Check the quoted uptime-service terms in Icertis; no contract acceptance or execution.",
+      lam_request: JSON.stringify(recommendedTermsRequest(s)),
+      "lam_quote@odata.bind": "/quotes(" + s.quote.quoteid + ")",
+      "lam_opportunity@odata.bind": "/opportunities(" + s.service.opportunityid + ")"
+    }).then(function (row) { return { lam_integrationlogid: row.id, lam_logstatus: 520000000 }; });
+  }).then(function (log) {
+    LK.toast(log.lam_logstatus === 520000004 ? "Recommended services and Icertis terms check verified" : "Services saved; Icertis terms check sent. Contract not executed.", 5000);
+    LK.runPane("Recommended services: Icertis terms check", "Checks the actual quoted service terms, not contract execution.",
+      "lam_integrationlogid eq " + log.lam_integrationlogid);
     vRecommended();
   }).catch(recommendedFailure);
 }
@@ -415,21 +495,25 @@ function refreshRecommendedAction() {
     if (!el) { return; }
     if (s.strategic.lam_opportunitytype !== REC_TYPE.ToolsAndServices) {
       LK.buttons(el, [{ label: "Reclassify to Tools and Services", cls: "primary", fn: reclassifyRecommended }]);
-    } else if (!s.service || !s.line) {
-      LK.buttons(el, [{ label: "Add recommended services", cls: "primary", fn: addRecommendedServices }]);
     } else {
-      LK.buttons(el, []);
+      var log = recommendedTermsLog(s);
+      if (log && [520000000, 520000001, 520000003].indexOf(log.lam_logstatus) >= 0) {
+        LK.buttons(el, [{ label: "Refresh Icertis status", fn: vRecommended }]);
+      } else {
+        LK.buttons(el, log && log.lam_logstatus === 520000004 ? [] :
+          [{ label: s.service && s.line ? "Repair / check recommended services" : "Add recommended services", cls: "primary", fn: addRecommendedServices }]);
+      }
     }
-  }).catch(fail);
+  }).catch(recommendedFailure);
 }
 function vRecommended() {
   head("Add recommended services", "Recommended services for Tool B", "A dedicated 90008 flow; it does not change 90001 or 90006.");
   recommendedState().then(function (s) {
     var kind = OTYPE[s.strategic.lam_opportunitytype] || LK.fv(s.strategic, "lam_opportunitytype") || "-";
-    var complete = !!(s.service && s.line);
+    var log = recommendedTermsLog(s), complete = !!(log && log.lam_logstatus === 520000004);
     var h = '<div class="lk-card" style="margin-top:12px"><div class="lk-eyebrow">Dedicated strategic opportunity</div><h3>' +
       lnk("opportunity", s.strategic.opportunityid, "Opportunity 90008") + "</h3>" +
-      '<div class="lk-row" style="gap:8px;margin-top:8px"><span class="lk-pill info">Opportunity type: ' + E(kind) + "</span></div></div>" +
+      '<div class="lk-row" style="gap:8px;margin-top:8px"><span class="lk-pill info">Opportunity type: ' + E(kind) + "</span></div><p>Estimated revenue: " + LK.money(s.strategic.estimatedvalue, 1) + "</p></div>" +
       '<div class="lk-card" style="margin-top:12px"><div class="lk-eyebrow">Tools and services</div>' +
       '<table><tr><th>Transaction</th><th>Type</th><th>Covers tool</th><th class="n">Expected</th></tr>' +
       (s.tool ? "<tr><td>" + lnk("opportunity", s.tool.opportunityid, "FID 23477 · " + s.tool.name) + "</td><td>Tools</td><td>-</td><td class=\"n\">" + LK.money(s.tool.estimatedvalue) + "</td></tr>" : "") +
@@ -443,17 +527,21 @@ function vRecommended() {
     }
     h += "</div>";
     if (complete) {
-      h += '<div class="lk-card" style="margin-top:12px;border-left:4px solid #107c10"><div class="lk-eyebrow">Recommended services added</div>' +
-        '<h3>Completed</h3><div class="lk-muted lk-small">CID 23459 is under 90008 and line 2 is on quote 400160_v1, both linked to FID 23477.</div></div>';
+      h += '<div class="lk-card" style="margin-top:12px"><div class="lk-eyebrow">Recommended services added</div>' +
+        '<h3>Completed</h3><div class="lk-muted lk-small">CID 23459 and quote line 2 both record $450,000, with an explicit covered-tool-line link. ' +
+        'Icertis checked these quoted terms through the simulated integration. This is not an executed or activated contract.</div></div>';
+    } else if (log) {
+      h += '<div class="lk-card"><h3>Icertis terms check ' + (log.lam_logstatus === 520000002 ? "failed" : "pending") +
+        "</h3><p>" + E(log.lam_businessstate) + "</p></div>";
     }
     out(h);
     refreshRecommendedAction();
-  }).catch(fail);
+  }).catch(recommendedFailure);
 }
 
 function vOneQuote() {
   head("Quote · tool and services", "One quote for the tool and its services", "Each line keeps its own transactional opportunity (tool FID, service CID) and the tool it covers. Removing a recommended service needs a reason.");
-  Promise.all([ensureOneQuote(), opp("90006")]).then(function (r) {
+  Promise.all([ensureOneQuote(ID), opp("90001")]).then(function (r) {
     var qt = r[0], s = r[1];
     if (!qt) throw new Error("Quote 400161 could not be loaded");
     return Promise.all([qt, s, q("quotedetail", "?$select=quotedetailid,lineitemnumber,description,priceperunit,lam_coveredtool,_productid_value,_lam_lineopportunity_value,_lam_coveredquoteline_value&$filter=_quoteid_value eq " + qt.quoteid + "&$orderby=lineitemnumber"),

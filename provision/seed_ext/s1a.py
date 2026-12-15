@@ -91,7 +91,7 @@ def reset_combined_proposal(L, ctx):
     if rid:
         L.soft_patch("reset PR-7001 saved quote versions", "opportunities", rid, {
             "lam_proposalid": "PR-7001", "lam_proposalround": 2,
-            "lam_proposalquotes": "Quote 400123_v3; Quote 400124_v2; Quote 400160_v1",
+            "lam_proposalquotes": "Quote 400123_v3; Quote 400124_v2",
             "lam_proposalreleased": None,
         })
 
@@ -115,6 +115,39 @@ def reset_stage_gate_transaction(L, ctx):
     L.api.call("PATCH", f"opportunities({rid})",
                {"lam_gatestatus": None, "lam_deal@odata.bind": None}, solution=False)
     return rid
+
+
+def reset_first_kind(L, ctx):
+    """Leave Tool B's quote and NSR to be created during Scene 1.1d."""
+    rid = ctx.get("opp", {}).get("23477")
+    if not rid:
+        raise RuntimeError("Cannot reset Scene 1.1d: missing opportunity 23477")
+    quotes = L.q("quotes?$select=quoteid,_opportunityid_value&$filter=lam_quoteversionid eq '400160_v1'")
+    requests = L.q("incidents?$select=incidentid,_lam_opportunity_value&$filter=lam_caseid eq 'NSR-3102'")
+    if any(row.get("_opportunityid_value") != rid for row in quotes) or any(
+            row.get("_lam_opportunity_value") != rid for row in requests):
+        raise RuntimeError("Scene 1.1d quote or NSR belongs to another opportunity; no records were reset")
+    for row in L.q("opportunities?$select=opportunityid,lam_proposalquotes&$filter=contains(lam_proposalquotes,'400160_v1')"):
+        parts = [part.strip() for part in (row.get("lam_proposalquotes") or "").split(";") if part.strip()]
+        keep = [part for part in parts if (part[6:] if part[:6].lower() == "quote " else part).lower() != "400160_v1"]
+        if keep != parts:
+            L.api.call("PATCH", f"opportunities({row['opportunityid']})",
+                       {"lam_proposalquotes": "; ".join(keep), "lam_proposalreleased": None}, solution=False)
+    for row in requests:
+        L.api.call("DELETE", f"incidents({row['incidentid']})", solution=False)
+    for row in quotes:
+        for log in L.q(f"lam_integrationlogs?$select=lam_integrationlogid&$filter=_lam_quote_value eq {row['quoteid']}"
+                       " and lam_system eq 520000004 and lam_operation eq 'TermsCheck'"):
+            L.api.call("DELETE", f"lam_integrationlogs({log['lam_integrationlogid']})", solution=False)
+        L.api.call("DELETE", f"quotes({row['quoteid']})", solution=False)
+    ctx.get("quote", {}).pop("400160_v1", None)
+    for key in list(ctx.get("qline", {})):
+        if key[0] == "400160_v1":
+            del ctx["qline"][key]
+    if L.q("quotes?$select=quoteid&$filter=lam_quoteversionid eq '400160_v1'") or L.q(
+            "incidents?$select=incidentid&$filter=lam_caseid eq 'NSR-3102'"):
+        raise RuntimeError("Scene 1.1d reset did not remove the quote and NSR")
+    print("  Scene 1.1d ready: raise NSR-3102, then create quote 400160_v1 live")
 
 
 def load(L, ctx):
@@ -272,28 +305,7 @@ def load(L, ctx):
         if rid:
             for tk in L.q(f"tasks?$select=activityid&$filter=_regardingobjectid_value eq {rid} and startswith(subject,'Gate approval')"):
                 api.call("DELETE", f"tasks({tk['activityid']})", solution=False)
-    for cs in L.q("incidents?$select=incidentid&$filter=lam_caseid eq 'NSR-3102'"):
-        try:
-            api.call("DELETE", f"incidents({cs['incidentid']})", solution=False)
-            print("  deleted NSR-3102")
-        except RuntimeError as e:
-            print(f"  warn NSR-3102: {str(e)[:120]}")
-    for q in L.q("quotes?$select=quoteid&$filter=lam_quoteversionid eq '400160_v1'"):
-        for log in L.q(f"lam_integrationlogs?$select=lam_integrationlogid&$filter=_lam_quote_value eq {q['quoteid']}"
-                       " and lam_system eq 520000004 and lam_operation eq 'TermsCheck'"):
-            api.call("DELETE", f"lam_integrationlogs({log['lam_integrationlogid']})", solution=False)
-        try:
-            api.call("DELETE", f"quotes({q['quoteid']})", solution=False)
-            print("  deleted 400160_v1")
-        except RuntimeError as e:
-            print(f"  warn 400160_v1: {str(e)[:120]}")
-    _quote(L, ctx, "400160_v1", "400160", "23477", "100245", "Customer",
-           [{"line": 1, "sku": "CFG-KGX-L6-6PM", "priceperunit": 11800000, "lam_listprice": 12500000,
-             "lam_targetprice": 9900000, "lam_offeredprice": 11800000, "lam_finalprice": 11800000,
-             "lam_targetpricesource": "Standard configuration target price",
-             "lam_toolconfiguration": "Kiyo GX, L6, 6 PMs", "opp": "23477", "description": "First of Kind configuration"}],
-           {"lam_configuration": "Kiyo GX, L6, 6 PMs", "lam_changesfromprevious": None,
-            "description": "First of Kind Tool B quote under dedicated recommended-services opportunity 90008."})
+    reset_first_kind(L, ctx)
     reset_combined_proposal(L, ctx)
     for ln in L.q("opportunities?$select=opportunityid&$filter=lam_oppid eq '23459'"):  # services txn added live in Scene 1.9
         api.call("DELETE", f"opportunities({ln['opportunityid']})", solution=False)

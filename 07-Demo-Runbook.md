@@ -321,7 +321,7 @@ Delete `400123_v4`, then run `load_seed --only quotes` to make v3 primary again 
 > **PDF:** Use case 1.1, p15
 
 ### Before the demo
-s1a reset. Transaction **23477** (Tool B, first of kind) has no quote and no NSR. Price method = Override.
+s1a reset. Transaction **23477** (Tool B, first of kind, under **90008**) has no quote and no NSR. Price method = Override. PR-7001 initially includes only the Tool A and services quotes; creating 400160_v1 during this scene adds that exact version to the saved proposal without changing opportunity ownership.
 
 ### Click path and talk track
 | # | Click | Say |
@@ -344,10 +344,10 @@ s1a reset. Transaction **23477** (Tool B, first of kind) has no quote and no NSR
 | 14 | Settings → Price method back to **Override** | "Back to the default." |
 
 ### Expected outcome
-NSR-3102 is Approved ($180k). 400160_v1 `lam_quoteapproval` = *Approved: …*. A note *PR-7001 released to customer* is on 70001.
+NSR-3102 is Approved ($180k). 400160_v1 `lam_quoteapproval` = *Approved: …*. The saved PR-7001 includes all three quote versions with their actual lines and prices. Proposal release remains held unless the owning Deal's recorded approval covers the full proposal total; inclusion alone does not move Tool B into that Deal.
 
 ### Reset
-s1a reset (deletes 400160_v1, NSR-3102 and the PR-7001 note, and clears the price-method value).
+s1a reset deletes 400160_v1 and NSR-3102, removes the deleted quote from saved proposal lists, restores PR-7001 to the Tool A and services baseline, and clears the price-method value. It does **not** recreate the Tool B quote. Deletion or verification failures stop the reset instead of reporting success. FID 23477 stays under 90008; the separate stage-gate FID 23488 stays under 90006.
 
 ---
 

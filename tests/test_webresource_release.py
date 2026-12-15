@@ -18,6 +18,8 @@ class WebResourceReleaseTests(unittest.TestCase):
     def test_dependent_pages_and_helpers_are_always_published_together(self):
         names = release.release_names(["lam_/html/tell_content.js", "lam_/html/gap_zzz_fix1_evidence.html"])
         self.assertEqual(set(names), set.union(*release.BUNDLES))
+        self.assertEqual(set(release.release_names(["lam_/html/gap_s1a.html"])), {
+            "lam_/html/gap_s1a.html", "lam_/html/gap_zzz_fix1_evidence.html", "lam_/html/proposal_evidence.js"})
         self.assertEqual(release.release_names(["lam_/html/commandcenter.html"]), ["lam_/html/commandcenter.html"])
 
     @patch.object(release.subprocess, "run")

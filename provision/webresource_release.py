@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLES = (
     {"lam_/html/presenter.html", "lam_/html/tell.html", "lam_/html/tell_content.js"},
-    {"lam_/html/gap_zzz_fix1_evidence.html", "lam_/html/proposal_evidence.js"},
+    {"lam_/html/gap_zzz_fix1_evidence.html", "lam_/html/gap_s1a.html", "lam_/html/proposal_evidence.js"},
 )
 
 

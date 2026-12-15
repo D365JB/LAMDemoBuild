@@ -5,16 +5,17 @@ const test = require("node:test");
 const vm = require("node:vm");
 
 const root = path.join(__dirname, "..", "webresources", "lam_", "html");
-const html = fs.readFileSync(path.join(root, "gap_zzz_fix1_evidence.html"), "utf8");
 
-async function evidence({ missing = false, tab = "proposal" } = {}) {
-    const nodes = {}, reads = [];
+async function evidence({ missing = false, tab = "proposal", dialog = false, missingHelper = false, cleanFirstKind = false, failProposalUpdate = false } = {}) {
+    const html = fs.readFileSync(path.join(root, dialog ? "gap_s1a.html" : "gap_zzz_fix1_evidence.html"), "utf8");
+    const nodes = {}, reads = [], writes = [], notifications = [];
     const opportunities = [
         { opportunityid: "root", name: "90001 - Fab 1", lam_oppid: "90001", lam_opptype: 520000000 },
         { opportunityid: "tool", name: "FID 23456", _lam_parentopportunity_value: "root" },
         { opportunityid: "service", name: "CID 12345", _lam_parentopportunity_value: "root", lam_transactiontype: 520000001 },
         { opportunityid: "other-parent", name: "90008 - Fab 2" },
-        { opportunityid: "tool-b", name: "FID 23477", _lam_parentopportunity_value: "other-parent" },
+        { opportunityid: "tool-b", name: "FID 23477", lam_oppid: "23477", estimatedvalue: 11800000,
+            _parentaccountid_value: "account", _lam_parentopportunity_value: "other-parent" },
         { opportunityid: "deal", name: "Deal 70001", lam_opptype: 520000001, lam_dealstatus: 520000002,
             lam_proposalid: "PR-7001", lam_proposalround: 2,
             lam_proposalquotes: "Quote 400123_v3; Quote 400124_v2; Quote 400160_v1", lam_approveddealvalue: 30000000 }
@@ -24,62 +25,118 @@ async function evidence({ missing = false, tab = "proposal" } = {}) {
         { quoteid: "service-quote", lam_quoteversionid: "400124_v2", _opportunityid_value: "service" },
         { quoteid: "tool-b-quote", lam_quoteversionid: "400160_v1", _opportunityid_value: "tool-b" },
         { quoteid: "newer-tool", lam_quoteversionid: "400123_v4", _opportunityid_value: "tool" }
-    ].map(quote => ({ ...quote, _transactioncurrencyid_value: "usd", statecode: 0 }));
+    ].filter(quote => !cleanFirstKind || quote.quoteid !== "tool-b-quote")
+        .map(quote => ({ ...quote, _pricelevelid_value: "prices", _transactioncurrencyid_value: "usd", statecode: 0 }));
+    if (cleanFirstKind) {
+        opportunities.find(row => row.opportunityid === "deal").lam_proposalquotes = "Quote 400123_v3; Quote 400124_v2";
+    }
+    const lines = quotes.map(quote => ({ quotedetailid: quote.quoteid + "-line", _quoteid_value: quote.quoteid,
+        lineitemnumber: 1, quantity: 1, priceperunit: quote.quoteid === "service-quote" ? 45000 : 11800000,
+        _lam_lineopportunity_value: quote._opportunityid_value,
+        productdescription: quote.quoteid === "service-quote" ? "Recommended service" : quote.lam_quoteversionid,
+        lam_coveredtool: quote.quoteid === "service-quote" ? "23456" : null }));
+    const incidents = [];
+    const records = { opportunity: opportunities, quote: quotes, quotedetail: lines, incident: incidents };
+    const applyBody = (row, body) => {
+        Object.assign(row, body);
+        for (const [field, value] of Object.entries(body)) {
+            if (field.endsWith("@odata.bind")) row["_" + field.replace("@odata.bind", "") + "_value"] = /\(([^)]+)\)/.exec(value)?.[1];
+        }
+    };
     const api = {
         retrieveMultipleRecords: async (entity, query) => {
             reads.push({ entity, query });
             let rows = [];
             if (entity === "opportunity") {
-                if (query.includes("contains(lam_proposalquotes,")) {
+                if (query.includes("contains(lam_proposalquotes,") || query.includes("lam_proposalid eq 'PR-7001'")) {
                     rows = opportunities.filter(row => row.opportunityid === "deal");
+                } else if (query.includes("lam_oppid eq")) {
+                    rows = opportunities.filter(row => query.includes("lam_oppid eq '" + row.lam_oppid + "'"));
                 } else if (query.includes("_lam_parentopportunity_value eq")) {
                     rows = opportunities.filter(row => row._lam_parentopportunity_value &&
                         query.includes("_lam_parentopportunity_value eq " + row._lam_parentopportunity_value + " "));
                 } else {
-                    rows = opportunities.filter(row => query.includes("opportunityid eq " + row.opportunityid));
+                    const ids = [...query.matchAll(/\bopportunityid eq ([^ &()]+)/g)].map(match => match[1]);
+                    rows = opportunities.filter(row => ids.includes(row.opportunityid));
                 }
             } else if (entity === "quote") {
-                rows = quotes.filter(row => query.includes("lam_quoteversionid eq")
+                rows = quotes.filter(row => query.includes("startswith(lam_quoteversionid,'400123_v')")
+                    ? row.lam_quoteversionid.startsWith("400123_v") : query.includes("lam_quoteversionid eq")
                     ? query.includes("lam_quoteversionid eq '" + row.lam_quoteversionid + "'")
                     : query.includes("_opportunityid_value eq " + row._opportunityid_value));
                 if (missing && query.includes("lam_quoteversionid eq")) {
                     rows = rows.filter(row => row.quoteid !== "tool-b-quote");
                 }
             } else if (entity === "quotedetail") {
-                const quote = quotes.find(row => query.includes("_quoteid_value eq " + row.quoteid + "&"));
-                rows = [{ quotedetailid: quote.quoteid + "-line", lineitemnumber: 1, quantity: 1,
-                    priceperunit: quote.quoteid === "service-quote" ? 45000 : 11800000,
-                    _lam_lineopportunity_value: quote._opportunityid_value,
-                    productdescription: quote.quoteid === "service-quote" ? "Recommended service" : quote.lam_quoteversionid,
-                    lam_coveredtool: quote.quoteid === "service-quote" ? "23456" : null }];
+                const id = /_quoteid_value eq ([^ &]+)/.exec(query)?.[1];
+                rows = lines.filter(line => line._quoteid_value === id);
+            } else if (entity === "incident") {
+                rows = incidents.filter(row => !query.includes("lam_approvalstatus eq 520000000") || row.lam_approvalstatus === 520000000);
+                if (query.includes("_lam_quotedetail_value eq null")) rows = rows.filter(row => !row._lam_quotedetail_value);
+            } else if (entity === "environmentvariabledefinition") {
+                rows = [{ defaultvalue: "Override" }];
+            } else if (entity === "product") {
+                rows = [{ productid: "config", _defaultuomid_value: "unit" }];
             } else if (entity === "lam_integrationlog") {
                 rows = [{ lam_name: "Icertis TermsCheck", lam_operation: "TermsCheck", lam_logstatus: 520000004,
                     lam_businessstate: "Terms validated for the selected service quote", lam_response: "{}" }];
             }
             return { entities: rows };
+        },
+        createRecord: async (entity, body) => {
+            writes.push({ entity, body, method: "create" });
+            const id = "created-" + entity, row = { [entity + "id"]: id };
+            applyBody(row, body);
+            records[entity].push(row);
+            return { id };
+        },
+        updateRecord: async (entity, id, body) => {
+            writes.push({ entity, id, body, method: "update" });
+            if (entity === "opportunity" && id === "deal" && failProposalUpdate) {
+                failProposalUpdate = false;
+                throw new Error("Proposal write denied");
+            }
+            const row = records[entity].find(row => row[entity + "id"] === id);
+            assert.ok(row, entity + " " + id + " exists");
+            applyBody(row, body);
         }
     };
-    const element = id => nodes[id] ||= { innerHTML: "", textContent: "" };
+    const makeElement = () => ({
+        textContent: "", children: [], value: "",
+        get innerHTML() { return this.html || ""; },
+        set innerHTML(value) { this.html = value; this.children = []; },
+        appendChild(child) { this.children.push(child); }
+    });
+    const element = id => nodes[id] ||= makeElement();
     const context = vm.createContext({
-        window: { Xrm: { WebApi: api } },
-        location: { search: "?data=" + encodeURIComponent(JSON.stringify({ id: "root", tab })) },
+        window: { Xrm: { WebApi: api }, scrollTo() {} }, setTimeout() {},
+        location: { search: "?data=" + encodeURIComponent(JSON.stringify({
+            id: cleanFirstKind ? "tool-b" : "root", tab, view: cleanFirstKind ? "toolb" : "proposal"
+        })) },
         document: {
             readyState: "loading", addEventListener() {},
+            createElement: makeElement, body: { appendChild: child => notifications.push(child.textContent) },
             getElementById: element, querySelector: selector => element(selector.replace(/^#/, ""))
         }
     });
     for (const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
         const src = /\bsrc="([^"]+)"/.exec(match[1]);
+        if (missingHelper && src?.[1].startsWith("proposal_evidence.js")) continue;
         vm.runInContext(src ? fs.readFileSync(path.join(root, src[1].split("?")[0]), "utf8") : match[2], context);
     }
     await new Promise(resolve => setImmediate(resolve));
-    return { nodes, reads };
+    return { nodes, reads, writes, records, notifications, element, click: async (id, label) => {
+        const button = element(id).children.find(button => button.innerHTML.includes(label));
+        assert.ok(button, id + " contains " + label);
+        await button.onclick();
+        await new Promise(resolve => setImmediate(resolve));
+    } };
 }
 
 test("the shipped Evidence page loads its real dependencies and renders every saved proposal quote, including the other pursuit", async () => {
     const solution = path.join(__dirname, "..", "solution", "LamSales");
     const packaged = path.join(solution, "WebResources", "lam_", "html");
-    for (const name of ["gap_zzz_fix1_evidence.html", "proposal_evidence.js"]) {
+    for (const name of ["gap_zzz_fix1_evidence.html", "gap_s1a.html", "proposal_evidence.js"]) {
         assert.deepEqual(fs.readFileSync(path.join(packaged, name)), fs.readFileSync(path.join(root, name)),
             "Solution imports must keep the same Evidence dependencies: " + name);
     }
@@ -109,4 +166,60 @@ test("the services Evidence tab also loads the extracted helper and keeps actual
     assert.match(nodes.out.innerHTML, /45,000/);
     assert.match(nodes.out.innerHTML, /Terms validated for the selected service quote/);
     assert.doesNotMatch(nodes.out.innerHTML, /LPR is not defined|No quoted services found|400160_v1/);
+});
+
+test("the first-of-kind dialog loads the real proposal dependency and replaces the spinner with all saved quotes", async () => {
+    const { nodes } = await evidence({ dialog: true });
+    assert.match(nodes.ttl.textContent, /Proposal PR-7001/);
+    for (const version of ["400123_v3", "400124_v2", "400160_v1"]) assert.ok(nodes.out.innerHTML.includes(version));
+    assert.doesNotMatch(nodes.out.innerHTML, /lk-shimmer|role="alert"/);
+});
+
+test("a missing first-of-kind proposal dependency produces a visible error instead of an endless spinner", async () => {
+    const { nodes, notifications } = await evidence({ dialog: true, missingHelper: true });
+    assert.match(nodes.out.innerHTML, /role="alert"/);
+    assert.match(nodes.out.innerHTML, /proposal helper did not load/);
+    assert.doesNotMatch(nodes.out.innerHTML, /lk-shimmer/);
+    assert.ok(notifications.some(message => message.includes("proposal helper did not load")));
+});
+
+test("a clean first-of-kind run creates the quote only on click, links the NSR, enforces approval, and then loads the complete proposal", async () => {
+    const h = await evidence({ dialog: true, cleanFirstKind: true });
+    assert.equal(h.records.quote.some(row => row.lam_quoteversionid === "400160_v1"), false);
+    assert.equal(h.writes.length, 0);
+    await h.click("a1", "Raise NSR-3102");
+    await h.click("a2", "Create quote 400160_v1");
+    const quote = h.records.quote.find(row => row.lam_quoteversionid === "400160_v1");
+    assert.ok(quote);
+    const line = h.records.quotedetail.find(row => row._quoteid_value === quote.quoteid);
+    assert.equal(h.records.incident[0]._lam_quotedetail_value, line.quotedetailid);
+    h.element("tp").value = "11200000";
+    await h.nodes.a3.children[0].children[0].onclick();
+    await new Promise(resolve => setImmediate(resolve));
+    await h.click("a4", "Submit quote for approval");
+    assert.match(quote.lam_quoteapproval, /^Blocked:/);
+    await h.click("a4", "Approve NSR-3102");
+    await h.click("a4", "Submit quote for approval");
+    assert.match(quote.lam_quoteapproval, /^Approved:/);
+    await h.click("acts", "Combined proposal");
+    assert.match(h.nodes.ttl.textContent, /Proposal PR-7001/, h.notifications.join("; "));
+    assert.ok(h.nodes.out.innerHTML.includes("400160_v1"));
+    assert.doesNotMatch(h.nodes.out.innerHTML, /lk-shimmer|role="alert"/);
+    const saved = h.records.opportunity.find(row => row.opportunityid === "deal").lam_proposalquotes;
+    assert.equal(saved.split(";").filter(value => value.trim() === "Quote 400160_v1").length, 1);
+    assert.equal(h.writes.filter(write => write.method === "create" && write.entity === "quote").length, 1);
+    assert.equal(h.records.opportunity.find(row => row.opportunityid === "tool-b")._lam_parentopportunity_value, "other-parent");
+});
+
+test("a failed proposal inclusion is reported and retried without recreating the first-of-kind quote", async () => {
+    const h = await evidence({ dialog: true, cleanFirstKind: true, failProposalUpdate: true });
+    await h.click("a1", "Raise NSR-3102");
+    await h.click("a2", "Create quote 400160_v1");
+    assert.ok(h.notifications.some(message => message.includes("Proposal write denied")));
+    const proposal = h.records.opportunity.find(row => row.opportunityid === "deal");
+    assert.doesNotMatch(proposal.lam_proposalquotes, /400160_v1/);
+    await h.click("acts", "Combined proposal");
+    assert.match(h.nodes.ttl.textContent, /Proposal PR-7001/, h.notifications.join("; "));
+    assert.match(proposal.lam_proposalquotes, /400160_v1/);
+    assert.equal(h.writes.filter(write => write.method === "create" && write.entity === "quote").length, 1);
 });
