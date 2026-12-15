@@ -1,0 +1,1043 @@
+{
+  "opening": "We install the tool sold in Scenario 1, fix a covered fault and a paid one, get parts from the field, handle a warranty failure, work offline, and run a field change across a fleet.",
+  "closing": [
+    "One record from sale to field change",
+    "AI drafts, people decide",
+    "Lam's rules, shown on every line",
+    "One debrief updates every system"
+  ],
+  "disclosure": "Everything runs live in one Dynamics 365 environment. SAP, Teamcenter, Workday Adaptive, ComplianceQuest, EHS and Equipment Intelligence are simulated endpoints in this POC. Some steps use the story's dates in 2027.",
+  "useCases": [
+    {
+      "id": "5.1",
+      "name": "Install planning and scheduling",
+      "who": "Install lead \u00b7 Lin Wu, customer",
+      "see": [
+        "The shipment creates the install, with nothing typed",
+        "AI drafts the micro-schedule; the install lead releases it",
+        "Dates and parts change; the plan is proposed again, never rebuilt"
+      ],
+      "beats": [
+        {
+          "id": "1",
+          "t": "The shipped tool becomes an install",
+          "poc": [
+            "5.1.1"
+          ],
+          "tell": "The shipment confirmation should start the install by itself.",
+          "show": [
+            "Confirm the shipment of tool 54645",
+            "The install appears on the macro-schedule",
+            "Open its work order: tool, configuration, site, window, warranty"
+          ],
+          "recap": "The install was created from the shipment, with nothing typed.",
+          "open": [
+            {
+              "label": "Install macro-schedule",
+              "page": "lam_/html/gap_s5a_macro.html"
+            },
+            {
+              "label": "Tool 54645",
+              "rec": "tool54645"
+            }
+          ],
+          "min": 3
+        },
+        {
+          "id": "2",
+          "t": "AI micro-schedule, released by the lead",
+          "poc": [
+            "5.1.2"
+          ],
+          "tell": "Planning from a long procedure takes days. AI drafts it, and the lead decides.",
+          "show": [
+            "Build the micro-schedule from the published procedure",
+            "Check the parts, skills, safety and quality points per task",
+            "Release: task work orders and crew bookings"
+          ],
+          "recap": "Eight tasks from the procedure, reviewed and released by a person.",
+          "open": [
+            {
+              "label": "Install work order",
+              "rec": "install"
+            }
+          ],
+          "min": 4
+        },
+        {
+          "id": "3",
+          "t": "Crew demand to workforce planning",
+          "poc": [
+            "5.1.3"
+          ],
+          "tell": "Workforce planning needs the hours and skills, not a spreadsheet.",
+          "show": [
+            "Send the labor demand from the install",
+            "See the skills and hours by week in the log"
+          ],
+          "recap": "Demand by week and skill went out from the released plan.",
+          "open": [
+            {
+              "label": "Install work order",
+              "rec": "install"
+            }
+          ],
+          "min": 1
+        },
+        {
+          "id": "4",
+          "t": "A task work order carries everything",
+          "poc": [
+            "5.1.4"
+          ],
+          "tell": "Each crew needs the whole job, not only a date.",
+          "show": [
+            "Open a task from the schedule",
+            "See the tool, configuration, as-shipped parts list, procedure and warranty"
+          ],
+          "recap": "Parent and task work orders all carry the same facts.",
+          "open": [
+            {
+              "label": "Install work order",
+              "rec": "install"
+            }
+          ],
+          "min": 1
+        },
+        {
+          "id": "5",
+          "t": "Lin follows the install",
+          "poc": [
+            "5.1.E3"
+          ],
+          "tell": "The customer asks to follow the install in the portal.",
+          "show": [
+            "Add a case for visibility only",
+            "Lin sees it in MyLam"
+          ],
+          "recap": "The customer can follow along; the work and its coverage are unchanged.",
+          "open": [
+            {
+              "label": "Install work order",
+              "rec": "install"
+            },
+            {
+              "label": "MyLam",
+              "portal": true
+            }
+          ],
+          "min": 1
+        },
+        {
+          "id": "6",
+          "t": "The customer moves the date",
+          "poc": [
+            "5.1.E1"
+          ],
+          "tell": "Now the customer changes the move-in date.",
+          "show": [
+            "Change the move-in date",
+            "Review the proposed shift and its conflicts",
+            "Approve: work orders and bookings move together"
+          ],
+          "recap": "One approval moved the tasks and their crew; the step waiting for the kit kept its date.",
+          "open": [
+            {
+              "label": "Install work order",
+              "rec": "install"
+            },
+            {
+              "label": "Install macro-schedule",
+              "page": "lam_/html/gap_s5a_macro.html"
+            }
+          ],
+          "min": 1
+        },
+        {
+          "id": "7",
+          "t": "A task slips",
+          "poc": [
+            "5.1.5"
+          ],
+          "tell": "Work has started and one task needs two more days. The plan should adjust, not start over.",
+          "show": [
+            "Move the facilities hook-up by two days",
+            "The platform proposes a re-plan",
+            "The lead approves it"
+          ],
+          "recap": "Proposed, checked and approved; nothing moved silently.",
+          "open": [
+            {
+              "label": "Install work order",
+              "rec": "install"
+            }
+          ],
+          "min": 2
+        },
+        {
+          "id": "8",
+          "t": "A short part arrives",
+          "poc": [
+            "5.1.E2"
+          ],
+          "tell": "One part was short before shipment.",
+          "show": [
+            "See the short part, its date and the task it affects",
+            "Receive the part",
+            "A rule creates the work order to fit it"
+          ],
+          "recap": "The shortage was visible early, and its arrival created the work.",
+          "open": [
+            {
+              "label": "Install work order",
+              "rec": "install"
+            }
+          ],
+          "min": 1
+        },
+        {
+          "id": "9-10",
+          "t": "End of the install: acceptance",
+          "poc": [
+            "5.1.5",
+            "5.1.6"
+          ],
+          "tell": "Is what we installed what we shipped?",
+          "show": [
+            "Progress against the plan",
+            "Compare the installed configuration with the as-shipped baseline"
+          ],
+          "recap": "The configuration was confirmed and recorded in the installed base.",
+          "open": [
+            {
+              "label": "Install work order",
+              "rec": "install"
+            }
+          ],
+          "min": 1
+        },
+        {
+          "id": "11",
+          "t": "Service report and the right signer",
+          "poc": [
+            "5.1.7"
+          ],
+          "tell": "Only the right person may sign for the customer.",
+          "show": [
+            "Generate the service report",
+            "The wrong signer is refused",
+            "The Equipment Manager signs, and the install closes"
+          ],
+          "recap": "Signed by the right person; the install and its tasks closed together.",
+          "open": [
+            {
+              "label": "Install work order",
+              "rec": "install"
+            }
+          ],
+          "min": 2
+        }
+      ]
+    },
+    {
+      "id": "5.2",
+      "name": "Service event covered by entitlement",
+      "who": "Service coordinator \u00b7 Field engineer",
+      "see": [
+        "Two alarms, one case, and an AI-proposed work order",
+        "Coverage decided at creation and confirmed at the tool",
+        "The right engineer, the right knowledge, and a clean handover"
+      ],
+      "beats": [
+        {
+          "id": "1",
+          "t": "Alarm, case and proposed work order",
+          "poc": [
+            "5.2.1",
+            "5.2.E1"
+          ],
+          "tell": "Tool 21345 raises an alarm, and the same alarm arrives twice.",
+          "show": [
+            "Raise the alarm on the tool",
+            "The coordinator reviews and accepts the one case",
+            "AI proposes the work order; the coordinator accepts it"
+          ],
+          "recap": "Two alarms, one case, and two separate human decisions.",
+          "open": [
+            {
+              "label": "Tool 21345",
+              "rec": "tool21345"
+            }
+          ],
+          "min": 4
+        },
+        {
+          "id": "2",
+          "t": "Work order with coverage at creation",
+          "poc": [
+            "5.2.2"
+          ],
+          "tell": "Who pays should be clear before anyone travels.",
+          "show": [
+            "Open the work order",
+            "See category, priority, contract and coverage"
+          ],
+          "recap": "Covered, and the customer pays nothing, known from the start.",
+          "open": [
+            {
+              "label": "Alarm work order",
+              "rec": "alarmwo"
+            }
+          ],
+          "min": 1
+        },
+        {
+          "id": "3",
+          "t": "Why this engineer",
+          "poc": [
+            "5.2.3",
+            "5.2.E2"
+          ],
+          "tell": "The best-placed engineer isn't always allowed on the job.",
+          "show": [
+            "See who was chosen and who was ruled out, with reasons",
+            "The lifting cobot is booked with the engineer",
+            "An override to an ineligible engineer is blocked"
+          ],
+          "recap": "Export control, site badge and skills are enforced, also on an override.",
+          "open": [
+            {
+              "label": "Alarm case",
+              "rec": "alarmcase"
+            },
+            {
+              "label": "Alarm work order",
+              "rec": "alarmwo"
+            }
+          ],
+          "min": 2
+        },
+        {
+          "id": "4",
+          "t": "The work package",
+          "poc": [
+            "5.2.4"
+          ],
+          "tell": "The engineer should arrive prepared.",
+          "show": [
+            "Configuration and as-maintained parts list",
+            "Service history, procedures and safety content"
+          ],
+          "recap": "Everything for the job is on the work order.",
+          "open": [
+            {
+              "label": "Alarm work order",
+              "rec": "alarmwo"
+            }
+          ],
+          "min": 1
+        },
+        {
+          "id": "5",
+          "t": "Check-in confirms coverage",
+          "poc": [
+            "5.2.5"
+          ],
+          "tell": "Coverage can change between booking and arrival.",
+          "show": [
+            "Check in at the tool",
+            "Coverage is checked again before work starts"
+          ],
+          "recap": "Coverage was confirmed at the point of service.",
+          "open": [
+            {
+              "label": "Alarm work order",
+              "rec": "alarmwo"
+            }
+          ],
+          "min": 1
+        },
+        {
+          "id": "6",
+          "t": "Knowledge and expert help",
+          "poc": [
+            "5.2.6",
+            "5.2.E4"
+          ],
+          "tell": "The engineer has a question, then a problem the procedure doesn't solve.",
+          "show": [
+            "Ask a question and get an answer with its source",
+            "Escalate to product support with the full context",
+            "The expert's answer returns to the work order"
+          ],
+          "recap": "Cited answers first, then a real expert, all on the record.",
+          "open": [
+            {
+              "label": "Alarm work order",
+              "rec": "alarmwo"
+            }
+          ],
+          "min": 2
+        },
+        {
+          "id": "7",
+          "t": "Work beyond the coverage",
+          "poc": [
+            "5.2.E3"
+          ],
+          "tell": "The engineer finds extra work that the contract doesn't cover.",
+          "show": [
+            "Report the scope change",
+            "It is held for approval",
+            "The customer's PO releases the extra work"
+          ],
+          "recap": "Extra work waited for approval and the customer's PO.",
+          "open": [
+            {
+              "label": "Alarm work order",
+              "rec": "alarmwo"
+            }
+          ],
+          "min": 2
+        },
+        {
+          "id": "8",
+          "t": "Shift pass-down",
+          "poc": [
+            "5.2.E5"
+          ],
+          "tell": "The shift ends before the job does.",
+          "show": [
+            "AI drafts the pass-down from the work done",
+            "The engineer edits and confirms it",
+            "The next engineer is booked and starts from it"
+          ],
+          "recap": "Nothing was lost between shifts, and useful lessons were captured.",
+          "open": [
+            {
+              "label": "Alarm work order",
+              "rec": "alarmwo"
+            }
+          ],
+          "min": 2
+        },
+        {
+          "id": "9",
+          "t": "One debrief updates everything",
+          "poc": [
+            "5.2.7",
+            "5.2.E6",
+            "5.2.E7"
+          ],
+          "tell": "The engineer should write the debrief once.",
+          "show": [
+            "Submit the debrief",
+            "See each system it updated",
+            "One uncertain change waits for the data steward"
+          ],
+          "recap": "One debrief, every record updated, and the doubtful change reviewed by a person.",
+          "open": [
+            {
+              "label": "Alarm work order",
+              "rec": "alarmwo"
+            }
+          ],
+          "min": 3
+        }
+      ]
+    },
+    {
+      "id": "5.3",
+      "name": "Non-entitled work charged",
+      "who": "Lin Wu, customer \u00b7 Service coordinator",
+      "see": [
+        "Lin's request is recognized as billable right away",
+        "The work is held until she authorizes a cost limit",
+        "Extra cost goes back to her before it's spent"
+      ],
+      "beats": [
+        {
+          "id": "1",
+          "t": "Lin asks in MyLam",
+          "poc": [
+            "5.3.1"
+          ],
+          "tell": "Lin needs service on tool 12545.",
+          "show": [
+            "Request service in the portal",
+            "She is told straight away that it's billable"
+          ],
+          "recap": "Her request opened a case, with coverage already checked.",
+          "open": [
+            {
+              "label": "MyLam",
+              "portal": true
+            }
+          ],
+          "min": 2
+        },
+        {
+          "id": "2",
+          "t": "Accept and propose",
+          "poc": [
+            "5.3.1"
+          ],
+          "tell": "The coordinator takes over the request.",
+          "show": [
+            "Review and accept the case",
+            "AI proposes the work order and explains why it isn't covered"
+          ],
+          "recap": "A work order without a contract, with the reasons on record.",
+          "open": [
+            {
+              "label": "Lin's case",
+              "rec": "lincase"
+            }
+          ],
+          "min": 1
+        },
+        {
+          "id": "3",
+          "t": "Held until the customer authorizes",
+          "poc": [
+            "5.3.2"
+          ],
+          "tell": "Billable work should not start on a promise.",
+          "show": [
+            "See the estimate and the hold",
+            "Try to book: refused",
+            "The estimate went to Lin by email"
+          ],
+          "recap": "Held means held: nobody can book it yet.",
+          "open": [
+            {
+              "label": "Lin's work order",
+              "rec": "linwo"
+            }
+          ],
+          "min": 2
+        },
+        {
+          "id": "4",
+          "t": "Lin authorizes",
+          "poc": [
+            "5.3.2"
+          ],
+          "tell": "Lin approves with her PO and a cost limit.",
+          "show": [
+            "Authorize the estimate in MyLam",
+            "The hold lifts and the engineer is booked"
+          ],
+          "recap": "PO, limit, who and when are on the work order.",
+          "open": [
+            {
+              "label": "MyLam",
+              "portal": true
+            },
+            {
+              "label": "Lin's work order",
+              "rec": "linwo"
+            }
+          ],
+          "min": 2
+        },
+        {
+          "id": "5",
+          "t": "Extra scope declined",
+          "poc": [
+            "5.3.E2"
+          ],
+          "optional": true,
+          "tell": "The engineer finds a worn part that costs far more than the limit.",
+          "show": [
+            "Report the scope change: over the limit, so it's held",
+            "Lin sees the revised estimate and declines",
+            "The declined line stays on record"
+          ],
+          "recap": "The customer decided, and the decision is on the work order.",
+          "open": [
+            {
+              "label": "Lin's work order",
+              "rec": "linwo"
+            },
+            {
+              "label": "MyLam",
+              "portal": true
+            }
+          ],
+          "min": 2
+        },
+        {
+          "id": "6",
+          "t": "Debrief, billing and signature",
+          "poc": [
+            "5.3.3",
+            "5.3.4"
+          ],
+          "tell": "Capture the work once, and bill it only when it's signed.",
+          "show": [
+            "Submit the debrief: SAP gets the request with a billing block",
+            "Lin signs the report in MyLam",
+            "The work order and case close, and the block lifts"
+          ],
+          "recap": "Settled at debrief, signed by the customer, then billed.",
+          "open": [
+            {
+              "label": "Lin's work order",
+              "rec": "linwo"
+            },
+            {
+              "label": "MyLam",
+              "portal": true
+            }
+          ],
+          "min": 2
+        },
+        {
+          "id": "7",
+          "t": "Missing contract link",
+          "poc": [
+            "5.3.E1"
+          ],
+          "optional": true,
+          "tell": "Unclear coverage is not the same as no coverage.",
+          "show": [
+            "A request on tool 33671, whose contract link is missing",
+            "The work order is flagged for entitlement review",
+            "The coordinator links the contract, and it proceeds"
+          ],
+          "recap": "A data gap was fixed by a person, not billed to the customer.",
+          "open": [
+            {
+              "label": "Case SR-5302",
+              "rec": "sr5302"
+            }
+          ],
+          "min": 2
+        }
+      ]
+    },
+    {
+      "id": "5.4",
+      "name": "Field parts request",
+      "who": "Field engineer",
+      "see": [
+        "The replacement part number, before ordering",
+        "One request into the Scenario 4 spares flow",
+        "The old part's return, tracked to the end"
+      ],
+      "beats": [
+        {
+          "id": "1",
+          "t": "Check the parts and request them",
+          "poc": [
+            "5.4.1",
+            "5.4.2",
+            "5.4.E1",
+            "5.4.E2"
+          ],
+          "tell": "The tool is down, and one of the parts has been superseded.",
+          "show": [
+            "Check both parts: price, stock and successor",
+            "Request them once, as machine down",
+            "The request becomes a spares case"
+          ],
+          "recap": "The successor was ordered, with the tool and job already filled in.",
+          "open": [
+            {
+              "label": "Work order 34560",
+              "rec": "wo34560"
+            }
+          ],
+          "min": 3
+        },
+        {
+          "id": "2",
+          "t": "Order status and commit date",
+          "poc": [
+            "5.4.3"
+          ],
+          "tell": "The engineer needs to know when the parts arrive.",
+          "show": [
+            "Refresh the order status",
+            "Open the parts case linked to the work order"
+          ],
+          "recap": "Order number and delivery date are on the work order.",
+          "open": [
+            {
+              "label": "Work order 34560",
+              "rec": "wo34560"
+            }
+          ],
+          "min": 1
+        },
+        {
+          "id": "3",
+          "t": "Debrief, core return and closure",
+          "poc": [
+            "5.4.4",
+            "5.4.E3",
+            "5.4.E4"
+          ],
+          "tell": "The parts are fitted. Now the records and the old pump.",
+          "show": [
+            "Submit the debrief: the installed base updates by rule",
+            "Closing is refused while the core return is open",
+            "Receive the core, then close"
+          ],
+          "recap": "The rule, not memory, made sure the old part came back.",
+          "open": [
+            {
+              "label": "Work order 34560",
+              "rec": "wo34560"
+            }
+          ],
+          "min": 4
+        }
+      ]
+    },
+    {
+      "id": "5.5",
+      "name": "Warranty claim on a premature failure",
+      "who": "Resident engineer \u00b7 Warranty administrator",
+      "see": [
+        "A work order created at the tool",
+        "Every part and hour marked warranty or billable, with the rule",
+        "A claim validated on what was actually used"
+      ],
+      "beats": [
+        {
+          "id": "1",
+          "t": "Work order created at the tool",
+          "poc": [
+            "5.5.1"
+          ],
+          "tell": "The engineer is standing at the tool when it fails.",
+          "show": [
+            "Create the work order on the tool",
+            "Warranty coverage is decided at creation"
+          ],
+          "recap": "Created and assigned at the tool, with no case.",
+          "open": [
+            {
+              "label": "Tool 54645",
+              "rec": "tool54645"
+            }
+          ],
+          "min": 2
+        },
+        {
+          "id": "2",
+          "t": "Parts, labor and the split",
+          "poc": [
+            "5.5.2"
+          ],
+          "tell": "One visit can hold both warranty and billable work.",
+          "show": [
+            "Add the parts used",
+            "Capture labor, travel and expenses",
+            "Each line shows warranty or billable, and why"
+          ],
+          "recap": "Warranty and billable were separated during the work.",
+          "open": [
+            {
+              "label": "Warranty work order",
+              "rec": "warrantywo"
+            }
+          ],
+          "min": 3
+        },
+        {
+          "id": "3",
+          "t": "One debrief raises the claim",
+          "poc": [
+            "5.5.3",
+            "5.5.4",
+            "5.5.E1"
+          ],
+          "tell": "The part failed early, so quality needs to know.",
+          "show": [
+            "Submit the debrief",
+            "It raises the claim and the non-conformance",
+            "Open the claim: part, serial, failure and labor"
+          ],
+          "recap": "One debrief raised the claim and informed quality.",
+          "open": [
+            {
+              "label": "Warranty work order",
+              "rec": "warrantywo"
+            }
+          ],
+          "min": 2
+        },
+        {
+          "id": "4",
+          "t": "Validate and close the claim",
+          "poc": [
+            "5.5.3",
+            "5.5.4",
+            "5.5.E1"
+          ],
+          "tell": "The warranty administrator decides on what was really used.",
+          "show": [
+            "Validate: partially covered",
+            "See the decision for each line",
+            "Post the credit and close the claim"
+          ],
+          "recap": "Credit for what's covered; the rest routed to billing, with an owner.",
+          "open": [
+            {
+              "label": "Claim WC-5501",
+              "rec": "claim"
+            }
+          ],
+          "min": 2
+        },
+        {
+          "id": "5",
+          "t": "Sign-off and the other core rule",
+          "poc": [
+            "5.5.4"
+          ],
+          "tell": "The old part is under a quality investigation, so its return follows another rule.",
+          "show": [
+            "Closing without a signature is refused",
+            "The Equipment Manager signs",
+            "The core return stays open as a follow-up"
+          ],
+          "recap": "Closed with a signature, and the follow-up is still tracked.",
+          "open": [
+            {
+              "label": "Warranty work order",
+              "rec": "warrantywo"
+            }
+          ],
+          "min": 2
+        }
+      ]
+    },
+    {
+      "id": "5.A",
+      "name": "Offline work",
+      "who": "Field engineer, phone and iPad",
+      "see": [
+        "A package scoped to this engineer and this job",
+        "A real disconnection, with work captured offline",
+        "A real conflict, shown to the engineer"
+      ],
+      "beats": [
+        {
+          "id": "1",
+          "t": "The package on the device",
+          "poc": [
+            "5.A.1",
+            "5.A.1b",
+            "5.2.4"
+          ],
+          "tell": "The device should hold this job, not the whole system.",
+          "show": [
+            "The offline profile that defines what is stored",
+            "The job on the phone and the iPad"
+          ],
+          "recap": "Scoped to the engineer and the job, and configurable.",
+          "open": [
+            {
+              "label": "Work order 34590",
+              "rec": "wo34590"
+            }
+          ],
+          "min": 2
+        },
+        {
+          "id": "2",
+          "t": "Really offline",
+          "poc": [
+            "5.A.2",
+            "5.A.4"
+          ],
+          "tell": "Airplane mode on.",
+          "show": [
+            "The app still opens the job",
+            "Tasks and the procedure open offline"
+          ],
+          "recap": "The job and its knowledge are on the device.",
+          "open": [],
+          "min": 2
+        },
+        {
+          "id": "3",
+          "t": "Work offline",
+          "poc": [
+            "5.A.3"
+          ],
+          "tell": "The engineer does the whole job without a signal.",
+          "show": [
+            "Start work and complete the tasks",
+            "Record parts, a note, a photo and feedback",
+            "Capture the customer's signature"
+          ],
+          "recap": "Time, parts, notes and sign-off were all captured offline.",
+          "open": [],
+          "min": 3
+        },
+        {
+          "id": "4",
+          "t": "The office changes the same job",
+          "poc": [
+            "5.A.E1"
+          ],
+          "tell": "Meanwhile, the coordinator adds an instruction.",
+          "show": [
+            "Change the work order in the office",
+            "The online phone has it; the offline iPad doesn't"
+          ],
+          "recap": "Two people changed the same job.",
+          "open": [
+            {
+              "label": "Work order 34590",
+              "rec": "wo34590"
+            }
+          ],
+          "min": 2
+        },
+        {
+          "id": "5",
+          "t": "Reconnect and sync",
+          "poc": [
+            "5.A.4",
+            "5.A.E1"
+          ],
+          "tell": "Airplane mode off.",
+          "show": [
+            "The work syncs, and the conflict is shown",
+            "The engineer reads the new line and signs off again",
+            "The audit history shows both people"
+          ],
+          "recap": "Both changes were kept, each one once.",
+          "open": [
+            {
+              "label": "Work order 34590",
+              "rec": "wo34590"
+            }
+          ],
+          "min": 2
+        }
+      ]
+    },
+    {
+      "id": "5.F",
+      "name": "Field change across a fleet",
+      "who": "Field change coordinator",
+      "see": [
+        "The affected tools, found from what is installed today",
+        "A customer date for each tool before work is created",
+        "A tool counts only when the fix is proven"
+      ],
+      "beats": [
+        {
+          "id": "1",
+          "t": "The notice",
+          "poc": [
+            "5.F.1"
+          ],
+          "tell": "The notice says what to fix, but not which customers have it.",
+          "show": [
+            "The problem, the fix and which tools need it"
+          ],
+          "recap": "One notice, with clear criteria.",
+          "open": [
+            {
+              "label": "Notice PCN-6001",
+              "rec": "pcn"
+            }
+          ],
+          "min": 1
+        },
+        {
+          "id": "2",
+          "t": "Find and rank the tools",
+          "poc": [
+            "5.F.1",
+            "5.F.2",
+            "5.F.E2"
+          ],
+          "tell": "Which tools have the old part today?",
+          "show": [
+            "Check the installed base against the notice",
+            "Rank the affected tools by criticality and risk"
+          ],
+          "recap": "Three tools need it, most urgent first; a tool without data is flagged.",
+          "open": [
+            {
+              "label": "Notice PCN-6001",
+              "rec": "pcn"
+            }
+          ],
+          "min": 2
+        },
+        {
+          "id": "3",
+          "t": "Ask the customer",
+          "poc": [
+            "5.F.3"
+          ],
+          "tell": "The fab decides when a tool can go down.",
+          "show": [
+            "Send one notice per customer",
+            "Read the date for each tool from the reply",
+            "Confirm the dates"
+          ],
+          "recap": "Every tool has a date the customer gave.",
+          "open": [
+            {
+              "label": "Notice PCN-6001",
+              "rec": "pcn"
+            }
+          ],
+          "min": 2
+        },
+        {
+          "id": "4",
+          "t": "Create the work",
+          "poc": [
+            "5.F.4"
+          ],
+          "tell": "Now the work can be created, without a case for each tool.",
+          "show": [
+            "Create one work order per tool, on its confirmed date"
+          ],
+          "recap": "Work orders with the kit, the plan and the date.",
+          "open": [
+            {
+              "label": "Notice PCN-6001",
+              "rec": "pcn"
+            }
+          ],
+          "min": 1
+        },
+        {
+          "id": "5",
+          "t": "Prove it's done",
+          "poc": [
+            "5.F.5",
+            "5.F.E1"
+          ],
+          "tell": "Done means proven, not ticked off.",
+          "show": [
+            "Closing without recorded work is refused",
+            "The tool with recorded work is verified and closed",
+            "Compliance and aging update"
+          ],
+          "recap": "Only a proven fix counts.",
+          "open": [
+            {
+              "label": "Notice PCN-6001",
+              "rec": "pcn"
+            }
+          ],
+          "min": 2
+        }
+      ]
+    }
+  ]
+}

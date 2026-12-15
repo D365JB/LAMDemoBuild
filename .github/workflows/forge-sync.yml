@@ -140,6 +140,8 @@ jobs:
           client-id: ${{ env.AZURE_CLIENT_ID }}
           tenant-id: ${{ env.AZURE_TENANT_ID }}
           subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+      - name: Validate Presenter and Tell pages
+        run: node --test tests/presenter.test.js
       - name: Publish web resources
         shell: pwsh
         run: |

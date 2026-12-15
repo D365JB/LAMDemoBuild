@@ -129,20 +129,52 @@ Scenes follow the POC Scenarios PDF: one section per scenario, scenes grouped un
 | [4.4b](#scene-44b-48--changes-cancellations-shortages-escalation-dormant-part-part-transition-spares-csr--escalations-specialist) | 4.8 | UC 4.4 (p39) | Changes, cancellations, shortages, escalation, dormant part, part transition |
 | [4.5a](#scene-45a-4x-agent-run--shortfall-solved-from-supply-without-leaving-the-case-commit-revised-order-admin) | 4.x | UC 4.5 (p40) | Shortfall solved from supply without leaving the case; commit revised |
 | [4.5b](#scene-45b-49--shipment-events-delivery-invoice-and-close-out-supply-slip-quality-block-spares-csr--quality) | 4.9 | UC 4.5 (p40) | Shipment events, delivery, invoice and close-out, supply slip, quality block |
-| [5.1a](#scene-51a-51--install-micro-schedule-install-lead--planner) | 5.1 | UC 5.1 (p45) | Install micro-schedule |
-| [5.1b](#scene-51b-57--tool-install-from-shipment-to-signed-acceptance-install-planner--service-coordinator--customer) | 5.7 | UC 5.1 (p45) | Tool install from shipment to signed acceptance |
-| [5.2a](#scene-52a-52--ei-alarm--covered-break-fix-coordinator--planner--engineer) | 5.2 | UC 5.2 (p46) | EI alarm → covered break-fix |
-| [5.2b](#scene-52b-58--break-fix-execution-pass-down-debrief-core-return-and-closure-field-engineer--fsm) | 5.8 | UC 5.2 (p46) | Break-fix execution, pass-down, debrief, core return and closure |
-| [5.3a](#scene-53a-516--mylam-service-request-with-entitlement-check-case-status-and-install-visibility-customer-equipment-manager) | 5.16 | UC 5.3 (p47) | MyLam: service request with entitlement check, case status and install visibility |
-| [5.3b](#scene-53b-53--portal-request-with-no-contract-billable-po-hold-scope-change-coordinator--service-manager) | 5.3 | UC 5.3 (p47) | Portal request with no contract: billable, PO hold, scope change |
-| [5.3c](#scene-53c-59--tm-scope-control-settle-customer-sign-off-entitlement-review-service-coordinator--customer) | 5.9 | UC 5.3 (p47) | T&M scope control, settle, customer sign-off; entitlement review |
-| [5.5a](#scene-55a-510--resident-engineer-opens-a-warranty-wo-at-the-tool-no-case-resident-field-service-engineer) | 5.10 | UC 5.4 + 5.5 (p48) | Resident engineer opens a warranty WO at the tool, no case |
-| [5.4a](#scene-54a-511--field-desk-parts-request-from-the-field-knowledge-escalation-pass-down-resident-field-service-engineer) | 5.11 | UC 5.4 + 5.5 (p48) | Field desk: parts request from the field, knowledge, escalation, pass-down |
-| [5.5b](#scene-55b-512--time-travel-and-expenses-debrief-warranty-split-and-closure-resident-fse--warranty-administrator--equipment-manager) | 5.12 | UC 5.4 + 5.5 (p48) | Time, travel and expenses, debrief, warranty split and closure |
-| [5.A1](#scene-5a1-514--offline-engineer-at-the-tool-joseph-aurore-field-service-engineer) | 5.14 | Additional (p49) | Offline engineer at the tool |
-| [5.A2](#scene-5a2-515--sync-conflict-and-stale-content-joseph-aurore--dispatcher-at-hq) | 5.15 | Additional (p49) | Sync conflict and stale content |
-| [5.A3](#scene-5a3-56--field-change-campaign-scoped-by-teamcenter-field-change-coordinator) | 5.6 | Additional (p49) | Field change campaign scoped by Teamcenter |
-| [5.A4](#scene-5a4-513--field-change-tracked-to-verified-closure-with-aging-field-change-coordinator) | 5.13 | Additional (p49) | Field change tracked to verified closure, with aging |
+| [5.a](#s5-opening) | Opening | Bookend | Opening Tell |
+| [5.1a](#s5-scene-5-1a) | 5.1a | UC 5.1 | The shipped tool becomes an install |
+| [5.1b](#s5-scene-5-1b) | 5.1b | UC 5.1 | AI micro-schedule, released by the lead |
+| [5.1c](#s5-scene-5-1c) | 5.1c | UC 5.1 | Crew demand to workforce planning |
+| [5.1d](#s5-scene-5-1d) | 5.1d | UC 5.1 | A task work order carries everything |
+| [5.1e](#s5-scene-5-1e) | 5.1e | UC 5.1 | Lin follows the install |
+| [5.1f](#s5-scene-5-1f) | 5.1f | UC 5.1 | The customer moves the date |
+| [5.1g](#s5-scene-5-1g) | 5.1g | UC 5.1 | A task slips |
+| [5.1h](#s5-scene-5-1h) | 5.1h | UC 5.1 | A short part arrives |
+| [5.1i](#s5-scene-5-1i) | 5.1i | UC 5.1 | End of the install: acceptance |
+| [5.1j](#s5-scene-5-1j) | 5.1j | UC 5.1 | Service report and the right signer |
+| [5.2a](#s5-scene-5-2a) | 5.2a | UC 5.2 | Alarm, case and proposed work order |
+| [5.2b](#s5-scene-5-2b) | 5.2b | UC 5.2 | Work order with coverage at creation |
+| [5.2c](#s5-scene-5-2c) | 5.2c | UC 5.2 | Why this engineer |
+| [5.2d](#s5-scene-5-2d) | 5.2d | UC 5.2 | The work package |
+| [5.2e](#s5-scene-5-2e) | 5.2e | UC 5.2 | Check-in confirms coverage |
+| [5.2f](#s5-scene-5-2f) | 5.2f | UC 5.2 | Knowledge and expert help |
+| [5.2g](#s5-scene-5-2g) | 5.2g | UC 5.2 | Work beyond the coverage |
+| [5.2h](#s5-scene-5-2h) | 5.2h | UC 5.2 | Shift pass-down |
+| [5.2i](#s5-scene-5-2i) | 5.2i | UC 5.2 | One debrief updates everything |
+| [5.3a](#s5-scene-5-3a) | 5.3a | UC 5.3 | Lin asks in MyLam |
+| [5.3b](#s5-scene-5-3b) | 5.3b | UC 5.3 | Accept and propose |
+| [5.3c](#s5-scene-5-3c) | 5.3c | UC 5.3 | Held until the customer authorizes |
+| [5.3d](#s5-scene-5-3d) | 5.3d | UC 5.3 | Lin authorizes |
+| [5.3e](#s5-scene-5-3e) | 5.3e | UC 5.3 | Extra scope declined |
+| [5.3f](#s5-scene-5-3f) | 5.3f | UC 5.3 | Debrief, billing and signature |
+| [5.3g](#s5-scene-5-3g) | 5.3g | UC 5.3 | Missing contract link |
+| [5.4a](#s5-scene-5-4a) | 5.4a | UC 5.4 | Check the parts and request them |
+| [5.4b](#s5-scene-5-4b) | 5.4b | UC 5.4 | Order status and commit date |
+| [5.4c](#s5-scene-5-4c) | 5.4c | UC 5.4 | Debrief, core return and closure |
+| [5.5a](#s5-scene-5-5a) | 5.5a | UC 5.5 | Work order created at the tool |
+| [5.5b](#s5-scene-5-5b) | 5.5b | UC 5.5 | Parts, labor and the split |
+| [5.5c](#s5-scene-5-5c) | 5.5c | UC 5.5 | One debrief raises the claim |
+| [5.5d](#s5-scene-5-5d) | 5.5d | UC 5.5 | Validate and close the claim |
+| [5.5e](#s5-scene-5-5e) | 5.5e | UC 5.5 | Sign-off and the other core rule |
+| [5.Aa](#s5-scene-5-aa) | 5.Aa | UC 5.A | The package on the device |
+| [5.Ab](#s5-scene-5-ab) | 5.Ab | UC 5.A | Really offline |
+| [5.Ac](#s5-scene-5-ac) | 5.Ac | UC 5.A | Work offline |
+| [5.Ad](#s5-scene-5-ad) | 5.Ad | UC 5.A | The office changes the same job |
+| [5.Ae](#s5-scene-5-ae) | 5.Ae | UC 5.A | Reconnect and sync |
+| [5.Fa](#s5-scene-5-fa) | 5.Fa | UC 5.F | The notice |
+| [5.Fb](#s5-scene-5-fb) | 5.Fb | UC 5.F | Find and rank the tools |
+| [5.Fc](#s5-scene-5-fc) | 5.Fc | UC 5.F | Ask the customer |
+| [5.Fd](#s5-scene-5-fd) | 5.Fd | UC 5.F | Create the work |
+| [5.Fe](#s5-scene-5-fe) | 5.Fe | UC 5.F | Prove it's done |
+| [5.F](#s5-closing) | Closing | Bookend | Closing Tell |
 | [5.E1](#scene-5e1-517--service-configuration-and-outcome-measures-service-operations-lead) | 5.17 | §9.7 (p50) | Service configuration and outcome measures |
 | [5.X1](#scene-5x1-54--preventive-maintenance-driven-by-ei-rf-hours-service-planner) | 5.4 | Extra (extra) | Preventive maintenance driven by EI RF-hours |
 | [C.1](#scene-c1-c1--same-data-restricted-user-role-field-security-and-the-agent-acting-as-the-user-sales-ops--it) | C.1 | §4.1 (p13) | Same data, restricted user: role, field security and the agent acting as the user |
@@ -1854,529 +1886,682 @@ No-rule test logged. Shots: 4.9-1 … 4.9-15 (b variants are the case views).
 ### Reset
 As scene 4.1b. The slip and quality buttons can be pressed again after a reset only. Each slip moves the dates again.
 
-## Scenario 5 – Field service (PDF p44–50)
-
-## Use case 5.1 – Install planning and scheduling of the Scenario 1 tool (p45)
-> **Lam asks:** From the confirmed shipment: install planned as a project with a parent install WO and task WOs, an AI micro-schedule the lead reviews, closed with customer sign-off.
-> **Scenes:** 5.1a, 5.1b
-
-## Scene 5.1a [5.1] – Install micro-schedule (Install lead / Planner)
-> **PDF:** Use case 5.1, p45 · **AI step:** §9.4 AI step · p49
-
-### Before the demo
-- Reset: `--only fieldservice` (run it **after** `--only spares`, because the spares step does not touch Field Service). WO **34536** (Kiyo GX install for tool 21345, move-in **2027-01-10**, target 2027-03-10) comes back with no tasks, no child WOs and its two seed placeholder bookings (Joseph Aurore + Matt Kolb).
-- **Start from Presenter mode:** Command Center → **Present** → Scenario 5 (press **5**). The light should be *Ready* (WO 34536 with no plan, tool 21345 Up, no ALM- cases, SR-5301 open, WC-5501 Submitted); scene 5.1a opens WO **34536** on its **Overview** tab. *Classic path:* Lam Demo → Field Service → **Work Orders** → **34536** → tab **Lam Field Service**.
-
-### Click path and talk track
-| # | Click | Say |
-|---|---|---|
-| 1 | WO 34536 → **Overview**: *Customer move-in* 2027-01-10, *No micro-schedule yet*. (*Classic path:* tab **Lam Field Service**, Part Shortages field) | "The tool has shipped. The install WO was created with warranty entitlement. Today the install lead builds the plan by hand from a 60-page procedure." |
-| 2 | Overview → **Build micro-schedule** (~15 s; Agent run pane). *Classic path:* ribbon **Build Micro-Schedule** | "The Field Service agent reads the published install procedure KB-2001 v7: steps, skills, headcount, parts, safety and QC checkpoints." |
-| 3 | Overview Gantt *Micro-schedule · 10-hour shifts from move-in*: 8 steps in 3 phases (*Classic path:* Service Tasks grid, each task with *Planned* window, skills, safety, QC) | "Eight tasks on 10-hour shifts from move-in. Each task cites its procedure step." |
-| 4 | Gantt pills: Step 6 *Pulled ahead*; Step 4 *Waits for kit* (716-98900-001); *Install complete* stat | "Kinaxis says the process-module kit was damaged in transit and the next supply is Jan 15. So the agent pulled RF and software configuration (step 6) ahead of the kitted step. Sequence 1 > 2 > 3 > 6 > 4 > 5 > 7 > 8, finish Jan 18, 51 days ahead of target." |
-| 5 | Agent run pane timeline (*Classic path:* Integration Logs): `MicroSchedule` + Kinaxis `SupplyCheck` | "The supply check is a logged Kinaxis call." |
-| 6 | *Micro-Schedule Agent* card: **Awaiting you** · *Decided when you Release the install plan* → (optional: edit a task's duration on the Service Tasks grid) → Overview **Release schedule** (~40 s). *Classic path:* ribbon **Release Schedule** | "The install lead reviews it. Nothing goes to the crew until a person releases it. Reviewer edits are kept." Add: "Releasing is the human decision: the agent's card now shows Accepted, or Modified if the plan was edited, with who and when." |
-| 7 | Overview card *Released as 3 phase work orders*: **34536-1 / -2 / -3** (Move-in and facilities; Build and configure; Qualify and sign-off); Gantt *Crew · released bookings* (*Classic path:* Related → Work Orders → Bookings) | "Release creates the phase work orders and 18 shift bookings for Joseph and Matt, and cancels the placeholders." |
-| 8 | Cases: **FP-51xx** (Field parts, Expedite) → Integration Log SAP `CreateSparesOrder` | "The short kit becomes a field parts request in the same spares flow as Scenario 4: SAP order, commit Jan 14." |
-| 9 | **(Customer date change)** Change **Move-in Date** to **2027-01-12** (tab **Lam Field Service**) → Save → Overview **Re-plan** (*Classic path:* ribbon **Build Micro-Schedule**) | "The fab slips move-in by two days. The agent re-plans: status *Re-plan Proposed*, and the outcome lists which tasks moved." |
-| 10 | Overview card *Re-plan for the new move-in date* → **Approve re-plan** → Schedule Board (Joseph Aurore, Matt Kolb, Jan 2027) | "One click shifts the phase WOs and every booking by two days. The field parts case is reused, not duplicated." |
-| 11 | **(AI: Micro-Schedule agent)** WO 34536 Overview → *Micro-Schedule Agent* card: *Procedure read by the Micro-Schedule model: 8 tasks; dependencies beyond the step order…* → Agent Actions → *Micro-Schedule: WO 34536*: **AI Path = AI**, Human Decision *Accepted* | "The model reads the procedure, in whatever layout it's written, into steps and dependencies. That's how it knows step 6 needs only power and facilities and can run alongside the kitted steps. Code checks every step and dependency against the procedure, then does the scheduling arithmetic." |
-| 12 | **(Knowledge in the flow)** WO 34536 → tab **Reference** → *Knowledge articles*: **KB-2001** *Kiyo GX install procedure rev 7* and **KB-2003** *Confined-space parts install and Dextro Cobot* → **View** | "The procedure the agent planned from and the safety article are on the work order, on the web and in the mobile app. Articles linked to the incident type and product follow every new work order of that type. Note: export control is enforced by the knowledge service the agents and Troubleshooter use; this demo org has one admin user, so the standard Dataverse article list does not show that restriction." |
-
-### Expected outcome
-| Step | Result |
-|---|---|
-| Build | 8 tasks (line order = step), sequence **1 > 2 > 3 > 6 > 4 > 5 > 7 > 8**, finish **2027-01-18**; Status **AI Draft**; Kinaxis SupplyCheck: 716-98900-001 x6 short, next supply 2027-01-15, plant 4100 |
-| Release | Status **Released**; child WOs **34536-1** (Jan 10–11), **34536-2** (Jan 11–16), **34536-3** (Jan 16–18); **18** shift bookings (JA + MK); placeholders cancelled; field parts case **FP-5101** → SAP spares order, commit 2027-01-14 |
-| Re-plan (move-in 01-12) | Status **Re-plan Proposed**; "RE-PLAN for the customer's move-in change 2027-01-10 -> 2027-01-12 (4 task(s) moved)" |
-| Re-release | 34536-1 now Jan 12–13, bookings shifted; *"Field parts case FP-5101 already open"* |
-
-The parent WO shows system status *Unscheduled* after release (its placeholder bookings are cancelled; the work is booked on the child WOs). The full outcome text is in the log's **Response** when the Business State is cut at 400 characters.
-
-### Reset
-`--only fieldservice`.
-
-### Troubleshooting
-| Symptom | Fix |
-|---|---|
-| No **Build Micro-Schedule** button | Only on Install-type WOs that are open. Run the UI and ribbon publish, then hard refresh (Ctrl+Shift+R). |
-| Overview shows **Rebuild** / **Re-plan** instead of **Build micro-schedule** | The WO already has tasks: Build shows only before the first plan. Run the reset, or use Rebuild. **Re-plan** appears once the schedule is Released; **Approve re-plan** once the re-plan is proposed. |
-| **Release Schedule** hidden | Status must be AI Draft, In Review or Re-plan Proposed. Build first. |
-| Log stays *Sent* | Check `/health`; the sweeper retries Sent logs every 30 s. |
-
----
-
-## Scene 5.1b [5.7] – Tool install from shipment to signed acceptance (Install Planner / Service Coordinator / Customer)
-> **PDF:** Use case 5.1, p45 · **Run order:** Run after 5.1a
-
-### Before the demo
-- Gaps reset has run (`seed_ext\s5a.py`). It does the following:
-  - Reopens install WO **34536** and phases 34536-1..3 (Scheduled, sign-off Open).
-  - Deletes 34536-4, the shipment WO for 97325 and VIS-* cases.
-  - Re-creates the 34536 pre-shipment shortage log.
-- Built by `provision\gap_s5a.py` and `integration\ext\s5a.py`. Web resources: `lam_/html/gap_s5a_macro.html` (macro-schedule) and `lam_/html/gap_s5a_closeout.js` (close-out cards on `workorder.html`).
-- Data: the workbook install example is **Customer 3, equipment 97325**. The shipment step creates the install record for 97325 live. The rest of the install close-out runs on the pre-built 54645 install, **WO 34536** (Customer 1, Fab 3), which already has its micro-schedule phases.
-- All IDs are synthetic, and Workday, SAP and Teamcenter are mocked endpoints. Say so.
-
-### Click path and talk track
-| # | Click | Say |
-|---|---|---|
-| 1 | Field Service app > open web resource **Install macro-schedule** (`gap_s5a_macro.html`). Point at the install rows with **Parts risk** / **Labor risk** chips and the shortage projected ship date. | "Every install sits on one macro-schedule with its parts and labour risk. A shortage on the sales-order BOM, with the projected ship date from SAP, shows against the install before anything ships." [S5-UC5.1-03, S5-UC5.1-18] |
-| 2 | Click **Simulate SAP shipment** (97325). Wait for the green result: install WO **34537** created. | "The confirmed SAP shipment creates the install record. It carries tool 97325, configuration, Customer 3 site, target window and the warranty entitlement. No install work order existed before the shipment." [S5-UC5.1-01, S5-UC5.1-02, S5-SE-01, S5-ST-02] |
-| 2.1 | WO 34537 > Overview > **Build micro-schedule**. Point at the task lanes. | "The macro-schedule window becomes a micro-schedule of install tasks, each with duration, skill and crew." [S5-UC5.1-08] |
-| 2.2 | Click **Release: one child WO per task**. Result: **34537-1 … 34537-8**. The kids card reads *Released as 8 task work orders*. | "Each task is released as its own child work order with its own promised window and bookings, so the crew sees exactly one task at a time." [S5-UC5.1-08] |
-| 2.3 | Click **Task slips +7 days**. The conflict card appears: *Matt Kolb (ENG-MK) double-booked 2027-03-04: certification course*. | "A task slips a week. The platform moves every later task and re-checks the crew. The move collides with Matt's certification course, so the conflict is flagged before anyone is double-booked." [S5-UC5.1-11, S5-UC5.1-15] |
-| 2.4 | Click **Approve re-plan**. The result is red: *Re-plan NOT approved … 1 conflict*. | "The planner cannot approve a re-plan that still has a conflict." [S5-UC5.1-15, S5-UC5.1-17] |
-| 2.5 | Click **Resolve conflicts**. Read the trail: *ENG-KM: no Fab 3 badge; ENG-AS: SELECTED*. | "The substitute is chosen on skill, site badge, export class and availability. Kenji has no Fab 3 badge, so Ana Silva replaces Matt." [S5-UC5.1-17, S5-ST-03] |
-| 2.6 | Click **Approve re-plan**. The result is green: *Released*. Child WOs now run 1–6 March, booked to ENG-JA and ENG-AS. | "The approved re-plan updates the child WOs and the bookings together. The install stays on one record." [S5-UC5.1-11, S5-UC5.1-17] |
-| 3 | Open WO **34536** > Overview. Scroll to the close-out card: phases, shortages against the tasks they affect, service level. | "The shipment you just saw created the install for 97325, Customer 3. For the close-out I switch to an install already running on the same flow: tool 54645 for Customer 1, WO 34536, signed off at the end. The parent WO has child phase WOs from the approved micro-schedule, each with tool, configuration, as-shipped BOM, procedures and warranty. Both shortages appear against the tasks they block." [S5-UC5.1-09, S5-UC5.1-20, S5-UC5.1-18, S5-SE-01] |
-| 4 | Click **Send labour demand to Workday Adaptive**. Point at the result *sent to Workday Adaptive (WDA-?)* and the **Install record** card: tool 54645, configuration, site 300145, target window to **2027-03-10**, entitlement Warranty; *Progress vs plan*. | "Resource demand is derived from the micro-schedule and sent to workforce planning in Workday Adaptive, which returns demand WDA-?. The install record carries tool, configuration, site, the target completion window and the warranty entitlement, and progress is tracked against the micro-schedule." [S5-UC5.1-07, S5-UC5.1-01, S5-UC5.1-02, S5-UC5.1-10] |
-| 5 | Click **Simulate goods receipt**. | "When the short part arrives, the Lam rule INST-02 creates WO 34536-4 to install it. No one rebuilds the plan." [S5-UC5.1-22] |
-| 6 | Click **Add case for portal visibility**. | "The customer asked to see the install on their portal, so a visibility case VIS-… is attached. It does not re-triage the work or change entitlement." [S5-V-12, S5-UC5.1-23, S5-UC5.1-24] |
-| 7 | Click **Acceptance vs as-shipped**. Result: **MATCH** per position. | "At acceptance the installed configuration is checked against the as-shipped baseline and recorded on the installed base. Progress is tracked phase by phase against the micro-schedule." [S5-UC5.1-12, S5-UC5.1-10] |
-| 8 | Click **Generate service report**. | "The service report lists labour, parts and basis per line and is presented to the customer." [S5-UC5.1-13] |
-| 9 | In the signature pad choose **Jane Smith (Buyer)**, draw, then click **Sign and close**. The result is red: rejected. | "Which contracts need sign-off, and which role may sign, is configured per contract. A buyer cannot accept an install, so the platform refuses." [S5-UC5.2-45] |
-| 10 | Choose **Lin Wu**, draw, then click **Sign and close**. | "Lin Wu has the authorised role. The signature closes 34536 and all its phase WOs. The visibility case closes with the work order." [S5-UC5.1-13, S5-UC5.1-25, S5-ST-08, S5-V-01] |
-| 11 | Point at the closed card: signer, time and report. | "Demand, schedule, install, acceptance, sign-off and closure all ran on one record." [S5-V-01, S5-SE-05] |
-
-## Use case 5.2 – Service event covered by entitlement (p46)
-> **Lam asks:** A covered, connected tool alarms: the coordinator accepts the case, AI proposes the work order, fixed over two shifts with knowledge and experts, debriefed once.
-> **Scenes:** 5.2a, 5.2b
-
-## Scene 5.2a [5.2] – EI alarm → covered break-fix (Coordinator / Planner / Engineer)
-> **PDF:** Use case 5.2, p46 · **AI step:** §9.4 AI step · p49
-
-### Before the demo
-- Reset: `--only fieldservice`. Tool **21345** (Kiyo GX, Fab 1) is *Up*, has no ALM case, and on the alarm date 2027-01-10 is covered by spares contract **456743**'s machine-down break-fix entitlement (from 2027-01-01). On demo day (Dec 2026) it has no cover, which is why the portal request in 5.3a step 8 is billable.
-- New cases, work orders and tasks the agents create are owned by the case owner (or the account owner), not the integration app user.
-- Presenter mode → Scenario 5 → scene 5.2a opens tool **21345 - Kiyo GX**. *Classic path:* Lam Demo → Field Service → **Tools (Customer Assets)** → **21345 - Kiyo GX**.
-
-### Click path and talk track
-| # | Click | Say |
-|---|---|---|
-| 1 | Tool 21345 → **Simulate EI Alarm** (ribbon; tools keep the classic form) | "Equipment Intelligence on the Fab 1 EI server raises turbo pump vibration at 2:14 AM, then fires the same alarm again five seconds later." |
-| 2 | Agent run pane / notification → Integration Logs `Alarm` ×2 (inbound) | "Two alarms in, one case out. The duplicate is linked, not a second case." |
-| 3 | Cases → **ALM-5001** (Machine Down, Critical) → **Story**: *Signal* and *Coverage* chapters (*Classic path:* tab *Lam Case*) | "Coverage is checked at alarm time. Spares contract 456743 gives 21345 a machine-down break-fix entitlement from 1 January, so this alarm is covered. The tool is marked Down." |
-| 3.1 | Field Service app > open web resource **Intake board** (`gap_s5a_intake.html`). | "Every service request lands on one intake board, whatever channel it came from." [S5-V-08, S5-ST-01] |
-| 3.2 | Click **Simulate customer email**. Result: case **SR-53xx** (Email, tool 12545). | "A customer email becomes a case with the tool, site and coverage resolved." [S5-V-08, S5-ST-01] |
-| 3.3 | Click **Log phone call**. Result: case **SR-53xx** (Phone, tool 77001, Customer 3, warranty). | "A phone call logged by the coordinator goes through the same intake and the same entitlement check." [S5-V-08, S5-ST-01] |
-| 3.4 | Click **AI assistant request**. Result: case **SR-53xx** (AI, tool 98754). | "A request through the AI assistant arrives in the same queue. Three channels give one intake process." [S5-V-08, S5-ST-01] |
-| 3.5 | Open the phone case > **Story** > click **Review & accept case**. Result: *Reviewed and accepted by …*; the next step becomes **Troubleshoot & propose**. | "A coordinator reviews and accepts the case before anything is dispatched. Acceptance is recorded with name and time." [S5-V-10, S5-UC5.2-01] |
-| 3.6 | Back to case **ALM-5001** → **Story** → click **Review & accept case**. Result: *Reviewed and accepted by* your user name, with the time; the next step becomes **Troubleshoot & propose work order**. | "The alarm opened the case, but nobody dispatches from an alarm alone. The coordinator reviews and accepts it, and the acceptance is recorded with name and time. Later the work order itself is accepted separately at step 6, so both reviews are on record." [S5-V-10, S5-UC5.2-01, S5-UC5.2-04] |
-| 4 | Story → *Diagnosis* chapter → **Troubleshoot & propose work order** (*Classic path:* ribbon **Troubleshoot & Propose WO**) | "The Troubleshooter answers only from governed knowledge. KB-2002 says replace the turbo pump. The WO Generation agent proposes the work order." |
-| 5 | Story → *Diagnosis* review bar (Troubleshooter) → **Accept**; *Work order* chapter: WO **3453x** (AI Draft), review bar **Awaiting you** (decided on Accept & schedule) → **Work order 3453x** (top right) → WO **Overview**: task *Replace the turbo pump [KB-2002 v1]*, part 853-55120-001, safety: **COBOT-01** lift | "Covered → Entitled. The pump weighs 32 kg, so the procedure calls for the Dextro cobot and the two-person rule." Add: "Each agent step has a review bar. The coordinator accepts the diagnosis here; if it were wrong she'd modify or reject it with a reason, and that feedback is kept with the agent's output." |
-| 5.1 | Point at the WO header: status **AI Draft**, review bar **Awaiting you**; *Crew* and *Parts* chapters are empty (no booking, no release, no field parts case) | "This is the agent's proposal, not a work order anyone can execute. While it's AI Draft it can't be scheduled, released or sent to the field, and no parts are ordered. It becomes a real work order only when the coordinator accepts it in the next step; reject it and nothing ever went out." [S5-AI-05, S5-UC5.2-03] |
-| 6 | Back on the case → Story → *Crew* chapter → **Accept & schedule** (or WO Overview **Accept & schedule**; *Classic path:* ribbon **Accept & Schedule**) | "The coordinator accepts. Now watch the ranking." |
-| 7 | WO Overview → *Why this engineer* card (*Classic path:* Agent Actions → *Scheduling: WO 3453x* trail) | "Kenji is the best first-time-fix engineer, but he's not export-control eligible for this tool class. Ana has no Fab 1 badge. Joseph is busy on the install. Priya gets it, and the cobot is booked in the same slot as one assignment." |
-| 7.1 | Field Service → **Resources** → **LSP-01 Partner Engineer (LSP)**: characteristics *Badge-Fab 1*, *EC-1*, *Kiyo GX L1*. | "Outsource partners sit in the same resource pool as Lam engineers, with their own skills, badges and export-control class. The same checks apply: LSP-01 has EC-1, not EC-2, so it is excluded for this Kiyo GX job just as Kenji is." [S5-ST-03, S5-D-11, S5-UC5.2-08] |
-| 8 | Story *Crew* and *Parts* chapters (Bookings: ENG-PN + COBOT-01, 2027-01-10 04:15–10:15 UTC; field parts case **FP-51xx** (Machine Down) → SAP order) | "The pump goes into the spares flow with machine-down urgency." |
-| 9 | Story → *Fix & debrief* chapter → **Debrief** (~15 s). *Classic path:* WO ribbon **Complete & Debrief** | "One debrief updates everything." |
-| 10 | Story *Fix & debrief* chips (*Installed base → steward*, *ComplianceQuest*, *SAP confirmation*) and *Learn* chapter: KB draft with the Knowledge Drafter review bar → **Accept**. Detail (classic): IB Change Reviews (853-55120-001 → TP-xxxxxx), Integration Logs CQ `FailureRecord` + SAP `ServiceConfirmation`, Knowledge Articles (draft, source Debrief), WO Notes (pass-down), tool 21345 *Up* | "Installed base change goes to the data steward, the failure record to ComplianceQuest, the confirmation to SAP with no invoice because it's entitled. The Knowledge Drafting agent writes a candidate it cannot publish, and drafts the shift pass-down." |
-| 10.1 | Integration Logs → **SAP Service Mgmt ServiceConfirmation** for WO 34538. Point at *Business State While Held*: *service confirmation SC-?; cost 43,100 USD posted?* and the request JSON: workOrder, laborHours 6.0, parts, **billingBasis Entitled**. | "Finance gets the confirmation with the entitlement applied: entitled, so the cost posts to the contract and no invoice goes out. The payload is generated from the work order; nobody re-types it in SAP." [S5-O-03, S5-C-06, S5-D-20, S5-V-06] |
-| 10.2 | Integration Logs → **ComplianceQuest FailureRecord** for WO 34538: request JSON with workOrder, equipment 21345, part 853-55120-001, failureMode *bearing wear*, alarm ALM-5001, removed/replacement serials and **reasonForReplacement**. | "The reason the part was replaced travels to quality with the part, both serials, the tool and the work order, straight from the debrief." [S5-V-17, S5-UC5.2-24, S5-C-06] |
-| 11 | **(AI: Entitlement and WO Generation agents)** Case ALM-5001 → Story → *Diagnosis*: *Coverage on 2027-01-10: Covered - …* (Entitlement agent's explanation; also a case note *Coverage decision: Covered (Entitlement agent, AI)*) → WO 34538 Overview → *Work plan*: *Drafted by the WO Generation agent · 90% confident* → Agent Actions: *Entitlement: case ALM-5001 -> Covered* and *WO Generation: 34538 for case ALM-5001*, both **AI Path = AI** | "Coverage is decided by contract rules on the alarm date; the Entitlement agent explains the decision in plain words. The WO Generation model drafts the work order from the alarm, KB-2002 and the tool's history, citing the paragraphs it used. Code checks the parts, hours and safety against the procedure before anything is saved." |
-| 11.1 | WO **34538** → **Overview**: type **Corrective Maintenance**, entitlement **Entitled**, *Covered 456743*, priority, *Why this engineer* ranking. | "The category, priority and entitlement were set when the work order was created, not typed afterwards. The ranking shows assignment against skills, certification, badge, location, contract priority and service level." [S5-UC5.2-05, S5-UC5.2-06, S5-ST-02, S5-D-01] |
-| 11.2 | WO 34538 → **General** tab: service account and billing account **Customer 1 APAC**, functional location **300145** (Customer 1 Fab 1), customer asset **21345**, service address Taipei, price list **Lam Demo Price List (TWD)**. | "Customer, tool, site and contract are inherited from the case. Nobody re-keys them, and the price list is the customer's currency, New Taiwan Dollar." [S5-UC5.2-05, S5-D-01, S5-D-14] |
-| 12 | **(AI: Knowledge Drafting agent)** Knowledge Articles → *TMP-VIB-HIGH on Kiyo GX: replace turbo pump and check dampers* (Proposed, *source Debrief, AI*; every line cites [ALARM], [DEBRIEF] or a KB paragraph) → Agent Actions → *Knowledge Drafter: WO 34538*: **AI Path = AI**, confidence 0.97 | "The model writes the candidate article and the shift pass-down from the alarm, the debrief and the cited KB. Code checks that every step has a source and every part number is real. The article can't publish itself; a validator approves it." |
-| 13 | **(AI: Troubleshooting agent in Copilot Studio)** Teams → chat **Lam Troubleshooter** (published to Teams; or copilotstudio.microsoft.com → agent **Lam Troubleshooter** → **Test** pane as fallback): *"WO 34538: turbo pump vibration alarm came back after the PM"* → grounded steps citing **KB-2002 v1**; then *"Kiyo GX install procedure rev 7"* → it says KB-2001 is restricted (export-controlled) and offers escalation → **Yes, escalate it** (escalates the WO's case to product support). Show **Tools**: *Lam knowledge* (MCP) | "This is the engineer's assistant, built in Copilot Studio. It calls our knowledge service through MCP. Code decides what this engineer may see (export control, customer restrictions), and the agent answers only from those passages with citations. When it can't help, it escalates to a product support engineer on the case." |
-| 14 | **(Teams escalation)** Needs WO 34538 and its open case from earlier in this scene; the agent refuses to escalate a WO with no case. Teams as jbowen@HSOUSCloud.com → team **Lam Product Support** → channel **Etch Escalations** → the escalation card for WO 34538 → **Change the fix** + guidance (e.g. *check the PM2 turbo isolation mounts and re-torque the flange*) → Submit → back in D365: case and WO 34538 → Timeline notes *Product support answer (Teams)* and *Product support guidance for the engineer* | "The product support engineer answers from Teams; the answer lands on the case and on the engineer's work order. No email chain." |
-| 15 | Tool **21345** → **As-maintained 3D** tab → PM2 → **Turbo pump** (amber pulse) → detail card: 853-55120-001, serial, *Open work order 34538 (Scheduled)* → **Open work order 34538** | "The engineer sees exactly which pump on which module the alarm is about, on the as-maintained configuration, and goes straight to the work order. The 3D layout is illustrative; the part, serial and work order are live." |
-| 16 | **(Knowledge in the flow)** Any turbo-pump case (ALM-5001, or case **1235** *MACHINE DOWN - turbo pump for Fab 1*) → tab **Associated Knowledge Records** → *Suggested knowledge*: type **turbo pump** → Enter → **KB-2002** *Turbo pump excessive vibration - prior resolution* on top → open it → **Link** (*Linked to Case*). Type the search words: auto-suggest from the full case title is weak here because Dataverse full-text search is off in this org. | "The agent's knowledge is the same knowledge the coordinator sees: built-in knowledge search on the case, no separate tool. Link it and it stays with the case." |
-
-### Expected outcome
-| Step | Result |
-|---|---|
-| Alarm | Case **ALM-5001** Machine Down, coverage *Covered (spares contract 456743, machine-down break-fix entitlement)*; tool Down; duplicate *ALM-5001-DUP* → "linked, no new case" |
-| Propose | WO (next free, e.g. **34538**) AI Draft, Entitled; task 6 h [KB-2002 v1]; part 853-55120-001 |
-| Accept | Excluded: Kenji Mori (export control EC-2), Ana Silva (no Fab 1 badge), Joseph Aurore (busy 34536-1). **Priya Nair + COBOT-01** 2027-01-10 04:15–10:15 UTC; field parts case FP-51xx → SAP order |
-| Debrief | Bookings Completed, 6 h labor; IB review sent to steward; CQ **CQ-FR-xxxxx**; SAP **SC-xxxxxxx** 43,100 USD posted to contract (no invoice); KB draft citing KB-2002 v1 (validator required); pass-down note; tool **Up** |
-
-### Reset
-`--only fieldservice`.
-
-### Troubleshooting
-| Symptom | Fix |
-|---|---|
-| **Troubleshoot & Propose WO** hidden | Shown only on open Alarm or Service Request cases with no WO yet. |
-| No **Story** tab, or the chapter has no button | The Story tab shows only on Alarm and Service Request cases; each chapter shows its button only when it is the next step. Hard refresh (Ctrl+Shift+R) after a deployment. |
-| **Accept & Schedule** "no qualified engineer" | Reset; a rehearsal booking may still be holding Priya Nair at 04:15. |
-| Joseph Aurore shows *available* rather than *busy* | 5.1 was not released. That's fine: Priya still wins on rank among the eligible. |
-
----
-
-## Scene 5.2b [5.8] – Break-fix execution, pass-down, debrief, core return and closure (Field Engineer / FSM)
-> **PDF:** Use case 5.2, p46
-
-### Before the demo
-- Run Scenes 5.1a and 5.2a first, so the alarm **ALM-5001** case on tool 21345 has WO **34538**, accepted and booked to Priya Nair + COBOT-01.
-- Contract 456743 does not require sign-off (unchanged workbook value).
-- Optional 5.8-12..14: a second alarm on the results-based tool 88743 (contract 345346). Raise it from the EI simulator the same way as 5.2, then ProposeWO, AcceptWO and Debrief, as in 5.2.
-
-### Click path and talk track
-| # | Click | Say |
-|---|---|---|
-| 1 | Open WO 34538 > Overview. Point at the **SL Machine Down 4 h** timer from the alarm time, the **Work package** (KB-2003, KB-2002 steps), **Service history of this tool** and **Similar work**. | "The service-level clock runs from the alarm. The work package already holds the procedures and the prior fix, with no search. It also shows this tool's history and similar WOs that were fixed before, which is the first escalation step." [S5-UC5.2-14, S5-UC5.2-35, S5-K-10, S5-UC5.2-11] |
-| 2 | Click **Check in at the tool: confirm entitlement**. | "At the tool, entitlement is re-confirmed for this date against contract 456743 before work starts." [S5-V-04, S5-UC5.2-17, S5-ST-05] |
-| 3 | Click **End shift: draft pass-down**. | "At shift end the platform drafts the pass-down from WO activity: done, open, safety and next steps." [S5-UC5.2-38, S5-ST-06] |
-| 4 | Pick **Matt Kolb (ENG-MK)** and click **Confirm pass-down and hand over**. | "The outgoing engineer confirms it, and the incoming engineer starts from it. Reusable observations become a knowledge candidate for validation." [S5-UC5.2-39, S5-UC5.2-40, S5-UC5.2-41] |
-| 5 | In **Override assignment** pick **Kenji Mori** and click **Override assignment**. The result is red. | "The FSM can override, but only to an eligible engineer. Kenji lacks EC-2 export-control eligibility for Kiyo GX, so the change is blocked rather than silently made." [S5-UC5.2-10, S5-UC5.2-09] |
-| 6 | Pick **Joseph** and override. The result is green, SLA **MET**. | "An eligible engineer with the required service assets is accepted, and the service-level risk is recalculated as the schedule changes." [S5-UC5.2-10, S5-UC5.2-11, S5-UC5.2-09] |
-| 7 | Click **Submit debrief**. Wait for **Confirmed by …**. | "The engineer confirms once. The installed-base change goes to the steward, and the certain like-for-like change is auto-applied by rule IB-01. Quality gets the failure record with the replacement reason, safety gets the EHS record, and Teamcenter gets the as-maintained update. Finance gets the entitled confirmation, and the exchange core return starts." [S5-UC5.2-20, S5-UC5.2-25, S5-UC5.2-26, S5-UC5.2-43, S5-V-02, S5-V-06, S5-V-14, S5-V-17, S5-ST-07, S5-V-16] |
-| 8 | Click **Close work order**. The result is red: core open, rule R-CORE-EXCH. | "The WO cannot close while the exchange core is still out." [S5-V-16] |
-| 9 | Click **Core received**. | "SAP confirms the core RMA is received at the factory. The hold is released." [S5-V-16] |
-| 10 | Click **Generate service report**. | "Report lines with the entitled basis. This contract does not require customer sign-off." [S5-UC5.2-45] |
-| 11 | Click **Close work order**. | "The WO closes and the alarm case resolves, because every WO on it is closed." [S5-ST-08, S5-V-09, S5-V-01, S5-SE-05] |
-| 11.1 | Cases → **ALM-5001**: status **Resolved**, *Problem Solved*, its only WO **34538** Closed. | "The case closed itself because all its work orders are closed. The customer sees the resolved status in MyLam; the case carried the communication through to closure." [S5-ST-08, S5-O-07, S5-V-09] |
-| 12 | (Optional) Open the results-based WO on 88743, then click **Generate service report** and **Close work order**. | "On the second tool under the results-based contract, the WO closes without individual sign-off. Lam is paid on uptime results." [S5-UC5.2-44] |
-
-### Expected outcome
-- Check-in shows Covered.
-- Pass-down is handed to ENG-MK.
-- Kenji is blocked and Joseph is accepted with SLA MET.
-- Debrief shows EHS-…, TC-AM-…, IB-01 and RMA open.
-- Close is blocked, then the core is received, then the WO closes and ALM-5001 is resolved.
-- Shots: 5.8-1 … 5.8-14. 5.2b-7/8 were retaken on a second ALM WO with the same flow.
-
-### Reset
-Base reset deletes the ALM-* cases and their WOs. Gaps reset (`seed_ext\s5a.py`) removes s5a logs, pass-down KB candidates, agent actions and auto-applied IB reviews, and restores the 21345 IB baseline.
-
-## Use case 5.3 – Non-entitled work charged (p47)
-> **Lam asks:** A portal request on a tool with no warranty or contract: case to work order with no contract, paid service captured once and billed.
-> **Scenes:** 5.3a, 5.3b, 5.3c
-
-## Scene 5.3a [5.16] – MyLam: service request with entitlement check, case status and install visibility (Customer equipment manager)
-> **PDF:** Use case 5.3, p47
-
-### Before the demo
-Do the common prep above; it removes MYL- and VIS- cases. Sign in to MyLam as **Lin Wu** (Customer 1 APAC Ltd.). Install WO **34536** (tool 54645, phase WOs 34536-1/2/3) exists from Scene 5.1a.
-
-### Click path and talk track
-| # | Click | Say |
-|---|---|---|
-| 1 | MyLam (Lin) → **New request** → *Request service* → equipment **12545 - Flex HX**, subject "Chamber pressure drift on PM1", urgency Standard, PO empty → **Submit request** | "Lin reports a problem on 12545 from MyLam. This is the same portal entry that Scene 5.3b picks up: there we work the seeded portal case SR-5301 on 12545; this new one, MYL-7001, would follow the same flow." [S5-UC5.3-01, S5-V-08, S5-SE-02] |
-| 2 | Result: **Case MYL-7001**, *Not covered – billable*, "waiting for your PO" | "MyLam checks her contracts and entitlements before the case is created. 12545 has none, so she's told right away that the visit is billable and needs a PO. No surprises later." [S5-UC5.3-01, S3-UC3.1-39] |
-| 3 | **Service cases** → MYL-7001 → *Add PO* `4500099300` → **Add PO** → status **In Progress** | "She adds her PO in the portal. It's recorded on the case, so the coordinator can schedule." [S5-UC5.3-01, S5-V-08] |
-| 4 | **New request** → equipment **64567 – Kiyo GX**, "RF generator fault on PM2" → **Submit** → **MYL-7002 Covered** by contract 86501 | "64567 is covered by contract 86501, so there's no PO and it goes straight to the service team." [S5-UC5.3-01, S3-UC3.1-39] |
-| 5 | **Equipment & contracts** → tool **54645** → the line *Tool Install work in progress **(3 phases)*** → its **Follow this installation** | "For the new tool install, Lin can follow the work. That adds a visibility case on the direct install work order, without giving her any internal Field Service screens." [S5-UC5.1-23, S5-V-12] |
-| 6 | **Service cases** → **VIS-5101** → WO **34536** (move-in 2027-01-10) with phase WOs **34536-1/2/3** and next-visit dates | "She sees status, schedule, move-in and every phase visit of the install, live from the work orders." [S5-UC5.1-23, S5-V-12] |
-| 7 | **Ask MyLam** → "When is the next install visit for 54645?" | "Or she just asks. The answer comes from the visibility case and its work orders." [S5-V-12, S5-V-08] |
-| 8 | **Ask MyLam** → "My Kiyo GX 21345 shows an intermittent wafer-handling alarm, please raise a case" → **Raise a case from this** | "Demand can start in a chat too. The assistant raises a case with the same entitlement check. 21345 has no cover, so it's billable and needs a PO." [S5-V-08, S5-UC5.3-01] |
-| 9 | D365 → **Cases → MYL-7001** (Service Request, origin Web, from Lin Wu) → **Work Orders → 34536** | "In D365 these are ordinary Web-channel cases with no work order yet. Scene 5.3b runs the Field Service flow on SR-5301, the same kind of portal request; MYL-7001 would go through identical steps." [S5-UC5.3-01, S5-SE-02] |
-
-### Expected outcome
-| Step | Result |
-|---|---|
-| 12545 request | Case **MYL-7001**: Not covered, billable, waiting for PO |
-| Add PO | MYL-7001 *In Progress*, PO 4500099300 recorded |
-| 64567 request | Case **MYL-7002**: Covered by contract 86501 |
-| Follow | Case **VIS-5101** on parent WO **34536**; phase WOs 34536-1/2/3 shown with next visits 2027-01-10/11/16 |
-| Assistant case | Case **MYL-7003** (21345): Not covered, waiting for PO |
-
-### Reset
-Common prep step 1 (`--only gaps`) removes MYL- cases (portal seed) and VIS- cases (s5a seed), and unlinks WO 34536.
-
-Shots: `5.16-1a/1b`, `5.16-2a/2b`, `5.16-3a/3b`, `5.16-4a/4b/4c`, `5.16-5a/5b`, `D-3-MYL7001.png`, `D-5-WO34536.png`.
-
-## Scene 5.3b [5.3] – Portal request with no contract: billable, PO hold, scope change (Coordinator / Service Manager)
-> **PDF:** Use case 5.3, p47
-
-### Before the demo
-- Reset: `--only fieldservice` re-creates case **SR-5301** (Service Request, Machine Down, origin Web, account 100245 / contact Lin Wu, tool **12545** Flex HX, Fab 1 dock 2). 12545 has no contract or warranty.
-- Presenter mode → Scenario 5 → scene 5.3b opens case **SR-5301** on its **Story** tab. *Classic path:* Lam Demo → Service → **Cases** → **SR-5301**.
-
-### Click path and talk track
-| # | Click | Say |
-|---|---|---|
-| 1 | SR-5301 (from the portal) → **Story**: *Request* chapter | "Lin raised this on the portal: wafer de-chuck failure, helium leak alarm on PM3." |
-| 2 | Story → *Diagnosis* → **Troubleshoot & propose work order** | "No contract covers 12545. The WO is proposed on a billable basis with an estimate." |
-| 3 | Story *Customer authorisation* chapter → **Work order 3453x** → WO **Overview**: *Billable estimate* card, *Estimate* 7,000, *Authorised* stat awaiting the PO (*Classic path:* *Lam Field Service*: Billing basis **Billable**, Cost limit **7,000**, Customer authorisation *Awaiting customer PO*); Activities: authorisation email draft to Lin | "6 h labor at 350, 1,500 call-out, 4 h travel and 2,000 planned expenses: 7,000. The estimate covers the full visit, so the PO limit covers everything we will bill. Nothing gets scheduled before the customer authorises." |
-| 4 | WO ribbon **Accept & Schedule** → shows *held* (classic only: the Story and Overview hide Accept & schedule on a billable WO until the PO is recorded) | "If the coordinator tries to schedule anyway, it's held until the PO is recorded." |
-| 5 | Story *Customer authorisation* → **Record customer PO** → dialog *Customer authorization*: *Customer PO number* `4500123987` → **Record PO & schedule** (*Classic path:* ribbon **Record Customer PO**) | "Lin sends PO 4500123987. Recording it authorises up to the estimate and schedules Priya automatically." |
-| 6 | On site: Story *Fix & debrief* (or WO Overview) → **Scope change** → dialog *Scope change on site*: 4 h, part **P-10001**, "ESC chuck worn beyond spec" → **Re-estimate** (*Classic path:* ribbon **Report Scope Change**) | "On site Priya finds the chuck is worn out: 4 more hours and a 48,000 chuck." |
-| 7 | WO now *In Review*; Story *Customer authorisation* review bar (*Scope change*) → **Accept**; Tasks → *Approve scope change on WO 3453x* (Service Manager); Activities: re-authorisation draft | "56,400 is way over the 7,000 authorised. The agent stops, routes approval to the service manager and drafts the re-authorisation to Lin." Add: "The service manager accepts, modifies or rejects the agent's re-estimate right here, with a reason." |
-| 8 | (Optional) Story → **Record customer PO** again (Lin's revised PO) → **Record PO & schedule** | "With the re-authorisation, the visit is re-scheduled at 10 h. The 38 kg chuck brings in the cobot, and the chuck goes to SAP as a machine-down field parts order." |
-
-### Expected outcome
-| Step | Result |
-|---|---|
-| Propose | Not Covered → **Billable**, estimate **7,000 USD** (labor 6 h × 350 = 2,100 + call-out 1,500 + travel 4 h × 350 = 1,400 + expenses 2,000); authorisation request draft to Lin Wu |
-| Accept (before PO) | Log *Failed*: "WO … is billable: held until the customer's PO is recorded" |
-| Record PO | "Customer PO 4500123987 authorised up to 7,000 USD … Scheduled: Priya Nair …" (next working day, 01:00–07:00 UTC) |
-| Scope change | Task 2 + part P-10001 added; "revised 56,400 USD exceeds the 7,000 USD limit by 49,400"; WO **In Review**; approval task; re-authorisation draft |
-| Re-authorise (PO again) | "re-authorised up to 56,400 USD"; Priya Nair + COBOT-01, 10 h; approval task closed; field parts case FP-51xx (Machine Down) → SAP order for P-10001 |
-
-Dates in 5.3 are relative to today (the portal request is "now"), unlike 5.1/5.2 which run on the January 2027 install timeline.
-
-### Reset
-`--only fieldservice`.
-
-### Troubleshooting
-| Symptom | Fix |
-|---|---|
-| **Record Customer PO** hidden | Shown only on billable service WOs without a PO recorded. |
-| **Report Scope Change** hidden | The WO must be *Released* (scheduled). Record the PO first. |
-| No **Accept & schedule** on the Story / Overview before the PO | By design: on a billable WO without a PO the HTML hides it. Use the WO ribbon **Accept & Schedule** to show the hold. |
-
----
-
-## Scene 5.3c [5.9] – T&M scope control, settle, customer sign-off; entitlement review (Service Coordinator / Customer)
-> **PDF:** Use case 5.3, p47 · **Run order:** Run after 5.3b
-
-### Before the demo
-- Run Scene 5.3b first, so **SR-5301** has billable WO **34539** with customer PO 4500123987 and a +4 h scope change pending (P-10001).
-- **SR-5302** (tool 33671, contract 456744 with no tool link) is seeded open by `seed_ext\s5a.py`.
-
-### Click path and talk track
-| # | Click | Say |
-|---|---|---|
-| 1 | Open WO 34539 > Overview. Point at the scope card: **Awaiting approval** by the named approver. | "Extra scope goes to the approver configured before work. The work is held while approval is pending." [S5-UC5.2-33, S5-UC5.3-05] |
-| 2 | Click **Deny extra scope**. | "Denied: the extra hours stay out of the WO." [S5-UC5.2-33] |
-| 3 | Click **Submit debrief**. | "Labour, parts, travel and expenses are captured once on the WO and settled at debrief. The billing basis is confirmed and sent to SAP S/4HANA (BS-…). The NTE card shows labour, call-out, travel and expenses at $7,000, exactly within the $7,000 not-to-exceed the PO authorised. Every billed line counts against the limit, and nothing is billed outside it." [S5-UC5.3-07, S5-UC5.3-08, S5-UC5.3-09, S5-UC5.3-10, S5-UC5.3-11, S5-UC5.3-12, S5-UC5.2-34] |
-| 4 | Click **Generate service report**. Point at the NTE card: every line has a *within NTE* pill and the note *labour, call-out, parts, travel and expenses 7,000 of 7,000 USD authorised - within limit*. | "The report shows every billable line against the customer's limit: 7,000 of 7,000, within the PO." [S5-UC5.3-13] |
-| 5 | Click **Close work order**. The result is red. | "Billable work needs the customer's signature first." [S5-UC5.2-45] |
-| 6 | Choose **Lin Wu**, draw, then click **Sign and close**. | "The signature closes the WO and the case." [S5-UC5.3-13, S5-UC5.3-14, S5-ST-08, S5-V-09] |
-| 7 | Point at the closed report card and the NTE card. | "Closed and signed: $7,000 billed, all within the $7,000 NTE, settled as BS-…" [S5-UC5.3-13, S5-SE-05] |
-| 7.1 | Cases → **SR-5301**: **Resolved**, *Problem Solved*, billable WO **34539** Closed and signed. | "Same rule on the billable case: once its work order is signed and closed, the case resolves." [S5-UC5.3-14, S5-ST-08, S5-O-07] |
-| 8 | Open case **SR-5302**. On the Story tab click **Troubleshoot & propose**. | "A second request on a tool whose contract link is missing." [S5-UC5.3-15] |
-| 9 | Wait for the agent: WO held, **Entitlement review**. | "Coverage cannot be resolved, so the WO is flagged for entitlement review. That is different from Not Covered." [S5-UC5.3-15, S5-UC5.3-16] |
-| 10-11 | Open the new WO > review card > click **Link tool to contract and proceed**. | "The coordinator links 33671 to contract 456744. The WO becomes Covered and is scheduled." [S5-UC5.3-17] |
-
-### Expected outcome
-- Scope is denied.
-- Settle produces 4 lines, Billable, and SAP BS-…: labour 2,100 + call-out 1,500 + travel 1,400 + expenses 2,000 = 7,000, all within the 7,000 NTE.
-- Close is blocked, then Lin Wu signs, the WO is Closed and SR-5301 is resolved.
-- SR-5302 WO goes Review → Covered and scheduled.
-- Shots: 5.9-1 … 5.9-11.
-
-### Reset
-Base reset restores SR-5301. Gaps reset (`seed_ext\s5a.py`) re-creates SR-5302 and the 33671/456744 data without the link.
-
-### Note on Scene 5.5 (superseded)
-The warranty story in Scene 5.5 (superseded) (WO 34534 / WC-5501) is superseded by s5b Scenes 5.5a, 5.4a and 5.5b. The s5a seed no longer touches 34534 or WC-5501. The WO Overview **Customer pays** tile now reads the captured charge lines, for example **$11,200 billable · Warranty $9,900**.
-
-## Use case 5.4 + 5.5 – Field parts request and warranty claim (one shared run on WO 34534) (p48)
-> **Lam asks:** The resident engineer creates the WO at the tool with warranty set at creation; a part not on site enters the spares flow (also 4.3); the claim is validated on actuals and a quality event raised.
-> **Scenes:** 5.5a, 5.4a, 5.5b
-
-## Scene 5.5a [5.10] – Resident engineer opens a warranty WO at the tool, no case (Resident Field Service Engineer)
-> **PDF:** Use case 5.4 + 5.5, p48
-
-### Before the demo
-- Reset has run: no WO 34534 exists, WC-5501 is *Draft* with no WO, and 54645 has no warranty end date.
-- Start from Field Service → Tools (Customer Assets) → **54645 - Kiyo GX, L6, 6 PMs**.
-
-### Click path and talk track
-| # | Click | Say |
-|---|---|---|
-| 1 | **54645** → **Resident engineer** tab. Point at *Coverage today* (MDM golden record, Icertis warranty **ENT-54645-WAR** 2027-01-05..2028-01-05, Labor and parts) and *Work orders on this tool* | "Adam is the resident engineer at Customer 1's fab. The tool is down. He doesn't phone the support centre: he opens the tool itself. Coverage is worked out before any WO exists. MDM confirms the customer and site, and Icertis returns the tool warranty to January 2028, covering labor and parts." [S5-UC5.5-03, S5-O-03, S5-D-21] |
-| 2 | Engineer **Adam Kempf (ENG-AK)**, second engineer **Sheetal Kothari (ENG-SK)**, *What you see* prefilled, number **34534** → **Create WO and assign to me** (~5 s) → green card *WO 34534 created at 54645 by resident engineer Adam Kempf and assigned to self…* → **Open WO 34534** | "One click creates WO 34534 with no case. It's assigned to Adam himself with Sheetal as the second engineer, typed as Warranty Repair, priority Emergency, with the Parts 98% in 4 hours service level. The coverage decision and the warranty link are on the WO from the start." [S5-UC5.5-01, S5-UC5.5-02, S5-UC5.5-03, S5-D-14, S5-D-21, S5-O-01] |
-
-### Expected outcome
-WO **34534** on 54645 / account 100245: Warranty Repair, Emergency, assigned to ENG-AK plus ENG-SK, coverage *Warranty* (ENT-54645-WAR), no case.
-Shots: 5.10-1 (tab, before), 5.10-2 (created).
-
-### Reset
-`seed_ext/s5b.py` (reset step *gaps*) deletes WO 34534 and everything on it (bookings, products, charges, actuals, logs, the field-parts case and SO).
-It also sets WC-5501 back to Draft on 54645 and clears the 54645 warranty end date.
-
-## Scene 5.4a [5.11] – Field desk: parts request from the field, knowledge, escalation, pass-down (Resident Field Service Engineer)
-> **PDF:** Use case 5.4 + 5.5, p48 · **Run order:** Run after 5.5a · also proves 4.3
-
-### Before the demo
-Scene 5.5a is done. Open **WO 34534** → **Field desk** tab.
-
-### Click path and talk track
-| # | Click | Say |
-|---|---|---|
-| 1 | WO 34534 → **Field desk** tab | "Everything Adam needs for this job is on one tab: parts, knowledge, time and expenses, debrief, and the tools around him. He doesn't open another system." [S5-O-04] |
-| 2 | *Parts*: part **716-23455-020** → **Check part** → *Superseded* with the successor and the approved alternate for this tool's configuration | "Before he orders, the parts knowledge for this tool's configuration shows the part is superseded. The successor comes from the governed replacement data, so he never submits a dead part number." [S5-UC5.4-03, S5-UC5.4-08, S5-K-06] |
-| 3 | **Request parts** (lines prefilled: HER 716-23989-009 x1, quartz cover ring 716-99232-001 x2, with the reason and the removed-part condition) (~10 s) → field parts case **FP-5102**, SAP spares order | "The request carries the reason and what was wrong with the removed part. It goes into the spares flow as a field parts case with tool-down urgency, so nobody re-keys it." [S5-UC5.4-13, S5-O-06, S5-O-02] |
-| 3.1 | Open field parts case **FP-5102** → **Spares Fulfilment** tab → section *Entitlement, validation, fulfilment and closure*: *Entitlement Applied* **Contract 456743** (spares contract sold in Scenario 3, Active, signed; *Parts availability service level: 98% within 3 days*), *Validation Results* per line (contract price, or list price where the contract has no special price) | "A field request goes through the same entitlement and validation as a customer spares order. The case shows which contract applied, the delivery promise and the price basis for each line. The turbo pump stays at list because this contract has no special price for it." Scroll the case form to render the section. [S4-4.3-02] |
-| 4 | **Refresh SAP status** → SAP order **8144457**, commit date, shipment lines (one shipment per line; re-running replaces them, it doesn't duplicate) | "SAP's order status and commit date sit on the WO and refresh from SAP, so Adam knows when the HER lands." [S5-UC5.4-04, S5-O-06] |
-| 5 | *Ask*: default question (chamber lift with cobot, permit) → **Ask** → 2 cited passages from **KB-2003** v2 | "The troubleshooting assistant answers in the work order. It only uses published Lam knowledge and cites the article and version." [S5-AI-07, S5-O-04] |
-| 5.1 | Same card → **Run seeded question set** (~15 s) → table of 12 seeded questions with WO, expected result, cited article and Pass/Fail → *8/8 answered with the correct cited article; 4/4 correctly withheld (export control, other customer, device policy, no governed answer). Score 100%.* Then **Agent Actions** → *Troubleshooter seeded question set: WO 34534* with each PASS line (shot 5.11-5.1) | "This is how we measure the assistant, not just demo it. A fixed set of seeded field questions runs through the same governed search the engineer uses. Eight should be answered, and each must cite the right article: turbo pump vibration KB-2002, chamber lift KB-2003, the superseded edge ring KB-2004, the RF upgrade liner KB-2005. Four must not be answered: the export-controlled install procedure, Customer 1's liner article asked from Customer 2's work order, a customer that bans devices at the tool, and a question we have no knowledge for, which goes to escalation. The score is logged as an agent action, so it can be rerun after every knowledge change." [S5-D-13, S5-AI-16] |
-| 6 | **Escalate to an expert** → the **AI expert** answers the typed question: similar work orders on the same tool model and how they were fixed (WO links), plus governed articles with citations (KB links open the published article) — or "No confirmed fix in similar work orders or published knowledge". Then **Talk to a live expert (Teams)** → "Posted to Lam Product Support ▸ Etch Escalations; waiting for a product support engineer" | "When the knowledge doesn't cover it, the assistant doesn't guess. The AI expert checks the fleet's similar work and the governed knowledge first; if that isn't enough, one click packages the question and what the agent already checked for a live product support engineer in Teams, and the answer comes back to the WO." [S5-AI-07, S5-AI-11] |
-| 7 | *Pass-down*: drafted text from the WO activity, from **Adam Kempf** to **Sheetal Kothari** → **Confirm pass-down** | "At shift end, the pass-down is drafted from what actually happened on the WO. Adam confirms it, and Sheetal starts from it." [S5-AI-10] |
-| 8 | Scroll right column: *Other tools in this fab* (status, last WO, latest pass-down on 21345 and 64567), *Open field-change notices for this tool*, *Rules in force* | "He also sees the other tools in the fab with their as-maintained config, last work and earlier pass-downs. 64567 has the same quartz lot, so he watches it. Field-change notices for this tool, and the configured rules, are right here." [S5-D-03, S5-K-03, S5-D-16, S5-D-19] |
-
-### Expected outcome
-Field parts case FP-5102 with SAP spares order 8144457 (Released only once its lines and shipments are written) and a commit date; in MyLam a spares order still awaiting SAP shows *Under review - being confirmed*; KB-2003 answer with citations; escalation logged; pass-down note confirmed.
-Shots: 5.11-1 … 5.11-8 (3b, 4b detail).
-
-### Reset
-s5b reset deletes the FP case, SO, logs and pass-down note with WO 34534.
-
-## Scene 5.5b [5.12] – Time, travel and expenses, debrief, warranty split and closure (Resident FSE → Warranty Administrator → Equipment Manager)
-> **PDF:** Use case 5.4 + 5.5, p48 · **AI step:** §9.4 AI step · p49
-
-### Before the demo
-Scene 5.4a is done. WO 34534 → **Field desk** tab, section *Time, travel and expenses*.
-
-### Click path and talk track
-| # | Click | Say |
-|---|---|---|
-| 1 | *Time, travel and expenses*: Travel **4** h, Other expenses **2000**, note *Hotel, rental car and airfare (2 engineers, 1 night)* → **Capture lines** → 6 lines, warranty **$9,900**, billable **$11,200** | "Labor comes from the bookings and parts from the WO. Adam adds four hours of travel and two thousand dollars of expenses. The configured rules attribute every line to warranty or billable." [S5-UC5.5-04, S5-D-21] |
-| 2 | *Debrief*: findings prefilled, removed serial **SH-88123**, confirmed by Adam Kempf → **Submit debrief** (~20 s) → card: installed base R-IB-01 auto-applied and R-IB-03 history only, Teamcenter **TC-AM-…**, WC-5501 *Submitted*, ComplianceQuest NCR + EHS, SAP service confirmation **SC-…**, billing request **BR-…** for 11,200, Workday actuals, exchange core **RMA-660248** opened, KB candidate | "One debrief does it all. The installed base and Teamcenter update by rule: like-for-like serialised parts apply automatically, and a configuration change goes to the steward. The warranty claim is raised with the evidence. The NCR goes to ComplianceQuest with part, serial and WO. Uncovered work goes to SAP billing. The exchange-core return starts. The debrief becomes a knowledge candidate." [S5-UC5.4-05, S5-UC5.4-06, S5-UC5.4-10, S5-UC5.4-14, S5-UC5.5-08, S5-UC5.5-10, S5-UC5.5-12, S5-UC5.5-13, S5-K-09, S5-O-05, S5-O-02, S5-D-16, S5-D-20] |
-| 3 | **Work order 34534** link on the claim, or Warranty Claims → **WC-5501** → **Validate claim** (~10 s) → *Partially Covered*, *Decided*: credit **$9,900** of $17,700, *Billed to customer* **$11,200 BR-…**, decision by line, decision owner shown | "The warranty administrator validates on actuals. The HER failed at 380 of 1,200 RF-hours, so it's premature and covered. Four hours of labor replaced it. The quartz rings, the other four hours, travel and expenses have no warranty basis, so they're billed to the customer: 7,800 of the claim plus 3,400 travel and expenses, 11,200 in total. The decision and its owner are recorded." [S5-UC5.5-04, S5-UC5.5-07, S5-UC5.5-08, S5-UC5.5-10] |
-| 4 | **Close claim: post credit** → *Closed*, SAP credit memo **CM-…** | "The credit posts to SAP and the claim closes with status and owner. The ComplianceQuest NCR is a separate reference and stays open for the quality investigation." [S5-UC5.5-09, S5-UC5.5-14] |
-| 5 | WO 34534 → **Overview** → *Service report, sign-off and closure* → core pill *Open* → **Core received** → *Received RMA-660248*, hold released | "The removed core is tracked to receipt. The closure rule decides: an open exchange core holds closure, but a core under a quality investigation would continue as a linked follow-up task." [S5-UC5.4-11, S5-UC5.4-12, S5-D-19] |
-| 6 | **Generate service report** → 6 lines, warranty and billable tagged | "The service report shows the same split the customer is billed on." [S5-UC5.5-04] |
-| 7 | **Close work order** (before signing) → *blocked: Billable work: customer signs the service report before invoicing* | "There's billable work, so the contract rule needs the customer's Equipment Manager to sign before invoicing. Closing is blocked." [S5-O-07] |
-| 8 | Signer **Lin Wu** (role *Equipment Manager*, filled from the contact) → sign in the box → **Sign and close** → *Closed*, *Signed by Lin Wu (Equipment Manager)* | "Lin signs on the tablet, and the WO closes with the signature recorded." [S5-O-07] |
-
-### Expected outcome
-WO 34534 *Closed* with sign-off *Signed*, core *Received RMA-660248*, and a 6-line service report.
-WC-5501 *Closed* with credit 9,900 and CM posted; billing request for 11,200.
-Shots: 5.12-1 (1b), 5.12-2 (2b), 5.12-3a, 5.12-3, 5.12-4, 5.12-5, 5.12-6, 5.12-7, 5.12-8a, 5.12-8.
-
-### Reset
-The s5b reset deletes WO 34534, including its msdyn_actuals, logs and charges. It also sets WC-5501 back to Draft, with no WO, decision or NCR.
-
-## Additional – Offline work and field changes (p49)
-> **Lam asks:** Run live on prepared records: the offline package, a real disconnect and reconnect with sync and no lost work; a field change from notice to verified closure.
-> **Scenes:** 5.A1, 5.A2, 5.A3, 5.A4
-
-## Scene 5.A1 [5.14] – Offline engineer at the tool (Joseph Aurore, field service engineer)
-> **PDF:** Additional, p49
-
-### Before the demo
-Do the common prep. Window A is open and online, with no package downloaded yet. Window C shows WO 34590 → Products and services (1 estimated part, nothing used).
-
-### Click path and talk track
-| # | Click | Say |
-|---|---|---|
-| 1 | Window A → **Download work package** | "Before the cleanroom, Joseph's device pulls the work package. It is scoped by the offline profile to his booking, this tool, his role and the entitlement: the WO, 3 service tasks, the estimated part, tool 54645 with config/FID/BOM, entitlement, KB-2001 rev 7 and KB-2003. The device-policy flag says this customer allows an offline device." [S5-ST-04, S5-UC5.2-12, S5-OFF-01, S5-OFF-02, S5-V-19, S5-V-05, S5-V-04] |
-| 2 | Open the **Offline profile** panel (table list with sync minutes and scope) | "What may be stored offline, and how fresh it must be, is configuration. Per-table sync intervals and filters. Customers set to *No device allowed* are excluded, so for them nothing reaches the tool." [S5-OFF-14, S5-V-20] |
-| 2.1 | Open WO **34537** (Customer 3 APAC Ltd., created in Scene 5.1b) → **Field desk** tab → *Ask an expert* → type *Chamber lift procedure with the cobot: what permit do I need?* → **Ask** → *Refused: Customer 3 APAC Ltd. does not allow devices at the tool (Mobile Device Policy: No device allowed at the tool)…* and the **[POLICY] Mobile device policy** card. Then **Agent Actions** → *Troubleshooter (Copilot Studio): 34537* → scroll down to *Output*: **[REFUSED] device policy** | "Here is the exception. Customer 3 doesn't allow devices at the tool, so the assistant won't deliver knowledge there. It tells the engineer to brief before going into the fab or to escalate. The refusal is logged like any other agent decision. Ask the same thing on WO 34538 and it answers from KB-2002." [S5-V-20] |
-| 3 | DevTools → Network → **Offline**. The banner turns red: *Offline – changes are queued* | "Now the bay has no Wi-Fi. This is a real disconnection: the browser can't reach Dataverse at all." [S5-OFF-10, S5-OFF-01] |
-| 4 | **Check in** → tick the 3 **tasks** → **Use** the estimated part, **+ Extra part** 716-23455-021 → **Log time** → type a note → **Add note** | "Everything works offline: check-in, procedure steps, parts used including an unplanned one, time and a note. Each goes into the outbox." [S5-OFF-03, S5-OFF-04, S5-OFF-05] |
-| 5 | Click **KB-2001** → the article opens from the package. Click **Feedback** → rating + comment → **Save** | "The procedure and knowledge are on the device, with no network. Feedback on the article is captured offline too." [S5-OFF-03, S5-OFF-07, S5-V-05] |
-| 6 | Enter the debrief and expenses → **Save debrief**. Have the customer sign on the pad → **Sign & generate report** | "Joseph confirms the debrief once. The customer signs on the glass, and the service report is generated on the device." [S5-OFF-06, S5-OFF-08, S5-OFF-09, S5-UC5.2-20] |
-| 7 | Show the **Outbox**: 12 queued, nothing sent | "Twelve changes are waiting. Nothing has left the device." [S5-OFF-10] |
-| 8 | DevTools → **No throttling**. Banner: *Online* → **Sync now** | "Back in range. Sync result: 5 created, 7 updated, 0 failed." [S5-OFF-10, S5-OFF-11, S5-N-08] |
-| 9 | **Replay last sync**, then **Verify on server** | "What if the connection dropped mid-sync and the device resends? Every create carries its own ID, so the server refuses all 5 duplicates. Verify shows exactly one row each on the server. Nothing lost, nothing doubled." [S5-OFF-11, S5-N-08] |
-| 10 | Window C → refresh WO 34590 → **Products and services**, then **Timeline**, then *Advanced find* → **Integration Logs** (OfflineSync) | "In D365 the WO shows the used part plus the extra line, the offline note, and the service report with the signature. The sync is audited: session, counts and duplicates refused. Live, on the designated record." [S5-OFF-15, S5-SE-05, S5-O-08] |
-| 11 | *(Reset WO 34590 first: see "Before step 11".)* Window D = **Field Service Mobile** app (signed in as the presenter = resource *Joseph Aurore (FS mobile - presenter device)*) → **Bookings** → agenda | "Now the same job in the shipping Microsoft app, Field Service Mobile. It's the same app on Windows, iOS and Android. Joseph's day: 34590, Customer 1 APAC, tool install, Taipei, 1:00 PM, Scheduled. The offline profile from steps 1–2 decides what's on this device." [S5-ST-04, S5-UC5.2-12, S5-OFF-02] |
-| 12 | Open booking **34590 Native ENG-JA** | "The booking carries the WO, the window and the resource. One tap from the agenda." [S5-UC5.2-12] |
-| 13 | **Booking Status** → *In Progress* → **Save**. Open the **Field Service** tab | "Check-in. The app stamps the start, and booking journals start tracking working time from this moment." [S5-OFF-03, S5-OFF-04] |
-| 14 | Open WO **34590** (Customer 1 APAC Ltd., Kiyo GX 54645) | "The work order: RF match check and software configuration on 54645, with the incident, the tool and the entitlement already on it." [S5-OFF-03, S5-V-05] |
-| 15 | **Tasks** → open *10 Verify RF match network per KB-2001 step 6.2* → **% Complete** 100 → **Save**; repeat for 20 and 30 → back to the WO **Tasks** tab | "The procedure is the task list. Joseph closes each step as he goes. 3 of 3 done, and the WO moves to In Progress on its own." [S5-OFF-03] |
-| 16 | **Products and services** → *716-98900-001* → **Line Status** *Used*, **Quantity** 1 → **Save** | "The estimated part becomes used. It comes out of Joseph's trunk stock, *TW-FSL Taipei – ENG-JA trunk*: inventory and the WO cost update together. Exception: if trunk stock is short, the app warns before consuming (16a)." [S5-OFF-05] |
-| 17 | WO → **Timeline** → *Enter a note…* → title *Install complete – ENG-JA*, text *RF match verified per KB-2001 sec 6.2; SW config v4.2 loaded. Tool released to customer.* → **Add note** | "The engineer's note goes on the work order timeline, where the dispatcher and the account team see it." [S5-OFF-03, S5-SE-05] |
-| 18 | Booking → **Booking Status** *Completed* → **Save** → **Field Service** tab | "Complete. Total billable and in-progress duration are worked out from the booking journals, with no timesheet afterwards. The WO completes when every booking on it is complete. This is the same record that steps 1–10 synced into: offline or online, one system of record." [S5-OFF-04, S5-OFF-15] |
-
-**Before step 11.** Run the offline seed (the same as the Reset below; about 1 minute). Then refresh Window D. If the time is short, run steps 11–18 *before* step 1 instead; the reset after 5.A1 covers both.
-
-### Expected outcome
-- The outbox is empty and the sync shows *5 created / 7 updated / 0 failed*.
-- Replay gives *5 duplicates refused, 0 new rows*. Verify gives 1 row per create.
-- WO 34590 contains:
-  - tasks at 100%;
-  - the used part plus 716-23455-021;
-  - the note, and the service report PNG annotation;
-  - debrief and expenses, with sign-off Signed.
-- `lam_integrationlog` has one **OfflineSync** row with status Completed.
-- Native app (steps 11–18):
-  - booking *34590 Native ENG-JA* is Completed, with billable and in-progress durations from its journals;
-  - all 3 tasks are at 100%;
-  - 716-98900-001 is Used (qty 1) from *TW-FSL Taipei – ENG-JA trunk* (the seed keeps at least 2 on hand, so there's no stock warning on the day);
-  - the note is on the WO timeline.
-  - The WO itself stays In Progress until the *Offline ENG-JA* booking is also completed. That is standard behaviour.
-
-**Shots:**
-- `%TEMP%\lamshots\gap\offline\5.14-1…5.14-6c` (simulator).
-- `%TEMP%\lamshots\gap\offline_native\n5.14-01…n5.14-11` (native app; 08x = the low-stock warning exception).
-
-### Reset
-Run the offline seed (`seed_ext\offline.py` via `load_seed --only gaps`), then reload Window A with `?reset=1` to clear the device store.
-
----
-
-## Scene 5.A2 [5.15] – Sync conflict and stale content (Joseph Aurore + dispatcher at HQ)
-> **PDF:** Additional, p49
-
-### Before the demo
-Do the common prep (the WO must be reset after 5.A1). Window A is at `?reset=1` and Window B is at `?role=hq`.
-
-### Click path and talk track
-| # | Click | Say |
-|---|---|---|
-| 1 | Window A → **Download work package** → DevTools **Offline** | "Same device, same WO. Package downloaded, then the engineer goes offline." [S5-OFF-02, S5-OFF-10] |
-| 2 | Edit the debrief summary and expenses → **Save debrief**. Add a note | "Joseph rewrites the summary on the tool, offline." [S5-OFF-06] |
-| 3 | Window B (HQ) → **Dispatcher edits summary** → **Publish KB-2003 v3** | "Meanwhile at HQ a dispatcher adds the customer's phone request to the same summary, and Knowledge publishes v3 of KB-2003, which is in Joseph's package. This is the seeded conflicting-update case and the seeded stale-content case." [S5-OFF-12, S5-OFF-13] |
-| 4 | Window A → DevTools **No throttling** → **Sync now** | "On reconnect the note goes through. The summary clashes field by field: what was downloaded, what Joseph typed, and what's on the server now, with who changed it and when. Nothing is overwritten silently." [S5-OFF-13, S5-OFF-11, S5-N-08] |
-| 5 | Point at the yellow banner *KB-2003 changed on server v2 → v3* | "The device also knows that its copy of KB-2003 is stale and gets the new version. Content freshness is enforced, not assumed." [S5-OFF-12, S5-OFF-14] |
-| 6 | Conflict panel → **Merge both** → *resolved (merged)* | "Joseph keeps both texts. The resolution is applied and logged." [S5-OFF-13] |
-| 7 | Window C → WO 34590 → **General** (Summary), then **Integration Logs**, keyword *Field Service Mobile* | "The merged summary is on the WO. The audit log has the OfflineConflict entry, with the field, the device value and the server value. The sync session is marked Retrying until the conflict is resolved." [S5-OFF-15, S5-O-08] |
-
-### Expected outcome
-- There is 1 conflict, resolved by merge. The WO summary contains both the engineer's text and the dispatcher's line.
-- The device shows KB-2003 at v3.
-- The log has **OfflineSync** (Retrying, because a conflict was raised) and **OfflineConflict** (Completed).
-
-**Shots:** `5.15-1…5.15-8`.
-
-### Reset
-Run the offline seed again. It restores the WO summary and debrief and sets KB-2003 back to v2. Reload Window A with `?reset=1`.
-
----
-
-## Scene 5.A3 [5.6] – Field change campaign scoped by Teamcenter (Field Change Coordinator)
-> **PDF:** Additional, p49
-
-### Before the demo
-- Reset: `--only fieldchanges` puts **PCN-6001** back to *Draft* with no affected tools, and deletes any campaign work orders, agent actions and Teamcenter logs from a previous run.
-- Presenter mode → Scenario 5 → scene 5.A3 opens **PCN-6001** on its **Campaign** tab. *Classic path:* Lam Demo → Service → **Field Changes** → **PCN-6001**.
-
-### Click path and talk track
-| # | Click | Say |
-|---|---|---|
-| 1 | PCN-6001 → **Campaign**: *Draft*, the FCO-2026-131 brief, three dashed cards (Installed base, Teamcenter, Customer window) | "Engineering released a retrofit for the Akara BX helium manifold. The notice doesn't say which tools; working that out is usually days of spreadsheets." |
-| 2 | **Find affected tools** (~10 s) | "The Field Change Agent takes every Akara BX in the installed base and asks Teamcenter for each tool's as-maintained BOM, not the as-shipped one." |
-| 3 | Tool list: 3 *Needs change* (435234, 324345, 545345), 342346 *Compliant*; ring **25%**; *Field Change Agent* card → **Accept** | "Three tools need it. 342346 already got the new manifold in the October pilot, so we don't send a crew. 545345 has a PM due in the same quarter, so we combine the visits." |
-| 4 | **Create campaign work orders** (~10 s) | "The customer confirmed a Q2 2027 window. One Lam-funded work order per tool, with the kit, 10 hours, two engineers, and the safety and QC steps from the FCO." |
-| 5 | *Customer window* Gantt, WO links (36001+), notice status *Scheduled*; click a **WO** link | "Staggered so the fab never loses two tools at once. Dispatch books the crews from here, and as each one completes, compliance updates on its own." |
-| 6 | **(AI: Lifecycle Notice agent)** Field Changes / PCNs → **LN-4402** → **Campaign** → **Extract** (~5 s): 4 parts read from the PTN-2026-031 PDF (status, effective and last-time-buy dates, replacement, stock disposition, page and source quote per line; 716-77001-001 flagged *Not in Catalog*) → Agent Actions → *Lifecycle Notice: LN-4402*: **AI Path = AI**, confidence 0.91 | "Part lifecycle notices arrive as PDFs. The model reads the table and the free-text addendum and quotes the line it used for every value. Code checks each part against the catalog and finds the open orders, quotes and fitted tools it affects. Nothing changes until a product manager edits and approves." |
-
-### Expected outcome
-- After step 2: PCN-6001 *Customer Confirmation*, affected tools `435234 324345 545345`, compliance **25%**, Teamcenter `WhereUsed` log *Completed*, Agent Action *Field change scope: PCN-6001* pending review.
-- After step 4: 3 work orders **36001–36003** (type *Field Change*, entitled, *Unscheduled* until dispatch books them, promised windows 8–10 Apr, 3–5 May, 28–30 May 2027, procedure FCO-2026-131, one 10 h install task each), PCN *Scheduled*, Agent Action *Campaign work orders: PCN-6001*.
-
-### Reset
-`--only fieldchanges` (the `fieldservice` step also deletes campaign WOs, but doesn't reset the notice).
-
-### Troubleshooting
-| Symptom | Fix |
-|---|---|
-| **Find affected tools** hidden | The notice must be *Draft* or *Customer Confirmation* with no job running. Reset. |
-| **Create campaign work orders** hidden | Needs *Customer Confirmation*, affected tools and a customer window. Run step 2 first. |
-| Tool list empty after step 2 | The Teamcenter log failed: check Integration Logs on the notice, or the container app logs. |
-
----
-
-## Scene 5.A4 [5.13] – Field change tracked to verified closure, with aging (Field Change Coordinator)
-> **PDF:** Additional, p49
-
-### Before the demo
-**PCN-6001** is *Draft* after reset. Open Field Changes / PCNs → **PCN-6001** → **Campaign**.
-
-### Click path and talk track
-| # | Click | Say |
-|---|---|---|
-| 1 | **Find affected tools** (~10 s) → 5 tools checked, **3 affected**, 1 already compliant, **25%** (1 of 4) | "The Field Change Agent applies the FCO criteria to the installed base and Teamcenter's as-maintained BOM. The result matches the expected tool list: 324345, 545345 and 435234 affected, and 342346 already fitted in the pilot." [S5-FC-02] |
-| 2 | **Create campaign work orders** → WOs **36001–36003**, status *Scheduled* | "One Lam-funded work order per affected tool." [S5-FC-02] |
-| 3 | **Prioritize tools** → *Priority by criticality and risk*: 1. 545345 (score 3, PM due same quarter), 2. 324345, 3. 435234 | "Affected tools are ranked by criticality and risk. 545345 goes first: CD drift on gate etch, and it has a PM in the same quarter, so one tool-down covers both." [S5-FC-04] |
-| 4 | **Confirm customer window** → *Customer 2 confirmed Q2 2027 (Apr-Jun) window – Customer 2 fab manager, Fab 3, date*; 3 WOs updated | "The customer's timing confirmation is recorded with who confirmed it and when, and it's stamped on every campaign work order." [S5-FC-05] |
-| 5 | Right column → *Open field-change WOs: aging*: each WO with *Open n d* (amber after 14 d, red after 30 d) and *starts in n d / overdue* | "Aging is visible: how long each field-change WO has been open, and whether it's overdue against its window." [S5-FC-09] |
-| 6 | Tool **324345** → **Verify & close** (~10 s) → *Executed: crew ENG-MB + ENG-DS (Akara BX L2+) booked and completed, 10 h; kit (synthetic) UPG-ABX-HEM-01 × 6 used; tasks 100%; debrief note* then *Verified 2026-…: BOM rev D (TC-VF-…)*, WO 36001 closed, compliance **50%** (2 of 4), notice *In Progress* | "Each tool is tracked to verified closure. The work order shows the execution: a two-engineer Akara BX crew, the retrofit kit consumed, the tasks done and the debrief. Then the agent checks Teamcenter for BOM revision D before it closes the WO, and compliance moves from 25 to 50 percent." [S5-FC-07] |
-| 7 | Open WO **36002** (tool 545345) → **Field desk** → *Open field-change notices for this tool*: **PCN-6001**, 50% compliant, window | "And the engineer on an affected tool sees the open field change in his work package." [S5-K-03] |
-
-### Expected outcome
-PCN-6001 is *In Progress* at 50% compliance, with priority ranking, customer window and verified WO 36001 (2 completed crew bookings, kit × 6 *Used*, tasks 100%, debrief note). WOs 36002 and 36003 are open, with aging shown.
-Shots: 5.13-1, 5.13-2, 5.13-3 (3b), 5.13-4, 5.13-5, 5.13-6, 5.13-7.
-
-### Reset
-The s5b reset deletes the campaign WOs (with their actuals) and the PCN-6001 logs and agent actions. It also restores PCN-6001 to Draft with no priority, the CSV window and no compliance.
+## Scenario 5 - Field service (PDF p44-50)
+
+**Publishing:** Presenter and Tell updates must be retained in the deployment source on `main`, not only published directly to Dataverse. The web-resource deployment runs `tests/presenter.test.js` before publishing to protect scene numbering, Tell/Recap mapping, integration connections and packaged-page consistency.
+
+The standard Presenter mirrors **each of the 44 source entries one-to-one**, with its original title, Tell, ordered actions, Recap, POC references, duration and every Open action. Source 5.1 entries 1-8, 9-10 and 11 become **5.1a-5.1j**. The combined **9-10** entry stays together. No other source entries are grouped or labelled optional.
+
+**Source:** [Scenario 5 walkthrough](https://forge-lam.crm.dynamics.com/main.aspx?appid=3a038ca4-194d-51e9-9ef4-2d3c08da98a2&pagetype=webresource&webresourceName=hso_%2Fhtml%2Fpresenter%2Fs5_presenter.html). The currently published source puts the customer date change at 5.1/6 and the task slip at 5.1/7; this view follows that order.
+
+**Format:** Today / What changes / Watch for / What you just saw. Expand **Steps and details** for the verbatim source actions and all the source's record/page/portal buttons. Clicking a normal scene opens its first source target. The two device-only offline steps deliberately have no online target.
+
+**Run order:** opening 5.a > 5.1a-j > 5.2a-i > 5.3a-g > 5.4a-c > 5.5a-e > 5.Aa-e (offline) > 5.Fa-e (fleet) > closing 5.F. The opening and closing Tells are separate bookends, not replacements for the offline and fleet walkthroughs. Evaluation and usage-based PM remain optional extras after the main run.
+
+**Disclosure:** Everything runs live in one Dynamics 365 environment. SAP, Teamcenter, Workday Adaptive, ComplianceQuest, EHS and Equipment Intelligence are simulated endpoints in this POC. Some steps use the story's dates in 2027.
+
+**Before presenting:** use the existing Scenario 5 reset/readiness controls when a clean run is required. This narrative update does not reset or modify business data. Test approved phone/iPad access and offline provisioning before the session. Use actual disconnected physical devices, not an online browser or simulator, to prove offline work. Install and warranty use tool 54645; the covered alarm uses 21345. Model-backed assistance is AI; deterministic gates and fallback paths are rules. People review and decide.
+
+<a id="s5-opening"></a>
+
+### 5.a - Opening Tell
+
+We install the tool sold in Scenario 1, fix a covered fault and a paid one, get parts from the field, handle a warranty failure, work offline, and run a field change across a fleet.
+
+<a id="s5-scene-5-1a"></a>
+
+### Scene 5.1a - The shipped tool becomes an install (Install lead · Lin Wu, customer)
+
+**Tell:** The shipment confirmation should start the install by itself.
+
+- **Source 5.1/1 - The shipped tool becomes an install**:
+  1. Confirm the shipment of tool 54645
+  2. The install appears on the macro-schedule
+  3. Open its work order: tool, configuration, site, window, warranty
+  - Open: Install macro-schedule, Tool 54645.
+  - **Recap:** The install was created from the shipment, with nothing typed.
+  - POC: 5.1.1. Duration: 3 min.
+
+
+<a id="s5-scene-5-1b"></a>
+
+### Scene 5.1b - AI micro-schedule, released by the lead (Install lead · Lin Wu, customer)
+
+**Tell:** Planning from a long procedure takes days. AI drafts it, and the lead decides.
+
+- **Source 5.1/2 - AI micro-schedule, released by the lead**:
+  1. Build the micro-schedule from the published procedure
+  2. Check the parts, skills, safety and quality points per task
+  3. Release: task work orders and crew bookings
+  - Open: Install work order.
+  - **Recap:** Eight tasks from the procedure, reviewed and released by a person.
+  - POC: 5.1.2. Duration: 4 min.
+  - Run order: after 5.1a.
+
+<a id="s5-scene-5-1c"></a>
+
+### Scene 5.1c - Crew demand to workforce planning (Install lead · Lin Wu, customer)
+
+**Tell:** Workforce planning needs the hours and skills, not a spreadsheet.
+
+- **Source 5.1/3 - Crew demand to workforce planning**:
+  1. Send the labor demand from the install
+  2. See the skills and hours by week in the log
+  - Open: Install work order.
+  - **Recap:** Demand by week and skill went out from the released plan.
+  - POC: 5.1.3. Duration: 1 min.
+  - Run order: after 5.1b.
+
+<a id="s5-scene-5-1d"></a>
+
+### Scene 5.1d - A task work order carries everything (Install lead · Lin Wu, customer)
+
+**Tell:** Each crew needs the whole job, not only a date.
+
+- **Source 5.1/4 - A task work order carries everything**:
+  1. Open a task from the schedule
+  2. See the tool, configuration, as-shipped parts list, procedure and warranty
+  - Open: Install work order.
+  - **Recap:** Parent and task work orders all carry the same facts.
+  - POC: 5.1.4. Duration: 1 min.
+  - Run order: after 5.1c.
+
+<a id="s5-scene-5-1e"></a>
+
+### Scene 5.1e - Lin follows the install (Install lead · Lin Wu, customer)
+
+**Tell:** The customer asks to follow the install in the portal.
+
+- **Source 5.1/5 - Lin follows the install**:
+  1. Add a case for visibility only
+  2. Lin sees it in MyLam
+  - Open: Install work order, MyLam.
+  - **Recap:** The customer can follow along; the work and its coverage are unchanged.
+  - POC: 5.1.E3. Duration: 1 min.
+  - Run order: after 5.1d.
+
+<a id="s5-scene-5-1f"></a>
+
+### Scene 5.1f - The customer moves the date (Install lead · Lin Wu, customer)
+
+**Tell:** Now the customer changes the move-in date.
+
+- **Source 5.1/6 - The customer moves the date**:
+  1. Change the move-in date
+  2. Review the proposed shift and its conflicts
+  3. Approve: work orders and bookings move together
+  - Open: Install work order, Install macro-schedule.
+  - **Recap:** One approval moved the tasks and their crew; the step waiting for the kit kept its date.
+  - POC: 5.1.E1. Duration: 1 min.
+  - Run order: after 5.1e.
+
+<a id="s5-scene-5-1g"></a>
+
+### Scene 5.1g - A task slips (Install lead · Lin Wu, customer)
+
+**Tell:** Work has started and one task needs two more days. The plan should adjust, not start over.
+
+- **Source 5.1/7 - A task slips**:
+  1. Move the facilities hook-up by two days
+  2. The platform proposes a re-plan
+  3. The lead approves it
+  - Open: Install work order.
+  - **Recap:** Proposed, checked and approved; nothing moved silently.
+  - POC: 5.1.5. Duration: 2 min.
+  - Run order: after 5.1f.
+
+<a id="s5-scene-5-1h"></a>
+
+### Scene 5.1h - A short part arrives (Install lead · Lin Wu, customer)
+
+**Tell:** One part was short before shipment.
+
+- **Source 5.1/8 - A short part arrives**:
+  1. See the short part, its date and the task it affects
+  2. Receive the part
+  3. A rule creates the work order to fit it
+  - Open: Install work order.
+  - **Recap:** The shortage was visible early, and its arrival created the work.
+  - POC: 5.1.E2. Duration: 1 min.
+  - Run order: after 5.1g.
+
+<a id="s5-scene-5-1i"></a>
+
+### Scene 5.1i - End of the install: acceptance (Install lead · Lin Wu, customer)
+
+**Tell:** Is what we installed what we shipped?
+
+- **Source 5.1/9-10 - End of the install: acceptance**:
+  1. Progress against the plan
+  2. Compare the installed configuration with the as-shipped baseline
+  - Open: Install work order.
+  - **Recap:** The configuration was confirmed and recorded in the installed base.
+  - POC: 5.1.5, 5.1.6. Duration: 1 min.
+  - Run order: after 5.1h.
+
+<a id="s5-scene-5-1j"></a>
+
+### Scene 5.1j - Service report and the right signer (Install lead · Lin Wu, customer)
+
+**Tell:** Only the right person may sign for the customer.
+
+- **Source 5.1/11 - Service report and the right signer**:
+  1. Generate the service report
+  2. The wrong signer is refused
+  3. The Equipment Manager signs, and the install closes
+  - Open: Install work order.
+  - **Recap:** Signed by the right person; the install and its tasks closed together.
+  - POC: 5.1.7. Duration: 2 min.
+  - Run order: after 5.1i.
+
+<a id="s5-scene-5-2a"></a>
+
+### Scene 5.2a - Alarm, case and proposed work order (Service coordinator · Field engineer)
+
+**Tell:** Tool 21345 raises an alarm, and the same alarm arrives twice.
+
+- **Source 5.2/1 - Alarm, case and proposed work order**:
+  1. Raise the alarm on the tool
+  2. The coordinator reviews and accepts the one case
+  3. AI proposes the work order; the coordinator accepts it
+  - Open: Tool 21345.
+  - **Recap:** Two alarms, one case, and two separate human decisions.
+  - POC: 5.2.1, 5.2.E1. Duration: 4 min.
+  - Run order: after 5.1j.
+
+<a id="s5-scene-5-2b"></a>
+
+### Scene 5.2b - Work order with coverage at creation (Service coordinator · Field engineer)
+
+**Tell:** Who pays should be clear before anyone travels.
+
+- **Source 5.2/2 - Work order with coverage at creation**:
+  1. Open the work order
+  2. See category, priority, contract and coverage
+  - Open: Alarm work order.
+  - **Recap:** Covered, and the customer pays nothing, known from the start.
+  - POC: 5.2.2. Duration: 1 min.
+  - Run order: after 5.2a.
+
+<a id="s5-scene-5-2c"></a>
+
+### Scene 5.2c - Why this engineer (Service coordinator · Field engineer)
+
+**Tell:** The best-placed engineer isn't always allowed on the job.
+
+- **Source 5.2/3 - Why this engineer**:
+  1. See who was chosen and who was ruled out, with reasons
+  2. The lifting cobot is booked with the engineer
+  3. An override to an ineligible engineer is blocked
+  - Open: Alarm case, Alarm work order.
+  - **Recap:** Export control, site badge and skills are enforced, also on an override.
+  - POC: 5.2.3, 5.2.E2. Duration: 2 min.
+  - Run order: after 5.2b.
+
+<a id="s5-scene-5-2d"></a>
+
+### Scene 5.2d - The work package (Service coordinator · Field engineer)
+
+**Tell:** The engineer should arrive prepared.
+
+- **Source 5.2/4 - The work package**:
+  1. Configuration and as-maintained parts list
+  2. Service history, procedures and safety content
+  - Open: Alarm work order.
+  - **Recap:** Everything for the job is on the work order.
+  - POC: 5.2.4. Duration: 1 min.
+  - Run order: after 5.2c.
+
+<a id="s5-scene-5-2e"></a>
+
+### Scene 5.2e - Check-in confirms coverage (Service coordinator · Field engineer)
+
+**Tell:** Coverage can change between booking and arrival.
+
+- **Source 5.2/5 - Check-in confirms coverage**:
+  1. Check in at the tool
+  2. Coverage is checked again before work starts
+  - Open: Alarm work order.
+  - **Recap:** Coverage was confirmed at the point of service.
+  - POC: 5.2.5. Duration: 1 min.
+  - Run order: after 5.2d.
+
+<a id="s5-scene-5-2f"></a>
+
+### Scene 5.2f - Knowledge and expert help (Service coordinator · Field engineer)
+
+**Tell:** The engineer has a question, then a problem the procedure doesn't solve.
+
+- **Source 5.2/6 - Knowledge and expert help**:
+  1. Ask a question and get an answer with its source
+  2. Escalate to product support with the full context
+  3. The expert's answer returns to the work order
+  - Open: Alarm work order.
+  - **Recap:** Cited answers first, then a real expert, all on the record.
+  - POC: 5.2.6, 5.2.E4. Duration: 2 min.
+  - Run order: after 5.2e.
+
+<a id="s5-scene-5-2g"></a>
+
+### Scene 5.2g - Work beyond the coverage (Service coordinator · Field engineer)
+
+**Tell:** The engineer finds extra work that the contract doesn't cover.
+
+- **Source 5.2/7 - Work beyond the coverage**:
+  1. Report the scope change
+  2. It is held for approval
+  3. The customer's PO releases the extra work
+  - Open: Alarm work order.
+  - **Recap:** Extra work waited for approval and the customer's PO.
+  - POC: 5.2.E3. Duration: 2 min.
+  - Run order: after 5.2f.
+
+<a id="s5-scene-5-2h"></a>
+
+### Scene 5.2h - Shift pass-down (Service coordinator · Field engineer)
+
+**Tell:** The shift ends before the job does.
+
+- **Source 5.2/8 - Shift pass-down**:
+  1. AI drafts the pass-down from the work done
+  2. The engineer edits and confirms it
+  3. The next engineer is booked and starts from it
+  - Open: Alarm work order.
+  - **Recap:** Nothing was lost between shifts, and useful lessons were captured.
+  - POC: 5.2.E5. Duration: 2 min.
+  - Run order: after 5.2g.
+
+<a id="s5-scene-5-2i"></a>
+
+### Scene 5.2i - One debrief updates everything (Service coordinator · Field engineer)
+
+**Tell:** The engineer should write the debrief once.
+
+- **Source 5.2/9 - One debrief updates everything**:
+  1. Submit the debrief
+  2. See each system it updated
+  3. One uncertain change waits for the data steward
+  - Open: Alarm work order.
+  - **Recap:** One debrief, every record updated, and the doubtful change reviewed by a person.
+  - POC: 5.2.7, 5.2.E6, 5.2.E7. Duration: 3 min.
+  - Run order: after 5.2h.
+
+<a id="s5-scene-5-3a"></a>
+
+### Scene 5.3a - Lin asks in MyLam (Lin Wu, customer · Service coordinator)
+
+**Tell:** Lin needs service on tool 12545.
+
+- **Source 5.3/1 - Lin asks in MyLam**:
+  1. Request service in the portal
+  2. She is told straight away that it's billable
+  - Open: MyLam.
+  - **Recap:** Her request opened a case, with coverage already checked.
+  - POC: 5.3.1. Duration: 2 min.
+  - Run order: after 5.2i.
+
+<a id="s5-scene-5-3b"></a>
+
+### Scene 5.3b - Accept and propose (Lin Wu, customer · Service coordinator)
+
+**Tell:** The coordinator takes over the request.
+
+- **Source 5.3/2 - Accept and propose**:
+  1. Review and accept the case
+  2. AI proposes the work order and explains why it isn't covered
+  - Open: Lin's case.
+  - **Recap:** A work order without a contract, with the reasons on record.
+  - POC: 5.3.1. Duration: 1 min.
+  - Run order: after 5.3a.
+
+<a id="s5-scene-5-3c"></a>
+
+### Scene 5.3c - Held until the customer authorizes (Lin Wu, customer · Service coordinator)
+
+**Tell:** Billable work should not start on a promise.
+
+- **Source 5.3/3 - Held until the customer authorizes**:
+  1. See the estimate and the hold
+  2. Try to book: refused
+  3. The estimate went to Lin by email
+  - Open: Lin's work order.
+  - **Recap:** Held means held: nobody can book it yet.
+  - POC: 5.3.2. Duration: 2 min.
+  - Run order: after 5.3b.
+
+<a id="s5-scene-5-3d"></a>
+
+### Scene 5.3d - Lin authorizes (Lin Wu, customer · Service coordinator)
+
+**Tell:** Lin approves with her PO and a cost limit.
+
+- **Source 5.3/4 - Lin authorizes**:
+  1. Authorize the estimate in MyLam
+  2. The hold lifts and the engineer is booked
+  - Open: MyLam, Lin's work order.
+  - **Recap:** PO, limit, who and when are on the work order.
+  - POC: 5.3.2. Duration: 2 min.
+  - Run order: after 5.3c.
+
+<a id="s5-scene-5-3e"></a>
+
+### Scene 5.3e - Extra scope declined (Lin Wu, customer · Service coordinator)
+
+**Tell:** The engineer finds a worn part that costs far more than the limit.
+
+- **Source 5.3/5 - Extra scope declined**:
+  1. Report the scope change: over the limit, so it's held
+  2. Lin sees the revised estimate and declines
+  3. The declined line stays on record
+  - Open: Lin's work order, MyLam.
+  - **Recap:** The customer decided, and the decision is on the work order.
+  - POC: 5.3.E2. Duration: 2 min.
+  - Run order: after 5.3d.
+
+<a id="s5-scene-5-3f"></a>
+
+### Scene 5.3f - Debrief, billing and signature (Lin Wu, customer · Service coordinator)
+
+**Tell:** Capture the work once, and bill it only when it's signed.
+
+- **Source 5.3/6 - Debrief, billing and signature**:
+  1. Submit the debrief: SAP gets the request with a billing block
+  2. Lin signs the report in MyLam
+  3. The work order and case close, and the block lifts
+  - Open: Lin's work order, MyLam.
+  - **Recap:** Settled at debrief, signed by the customer, then billed.
+  - POC: 5.3.3, 5.3.4. Duration: 2 min.
+  - Run order: after 5.3e.
+
+<a id="s5-scene-5-3g"></a>
+
+### Scene 5.3g - Missing contract link (Lin Wu, customer · Service coordinator)
+
+**Tell:** Unclear coverage is not the same as no coverage.
+
+- **Source 5.3/7 - Missing contract link**:
+  1. A request on tool 33671, whose contract link is missing
+  2. The work order is flagged for entitlement review
+  3. The coordinator links the contract, and it proceeds
+  - Open: Case SR-5302.
+  - **Recap:** A data gap was fixed by a person, not billed to the customer.
+  - POC: 5.3.E1. Duration: 2 min.
+  - Run order: after 5.3f.
+
+<a id="s5-scene-5-4a"></a>
+
+### Scene 5.4a - Check the parts and request them (Field engineer)
+
+**Tell:** The tool is down, and one of the parts has been superseded.
+
+- **Source 5.4/1 - Check the parts and request them**:
+  1. Check both parts: price, stock and successor
+  2. Request them once, as machine down
+  3. The request becomes a spares case
+  - Open: Work order 34560.
+  - **Recap:** The successor was ordered, with the tool and job already filled in.
+  - POC: 5.4.1, 5.4.2, 5.4.E1, 5.4.E2. Duration: 3 min.
+  - Run order: after 5.3g.
+
+<a id="s5-scene-5-4b"></a>
+
+### Scene 5.4b - Order status and commit date (Field engineer)
+
+**Tell:** The engineer needs to know when the parts arrive.
+
+- **Source 5.4/2 - Order status and commit date**:
+  1. Refresh the order status
+  2. Open the parts case linked to the work order
+  - Open: Work order 34560.
+  - **Recap:** Order number and delivery date are on the work order.
+  - POC: 5.4.3. Duration: 1 min.
+  - Run order: after 5.4a.
+
+<a id="s5-scene-5-4c"></a>
+
+### Scene 5.4c - Debrief, core return and closure (Field engineer)
+
+**Tell:** The parts are fitted. Now the records and the old pump.
+
+- **Source 5.4/3 - Debrief, core return and closure**:
+  1. Submit the debrief: the installed base updates by rule
+  2. Closing is refused while the core return is open
+  3. Receive the core, then close
+  - Open: Work order 34560.
+  - **Recap:** The rule, not memory, made sure the old part came back.
+  - POC: 5.4.4, 5.4.E3, 5.4.E4. Duration: 4 min.
+  - Run order: after 5.4b.
+
+<a id="s5-scene-5-5a"></a>
+
+### Scene 5.5a - Work order created at the tool (Resident engineer · Warranty administrator)
+
+**Tell:** The engineer is standing at the tool when it fails.
+
+- **Source 5.5/1 - Work order created at the tool**:
+  1. Create the work order on the tool
+  2. Warranty coverage is decided at creation
+  - Open: Tool 54645.
+  - **Recap:** Created and assigned at the tool, with no case.
+  - POC: 5.5.1. Duration: 2 min.
+  - Run order: after 5.4c.
+
+<a id="s5-scene-5-5b"></a>
+
+### Scene 5.5b - Parts, labor and the split (Resident engineer · Warranty administrator)
+
+**Tell:** One visit can hold both warranty and billable work.
+
+- **Source 5.5/2 - Parts, labor and the split**:
+  1. Add the parts used
+  2. Capture labor, travel and expenses
+  3. Each line shows warranty or billable, and why
+  - Open: Warranty work order.
+  - **Recap:** Warranty and billable were separated during the work.
+  - POC: 5.5.2. Duration: 3 min.
+  - Run order: after 5.5a.
+
+<a id="s5-scene-5-5c"></a>
+
+### Scene 5.5c - One debrief raises the claim (Resident engineer · Warranty administrator)
+
+**Tell:** The part failed early, so quality needs to know.
+
+- **Source 5.5/3 - One debrief raises the claim**:
+  1. Submit the debrief
+  2. It raises the claim and the non-conformance
+  3. Open the claim: part, serial, failure and labor
+  - Open: Warranty work order.
+  - **Recap:** One debrief raised the claim and informed quality.
+  - POC: 5.5.3, 5.5.4, 5.5.E1. Duration: 2 min.
+  - Run order: after 5.5b.
+
+<a id="s5-scene-5-5d"></a>
+
+### Scene 5.5d - Validate and close the claim (Resident engineer · Warranty administrator)
+
+**Tell:** The warranty administrator decides on what was really used.
+
+- **Source 5.5/4 - Validate and close the claim**:
+  1. Validate: partially covered
+  2. See the decision for each line
+  3. Post the credit and close the claim
+  - Open: Claim WC-5501.
+  - **Recap:** Credit for what's covered; the rest routed to billing, with an owner.
+  - POC: 5.5.3, 5.5.4, 5.5.E1. Duration: 2 min.
+  - Run order: after 5.5c.
+
+<a id="s5-scene-5-5e"></a>
+
+### Scene 5.5e - Sign-off and the other core rule (Resident engineer · Warranty administrator)
+
+**Tell:** The old part is under a quality investigation, so its return follows another rule.
+
+- **Source 5.5/5 - Sign-off and the other core rule**:
+  1. Closing without a signature is refused
+  2. The Equipment Manager signs
+  3. The core return stays open as a follow-up
+  - Open: Warranty work order.
+  - **Recap:** Closed with a signature, and the follow-up is still tracked.
+  - POC: 5.5.4. Duration: 2 min.
+  - Run order: after 5.5d.
+
+<a id="s5-scene-5-aa"></a>
+
+### Scene 5.Aa - The package on the device (Field engineer, phone and iPad)
+
+**Tell:** The device should hold this job, not the whole system.
+
+- **Source 5.A/1 - The package on the device**:
+  1. The offline profile that defines what is stored
+  2. The job on the phone and the iPad
+  - Open: Work order 34590.
+  - **Recap:** Scoped to the engineer and the job, and configurable.
+  - POC: 5.A.1, 5.A.1b, 5.2.4. Duration: 2 min.
+  - Run order: after 5.5e.
+
+<a id="s5-scene-5-ab"></a>
+
+### Scene 5.Ab - Really offline (Field engineer, phone and iPad)
+
+**Tell:** Airplane mode on.
+
+- **Source 5.A/2 - Really offline**:
+  1. The app still opens the job
+  2. Tasks and the procedure open offline
+  - Open: None; continue on the disconnected physical device..
+  - **Recap:** The job and its knowledge are on the device.
+  - POC: 5.A.2, 5.A.4. Duration: 2 min.
+  - Run order: after 5.Aa.
+
+<a id="s5-scene-5-ac"></a>
+
+### Scene 5.Ac - Work offline (Field engineer, phone and iPad)
+
+**Tell:** The engineer does the whole job without a signal.
+
+- **Source 5.A/3 - Work offline**:
+  1. Start work and complete the tasks
+  2. Record parts, a note, a photo and feedback
+  3. Capture the customer's signature
+  - Open: None; continue on the disconnected physical device..
+  - **Recap:** Time, parts, notes and sign-off were all captured offline.
+  - POC: 5.A.3. Duration: 3 min.
+  - Run order: after 5.Ab.
+
+<a id="s5-scene-5-ad"></a>
+
+### Scene 5.Ad - The office changes the same job (Field engineer, phone and iPad)
+
+**Tell:** Meanwhile, the coordinator adds an instruction.
+
+- **Source 5.A/4 - The office changes the same job**:
+  1. Change the work order in the office
+  2. The online phone has it; the offline iPad doesn't
+  - Open: Work order 34590.
+  - **Recap:** Two people changed the same job.
+  - POC: 5.A.E1. Duration: 2 min.
+  - Run order: after 5.Ac.
+
+<a id="s5-scene-5-ae"></a>
+
+### Scene 5.Ae - Reconnect and sync (Field engineer, phone and iPad)
+
+**Tell:** Airplane mode off.
+
+- **Source 5.A/5 - Reconnect and sync**:
+  1. The work syncs, and the conflict is shown
+  2. The engineer reads the new line and signs off again
+  3. The audit history shows both people
+  - Open: Work order 34590.
+  - **Recap:** Both changes were kept, each one once.
+  - POC: 5.A.4, 5.A.E1. Duration: 2 min.
+  - Run order: after 5.Ad.
+
+<a id="s5-scene-5-fa"></a>
+
+### Scene 5.Fa - The notice (Field change coordinator)
+
+**Tell:** The notice says what to fix, but not which customers have it.
+
+- **Source 5.F/1 - The notice**:
+  1. The problem, the fix and which tools need it
+  - Open: Notice PCN-6001.
+  - **Recap:** One notice, with clear criteria.
+  - POC: 5.F.1. Duration: 1 min.
+  - Run order: after 5.Ae.
+
+<a id="s5-scene-5-fb"></a>
+
+### Scene 5.Fb - Find and rank the tools (Field change coordinator)
+
+**Tell:** Which tools have the old part today?
+
+- **Source 5.F/2 - Find and rank the tools**:
+  1. Check the installed base against the notice
+  2. Rank the affected tools by criticality and risk
+  - Open: Notice PCN-6001.
+  - **Recap:** Three tools need it, most urgent first; a tool without data is flagged.
+  - POC: 5.F.1, 5.F.2, 5.F.E2. Duration: 2 min.
+  - Run order: after 5.Fa.
+
+<a id="s5-scene-5-fc"></a>
+
+### Scene 5.Fc - Ask the customer (Field change coordinator)
+
+**Tell:** The fab decides when a tool can go down.
+
+- **Source 5.F/3 - Ask the customer**:
+  1. Send one notice per customer
+  2. Read the date for each tool from the reply
+  3. Confirm the dates
+  - Open: Notice PCN-6001.
+  - **Recap:** Every tool has a date the customer gave.
+  - POC: 5.F.3. Duration: 2 min.
+  - Run order: after 5.Fb.
+
+<a id="s5-scene-5-fd"></a>
+
+### Scene 5.Fd - Create the work (Field change coordinator)
+
+**Tell:** Now the work can be created, without a case for each tool.
+
+- **Source 5.F/4 - Create the work**:
+  1. Create one work order per tool, on its confirmed date
+  - Open: Notice PCN-6001.
+  - **Recap:** Work orders with the kit, the plan and the date.
+  - POC: 5.F.4. Duration: 1 min.
+  - Run order: after 5.Fc.
+
+<a id="s5-scene-5-fe"></a>
+
+### Scene 5.Fe - Prove it's done (Field change coordinator)
+
+**Tell:** Done means proven, not ticked off.
+
+- **Source 5.F/5 - Prove it's done**:
+  1. Closing without recorded work is refused
+  2. The tool with recorded work is verified and closed
+  3. Compliance and aging update
+  - Open: Notice PCN-6001.
+  - **Recap:** Only a proven fix counts.
+  - POC: 5.F.5, 5.F.E1. Duration: 2 min.
+  - Run order: after 5.Fd.
+
+<a id="s5-closing"></a>
+
+### 5.F - Closing Tell
+
+- One record from sale to field change
+- AI drafts, people decide
+- Lam's rules, shown on every line
+- One debrief updates every system
+
+Recap only the work demonstrated. Open **Scenario 5 measures** for live outcome evidence; targets and seeded examples are not measured results.
+
+### Scenario 5 navigation compatibility
+
+Existing Tell IDs remain available, including `s5.1`, `s5.2`, `s5.3`, `s5.5`, `s5.6` and optional PM `s5.4`; each now points to one corresponding source entry. PM remains **5.X1**, outside field parts. Older Presenter links **5.A1 / 5.A2** resolve to **5.Aa / 5.Ae**; the older campaign links **5.A3 / 5.A4** resolve to **5.Fa / 5.Fc**. New offline scene IDs use the lettered range **5.Aa-5.Ae**, so the old campaign aliases cannot hijack an offline step.
 
 ## §9.7 – Scenario 5 evaluation (p50)
 > **Lam asks:** Lam-defined configuration (work order categories, states, sign-off by contract, rules) and the outcome measures: traceability, case closure, as-maintained update time, re-keying.
