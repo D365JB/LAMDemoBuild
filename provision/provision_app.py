@@ -26,10 +26,11 @@ BPFS = [("e94b7573-a72e-5dc6-8009-713f3987fda1", "lam_strategicopportunityproces
 OOB_SALES_APPS = ["msdynce_saleshub"]
 NS = uuid.UUID("3c2d7e41-0f6a-4b8d-a1e9-6f4b2c8d0e55")
 DEFAULT_ICON = "953b9fac-1e5e-e611-80d6-00155ded156f"  # OOB model-driven app icon web resource
+PRESENTER_URL = "$webresource:lam_/html/presenter.html?v=presenter-hardening-20261215-2"
 
 AREAS = [
     ("home", "Home", [
-        ("home", "Home", [("$webresource:lam_/html/presenter.html", "Presenter"),
+        ("home", "Home", [(PRESENTER_URL, "Presenter"),
                           ("$webresource:lam_/html/commandcenter.html", "Command Center"),
                           ("$webresource:lam_/html/pointake.html", "PO Intake Board")]),
     ]),
@@ -102,12 +103,43 @@ def sitemap_xml(present):
     return "".join(out)
 
 
+def presenter_sitemap(xml):
+    updated, count = re.subn(r'(\bUrl=")\$webresource:lam_/html/presenter\.html(?:\?[^"]*)?(")',
+                             lambda match: match[1] + esc(PRESENTER_URL) + match[2], xml)
+    if not count:
+        raise RuntimeError("The Lam sitemap has no Presenter entry; refusing to replace the navigation.")
+    return updated
+
+
+def refresh_presenter_navigation(api):
+    maps = api.call("GET", f"sitemaps?$select=sitemapid,sitemapxml&$filter=sitemapnameunique eq '{SITEMAP}'",
+                    solution=False)["value"]
+    apps = api.call("GET", f"appmodules?$select=appmoduleid&$filter=uniquename eq '{APP}'", solution=False)["value"]
+    if len(maps) != 1 or len(apps) != 1:
+        raise RuntimeError("Expected one Lam app and sitemap before updating the Presenter link.")
+    sitemap = maps[0]
+    xml = presenter_sitemap(sitemap["sitemapxml"])
+    if xml != sitemap["sitemapxml"]:
+        api.call("PATCH", f"sitemaps({sitemap['sitemapid']})", {"sitemapxml": xml}, solution=False)
+        publish(api, apps[0]["appmoduleid"], f"<sitemaps><sitemap>{sitemap['sitemapid']}</sitemap></sitemaps>")
+    actual = api.call("GET", f"sitemaps({sitemap['sitemapid']})?$select=sitemapxml", solution=False)["sitemapxml"]
+    if actual != xml:
+        raise RuntimeError("Published Presenter navigation did not match the requested cache-busted links.")
+    print("Presenter navigation uses the current release URL; other sitemap entries are unchanged.")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--org", required=True)
+    ap.add_argument("--presenter-only", action="store_true", help="Refresh only existing Presenter URLs; preserve all other navigation")
     a = ap.parse_args()
     ps.SOLUTION = SOLUTION
     api = Api(a.org.rstrip("/"), False)
+    if a.presenter_only:
+        from webresource_release import validate_source
+        validate_source(a.org, [])
+        refresh_presenter_navigation(api)
+        return
 
     pub = api.call("GET", "publishers?$select=publisherid&$filter=uniquename eq 'lamresearchdemo'", solution=False)["value"][0]
     if not api.call("GET", f"solutions?$select=solutionid&$filter=uniquename eq '{SOLUTION}'", solution=False)["value"]:

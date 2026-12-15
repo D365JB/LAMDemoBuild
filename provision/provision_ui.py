@@ -77,6 +77,13 @@ def gid(*parts):
 
 
 def upload_webresources(api, dry):
+    if not dry:
+        from webresource_release import validate_source
+        validate_source(api.org, [
+            os.path.relpath(os.path.join(base, f), WR_DIR).replace("\\", "/")
+            for base, _, files in os.walk(WR_DIR) for f in files
+            if os.path.splitext(f)[1].lower() in WR_TYPES
+        ])
     names = []
     for base, _, files in os.walk(WR_DIR):
         for f in files:

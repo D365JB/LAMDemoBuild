@@ -32,6 +32,9 @@
   .tile .l { font-size: 12px; color: var(--ink3); margin-top: 2px; }
   pre.f { white-space: pre-wrap; font-family: Consolas, monospace; font-size: 12px; margin: 6px 0 0; background: #f7f8fa; padding: 8px 10px; border-radius: 6px; max-height: 240px; overflow: auto; }
   .note { font-size: 12.5px; color: var(--ink3); margin-top: 8px; }
+  .mdm-section { margin-top: 12px; }
+  .mdm-section h2 { margin: 0 0 8px; font-size: 15px; }
+  .mdm-table { overflow-x: auto; }
   .tg { cursor: pointer; user-select: none; display: inline-block; width: 14px; color: var(--ink3); }
   tr.det > td { background: #f7f8fa; padding: 10px 14px 12px 30px; }
   tr.det h4 { margin: 4px 0 6px; font-size: 13px; }
@@ -44,14 +47,16 @@
   <div class="lk-muted" id="lead"></div></div></div>
   <div class="tabs" id="tabs"></div></div>
 <div id="out"><div class="lk-card" style="margin-top:12px"><div class="lk-shimmer"></div></div></div>
-<script src="lamkit.js"></script>
+<script src="lamkit.js?v=service-evidence-1"></script>
+<script src="proposal_evidence.js?v=proposal-evidence-20261215"></script>
+<script src="customermaster.js"></script>
 <script>
 var D = LK.data(), TAB = D.tab || "rollup", RID = (LK.recordId() || "").replace(/[{}]/g, "").toLowerCase();
 var BK = { Received: 520000000, Validating: 520000001, Held: 520000002, Booked: 520000003, Released: 520000004 };
 var LAMCAT = { 100000001: "Pipeline", 100000002: "Upside", 100000003: "Commit", 100000004: "Omitted", 100000005: "Won", 100000006: "Lost" };
 var RFQ = ["23456", "12345"], WB_RFQ = 19850000;
 var TABS = [["rollup", "Roll-up & forecast"], ["tools", "Tool A / Tool B"], ["proposal", "Proposal & line prices"], ["approvals", "Thresholds & stage gates"],
-  ["contract", "Contract prices & Icertis"], ["customer", "Customer master (MDM)"], ["runsheet", "PO run sheet"], ["orders", "Orders & measures"],
+  ["contract", "Services, coverage & Icertis"], ["customer", "Customer master (MDM)"], ["runsheet", "PO run sheet"], ["orders", "Orders & measures"],
   ["spec", "Spec confidentiality"], ["dataset", "PDF data set"]];
 /* the ten Scene 1.1g POs: use case, accepted quote version, starting snapshot and expected match (the run sheet) */
 var RUN = [
@@ -95,7 +100,7 @@ function curQuotes(fams, sel) {
 function vid(qt, fam) { return qt ? qt.lam_quoteversionid : fam + "_v?"; }
 function tone(st) { st = String(st || ""); return /Approved|Booked|Released|Commit|Won|Active|Clear|Done|Completed|No duplicate/.test(st) ? "ok" : /Held|Rejected|Blocked|Failed|Duplicate/.test(st) ? "warn" : "info"; }
 document.addEventListener("click", function (ev) {
-  var a = ev.target.closest && ev.target.closest("a.lnk"); if (a) { LK.open(a.getAttribute("data-e"), a.getAttribute("data-i")); return; }
+  var a = ev.target.closest && ev.target.closest("a.lnk"); if (a) { ev.preventDefault(); LK.open(a.getAttribute("data-e"), a.getAttribute("data-i")); return; }
   var t = ev.target.closest && ev.target.closest(".tg"); if (t) { poToggle(t); return; }
   var b = ev.target.closest && ev.target.closest(".tabs button"); if (b) { go(b.getAttribute("data-t")); }
 });
@@ -193,7 +198,7 @@ function vTools() {
       if (rep) {
         h += card("<h3>Configuration A replicated at a new site: " + lnk("opportunity", rep.opportunityid, rep.name) + "</h3><table><tr><th>Transaction</th><th>Name</th><th>Site</th></tr>" +
           repk.map(function (k) { return "<tr><td>" + lnk("opportunity", k.opportunityid, k.lam_oppid) + "</td><td>" + E(k.name) + "</td><td>" + E(fv(k, "_lam_functionallocation_value")) + "</td></tr>"; }).join("") + "</table>" +
-          '<div class="note">Fab 2 is a new site for Customer 1 (no installed tools yet). The Fab 1 process is replicated there under strategic opportunity 90002, and Tool B (FID 23477) is pursued there under 90006.</div>');
+          '<div class="note">Fab 2 is a new site for Customer 1 (no installed tools yet). The Fab 1 process is replicated there under strategic opportunity 90002. Tool B (FID 23477) is pursued under 90008; the independent stage-gate example uses FID 23488 under 90006.</div>');
       }
       out(h);
     }).catch(fail);
@@ -201,48 +206,16 @@ function vTools() {
 
 /* ---------- proposal & line prices ---------- */
 function vProposal() {
-  head("Deal 70001 · combined proposal", "One proposal, every line with its prices and its transaction", "Target, offered rounds and final price on each line, with the override approver and reason; each line links to its transactional opportunity.");
-  Promise.all([opp("70001"), one("opportunity", "?$select=lam_proposalid,lam_proposalround,lam_proposalquotes,lam_proposalreleased,lam_dealstatus,lam_approveddealvalue,lam_approvalroute&$filter=lam_oppid eq '70001'"),
-    curQuotes(["400123", "400124", "400160"], "lam_releaseddate,totalamount"),
-    q("incident", "?$select=lam_caseid,lam_approvalstatus,lam_approvedprice,_lam_quotedetail_value,_lam_opportunity_value&$filter=startswith(lam_caseid,'NSR-')")])
-    .then(function (r) {
-      var deal = r[0], d = r[1] || {}, quotes = r[2].filter(Boolean), nsr = r[3];
-      return Promise.all(quotes.map(function (qt) {
-        return q("quotedetail", "?$select=quotedetailid,lineitemnumber,lam_coveredtool,lam_toolconfiguration,lam_equipmentids,lam_listprice,lam_targetprice,lam_targetpricesource,lam_offeredprice,lam_finalprice,lam_pricerounds,lam_overrideapprover,lam_pricereason,lam_creditamount,_lam_lineopportunity_value&$filter=_quoteid_value eq " + qt.quoteid + "&$orderby=lineitemnumber")
-          .then(function (ls) { qt.lines = ls; return qt; });
-      })).then(function (qs) { return [deal, d, qs, nsr]; });
-    }).then(function (r) {
-      var deal = r[0], d = r[1], qs = r[2], nsr = r[3];
-      function fam(f) { return qs.filter(function (x) { return x.lam_quoteversionid.indexOf(f + "_v") === 0; })[0]; }
-      var qA = fam("400123"), qS = fam("400124"), qB = fam("400160"), live = qs.map(function (x) { return "Quote " + x.lam_quoteversionid; }).join("; ");
-      var h = card('<div class="lk-eyebrow">Proposal</div><h3>' + E(d.lam_proposalid || "PR-7001") + " · round " + E(d.lam_proposalround || "-") + " · " + (deal ? lnk("opportunity", deal.opportunityid, deal.name) : "Deal 70001") + "</h3>" + kv([
-        ["Quotes in the proposal (current versions)", "<b>" + E(live || "-") + "</b>" + (d.lam_proposalquotes && d.lam_proposalquotes !== live ? '<div class="lk-small lk-muted">Deal record lists: ' + E(d.lam_proposalquotes) + "</div>" : "")],
-        ["Deal status", pill(fv(d, "lam_dealstatus") || "-", tone(fv(d, "lam_dealstatus")))],
-        ["Released to the customer", E(d.lam_proposalreleased || "after deal approval")], ["Approved deal value", M(d.lam_approveddealvalue)]]) +
-        '<div class="note">PR-7001 = Quote ' + E(vid(qA, "400123")) + " (Tool A + NSR-3101 line) + Quote " + E(vid(qS, "400124")) + " (services contract), round 2. Each quote shows its primary version. " + (qA && qS ? pill("both quotes present", "ok") : "") +
-        " In Scene 1.8 Tool B's first-of-kind quote " + E(vid(qB, "400160")) + " is added to the same proposal, so the customer gets one document for both tools and the services.</div>");
-      var rows = "";
-      qs.forEach(function (qt) {
-        qt.lines.forEach(function (l) {
-          var rounds = (l.lam_pricerounds || "").split(";").map(function (x) { return x.trim(); }).filter(Boolean);
-          var n = nsr.filter(function (c) { return c._lam_quotedetail_value === l.quotedetailid; })[0] ||
-            nsr.filter(function (c) { return c.lam_caseid && (l.lam_pricereason || "").indexOf(c.lam_caseid) >= 0; })[0];
-          var lo = l._lam_lineopportunity_value || qt._opportunityid_value, lon = l._lam_lineopportunity_value ? fv(l, "_lam_lineopportunity_value") : fv(qt, "_opportunityid_value");
-          rows += "<tr><td>" + lnk("quote", qt.quoteid, qt.lam_quoteversionid) + " / " + E(l.lineitemnumber) + "</td><td>" + lnk("opportunity", lo, lon || "-") + "</td><td>" +
-            E(l.lam_coveredtool || l.lam_equipmentids || l.lam_toolconfiguration || "-") + '</td><td class="n">' + M(l.lam_listprice) + '</td><td class="n">' + M(l.lam_targetprice) +
-            '</td><td class="n">' + E((rounds[0] || "-").replace(/^Round 1:\s*/, "")) + '</td><td class="n">' + E((rounds[1] || "-").replace(/^Round 2:\s*/, "")) +
-            '</td><td class="n">' + M(l.lam_offeredprice) + '</td><td class="n"><b>' + M(l.lam_finalprice) + "</b></td><td>" + E(l.lam_overrideapprover || "-") + "</td><td>" + E(l.lam_pricereason || "-") +
-            "</td><td>" + (n ? E(n.lam_caseid) + " " + pill(fv(n, "lam_approvalstatus"), tone(fv(n, "lam_approvalstatus"))) + (n.lam_approvedprice ? " " + M(n.lam_approvedprice) : "") : "") + "</td></tr>";
-          if (l.lam_targetpricesource) { rows += '<tr><td></td><td colspan="11" class="lk-small lk-muted">Target source: ' + E(l.lam_targetpricesource) + "</td></tr>"; }
-        });
-      });
-      h += card("<h3>Lines: target, offered by round, final</h3><table><tr><th>Quote / line</th><th>Transactional opportunity (line link)</th><th>Covers</th><th class=\"n\">List</th><th class=\"n\">Target</th><th class=\"n\">Round 1</th><th class=\"n\">Round 2</th><th class=\"n\">Offered</th><th class=\"n\">Final</th><th>Override approver</th><th>Reason</th><th>Non-standard request</th></tr>" + rows + "</table>" +
-        '<div class="note">Service and spares lines are contract-priced (see Contract prices), so they carry a final price only when the contract is quoted; NSR-3101 (approved by the product group at 150,000) sits on ' + E(vid(qA, "400123")) + " line 2 for Tool A, NSR-3102 on " + E(vid(qB, "400160")) + " line 1 for Tool B.</div>");
+  head("Proposal & line prices", "Loading saved proposal", "The saved proposal's exact quote versions and actual opportunity relationships.");
+  return LPR.load(RID).then(function (c) {
+      head("Proposal & line prices", c.record.name, "Complete saved proposal contents; inclusion does not change Deal membership or strategic ownership.");
+      document.getElementById("eb").innerHTML = LPR.link("opportunity", c.record.opportunityid, c.record.name) + " &middot; proposal &amp; line prices";
+      var h = LPR.render(c);
       h += card("<h3>How the lines are linked</h3>" + kv([
         ["Quote line → transaction", "Lookup <b>Line Opportunity</b> (lam_lineopportunity) on every quote line: the tool line points to its FID, the service line to its CID"],
         ["Service → tool it covers", "Lookup <b>Covered Tool Opportunity</b> (lam_coveredtoolopp) on the services transaction, plus Covered tool / Equipment IDs on the line"],
         ["Transaction → strategic", "Lookup <b>Parent Opportunity</b> (lam_parentopportunity); changing the category of the strategic does not touch these links"],
-        ["Transaction → deal", "Lookup <b>Deal</b> (lam_deal): one deal covers the tool and services transactions of the package"],
+        ["Transaction → deal", "Lookup <b>Deal</b> (lam_deal) establishes actual deal membership; a saved proposal quote list alone does not set this lookup"],
         ["PO → transactions", "Each PO line is matched to a quote line, so the booking carries the quote and the line's transaction (lam_quote, lam_opportunity)"],
         ["Order → quote", "The SAP sales order record keeps quoteid + opportunityid; the SAP number comes back on the booking and the order"]]));
       out(h);
@@ -305,60 +278,74 @@ function vApprovals() {
 }
 
 /* ---------- contract prices & Icertis ---------- */
+var SERVICE_VIEW = 0;
+function serviceLine(context, quote, line) {
+  var owner = context.opportunities[line._lam_lineopportunity_value || quote._opportunityid_value];
+  return !!(line._lam_coveredquoteline_value || line.lam_coveredtool || line.lam_equipmentids ||
+    owner && owner.lam_transactiontype === 520000001);
+}
 function vContract() {
-  head("Use case 1.2 · contract", "Contract prices and the Icertis contract call", "Contract 456743 prices on the services quote line, the installed tools they cover, and the Icertis contract-assembly and terms-check calls for the quote.");
-  Promise.all([curQuotes(["400124"]).then(function (x) { return x[0] || null; }), one("msdyn_agreement", "?$select=msdyn_agreementid,msdyn_name,msdyn_systemstatus,msdyn_startdate,msdyn_enddate&$filter=msdyn_name eq '456743'"),
-    opp("12345")]).then(function (r) {
-    var qt = r[0];
-    return Promise.all([qt, r[1], r[2], qt ? q("quotedetail", "?$select=lineitemnumber,lam_contractpriceterms,lam_equipmentids,lam_servicelevel,lam_standardfeatures,lam_optionalfeatures,lam_listprice&$filter=_quoteid_value eq " + qt.quoteid) : [],
-      qt ? q("lam_integrationlog", "?$select=lam_name,lam_operation,lam_logstatus,lam_request,lam_response,lam_businessstate,lam_endpoint,lam_httpstatus,lam_durationms,createdon&$filter=lam_system eq 520000004 and _lam_quote_value eq " + qt.quoteid + "&$orderby=createdon") : []]);
-  }).then(function (r) {
-    var qt = r[0], ag = r[1], o = r[2], ls = r[3], logs = r[4], h = "";
-    ls.forEach(function (l) {
-      var parts = (l.lam_contractpriceterms || "").split("|").map(function (x) { return x.trim(); }).filter(Boolean);
-      h += card("<h3>Contract prices · " + (qt ? lnk("quote", qt.quoteid, qt.lam_quoteversionid) : "") + " line " + E(l.lineitemnumber) + (o ? " · " + lnk("opportunity", o.opportunityid, o.name) : "") + (ag ? " · contract " + lnk("msdyn_agreement", ag.msdyn_agreementid, ag.msdyn_name) : "") + "</h3>" +
-        "<table><tr><th>Part number</th><th class=\"n\">Contract price</th><th class=\"n\">Quantity / year</th><th>On-site consignment</th></tr>" +
-        parts.map(function (p) {
-          var pn = (p.match(/PN\s*([\w-]+)/) || [])[1], pr = (p.match(/price\s*\$?([\d,]+)/i) || [])[1], qy = (p.match(/Qty\/y(?:ea)?r\s*([\d,]+)/i) || [])[1], cs = (p.match(/Consignment:\s*(\w+)/i) || [])[1];
-          return "<tr><td>" + E(pn || p) + '</td><td class="n">' + (pr ? "$" + M(pr.replace(/,/g, "")) : "-") + '</td><td class="n">' + E(qy || "-") + "</td><td>" + E(cs || "-") + "</td></tr>";
-        }).join("") + "</table>" + kv([["Covered installed tools", E(l.lam_equipmentids)], ["Service level", E(l.lam_servicelevel)], ["Standard / optional features", E((l.lam_standardfeatures || "") + (l.lam_optionalfeatures ? " · " + l.lam_optionalfeatures : ""))], ["Contract value", M(l.lam_listprice)]]));
+  head("Use case 1.2 · quoted services", "Quoted services, covered tools and contract status", "Actual service lines on quotes linked to this record. Combined tool-and-service quotes appear first. Contract and Icertis evidence is shown only when linked to the selected quote.");
+  LPR.load(RID, { linkedQuotesOnly: true }).then(function (context) {
+    var quotes = context.quotes.filter(function (qt) { return qt.lines.some(function (line) { return serviceLine(context, qt, line); }); });
+    quotes.sort(function (a, b) {
+      function mixed(qt) { return qt.lines.some(function (line) { return !serviceLine(context, qt, line); }) ? 1 : 0; }
+      return mixed(b) - mixed(a);
     });
-    h += card("<h3>Icertis calls for this quote</h3>" + (logs.length ? logs.map(function (l) {
-      return '<div style="margin-bottom:10px"><b>' + E(l.lam_name) + "</b> " + pill(fv(l, "lam_logstatus"), tone(fv(l, "lam_logstatus"))) + ' <span class="lk-muted lk-small">' + E(l.lam_endpoint) + " · HTTP " + E(l.lam_httpstatus) + " · " + E(l.lam_durationms) + " ms · " + ts(l.createdon) + "</span>" +
-        '<div class="lk-small">' + E(l.lam_businessstate || "") + '</div><div class="grid2"><pre class="f">' + E(l.lam_request) + '</pre><pre class="f">' + E(l.lam_response) + "</pre></div></div>";
-    }).join("") : '<div class="lk-muted">No Icertis call logged for this quote yet.</div>') + '<div class="note">Icertis (simulated endpoint) assembles the contract from the standard template and checks the terms; the request and response are kept on the integration log linked to the quote and the transaction.</div>');
-    out(h);
+    if (!quotes.length) { out(card("<h3>No quoted services found</h3><div>No service lines are linked to this record or its descendants. No unrelated contract example is substituted.</div>")); return; }
+    renderServiceEvidence(context, quotes, quotes[0].quoteid);
   }).catch(fail);
+}
+function renderServiceEvidence(context, quotes, id) {
+  var qt = quotes.filter(function (quote) { return quote.quoteid === id; })[0], request = ++SERVICE_VIEW;
+  if (!qt) { fail(new Error("The selected service quote is not linked to this record.")); return; }
+  out(card('<div class="lk-shimmer"></div>'));
+  Promise.all([
+    LK.get("lam_integrationlog", "?$select=lam_name,lam_operation,lam_logstatus,lam_request,lam_response,lam_businessstate,lam_endpoint,lam_httpstatus,lam_durationms,createdon&$filter=lam_system eq 520000004 and _lam_quote_value eq " + qt.quoteid + "&$orderby=createdon"),
+    qt._lam_agreement_value ? LK.get("msdyn_agreement", "?$select=msdyn_agreementid,msdyn_name,msdyn_systemstatus,msdyn_startdate,msdyn_enddate&$filter=msdyn_agreementid eq " + qt._lam_agreement_value) : []
+  ]).then(function (results) {
+    if (request !== SERVICE_VIEW || TAB !== "contract") { return; }
+    var logs = results[0], agreements = results[1], owner = context.opportunities[qt._opportunityid_value];
+    if (qt._lam_agreement_value && agreements.length !== 1) { throw new Error("The agreement linked to this quote could not be found or accessed."); }
+    var h = card('<label for="serviceQuote"><b>Quote being reviewed</b></label> <select id="serviceQuote">' +
+      quotes.map(function (quote) { return '<option value="' + E(quote.quoteid) + '"' + (quote.quoteid === id ? " selected" : "") + ">" + E(quote.lam_quoteversionid || quote.name) + "</option>"; }).join("") +
+      "</select><h3 style=\"margin-top:12px\">" + lnk("quote", qt.quoteid, qt.lam_quoteversionid || qt.name) + "</h3>" +
+      kv([["Opened from", lnk("opportunity", context.current.opportunityid, context.current.name)],
+        ["Quote owner", owner ? lnk("opportunity", owner.opportunityid, owner.name) : "No opportunity linked"],
+        ["Linked agreement", agreements.length ? lnk("msdyn_agreement", agreements[0].msdyn_agreementid, agreements[0].msdyn_name) : "No agreement linked to this quote"],
+        ["Icertis reference", E(qt.lam_icertisid || "Not recorded on this quote")],
+        ["Icertis terms result", E(qt.lam_icertisresult || "No terms-check result recorded on this quote")],
+        ["SAP service order", E(qt.lam_serviceorderno || "Not recorded on this quote")]]) +
+      '<div class="note">Quoting a service does not prove that its contract has been assembled, signed or activated. This view does not borrow another quote\'s contract or integration history.</div>');
+    qt.lines.filter(function (line) { return serviceLine(context, qt, line); }).forEach(function (line) {
+      var transaction = context.opportunities[line._lam_lineopportunity_value], covered = qt.lines.filter(function (tool) { return tool.quotedetailid === line._lam_coveredquoteline_value; })[0];
+      var price = line.lam_finalprice != null ? line.lam_finalprice : line.priceperunit;
+      h += card("<h3>Service line " + E(line.lineitemnumber) + " · " + E(fv(line, "_productid_value") || line.productdescription || line.description || "Service") + "</h3>" +
+        kv([["Service transaction", transaction ? lnk("opportunity", transaction.opportunityid, (transaction.lam_oppid || "") + " · " + transaction.name) : "No line opportunity linked"],
+          ["Covered tool / configuration", E(line.lam_coveredtool || line.lam_equipmentids || "No covered tool recorded")],
+          ["Covered quote line", covered ? lnk("quotedetail", covered.quotedetailid, "Line " + covered.lineitemnumber + " · " + (fv(covered, "_productid_value") || covered.lam_toolconfiguration || covered.description || "Tool")) : line._lam_coveredquoteline_value ? "Linked line is not present on this quote" : "No covered-line lookup recorded"],
+          ["Quantity", M(line.quantity)], ["Final price / unit", LK.money(price, 1)],
+          ["Line total", LK.money(price == null || line.quantity == null ? null : price * line.quantity, 1)],
+          ["Service level", E(line.lam_servicelevel || "Not recorded on this line")],
+          ["Contract price terms", E(line.lam_contractpriceterms || "Not recorded on this line")],
+          ["Standard / optional features", E([line.lam_standardfeatures, line.lam_optionalfeatures].filter(Boolean).join(" · ") || "Not recorded on this line")]]) +
+        (line.description ? '<div class="note">' + E(line.description) + "</div>" : ""));
+    });
+    h += card("<h3>Icertis calls linked to " + E(qt.lam_quoteversionid || qt.name) + "</h3>" + (logs.length ? logs.map(function (log) {
+      return "<h3>" + E(log.lam_name) + "</h3>" + pill(fv(log, "lam_logstatus"), tone(fv(log, "lam_logstatus"))) +
+        '<div class="note">' + E(log.lam_endpoint) + " · HTTP " + E(log.lam_httpstatus) + " · " + ts(log.createdon) + "</div><div>" + E(log.lam_businessstate) +
+        '</div><div class="grid2"><pre class="f">' + E(log.lam_request) + '</pre><pre class="f">' + E(log.lam_response) + "</pre></div>";
+    }).join("") : "<div>No Icertis call is logged for this quote. Contract assembly and terms approval are not demonstrated by this record.</div>") +
+      '<div class="note">Integration endpoints in this POC are simulated. The request and response must belong to the quote selected above.</div>');
+    out(h);
+    document.getElementById("serviceQuote").onchange = function () { renderServiceEvidence(context, quotes, this.value); };
+  }).catch(function (error) { if (request === SERVICE_VIEW && TAB === "contract") { fail(error); } });
 }
 
 /* ---------- customer master (MDM) ---------- */
 function vCustomer() {
   head("Use case 1.3 · customer master", "New customer requests, minimum data and MDM results", "Every new customer request with the minimum information MDM needs, the duplicate and sanctions results, the account it produced or points to, and the evidence kept.");
-  Promise.all([q("lead", "?$select=leadid,lam_mdmrequestid,companyname,lam_aliases,address1_country,address1_city,lam_requestedby,lam_requesteddate,lam_requeststatus,lam_currentapprover,lam_duplicatecheckresult,lam_sanctionsresult,_lam_duplicateof_value,_parentaccountid_value,createdon&$filter=startswith(lam_mdmrequestid,'NCR-')&$orderby=lam_mdmrequestid"),
-    q("lam_integrationlog", "?$select=lam_name,lam_operation,lam_logstatus,lam_businessstate,createdon,_lam_lead_value&$filter=lam_system eq 520000003&$orderby=createdon desc&$top=50"),
-    q("account", "?$select=accountid,name,lam_mdmid,lam_sapsoldto,statuscode,lam_customerstatus&$filter=lam_mdmid eq '100260' or lam_mdmid eq '100245'"),
-    q("msdyn_functionallocation", "?$select=msdyn_name,lam_partnerid,lam_partnerfunction,_lam_account_value&$filter=lam_partnerfunction ne null&$orderby=msdyn_name"),
-    q("task", "?$select=subject,createdon,statecode,_ownerid_value,_regardingobjectid_value&$filter=contains(subject,'onboarding complete') or contains(subject,'is now Active')&$orderby=createdon desc"),
-    opp("90004")]).then(function (r) {
-    var leads = r[0], logs = r[1], accts = r[2], fls = r[3], tasks = r[4], s4 = r[5], h = "";
-    h += card("<h3>Requests</h3><table><tr><th>Request</th><th>Company (aliases)</th><th>Country / city</th><th>Requested by / on</th><th>Status</th><th>Waiting on</th><th>Duplicate check</th><th>Sanctions</th><th>Account</th><th>Evidence kept</th></tr>" +
-      leads.map(function (l) {
-        var ev = logs.filter(function (x) { return x._lam_lead_value === l.leadid; });
-        var acc = l._lam_duplicateof_value ? "Existing: " + lnk("account", l._lam_duplicateof_value, fv(l, "_lam_duplicateof_value")) : l._parentaccountid_value ? lnk("account", l._parentaccountid_value, fv(l, "_parentaccountid_value")) : "-";
-        return "<tr><td>" + lnk("lead", l.leadid, l.lam_mdmrequestid) + "</td><td><b>" + E(l.companyname) + "</b>" + (l.lam_aliases ? '<div class="lk-small lk-muted">' + E(l.lam_aliases) + "</div>" : "") + "</td><td>" + E([l.address1_country, l.address1_city].filter(Boolean).join(" / ")) +
-          "</td><td>" + E(l.lam_requestedby || "-") + '<div class="lk-small lk-muted">' + E(l.lam_requesteddate || "") + "</div></td><td>" + pill(fv(l, "lam_requeststatus") || "-", tone(fv(l, "lam_requeststatus"))) + "</td><td>" + E(l.lam_currentapprover || "-") +
-          "</td><td>" + E(l.lam_duplicatecheckresult || "-") + "</td><td>" + E(fv(l, "lam_sanctionsresult") || l.lam_sanctionsresult || "-") + "</td><td>" + acc + '</td><td class="lk-small">' + (ev.length ? ev.map(function (x) { return E(x.lam_operation) + " " + ts(x.createdon); }).join("<br>") : "request record + checks on the lead") + "</td></tr>";
-      }).join("") + "</table>" +
-      '<div class="note"><b>Minimum information for a prospect</b> (what the MDM request carries): request ID, legal name, known aliases, country, city, request type (new / existing customer) and the requesting rep. Duplicate (name + aliases) and sanctions/embargo screening run in MDM before a prospect is created. ' +
-      "NCR-2001 is the workbook request that created Customer 1 APAC Ltd. (100245); the demo's new Customer B is <b>NCR-2003 Customer 4 Foundry (100260)</b>, and NCR-2002 is the duplicate that is pointed to 100245.</div>");
-    if (s4) { h += card("<h3>Opportunities opened for the prospect</h3>" + kv([["Strategic opportunity", lnk("opportunity", s4.opportunityid, s4.name)], ["Account", E(fv(s4, "_customerid_value"))], ["Expected value", M(s4.estimatedvalue)]]) + '<div class="note">Transactions FID 23470 and FID 23471 sit under it; a Prospect can be quoted and slotted, but not booked.</div>'); }
-    h += card("<h3>Accounts from MDM</h3><table><tr><th>MDM ID</th><th>Account</th><th>Status</th><th>SAP sold-to</th></tr>" + accts.map(function (a) { return "<tr><td>" + E(a.lam_mdmid) + "</td><td>" + lnk("account", a.accountid, a.name) + "</td><td>" + E(fv(a, "lam_customerstatus") || fv(a, "statuscode")) + "</td><td>" + E(a.lam_sapsoldto || (/Prospect/.test(fv(a, "lam_customerstatus")) ? "not yet (set on activation)" : "290 (see partner functions)")) + "</td></tr>"; }).join("") + "</table>");
-    var mine = fls.filter(function (f) { return accts.some(function (a) { return a.accountid === f._lam_account_value; }); });
-    h += card("<h3>Partner functions mastered in Informatica MDM</h3><table><tr><th>Partner</th><th>Function</th><th>Partner ID</th><th>Account</th></tr>" + mine.map(function (f) { return "<tr><td>" + E(f.msdyn_name) + "</td><td>" + E(fv(f, "lam_partnerfunction")) + "</td><td>" + E(f.lam_partnerid) + "</td><td>" + E(fv(f, "_lam_account_value")) + "</td></tr>"; }).join("") + "</table>" +
-      '<div class="note">Sold-to and ship-to partners come from MDM (distributed to SAP); the PO Intake agent resolves the PO ship-to against these records, e.g. C4-FAB-S1 for Customer 4.</div>');
-    h += card("<h3>Sales rep notified when onboarding completes</h3>" + (tasks.length ? "<table><tr><th>Task</th><th>Assigned to</th><th>Created</th><th>Status</th></tr>" + tasks.map(function (t) { return "<tr><td>" + E(t.subject) + "</td><td>" + E(fv(t, "_ownerid_value")) + "</td><td>" + ts(t.createdon) + "</td><td>" + E(fv(t, "statecode")) + "</td></tr>"; }).join("") + "</table>" : '<div class="lk-muted">No notification yet: it is created when MDM activates the customer (Scene 1.6a step 6).</div>'));
-    out(h);
-  }).catch(fail);
+  LamCustomerMaster.load(document.getElementById("out"));
 }
 
 /* ---------- run sheet ---------- */

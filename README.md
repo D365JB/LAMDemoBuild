@@ -34,6 +34,21 @@ push instead, put `[deploy integration]` in the commit message.
 The workflow signs in as the managed identity `id-lamdemo-github-deploy` (rg-lamdemo-integration; Dataverse application
 user with System Customizer). It trusts only this repository's `main` branch, so branches and pull requests never deploy.
 
+### Presenter, Tell and Evidence release safety
+
+Forge publishers reject stale checkouts and uncommitted release files: commit and push the intended changes, then
+publish from a clean checkout of current `origin/main`. Older workflow snapshots also fail before deployment.
+Presenter, Tell shell and Tell content publish as one bundle; Evidence and `proposal_evidence.js` publish together.
+The targeted publisher refuses conflicting unpublished edits, uses conditional updates, and verifies published bytes.
+Both publishing entry points run the Presenter/Tell and Evidence dependency/rendering tests before changing these bundles.
+
+The approved Scenario 1, 2, 3 and 5 storylines are fingerprinted in `tests/fixtures/presenter-approved.json`;
+intentional narrative changes must update that baseline after review. Keep the corresponding solution copies identical.
+The Presenter sitemap URLs and Tell content use release-specific cache keys. Bump these together for a new screen
+release; `python provision\provision_app.py --org https://forge-lam.crm.dynamics.com --presenter-only` refreshes only
+the existing Presenter navigation links, without rebuilding the app or changing demo data. The current Presenter
+footer shows **Release 2026-12-15.2**. A failed drift check reports differences; it never restores older pages.
+
 ### Opportunity Quick Find
 
 **Lam Opportunity ID** (`lam_oppid`) must remain both a search field and a displayed result column in

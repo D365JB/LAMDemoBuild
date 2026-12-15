@@ -75,6 +75,11 @@ jobs:
         env:
           COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
+          latest=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [ "$GITHUB_SHA" != "$latest" ]; then
+            echo "::error::This run is not current main. Refusing to deploy an older snapshot over Forge."
+            exit 1
+          fi
           if [ "$GITHUB_EVENT_NAME" = "push" ]; then
             base="${{ github.event.before }}"
             git cat-file -e "$base^{commit}" 2>/dev/null || base="$GITHUB_SHA~1"
@@ -140,8 +145,8 @@ jobs:
           client-id: ${{ env.AZURE_CLIENT_ID }}
           tenant-id: ${{ env.AZURE_TENANT_ID }}
           subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
-      - name: Validate Presenter and Tell pages
-        run: node --test tests/presenter.test.js
+      - name: Validate deployment guards
+        run: python -m unittest discover -s tests -p test_webresource_release.py
       - name: Publish web resources
         shell: pwsh
         run: |
@@ -155,6 +160,8 @@ jobs:
             python provision/publish_changed.py --org $env:FORGE_URL --base '${{ needs.plan.outputs.base }}' --head $env:GITHUB_SHA @include
           }
           exit $LASTEXITCODE
+      - name: Refresh cache-busted Presenter navigation without rebuilding the app
+        run: python provision/provision_app.py --org ${{ env.FORGE_URL }} --presenter-only
 
   integration:
     needs: plan

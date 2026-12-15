@@ -96,7 +96,7 @@
       <div class="lk-card" id="ready"></div>
     </details>
     <div style="margin-top:16px" id="scenes"></div>
-    <div class="keys"><span><kbd>1</kbd>&ndash;<kbd>5</kbd> scenario</span><span><kbd>C</kbd> across the platform</span><span><kbd>&uarr;</kbd> <kbd>&darr;</kbd> scene</span><span><kbd>Enter</kbd> open</span><span><kbd>T</kbd> tell story</span><span><kbd>R</kbd> re-check</span></div>
+    <div class="keys"><span><kbd>1</kbd>&ndash;<kbd>5</kbd> scenario</span><span><kbd>C</kbd> across the platform</span><span><kbd>&uarr;</kbd> <kbd>&darr;</kbd> scene</span><span><kbd>Enter</kbd> open</span><span><kbd>T</kbd> tell story</span><span><kbd>R</kbd> re-check</span><span>Release 2026-12-15.2</span></div>
   </div>
 </div>
 <script src="lamkit.js"></script>
@@ -528,7 +528,7 @@
       });
     }, function () { CAN = false; syncBtns(); });
   }
-  function tell(id, k) { window.open("tell.html?v=presenter-restore-20261215#s=" + encodeURIComponent(id) + (k ? "&k=" + k : ""), "lamtell"); }
+  function tell(id, k) { window.open("tell.html?v=presenter-hardening-20261215-2#s=" + encodeURIComponent(id) + (k ? "&k=" + k : ""), "lamtell"); }
   function actName(a) { return a.n === "C" ? "Across the platform" : "Scenario " + a.n; }
   /* Tell stories and tell.html still use the deck numbers (e.g. "4.4\u20134.5"), so match a scene by its PDF ID or its deck ref */
   window.lamShow = function (no) {

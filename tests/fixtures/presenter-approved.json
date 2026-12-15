@@ -1,0 +1,18 @@
+{
+  "1": {
+    "presenter": "c6b484bbac0156e88625b06fe82992f05676b2c06c0faf531535d491f2cbcbf6",
+    "tells": "dab90bda6b391560a37ec4a2a5b1861618de53d1c1159ce8bbcee1309809432f"
+  },
+  "2": {
+    "presenter": "49e7f84521e51c0c012ad9705f949a3b0dce69322ccf8c6e53204a69285f08bc",
+    "tells": "5179fb7f025659400926c629d9de097a8e42965735df679b6471f11f8a730a0a"
+  },
+  "3": {
+    "presenter": "60e9bc29bd77846612c23f3d147bc187aa2144da3df8b8f261779900d872a085",
+    "tells": "7207633e5509a43543a7375bc45282eebeaae2fb5c13f75a3d94063837fc3ece"
+  },
+  "5": {
+    "presenter": "f5feee784b406e93c992b87c21d51d99ca908a52bc563e9597fcd208657ea914",
+    "tells": "cdc213d0ad4cc054b7109aaed9fc97ca8ab529e8d13bc94d62b5f629e5c0f06d"
+  }
+}

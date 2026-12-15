@@ -3,6 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
+const { createHash } = require("node:crypto");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "webresources", "lam_", "html", "presenter.html"), "utf8");
 const script = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
@@ -15,6 +16,7 @@ const fieldSource = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", 
 const sceneTells = tells.filter(story => /^[123]\./.test(story.no));
 const audienceText = story => story.steps.map(step =>
     [step.t, ...step.b.map(bullet => bullet.slice(1, 3).join(" ")), ...(step.kp || []).map(row => row.join(" "))].join(" ")).join(" ");
+const releaseVersion = "presenter-hardening-20261215-2";
 
 async function presenter(agreement = null, quote = null, account = null, reset = null, memory = {}, pageHtml = html) {
     const elements = {}, pages = [], queries = [], notifications = [], navigation = [], writes = [], confirmations = [];
@@ -81,6 +83,30 @@ async function presenter(agreement = null, quote = null, account = null, reset =
             button.onclick({ stopPropagation() {} });
         } };
 }
+
+test("the approved Scenario 1, 2, 3 and 5 storylines cannot silently be replaced by an older copy", async () => {
+    const approved = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures", "presenter-approved.json"), "utf8"));
+    const h = await presenter();
+    const hash = value => createHash("sha256").update(JSON.stringify(value)).digest("hex");
+    for (const no of ["1", "2", "3", "5"]) {
+        const act = h.window.testActs.find(act => act.n === no);
+        assert.equal(hash([act.n, act.t, act.s, act.scenes]), approved[no].presenter, "Scenario " + no + " approved walkthrough");
+        assert.equal(hash(tells.filter(story => story.id === "a" + no || (story.no || "").startsWith(no + "."))),
+            approved[no].tells, "Scenario " + no + " approved Tells and recaps");
+    }
+    for (const [file, solutions] of [
+        ["presenter.html", ["LamCore", "LamSales"]],
+        ["tell.html", ["LamSales"]], ["tell_content.js", ["LamSales"]]
+    ]) {
+        for (const solution of solutions) {
+            assert.deepEqual(fs.readFileSync(path.join(__dirname, "..", "solution", solution, "WebResources", "lam_", "html", file)),
+                fs.readFileSync(path.join(__dirname, "..", "webresources", "lam_", "html", file)),
+                solution + " must not import an older " + file);
+        }
+    }
+    const tellShell = fs.readFileSync(path.join(__dirname, "..", "webresources", "lam_", "html", "tell.html"), "utf8");
+    assert.ok(tellShell.includes("tell_content.js?v=" + releaseVersion));
+});
 
 test("Demo status starts collapsed and stays closed when readiness checks refresh", async () => {
     const h = await presenter();
@@ -354,7 +380,7 @@ test("Scenario 5 mirrors all 44 source entries one-to-one, including exact detai
                 assert.equal(h.window.lamShow(scene.no), true, scene.no);
                 if (scene.tellOnly) {
                     assert.equal(h.pages.at(-1).target, "lamtell", scene.no);
-                    assert.equal(h.pages.at(-1).url, "tell.html?v=presenter-restore-20261215#s=" + encodeURIComponent(scene.tk) + (scene.tellAt ? "&k=" + scene.tellAt : ""));
+                    assert.equal(h.pages.at(-1).url, "tell.html?v=" + releaseVersion + "#s=" + encodeURIComponent(scene.tk) + (scene.tellAt ? "&k=" + scene.tellAt : ""));
                 } else if (scene.device) {
                     assert.match(h.notifications.at(-1), /actual disconnected phone or iPad/);
                     assert.equal(scene.targets.length, 0);
@@ -400,13 +426,13 @@ test("Scenario 5 mirrors all 44 source entries one-to-one, including exact detai
         test("restored Tell content reloads for every scenario even when an older Tell tab is open", async () => {
             const h = await presenter();
             h.key("t");
-            assert.equal(h.pages.at(-1).url, "tell.html?v=presenter-restore-20261215#s=s1.1");
+            assert.equal(h.pages.at(-1).url, "tell.html?v=" + releaseVersion + "#s=s1.1");
             h.key("5");
             h.key("t");
-            assert.equal(h.pages.at(-1).url, "tell.html?v=presenter-restore-20261215#s=a5");
+            assert.equal(h.pages.at(-1).url, "tell.html?v=" + releaseVersion + "#s=a5");
             h.window.lamShow("5.1c");
             h.key("t");
-            assert.equal(h.pages.at(-1).url, "tell.html?v=presenter-restore-20261215#s=s5.1c");
+            assert.equal(h.pages.at(-1).url, "tell.html?v=" + releaseVersion + "#s=s5.1c");
             assert.equal(h.pages.at(-1).target, "lamtell");
             assert.deepEqual(h.writes, []);
         });
