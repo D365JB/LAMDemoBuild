@@ -3815,6 +3815,12 @@ def draft_email(case_id, contact_id, subject, lines, kind):
     return eid
 
 
+def _hist(case_id, text):
+    old = dv("GET", f"incidents({case_id})?$select=lam_fulfilmenthistory").get("lam_fulfilmenthistory") or ""
+    line = f"{dt.datetime.utcnow().strftime('%Y-%m-%d %H:%M')} UTC  {text}"
+    dv("PATCH", f"incidents({case_id})", {"lam_fulfilmenthistory": (old + ("\n" if old else "") + line)[-3990:]})
+
+
 def case_task(case_id, subject, ttype, owner_role, desc, hours=24, priority=1, resolved=None, extra=None, detected="Spares Intake Agent"):
     body = {"subject": subject[:200], "description": f"Owner: {owner_role}\n{desc}", "lam_exceptiontype": ttype,
             "lam_detectedby": detected, "prioritycode": priority, "lam_resolution": resolved,
@@ -4349,21 +4355,26 @@ class SparesEmail:
         apo = (self.ai or {}).get("poNumber")
         if apo and self._in_text(apo) and len(apo) <= 20:
             po = re.match("(.*)", apo)
-        details, exceptions, total = [], [], 0.0
+        details, exceptions, supers, total = [], [], [], 0.0
         for i, (ln, p) in enumerate(resolved):
             pli = _price_item(p["productid"], pl)
             price = float(pli["amount"]) if pli and pli.get("amount") else (float(p["price"]) if p.get("price") else None)
             need = _d(ln.get("need") or self.need_date())
             commit = max(sl_date, need) if need else sl_date
             src = "Contract" if agr else "Customer Price"
+            sup = ln.get("requested")
             body = {"lineitemnumber": (i + 1) * 10, "quantity": ln["qty"], "ispriceoverridden": True, "priceperunit": price or 0,
                     "lam_pricesource": PSRC[src] if price else None, "lam_entitlementresult": ent_text[:100],
-                    "lam_linestatus": LINE["Validated"] if price else LINE["Exception"], "lam_commitdate": commit.isoformat(),
-                    "requestdeliveryby": need.isoformat() if need else None, "lam_restriction": p.get("lam_traderestriction"),
+                    "lam_linestatus": LINE["Validated"] if price and not sup else LINE["Exception"], "lam_commitdate": commit.isoformat(),
+                    "requestdeliveryby": need.isoformat() if need else None,
+                    "lam_restriction": (f"Superseded {sup} - successor {p['productnumber']} pending approval" if sup else p.get("lam_traderestriction")),
                     "productid@odata.bind": f"/products({p['productid']})", "uomid@odata.bind": f"/uoms({p['_defaultuomid_value']})"}
             if agr:
                 body["lam_agreement@odata.bind"] = f"/msdyn_agreements({agr['msdyn_agreementid']})"
             details.append({k: v for k, v in body.items() if v is not None})
+            if sup:
+                supers.append((i, ln, p))
+                self.note("EXCEPTION", f"{sup} is superseded by {p['productnumber']}: successor and alternates shown for approval before ordering", 0.05)
             if price:
                 total += price * ln["qty"]
                 self.note("OK", f"{p['productnumber']} x{ln['qty']} at {price:,.0f} ({src}); commit {commit}"
@@ -4375,7 +4386,7 @@ class SparesEmail:
         sig = self.signature([ln for ln, _ in resolved])
         title = f"{'MACHINE DOWN - ' if urgency == 'Machine Down' else ''}Spares order: " + \
             ", ".join(f"{p['productnumber']} x{ln['qty']}" for ln, p in resolved) + f" to {self.shipto['lam_partnerid']}"
-        case = self.new_case(title, "Spares Order", intent, urgency, sig, status="On Hold" if exceptions else None)
+        case = self.new_case(title, "Spares Order", intent, urgency, sig, status="On Hold" if exceptions or supers else None)
         cno = case["lam_caseid"]
         so = {"name": f"Spares order (pending SAP) - case {cno}", "lam_ordertype": ORD_STANDARD, "lam_orderstatus": ORD_CREATED,
               "lam_channel": CHANNEL_EMAIL, "lam_urgency": URG[urgency], "lam_customerpo": po.group(1) if po else None,
@@ -4385,6 +4396,16 @@ class SparesEmail:
               "lam_shipto@odata.bind": f"/msdyn_functionallocations({self.shipto['msdyn_functionallocationid']})",
               "lam_buyer@odata.bind": f"/contacts({self.contact['contactid']})", "order_details": details}
         sid = dv("POST", "salesorders?$select=salesorderid", {k: v for k, v in so.items() if v is not None})["salesorderid"]
+        for i, ln, p in supers:
+            line = _q(f"salesorderdetails?$select=salesorderdetailid&$filter=_salesorderid_value eq {sid} and lineitemnumber eq {(i + 1) * 10}")[0]
+            alts = p.get("lam_alternates") or "none"
+            pend = {"kind": "supersede", "inbox": True, "from": ln["requested"], "toNo": p["productnumber"], "alternates": alts,
+                    "line": line["salesorderdetailid"], "orderId": sid}
+            case_task(case["incidentid"], f"Superseded part: {ln['requested']} -> {p['productnumber']} (case {cno})", 520000011,
+                      "Spares CSR", f"{ln['requested']} is superseded (Teamcenter; KB-2004). Successor {p['productnumber']} {p['name']}; "
+                      f"approved alternates: {alts}. Approve the successor before the order is placed in SAP S/4HANA."
+                      f"\n\nS4PENDING:{json.dumps(pend)}", hours=4, priority=2, detected="Spares Intake Agent")
+            _hist(case["incidentid"], f"Superseded part {ln['requested']}: successor {p['productnumber']} (alternates {alts}) shown for approval; order held")
         if exceptions:
             for i, ln, p in exceptions:
                 line = _q(f"salesorderdetails?$select=salesorderdetailid&$filter=_salesorderid_value eq {sid} and lineitemnumber eq {(i + 1) * 10}")[0]
@@ -4409,7 +4430,11 @@ class SparesEmail:
                     "tier": fv(self.acct, "lam_tier"), "_d365": {"lineId": line["salesorderdetailid"], "taskId": tid, "productId": p["productid"],
                                                                  "priceLevelId": pl, "orderId": sid}},
                     state=f"Case {cno} on hold: price requested for {p['productnumber']}.")
+                _hist(case["incidentid"], f"Exception raised: Missing Price on {p['productnumber']} x{ln['qty']} (typed task, owner Spares pricing analyst, "
+                                          f"priority Normal, SLA 4h); price request sent to the Lam pricing workflow; order held before SAP creation")
             outcome = f"On hold: missing price ({', '.join(p['productnumber'] for _, _, p in exceptions)}) -> pricing workflow; case {cno}"
+        elif supers:
+            outcome = f"On hold: superseded part ({', '.join(ln['requested'] for _, ln, _ in supers)}) -> successor awaiting approval; case {cno}"
         else:
             new_log("SAP S/4HANA", "CreateSparesOrder", {"lam_incident": ("incidents", case["incidentid"])},
                     state=f"Case {cno}: creating the SAP spares order.")
@@ -4712,10 +4737,13 @@ def apply_pricing_pricerequest(log, req, res):
                                                             f"valid to {res['validTo']} ({res['basis']}; {res['approvedBy']}). Exception open {took}; "
                                                             "case resumed automatically."})
     dv("PATCH", f"tasks({d['taskId']})", {"statecode": 1, "statuscode": 5})
+    _hist(cid, f"Pricing workflow {res['priceRequestId']} returned {res['material']} at {price:,.0f} {res['currency']} (valid to {res['validTo']}); "
+               f"price applied to the line; Missing Price exception closed after {took}")
     left = _q(f"salesorderdetails?$select=salesorderdetailid&$filter=_salesorderid_value eq {d['orderId']} and lam_linestatus eq {LINE['Exception']}")
     if left:
         return f"Price {price:,.0f} applied to {res['material']}; {len(left)} line(s) still waiting for price."
     dv("PATCH", f"incidents({cid})", {"statuscode": CASE_STATUS["In Progress"]})
+    _hist(cid, "Case resumed automatically: no open exceptions; SAP S/4HANA order creation queued (no manual step other than the pricing decision)")
     new_log("SAP S/4HANA", "CreateSparesOrder", {"lam_incident": ("incidents", cid)}, state=f"Case {req['caseId']} resumed: creating the SAP spares order.")
     return (f"Price {price:,.0f} USD for {res['material']} approved ({res['priceRequestId']}, valid to {res['validTo']}); exception open {took}. "
             f"Case {req['caseId']} resumed automatically and sent to SAP.")

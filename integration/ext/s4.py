@@ -469,6 +469,8 @@ class S4Email(SparesEmail):
                 self.note("OK", txt)
                 decision["steps"].append(txt)
                 others = ", ".join(g["lam_contractnumber"] for g in cands if g is not pick)
+                self._overlap_hist = (f"Entitlement resolved automatically: {txt}. Chosen {pick['lam_contractnumber']} (rule '{rule}'); "
+                                      f"also matched and recorded: {others}")
                 src = (f"Contract {pick['lam_contractnumber']} (Scenario 3 spares contract; overlap rule over {others})" if pick is spares
                        else ent["source"] + f"; service contract {pick['lam_contractnumber']} (overlap rule)")
                 ent.update(days=min(d, ent["days"]) if spares else d, svc=None if pick is spares else pick, source=src, priority=2)
@@ -873,6 +875,9 @@ class S4Email(SparesEmail):
         ids = {x["lineitemnumber"]: x["salesorderdetailid"] for x in
                _q(f"salesorderdetails?$select=salesorderdetailid,lineitemnumber&$filter=_salesorderid_value eq {sid}")}
         dv("PATCH", f"incidents({cid})", {"lam_entitlementapplied": ent["text"][:3990]})
+        if getattr(self, "_overlap_hist", None):
+            _s4_hist(cid, self._overlap_hist)
+            self._overlap_hist = None
         open_tasks = []
         for L in lines:
             lid = ids.get((L["i"] + 1) * 10)
@@ -1233,6 +1238,18 @@ def _s4_release_if_clear(cid, urgency=None):
 _S4_DECIDING = {}
 
 
+def _s4_inbox_release(cid, cno):
+    so = _q(f"salesorders?$select=salesorderid&$filter=_lam_case_value eq {cid} and startswith(description,'{SPARES_SIG}:')&$orderby=createdon desc&$top=1")
+    if not so:
+        return "no spares order on the case"
+    left = _q(f"salesorderdetails?$select=salesorderdetailid&$filter=_salesorderid_value eq {so[0]['salesorderid']} and lam_linestatus eq {S4_LINE['Exception']}")
+    if left:
+        return f"{len(left)} line(s) still have an open exception"
+    dv("PATCH", f"incidents({cid})", {"statuscode": CASE_STATUS["In Progress"]})
+    new_log("SAP S/4HANA", "CreateSparesOrder", {"lam_incident": ("incidents", cid)}, state=f"Case {cno}: successor approved, creating the SAP spares order.")
+    return "SAP S/4HANA order creation queued"
+
+
 def _s4_decide(t, approve, note):
     _S4_DECIDING["id"] = t["activityid"]
     pend = _s4_pending(t)
@@ -1288,7 +1305,7 @@ def _s4_decide(t, approve, note):
             dv("PATCH", f"salesorderdetails({pend['line']})", {"lam_linestatus": S4_LINE["Validated"],
                                                                "lam_restriction": f"Successor {pend['toNo']} approved (replaces {pend['from']})",
                                                                "lam_commitdate": _s4_bd_add(today, 3, _s4_holidays(rules)).isoformat()})
-            res = f"Successor {pend['toNo']} approved in place of {pend['from']} -> " + _s4_release_if_clear(cid)
+            res = f"Successor {pend['toNo']} approved in place of {pend['from']} -> " + (_s4_inbox_release(cid, cno) if pend.get("inbox") else _s4_release_if_clear(cid))
         else:
             dv("PATCH", f"salesorderdetails({pend['line']})", {"lam_linestatus": S4_LINE["Rejected"]})
             res = f"Successor {pend['toNo']} rejected; line not ordered, customer told {pend['from']} is discontinued (alternates: {pend.get('alternates')})"
