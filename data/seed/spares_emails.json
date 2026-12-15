@@ -6,7 +6,7 @@
              ["4500101001", "489", "831-87374-086", "Electrostatic chuck assembly", "1", "{d+5}"]],
    "after": ["", "Ship-to 489 (Fab 1 dock 4). Standard delivery is fine.", "", "Best regards,", "Jane Smith", "Buyer, Customer 1"]},
 
-  {"id": "EM-02", "contact": "C-5003", "expected": "Superseded part -> successor (Excel attachment)",
+  {"id": "EM-02", "contact": "C-5003", "attachment": "PO_4500101002.xlsx", "expected": "Superseded part -> successor (Excel attachment)",
    "subject": "Spares order - PO 4500101002 (Excel attached)",
    "lines": ["Hi,", "", "Our quarterly edge ring replenishment is in the attached file.", "", "Thanks,", "Raj Patel", "",
              "--- Attachment: PO_4500101002.xlsx (text extracted) ---",
