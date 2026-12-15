@@ -59,7 +59,22 @@ def arm(token, method, url, body=None):
         raise RuntimeError(f"Azure {method} failed with HTTP {error.code}; no credentials were logged.") from None
 
 
+def verify_quote_event(api):
+    import provision_integration as integration
+    step_id = integration.gid("step", "quote-terms")
+    endpoint = integration.gid("serviceendpoint", integration.ENDPOINT_NAME)
+    step = api.call("GET", f"sdkmessageprocessingsteps({step_id})?"
+                    "$select=filteringattributes,mode,stage,_eventhandler_value", solution=False)
+    attrs = {value.strip() for value in (step.get("filteringattributes") or "").split(",")}
+    if (attrs != {"paymenttermscode", "lam_isprimary", "opportunityid"} or step.get("mode") != 1
+            or step.get("stage") != 40 or step.get("_eventhandler_value") != endpoint):
+        raise RuntimeError("The quote event is not registered correctly. Run provision_integration.ensure_step "
+                           "as an existing authorized Dynamics administrator; no permissions are granted by this publisher.")
+
+
 def main():
+    import provision_schema as schema
+    verify_quote_event(schema.Api("https://forge-lam.crm.dynamics.com", False))
     token = az_json("account", "get-access-token", "--resource", "https://management.azure.com/")["accessToken"]
     original = arm(token, "GET", APP + API)
     props = original["properties"]
@@ -107,8 +122,10 @@ def main():
     latest = arm(token, "GET", APP + API)
     if latest["properties"] != props:
         raise RuntimeError("Live app changed during preflight; refusing to overwrite another deployment.")
-    arm(token, "PATCH", APP + API, {"properties": {"configuration": configuration, "template": template}})
-    expected = original["name"] + "--" + template["revisionSuffix"]
+    if patched != code:
+        arm(token, "PATCH", APP + API, {"properties": {"configuration": configuration, "template": template}})
+    expected = (props["latestReadyRevisionName"] if patched == code
+                else original["name"] + "--" + template["revisionSuffix"])
     for _ in range(90):
         current = arm(token, "GET", APP + API)["properties"]
         if current.get("provisioningState") == "Failed":
@@ -123,17 +140,6 @@ def main():
             raise RuntimeError("Integration health check failed.")
     print(json.dumps({"revision": expected, "codeSha256": digest, "preservedExtensions": count,
                       "previousCodeSha256": hashlib.sha256(code.encode()).hexdigest()}))
-
-    import provision_integration as integration
-    import provision_schema as schema
-    schema.SOLUTION = integration.SOLUTION
-    api = schema.Api("https://forge-lam.crm.dynamics.com", False)
-    endpoint = integration.gid("serviceendpoint", integration.ENDPOINT_NAME)
-    if not api.exists(f"serviceendpoints({endpoint})"):
-        raise RuntimeError("Existing integration webhook was not found; no replacement endpoint was created.")
-    step = next(step for step in integration.STEPS if step[0] == "quote-terms")
-    integration.ensure_step(api, endpoint, *step)
-
 
 if __name__ == "__main__":
     main()
