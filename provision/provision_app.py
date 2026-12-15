@@ -29,7 +29,8 @@ DEFAULT_ICON = "953b9fac-1e5e-e611-80d6-00155ded156f"  # OOB model-driven app ic
 
 AREAS = [
     ("home", "Home", [
-        ("home", "Home", [("$webresource:lam_/html/commandcenter.html", "Command Center"),
+        ("home", "Home", [("$webresource:lam_/html/presenter.html", "Presenter"),
+                          ("$webresource:lam_/html/commandcenter.html", "Command Center"),
                           ("$webresource:lam_/html/pointake.html", "PO Intake Board")]),
     ]),
     ("sales", "Sales", [

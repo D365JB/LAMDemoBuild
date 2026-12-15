@@ -254,7 +254,7 @@
           "Automate validated SAP orders and customer acknowledgments without re-keying, routing exceptions for resolution."
         ], [
           { no: "4.1a", ref: "4.1", tk: "s4.1", t: "Spares Intake agent: run the inbox, email to order", who: "Spares CSR", c: "Inbound emails \u2192 run the agent on the inbox", list: "email", ai: "\u00a78.4 AI step \u00b7 p41" },
-          { no: "4.1b", ref: "4.6", t: "Spares desk: PDF/spreadsheet POs, FRU, MDM, price, blanket, multi-ship-to", who: "Spares CSR", c: "Spares desk \u2192 EM-11.. \u2192 Run", page: "gap_s4_console", dep: "Run 3.3b first" },
+          { no: "4.1b", ref: "4.6", tk: "s4.1", t: "Spares desk: PDF/spreadsheet POs, FRU, MDM, price, blanket, multi-ship-to", who: "Spares CSR", c: "Spares desk \u2192 EM-11.. \u2192 Run", page: "gap_s4_console", dep: "Run 3.3b first" },
           { no: "4.1c", ref: "4.10", t: "MyLam: spares order, status and tracking", who: "Customer (Mei)", c: "MyLam portal \u2192 sign in \u2192 Home", url: PORTAL }]),
         U("4.2", "Order with a missing-price exception", "p38", [
           "Prevent an order from proceeding with a missing customer price or unresolved validation exception.",
@@ -263,13 +263,13 @@
           "Consume validation from SAP and other authoritative systems rather than rebuilding their rules in CRM."
         ], [
           { no: "4.2a", ref: "4.2", tk: "s4.2", t: "Missing price to the pricing workflow and back", who: "Spares CSR \u00b7 Pricing", c: "Case SP-4103 \u2192 exception \u2192 pricing task", go: cas("SP-4103"), miss: "Case SP-4103 is created by the Spares agent: run 4.1a first", dep: "Run after 4.1a" },
-          { no: "4.2b", ref: "4.7", t: "Entitlement and validation exceptions", who: "Spares CSR", c: "Spares desk \u2192 EM-15 \u2192 SP-4004", page: "gap_s4_console" }]),
+          { no: "4.2b", ref: "4.7", tk: "s4.2", t: "Entitlement and validation exceptions", who: "Spares CSR", c: "Spares desk \u2192 EM-15 \u2192 SP-4004", page: "gap_s4_console" }]),
         U("4.3", "Parts request by a field service engineer", "p39", [
           "Request a part directly from the service work order using the installed tool's context.",
           "Use the same spares validation, ordering and fulfilment flow as a customer request.",
           "Return order status and the commit date to the linked work order; the shared run also proves use case 5.4."
         ], [
-          { no: "4.3a", ref: "5.11", t: "Field desk: parts request from the work order (shared run with 5.4a)", who: "Resident FSE", c: "WO 34534 \u2192 Field desk", go: wo("34534"), miss: "WO 34534 is created in Scenario 5 (5.5a): run it there", dep: "Runs in Scenario 5 after 5.5a" }]),
+          { no: "4.3a", ref: "5.11", tk: "s4.3", t: "Field desk: parts request from the work order (shared run with 5.4a)", who: "Resident FSE", c: "WO 34534 \u2192 Field desk", go: wo("34534"), miss: "WO 34534 is created in Scenario 5 (5.5a): run it there", dep: "Runs in Scenario 5 after 5.5a" }]),
         U("4.4", "Order change and exceptions", "p39", [
           "Recognize a change email as work on the existing order and case, not a duplicate new request.",
           "Assess quantity changes, cancellations, shortages and part transitions against the in-flight commitment.",
