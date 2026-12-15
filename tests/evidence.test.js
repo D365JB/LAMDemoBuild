@@ -77,6 +77,16 @@ async function evidence({ missing = false, tab = "proposal" } = {}) {
 }
 
 test("the shipped Evidence page loads its real dependencies and renders every saved proposal quote, including the other pursuit", async () => {
+    const solution = path.join(__dirname, "..", "solution", "LamSales");
+    const packaged = path.join(solution, "WebResources", "lam_", "html");
+    for (const name of ["gap_zzz_fix1_evidence.html", "proposal_evidence.js"]) {
+        assert.deepEqual(fs.readFileSync(path.join(packaged, name)), fs.readFileSync(path.join(root, name)),
+            "Solution imports must keep the same Evidence dependencies: " + name);
+    }
+    assert.match(fs.readFileSync(path.join(packaged, "proposal_evidence.js.data.xml"), "utf8"),
+        /<Name>lam_\/html\/proposal_evidence\.js<\/Name>/);
+    assert.match(fs.readFileSync(path.join(solution, "Other", "Solution.xml"), "utf8"),
+        /<RootComponent type="61" schemaName="lam_\/html\/proposal_evidence\.js"/);
     const { nodes, reads } = await evidence();
     assert.equal(nodes.ttl.textContent, "Deal 70001");
     for (const value of ["PR-7001", "400123_v3", "400124_v2", "400160_v1", "FID 23477", "90008 - Fab 2", "45,000"]) {
