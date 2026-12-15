@@ -3,10 +3,10 @@ demo reset for what the s1a scenes (1.7-1.9) and the Scene 1.6a insert create li
 
 - 90001  per the workbook the strategic opportunity for every S1 and S2 transaction: 23460-23464 and VPA-5001 stay (are put back)
          under it. Its stored booked value is re-synced to the sum of its booked transaction/VPA children.
-- 90006  synthetic second strategic opportunity for Customer 1: the Tool B pursuit at Fab 2, starts Tools-only at Qualification
-         (stage-gate approval demo, Scene 1.7; reclassification + services transaction 23459, Scene 1.9). Holds only 23477.
+- 90006  synthetic second strategic opportunity for Customer 1, starts Tools-only at Qualification.
+         Holds dedicated stage-gate transaction 23488, independently of the 90008 services demonstration.
 - legacy strategic 90005 (retired) is deleted if present; any children go back to 90001 first.
-- 23477  Tool B: first-of-kind configuration at Fab 2 (s1b's FAB-2) for a second buyer (synthetic C-5005), under 90006. Its quote
+- 23477  Tool B: first-of-kind configuration at Fab 2 (s1b's FAB-2) for a second buyer (synthetic C-5005), under 90008. Its quote
          400160_v1, the non-standard request NSR-3102 and the PLM target price are created live in Scene 1.8.
 - 19876 / 400100_v1  the prior sale the Tool A target price comes from (synthetic).
 - 400161_v1  ONE quote with the tool line and its service lines, each line linked to its transaction and covered tool.
@@ -86,6 +86,37 @@ def _quote(L, ctx, vid, number, oid, account, vtype, lines, extra=None):
     return qid
 
 
+def reset_combined_proposal(L, ctx):
+    rid = ctx["opp"].get("70001")
+    if rid:
+        L.soft_patch("reset PR-7001 saved quote versions", "opportunities", rid, {
+            "lam_proposalid": "PR-7001", "lam_proposalround": 2,
+            "lam_proposalquotes": "Quote 400123_v3; Quote 400124_v2; Quote 400160_v1",
+            "lam_proposalreleased": None,
+        })
+
+
+def reset_stage_gate_transaction(L, ctx):
+    """Keep the stage-gate example independent of the Tool B/services transaction."""
+    for group, key in (("opp", "90006"), ("acct", "100245"), ("fab", "FAB-2"), ("contact", "C-5005")):
+        if not ctx.get(group, {}).get(key):
+            raise RuntimeError(f"Cannot restore stage-gate transaction 23488: missing {group} {key}")
+    rid = _opp(L, ctx, "23488", {
+        "name": "FID 23488 - Customer 1 Fab 2 stage-gate demonstration (synthetic)",
+        "lam_oppid": "23488", "lam_opptype": TRANSACTION, "lam_transactiontype": 520000000,
+        "lam_opportunitytype": OTYPE["Tools"], "lam_stage": STAGE["Sizing"],
+        "estimatedvalue": 11800000, "lam_bookedvalue": 0,
+        "lam_targetconfiguration": "Kiyo GX, L6, 6 PMs",
+        "description": "Dedicated transaction under strategic opportunity 90006 for Scene 1.1b. "
+                       "No quote, deal or booking is pre-created. Tool B FID 23477 and its recommended services remain under 90008.",
+    }, parent="90006", fab="FAB-2", buyer="C-5005")
+    if not rid:
+        raise RuntimeError("Failed to restore stage-gate transaction 23488")
+    L.api.call("PATCH", f"opportunities({rid})",
+               {"lam_gatestatus": None, "lam_deal@odata.bind": None}, solution=False)
+    return rid
+
+
 def load(L, ctx):
     api = L.api
     print("s1a: second buyer C-5005 (synthetic); Fab 2 is s1b's FAB-2")
@@ -123,16 +154,17 @@ def load(L, ctx):
                            "lam_opptype": STRATEGIC, "lam_opportunitytype": OTYPE["Tools"], "lam_stage": STAGE["Qualification"],
                            "estimatedvalue": 11800000, "lam_node": "130 nm", "lam_application": "Conductor etch",
                            "description": "Second strategic opportunity for Customer 1 (POC gaps S1-5.1 / UC1.1 stage gates, UC1.2 reclassification). "
-                                          "Starts Tools-only; the Tool B transaction is retained for the stage-gate story."},
+                                          "Starts Tools-only; dedicated transaction FID 23488 supports the stage-gate story independently of 90008."},
          fab="FAB-2" if ctx["fab"].get("FAB-2") else "FAB-1", buyer="C-5005")
     L.soft_patch("reset 90006", "opportunities", ctx["opp"]["90006"],
                  {"lam_bookedvalue": 0, "lam_gatestatus": None, "lam_opportunitytype": OTYPE["Tools"], "lam_stage": STAGE["Qualification"]})
+    reset_stage_gate_transaction(L, ctx)
 
     print("s1a: dedicated recommended-services opportunity 90008")
     _opp(L, ctx, "90008", {"name": "90008 - Customer 1 Fab 2 recommended services", "lam_oppid": "90008",
                            "lam_opptype": STRATEGIC, "lam_opportunitytype": OTYPE["Tools"], "lam_stage": STAGE["Qualification"],
-                           "estimatedvalue": 450000, "lam_node": "130 nm", "lam_application": "Conductor etch",
-                           "description": "Dedicated opportunity for the recommended-services demonstration using standard Tool B FID 23477; CID 23459 is created live."},
+                           "estimatedvalue": 11800000, "lam_node": "130 nm", "lam_application": "Conductor etch",
+                           "description": "Dedicated opportunity for first-of-kind Tool B FID 23477 ($11.8M); adding recommended services CID 23459 ($450K) raises the total to $12.25M."},
          fab="FAB-2" if ctx["fab"].get("FAB-2") else "FAB-1", buyer="C-5005")
     L.soft_patch("reset 90008", "opportunities", ctx["opp"]["90008"],
                  {"lam_bookedvalue": 0, "lam_gatestatus": None, "lam_opportunitytype": OTYPE["Tools"], "lam_stage": STAGE["Qualification"]})
@@ -141,11 +173,11 @@ def load(L, ctx):
         L.soft_patch("owner 90008 James Bowen", "opportunities", ctx["opp"]["90008"],
                      {"ownerid@odata.bind": f"/systemusers({james[0]['systemuserid']})"})
 
-    print("s1a: standard Tool B 23477")
-    _opp(L, ctx, "23477", {"name": "(synthetic ID) FID 23477 - Tool B Kiyo GX, standard configuration (Fab 2)", "lam_oppid": "23477",
+    print("s1a: first-of-kind Tool B 23477")
+    _opp(L, ctx, "23477", {"name": "(synthetic ID) FID 23477 - Tool B Kiyo GX, First of Kind configuration (Fab 2)", "lam_oppid": "23477",
                            "lam_opptype": TRANSACTION, "lam_transactiontype": 520000000, "lam_opportunitytype": OTYPE["Tools"],
                            "lam_stage": STAGE["Sizing"], "estimatedvalue": 11800000, "lam_targetconfiguration": "Kiyo GX, L6, 6 PMs",
-                           "description": "Standard Tool B configuration for the dedicated recommended-services opportunity."},
+                           "description": "Tool B first-of-kind configuration for Scene 1.1d: the product line manager sets the target price with Business Development. Also reused by the recommended-services demonstration under opportunity 90008."},
          parent="90008", fab="FAB-2" if ctx["fab"].get("FAB-2") else "FAB-1", buyer="C-5005")
     L.soft_patch("reset 23477", "opportunities", ctx["opp"]["23477"], {"lam_gatestatus": None, "lam_bookedvalue": 0})
     print("s1a: prior sale 19876 / 400100_v1 (Tool A target-price source)")
@@ -235,7 +267,7 @@ def load(L, ctx):
         for v in L.q(f"environmentvariablevalues?$select=environmentvariablevalueid&$filter=_environmentvariabledefinitionid_value eq "
                      f"{d['environmentvariabledefinitionid']}"):
             api.call("DELETE", f"environmentvariablevalues({v['environmentvariablevalueid']})", solution=False)
-    for oid in ("90006", "90008", "23477"):
+    for oid in ("90006", "90008", "23477", "23488"):
         rid = ctx["opp"].get(oid)
         if rid:
             for tk in L.q(f"tasks?$select=activityid&$filter=_regardingobjectid_value eq {rid} and startswith(subject,'Gate approval')"):
@@ -247,6 +279,9 @@ def load(L, ctx):
         except RuntimeError as e:
             print(f"  warn NSR-3102: {str(e)[:120]}")
     for q in L.q("quotes?$select=quoteid&$filter=lam_quoteversionid eq '400160_v1'"):
+        for log in L.q(f"lam_integrationlogs?$select=lam_integrationlogid&$filter=_lam_quote_value eq {q['quoteid']}"
+                       " and lam_system eq 520000004 and lam_operation eq 'TermsCheck'"):
+            api.call("DELETE", f"lam_integrationlogs({log['lam_integrationlogid']})", solution=False)
         try:
             api.call("DELETE", f"quotes({q['quoteid']})", solution=False)
             print("  deleted 400160_v1")
@@ -256,14 +291,16 @@ def load(L, ctx):
            [{"line": 1, "sku": "CFG-KGX-L6-6PM", "priceperunit": 11800000, "lam_listprice": 12500000,
              "lam_targetprice": 9900000, "lam_offeredprice": 11800000, "lam_finalprice": 11800000,
              "lam_targetpricesource": "Standard configuration target price",
-             "lam_toolconfiguration": "Kiyo GX, L6, 6 PMs", "opp": "23477", "description": "Tool line"}],
+             "lam_toolconfiguration": "Kiyo GX, L6, 6 PMs", "opp": "23477", "description": "First of Kind configuration"}],
            {"lam_configuration": "Kiyo GX, L6, 6 PMs", "lam_changesfromprevious": None,
-            "description": "Standard Tool B quote under dedicated recommended-services opportunity 90008."})
+            "description": "First of Kind Tool B quote under dedicated recommended-services opportunity 90008."})
+    reset_combined_proposal(L, ctx)
     for ln in L.q("opportunities?$select=opportunityid&$filter=lam_oppid eq '23459'"):  # services txn added live in Scene 1.9
         api.call("DELETE", f"opportunities({ln['opportunityid']})", solution=False)
         print("  deleted live-created services transaction 23459")
 
     _stage(L, ctx, "90006", PROC_STRAT, "Qualification")
+    _stage(L, ctx, "23488", PROC_TXN, "Sizing")
     _stage(L, ctx, "90008", PROC_STRAT, "Qualification")
     _stage(L, ctx, "23477", PROC_TXN, "Sizing")
     _stage(L, ctx, "19876", PROC_TXN, "Ramp")

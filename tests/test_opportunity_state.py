@@ -24,7 +24,7 @@ class OpportunityStateTests(unittest.TestCase):
 
     def test_booking_ready_seed_entries_advance_but_demonstration_gates_remain_at_their_start(self):
         for oppid, stage in (("23485", 6), ("23463", 6), ("12345", 6), ("23468", 6),
-                             ("90006", 3), ("23477", 1), ("23466", 3), ("12363", 1)):
+                             ("90006", 3), ("23477", 1), ("23488", 1), ("23466", 3), ("12363", 1)):
             row = self.row(lam_oppid=oppid, lam_stage=520000007)
             fields = opportunity_fields(row, baseline=True)
             self.assertEqual(fields["lam_stage"], 520000000 + stage)

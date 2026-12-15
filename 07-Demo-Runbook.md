@@ -256,13 +256,13 @@ The full reset deletes the three transactions created on **90001-S** in step 5 a
 > **PDF:** Use case 1.1, p15
 
 ### Before the demo
-Run the s1a reset. Opportunity **90006** (synthetic second strategic opportunity: Customer 1 Fab 2 Tool B pursuit, Tools only) is at *Qualification* with no gate approval.
+Run the s1a reset. Opportunity **90006** (synthetic second strategic opportunity: Customer 1 Fab 2 pursuit, Tools only) is at *Qualification* with no gate approval. Its dedicated transaction is **FID 23488**, $11.8M, at *Sizing*, with no pre-created quote, deal or booking. **FID 23477 remains under 90008** for the separate first-of-kind and recommended-services flows.
 Start on 90006 → **Overview**.
 
 ### Click path and talk track
 | # | Click | Say |
 |---|---|---|
-| 1 | Opportunity **90006** → **Overview** (hero, stage bar, transactions) | "This is a second strategic opportunity for the same customer: the Tool B pursuit at Fab 2. Its transaction, FID 23477, rolls up to it the same way the Fab 1 transactions roll up to 90001." [S1-5.1-01, S1-5.1-02] |
+| 1 | Opportunity **90006** → **Overview** (hero, stage bar, transactions) | "This is a second strategic opportunity for the same customer at Fab 2. Its dedicated transaction, FID 23488, rolls up to it the same way the Fab 1 transactions roll up to 90001. The Tool B and services example uses 23477 under 90008, so the scenes run independently." [S1-5.1-01, S1-5.1-02] |
 | 2 | Overview → **Next stage →** (or the BPF *Next Stage*) | "Moving past Qualification needs a gate approval. The banner names the approver, Sales Director (strategic accounts), and the stage doesn't move." [S1-UC1.1-05, S1-UC1.1-E02] |
 | 3 | Overview → **Stage gates** → dialog *Stage gates and approvers* | "Gates are configuration, not code. For each process and stage you set who owns the gate and whether an approval is needed to move on. **Save gate configuration** applies to the next stage move." [S1-UC1.1-05, S1-UC1.1-E02] |
 | 3.1 | In the dialog tick **PTOR** → *Approval to move on* **required** → **Save gate configuration** (shot 1.7-3.1) | "Watch: I change a gate. PTOR now needs an approval, and I save it. No code, no deployment." [S1-UC1.1-05] |
@@ -281,7 +281,7 @@ Start on 90006 → **Overview**.
 Request/approval controls appear only when the current stage of the active Strategic or Transactional process requires approval in the live gate configuration. A pending request shows the configured approver's button; a completed request shows an approved badge. Stages without required approval show neither control. The Stage gates dialog remains the configuration editor, and required fields and explicit **Next stage** progression are unchanged.
 
 ### Reset
-s1a reset (deletes the gate tasks, clears the gate status, puts 90006 back at Qualification).
+s1a reset (deletes the gate tasks, clears the gate status, puts 90006 back at Qualification, and recreates or restores FID 23488 under it at Sizing with zero booked value and no deal). Scenario 1 and full Presenter resets include this seed extension. The parent lookup for 23477 remains 90008.
 
 ---
 

@@ -15,7 +15,7 @@ STATE_COLUMNS = ("opportunityid,lam_oppid,name,lam_opptype,lam_transactiontype,l
 SEED_STAGE = {
     "90001": "PTOR", "90001-S": "PTOR", "90002": "PTOR", "90004": "Commercial / Negotiate",
     "90006": "Qualification", "90008": "Qualification", "90007": "Commercial / Negotiate",
-    "19876": "Ramp", "23456": "PTOR", "23457": "PTOR", "23477": "Sizing",
+    "19876": "Ramp", "23456": "PTOR", "23457": "PTOR", "23477": "Sizing", "23488": "Sizing",
     "23460": "Commercial / Negotiate", "23468": "Commercial / Negotiate",
     "23461": "Commercial / Negotiate", "23465": "Commercial / Negotiate",
     "23462": "Ramp", "23464": "Commercial / Negotiate", "23469": "Commercial / Negotiate",
