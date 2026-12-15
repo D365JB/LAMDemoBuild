@@ -12,7 +12,7 @@ const settle = async () => { for (let i = 0; i < 10; i++) { await new Promise(re
 const esc = value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
 
 function harness(data = {}, readError = false) {
-    const nodes = {}, timers = new Map(), posts = [], selections = new Map();
+    const nodes = {}, timers = new Map(), posts = [], previews = [], selections = new Map();
     let timerId = 0, closed = 0, loads = 0;
     const node = id => nodes[id] ||= {
         value: "", style: {}, disabled: false, textContent: "", html: "", buttons: [],
@@ -43,6 +43,9 @@ function harness(data = {}, readError = false) {
     ];
     const c = {
         account: { name: "Customer 1" }, txns, deals,
+        bookings: [{ lam_bookingid: "booking780", lam_ponumber: "4500098780", _lam_quote_value: "quote57",
+            lam_bookingstatus: 520000004, lam_sapsoid: "8509075" }],
+        bookingOpp: () => txns[1],
         byId: Object.fromEntries([...txns, ...deals].map(t => [t.opportunityid, t])),
         byOid: Object.fromEntries([...txns, ...deals].map(t => [t.lam_oppid, t])),
         primary: id => id === "fid57" ? quote : { quoteid: id, lam_quoteversionid: "other_v1", totalamount: 100 },
@@ -57,7 +60,8 @@ function harness(data = {}, readError = false) {
             icon: () => "", money: v => "$" + v, closeDialog: () => closed++,
             get: async entity => {
                 if (readError) { throw new Error("Dataverse unavailable"); }
-                return entity === "product" ? [{ productnumber: "UPG-KGX-RF2", name: "RF kit", price: 420000 }] : [];
+                return entity === "product" ? [{ productnumber: "UPG-KGX-RF2", name: "RF kit", price: 420000 },
+                    { productnumber: "UPG-KGX-LINER", name: "Liner", price: 60000 }] : [];
             }
         }
     });
@@ -65,8 +69,14 @@ function harness(data = {}, readError = false) {
     const actualLoad = context.LD.load;
     context.LD.transactionSelection("account", "fid57");
     context.LD.load = async () => { loads++; if (readError) { throw new Error("Dataverse unavailable"); } return c; };
-    context.LD.preview = async () => ({ ok: true, quote: quote.lam_quoteversionid, newVersion: "400231_v2",
-        total: [9800000, 10220000], part: "UPG-KGX-RF2", price: 420000 });
+    context.LD.preview = async request => {
+        previews.push(request);
+        return request.action === "changeorder"
+            ? { ok: true, po: request.po, quote: "400231_v3", newVersion: "400231_v4", hold: request.price,
+                total: [10220000, 10220000 + request.amount], part: request.part, price: request.price }
+            : { ok: true, quote: quote.lam_quoteversionid, newVersion: "400231_v2",
+                total: [9800000, 10220000], part: "UPG-KGX-RF2", price: 420000 };
+    };
     context.LD.post = async (...args) => {
         posts.push(args);
         if (args[1] === "S1BConfigChange") {
@@ -75,9 +85,74 @@ function harness(data = {}, readError = false) {
         return { ok: true, lam_businessstate: "Completed", res: { document: "Customer copy - 400231_v2" } };
     };
     vm.runInContext(dialog, context);
-    return { node, posts, timers, c, slot, context, actualLoad, loads: () => loads, closed: () => closed,
+    return { node, posts, previews, timers, c, slot, context, actualLoad, loads: () => loads, closed: () => closed,
         action: name => node("act").buttons.find(b => b.getAttribute() === name).onclick() };
 }
+
+test("change order requires an explicit price-impact choice and keeps the amount hidden until applicable", async () => {
+    const h = harness({ mode: "change", booking: "booking780" });
+    await settle();
+    assert.equal(h.node("price").value, "");
+    assert.equal(h.node("changepricefields").hidden, true);
+    assert.equal(h.node("ok").disabled, true);
+    assert.equal(h.previews.length, 0);
+    h.node("ok").onclick(); await settle();
+    assert.equal(h.posts.length, 0);
+    h.node("price").value = "0"; h.node("price").onchange(); await settle();
+    assert.match(h.node("prev").innerHTML, /No new notification/);
+    assert.equal(h.node("ok").textContent, "Confirm no-price-impact change");
+    h.node("ok").onclick(); await settle();
+    assert.equal(h.posts[0][3].price, false);
+    assert.equal(h.posts[0][3].amount, 0);
+    assert.equal(h.posts[0][3].part, null);
+});
+
+test("60000 price change previews the customer notification and hold and submits that exact intent", async () => {
+    const h = harness({ mode: "change", booking: "booking780" });
+    await settle();
+    h.node("price").value = "1"; h.node("price").onchange(); await settle();
+    assert.equal(h.node("changepricefields").hidden, false);
+    assert.equal(h.node("amt").value, "60000");
+    assert.match(h.node("prev").innerHTML, /10,220,000[\s\S]*10,280,000/);
+    assert.match(h.node("prev").innerHTML, /Held until customer PO change/);
+    assert.match(h.node("prev").innerHTML, /Customer notification[\s\S]*Revised order confirmation/);
+    assert.match(h.node("ok").textContent, /Confirm price change.*60,000/);
+    h.node("ok").onclick(); await settle();
+    assert.equal(h.posts.length, 1);
+    assert.equal(h.posts[0][1], "S1BChangeOrder");
+    assert.equal(h.posts[0][2].lam_booking[1], "booking780");
+    assert.equal(h.posts[0][3].price, true);
+    assert.equal(h.posts[0][3].part, "UPG-KGX-LINER");
+    assert.equal(h.posts[0][3].amount, 60000);
+});
+
+test("editing a change-order amount immediately invalidates confirmation until a matching preview is ready", async () => {
+    const h = harness({ mode: "change", booking: "booking780", price: true });
+    await settle();
+    assert.equal(h.node("ok").disabled, false);
+    h.node("amt").value = "65000"; h.node("amt").oninput();
+    assert.equal(h.node("ok").disabled, true);
+    h.node("ok").onclick(); await settle();
+    assert.equal(h.posts.length, 0);
+    [...h.timers.values()].find(t => t.delay === 450).fn(); await settle();
+    assert.match(h.node("ok").textContent, /65,000/);
+    h.node("ok").onclick(); await settle();
+    assert.equal(h.posts[0][3].amount, 65000);
+    assert.equal(h.posts[0][3].baseQuote, "400231_v3");
+});
+
+test("zero amounts and mismatched change-order previews cannot silently become a default 60000 change", async () => {
+    const h = harness({ mode: "change", booking: "booking780", price: true });
+    await settle();
+    h.node("amt").value = "0"; h.node("amt").onchange(); await settle();
+    assert.equal(h.node("ok").disabled, true);
+    assert.match(h.node("prev").innerHTML, /amount greater than zero/);
+    h.context.LD.preview = async () => ({ ok: true, hold: false, total: [10220000, 10220000] });
+    h.node("amt").value = "60000"; h.node("amt").onchange(); await settle();
+    assert.equal(h.node("ok").disabled, true);
+    assert.match(h.node("prev").innerHTML, /preview does not match/);
+    assert.equal(h.posts.length, 0);
+});
 
 test("configuration keeps the remembered FID, fresh primary quote and dialog actions", async () => {
     const h = harness();

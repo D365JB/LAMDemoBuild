@@ -142,7 +142,10 @@ write("parts", [
 write("customer_requests", [
     dict(key="NCR-2001", name="Customer 1", country="Taiwan", requestedby="Mr. John Doe", requested=xl(46335), dupresult="No duplicate found", sanctions="Clear", approver="Master data steward (MDM)", status="Prospect Created", resulting="100245", aliases="", duplicateof="", note="S1 use case 1.3"),
     dict(key="NCR-2002", name="Cust-1 APAC Co.", country="Taiwan", requestedby="Mr. John Doe", requested=xl(46340), dupresult="Potential duplicate of 100245", sanctions="Pending", approver="Master data steward (MDM)", status="Duplicate Check", resulting="", aliases="Customer 1 APAC Ltd.", duplicateof="100245", note="(synthetic) duplicate alias test"),
-    dict(key="NCR-2003", name="Customer 4 Foundry", country="Singapore", requestedby="Mr. John Doe", requested=xl(46341), dupresult="No duplicate found", sanctions="Clear", approver="Master data steward (MDM)", status="Prospect Created", resulting="100260", aliases="C4 Foundry Pte.", duplicateof="", note="(synthetic) new customer; quoting allowed as Prospect, its PO 4500098767 is held until MDM activates it"),
+    dict(key="NCR-2003", name="Customer 4 Foundry", country="Singapore", requestedby="Mr. John Doe", requested=xl(46341), dupresult="No duplicate found", sanctions="Clear", approver="Master data steward (MDM)", status="Prospect Created", resulting="100260", aliases="C4 Foundry Pte.", duplicateof="",
+         note="(synthetic) New customer request: quoting allowed as Prospect; PO 4500098767 is held until MDM activation. Requested partner functions: Sold-To = Customer 4 Foundry (MDM 100260; SAP sold-to assigned by MDM on activation); Bill-To = Customer 4 Foundry (same legal/billing address); Payer = Customer 4 Foundry (same as Bill-To); Ship-To = C4-FAB-S1 (Customer 4 Singapore fab).",
+         address1_name="Customer 4 Foundry", address1_line1="(synthetic) 4 Woodlands Ave.", address1_city="Singapore", address1_postalcode="738000",
+         address2_name="C4-FAB-S1", address2_line1="(synthetic) 4 Woodlands Ave.", address2_city="Singapore", address2_postalcode="738000", address2_country="Singapore"),
 ])
 
 # ------------------------------------------------------------------ opportunities (strategic / deal / transaction / placeholder / VPA)

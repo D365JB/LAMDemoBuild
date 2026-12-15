@@ -40,6 +40,7 @@ class SceneResetTests(unittest.TestCase):
         self.writes = []
         self.active = False
         self.fail_write = False
+        self.log_sequence = 0
 
     def call(self, method, path, body=None, **kwargs):
         if method == "GET" and "(" not in path.split("?")[0]:
@@ -59,9 +60,21 @@ class SceneResetTests(unittest.TestCase):
                     records = [r for r in records if r["lam_ponumber"] != "4500098780"]
                 if " and lam_operation eq 'S1BJoinDeal'" in path:
                     records = [r for r in records if r["lam_operation"] == "S1BJoinDeal"]
+                if " and lam_name eq '" in path:
+                    name = path.split(" and lam_name eq '")[1].rsplit("'", 1)[0].replace("''", "'")
+                    records = [r for r in records if r.get("lam_name") == name]
             return {"value": copy.deepcopy(records)}
         if path.startswith("EntityDefinitions"):
             return {"value": []}
+        if method == "POST" and path.startswith("lam_integrationlogs?"):
+            if self.fail_write:
+                raise RuntimeError("Write rejected")
+            self.log_sequence += 1
+            rid = f"seeded-history-{self.log_sequence}"
+            row = {"lam_integrationlogid": rid}
+            self.data["lam_integrationlogs"].append(row)
+            self.call("PATCH", f"lam_integrationlogs({rid})", body)
+            return {"lam_integrationlogid": rid}
         es, rid = path.split("(", 1)
         rid = rid.split(")")[0]
         pk = {"tasks": "activityid", "emails": "activityid"}.get(es, {
@@ -96,7 +109,11 @@ class SceneResetTests(unittest.TestCase):
         self.assertEqual(transaction["msdyn_forecastcategory"], 100000002)
         self.assertEqual(next(r for r in self.data["lam_bookings"] if r["lam_ponumber"] == "4500098778"), before["lam_bookings"][1])
         self.assertEqual(next(r for r in self.data["quotes"] if r["quoteid"] == "qOther"), before["quotes"][2])
-        self.assertEqual(self.data["lam_integrationlogs"], before["lam_integrationlogs"])
+        self.assertEqual([row for row in self.data["lam_integrationlogs"] if row["_lam_opportunity_value"] != "70001"],
+                         before["lam_integrationlogs"])
+        history = [row for row in self.data["lam_integrationlogs"] if row["_lam_opportunity_value"] == "70001"]
+        self.assertEqual(len(history), 2)
+        self.assertTrue(all(row["lam_logstatus"] == 520000004 for row in history))
         self.assertEqual(self.data["tasks"], before["tasks"])
         self.assertEqual(self.data["emails"], [])
         self.assertFalse(any(rid in ("qOther", "b778", "order778", "23456") for _, _, rid in self.writes))

@@ -177,7 +177,7 @@ function vDeal() {
       act("a3", [
         { label: "Run PO intake", icon: "play", fn: function () { settle(intake(b.lam_bookingid), 12000); } },
         { label: "Change order: no price impact", icon: "edit", fn: function () { settle(post("dealdesk", "S1BChangeOrder", { lam_booking: ["lam_bookings", b.lam_bookingid] }, { price: false }, "Change after booking (no price impact)"), 6000); } },
-        { label: "Change order: price change", icon: "edit", fn: function () { settle(post("dealdesk", "S1BChangeOrder", { lam_booking: ["lam_bookings", b.lam_bookingid] }, { price: true }, "Change after booking (+60,000)"), 6000); } }]);
+        { label: "Change order: price change", icon: "edit", fn: function () { settle(post("dealdesk", "S1BChangeOrder", { lam_booking: ["lam_bookings", b.lam_bookingid] }, { price: true, part: "UPG-KGX-LINER", amount: 60000 }, "Change after booking (+60,000)"), 6000); } }]);
     }
   }, fail);
 }

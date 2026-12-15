@@ -1,7 +1,8 @@
 """Reset only Scene 1.4a after shared-instance approval; omit --apply for a read-only preflight."""
 import argparse
+import json
 
-from load_seed import Api, FORECAST, Loader, PUBLISHED, ch, finalize_opportunities, reset_scene_deal, rows
+from load_seed import Api, FORECAST, Loader, PUBLISHED, ch, finalize_opportunities, reset_scene_deal, rows, scene_deal_approval_baseline
 from seed_ext.s1b import OPPS, QUOTES, SLOTS
 
 
@@ -157,7 +158,8 @@ def reset(api, apply=False):
                 raise RuntimeError(f"Preservation check failed for {es}({before[pk]})")
     for key, expected in {
         "70001": {"estimatedvalue": 20000000, "lam_dealstatus": ch("opportunity", "lam_dealstatus", "Approved"),
-                  "lam_approvalsnapshot": None},
+                  "lam_approvalsnapshot": json.dumps(scene_deal_approval_baseline(
+                      next(r for r in rows("opportunities") if r["oppid"] == "70001")), indent=1)},
         "70012": {"estimatedvalue": 11000000, "lam_bookedvalue": opps["23458"].get("lam_bookedvalue")},
         "23457": {"estimatedvalue": 9800000, "_lam_deal_value": None, "lam_bookedvalue": 0},
         "23458": {"_lam_deal_value": opps["70012"]["opportunityid"], "lam_bookedvalue": opps["23458"].get("lam_bookedvalue")},
@@ -187,7 +189,7 @@ def reset(api, apply=False):
     change_logs = loader.q("lam_integrationlogs?$select=lam_integrationlogid&$filter=lam_operation eq 'S1BChangeOrder'")
     if change_logs:
         raise RuntimeError("Reset verification failed: change-order integration log remains after reset")
-    print("Scene 1.4a reset complete. No approvals, intake or other scenario resets were run.")
+    print("Scene 1.4a reset complete. No approval flows, intake or other scenario resets were run.")
 
 
 if __name__ == "__main__":

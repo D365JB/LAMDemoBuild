@@ -372,6 +372,12 @@ def load_products(L, ctx):
             L.soft_patch(f"part links {r['part']}", "products", ctx["prod"].get(r["part"]), body)
 
 
+CUSTOMER_REQUEST_ADDRESS_FIELDS = (
+    "address1_name", "address1_line1", "address1_city", "address1_postalcode",
+    "address2_name", "address2_line1", "address2_city", "address2_postalcode", "address2_country",
+)
+
+
 def load_leads(L, ctx):
     print("new customer requests -> leads")
     t = "lead"
@@ -382,6 +388,7 @@ def load_leads(L, ctx):
                 "lam_requestedby": r["requestedby"], "lam_requesteddate": d(r["requested"]),
                 "lam_duplicatecheckresult": r["dupresult"], "lam_sanctionsresult": ch(t, "lam_sanctionsresult", r["sanctions"]),
                 "lam_currentapprover": r["approver"], "description": r["note"]}
+        body.update({field: r.get(field) or None for field in CUSTOMER_REQUEST_ADDRESS_FIELDS})
         L.bind(body, t, "lam_duplicateof", "accounts", ctx["acct"].get(r["duplicateof"]))
         L.bind(body, t, "parentaccountid", "accounts", ctx["acct"].get(r["resulting"]))
         lid = L.upsert(r["key"], t, "leads", "leadid", "lam_mdmrequestid", r["key"], body)
@@ -453,6 +460,58 @@ def load_assets(L, ctx):
                                                   "lam_equipmentid", r["equipmentid"], body)
 
 
+def scene_deal_approval_baseline(r):
+    """The pre-demo approvals for Deal 70001, not decisions made during the demo."""
+    value, cost, discount = num(r.get("approvedvalue")), num(r.get("costatapproval")), num(r.get("discountmax"))
+    if not value or value <= 0 or cost is None or discount is None:
+        raise RuntimeError(f"Cannot seed approvals for deal {r['oppid']}: approved value/cost/discount missing")
+    inputs = {
+        "Business development": {"Discount": discount},
+        "Financial ADM": {"Deal Value": value, "Margin": round((value - cost) / value * 100, 2)},
+    }
+    return {"roles": {role: {"inputs": watched, "approvedOn": None,
+                            "approver": f"{role} (seeded demo baseline)"} for role, watched in inputs.items()},
+            "pending": [], "reason": "Previously approved before the demo (seeded baseline)"}
+
+
+def seed_scene_deal_approval_history(L, rid, r):
+    """Restore the visible pre-demo history without changing the current deal approval."""
+    if not rid:
+        raise RuntimeError(f"Cannot seed approvals for deal {r['oppid']}: opportunity missing")
+    snapshot = scene_deal_approval_baseline(r)
+    for role, approval in snapshot["roles"].items():
+        name = f"Seeded approval {r['oppid']} - {role}"
+        summary = "; ".join(f"{key}: {value:g}%" if key in ("Discount", "Margin") else f"{key}: ${value:,.0f}"
+                            for key, value in approval["inputs"].items())
+        body = {"lam_name": name, "lam_operation": "RequestApproval",
+                "lam_system": ch("lam_integrationlog", "lam_system", "Power Automate Approvals"),
+                "lam_direction": ch("lam_integrationlog", "lam_direction", "Outbound"),
+                "lam_logstatus": ch("lam_integrationlog", "lam_logstatus", "Completed"),
+                "lam_opportunity@odata.bind": f"/opportunities({rid})",
+                "lam_endpoint": "Seeded pre-demo baseline; no approval flow sent",
+                "lam_request": json.dumps({"role": role, "inputs": approval["inputs"], "changed": [],
+                                           "source": "Seeded pre-demo baseline"}, indent=1),
+                "lam_response": json.dumps({"outcome": "Approve", "source": "Seeded pre-demo baseline",
+                                            "comments": "Historical demo state, not a new approval or a named person's decision."}, indent=1),
+                "lam_businessstate": f"Approved before demo (seeded baseline) - {role}. {summary}"}
+        escaped = name.replace("'", "''")
+        log_id = L.upsert_where(name, "lam_integrationlogs", "lam_integrationlogid",
+                                f"_lam_opportunity_value eq {rid} and lam_name eq '{escaped}'", body)
+        if not log_id:
+            raise RuntimeError(f"Could not seed approval history for deal {r['oppid']}: {role}")
+    return snapshot
+
+
+def seed_scene_deal_approvals(L, rid, r):
+    """Restore visible history and the matching role snapshots without sending approvals."""
+    snapshot = seed_scene_deal_approval_history(L, rid, r)
+    L.api.call("PATCH", f"opportunities({rid})", {
+        "lam_approvalsnapshot": json.dumps(snapshot, indent=1),
+        "lam_approvalroute": " -> ".join(snapshot["roles"]),
+        "lam_gatestatus": "Previously approved by Business development (discount) and Financial ADM (value and margin); seeded demo baseline.",
+    }, solution=False)
+
+
 def reset_scene_deal(L, rid, r):
     """Restore the Scene 1 deal approval baseline, including prior-run history."""
     if not rid:
@@ -475,6 +534,7 @@ def reset_scene_deal(L, rid, r):
     ):
         for row in L.q(f"{es}?$select={pk}&$filter={col} eq {rid} and {flt}"):
             L.api.call("DELETE", f"{es}({row[pk]})", solution=False)
+    seed_scene_deal_approvals(L, rid, r)
 
 
 def load_opps(L, ctx):
@@ -1202,6 +1262,23 @@ def load_processes(L, ctx):
             L._failed(f"process {r['oppid']}", e)
 
 
+def delete_services_entitlement(L, entitlement):
+    """Retry the transient Dataverse transaction failure without deleting its parent contract."""
+    eid = entitlement["entitlementid"]
+    if entitlement.get("statecode") != 0:
+        L.api.call("PATCH", f"entitlements({eid})", {"statecode": 0, "statuscode": 0}, solution=False)
+    for attempt in range(3):
+        try:
+            L.api.call("DELETE", f"entitlements({eid})", solution=False)
+            break
+        except RuntimeError as ex:
+            if "0x80040251" not in str(ex) or attempt == 2:
+                raise
+            time.sleep(15)
+    if L.q(f"entitlements?$select=entitlementid&$filter=entitlementid eq {eid}"):
+        raise RuntimeError(f"Entitlement {entitlement['name']} remains after deletion")
+
+
 def clear_services_reset_leftovers(L, opportunity_ids):
     """Retire generated services requests and remove proven orphan entitlements from older resets."""
     for e in L.q("entitlements?$select=entitlementid,name,description,statecode&$filter=_lam_agreement_value eq null"
@@ -1211,9 +1288,7 @@ def clear_services_reset_leftovers(L, opportunity_ids):
             continue
         if L.q(f"msdyn_agreements?$select=msdyn_agreementid&$filter=lam_contractnumber eq '{contract}'&$top=1"):
             continue
-        if e.get("statecode") != 0:
-            L.api.call("PATCH", f"entitlements({e['entitlementid']})", {"statecode": 0, "statuscode": 0}, solution=False)
-        L.api.call("DELETE", f"entitlements({e['entitlementid']})", solution=False)
+        delete_services_entitlement(L, e)
         print(f"  removed orphan entitlement {e['name']}")
     scope = " or ".join(["_lam_opportunity_value eq null"] +
                         [f"_lam_opportunity_value eq {oid}" for oid in opportunity_ids])
@@ -1244,13 +1319,9 @@ def load_services(L, ctx):
     clear_services_reset_leftovers(L, [o["opportunityid"] for o in opps])
     made = L.q("msdyn_agreements?$select=msdyn_agreementid,lam_contractnumber,msdyn_systemstatus&$filter=startswith(msdyn_description,'Created from Icertis')")
     for g in made:
-        for e in L.q(f"entitlements?$select=entitlementid,name&$filter=_lam_agreement_value eq {g['msdyn_agreementid']}"):
-            L.soft_patch(f"draft {e['name']}", "entitlements", e["entitlementid"], {"statecode": 0, "statuscode": 0})
-            try:
-                api.call("DELETE", f"entitlements({e['entitlementid']})", solution=False)
-            except RuntimeError as ex:
-                L._failed(f"delete {e['name']}", ex)
         try:
+            for e in L.q(f"entitlements?$select=entitlementid,name,statecode&$filter=_lam_agreement_value eq {g['msdyn_agreementid']}"):
+                delete_services_entitlement(L, e)
             if g.get("msdyn_systemstatus") == AGR_STATUS["Active"]:
                 L.soft_patch(f"cancel {g['lam_contractnumber']}", "msdyn_agreements", g["msdyn_agreementid"], {"msdyn_systemstatus": AGR_STATUS["Cancelled"]})
             for attempt in range(4):  # Field Service finishes the cancel asynchronously; the delete fails until it has
@@ -1388,7 +1459,14 @@ def load_spares(L, ctx):
                 "overriddencreatedon": (now - _dt.timedelta(minutes=5 * (len(emails) - i))).isoformat(timespec="seconds") + "Z",
                 "email_activity_parties": [{"participationtypemask": 1, "partyid_contact@odata.bind": f"/contacts({cid})"}]}
         try:
-            api.call("POST", "emails?$select=activityid", body, solution=False, prefer=True)
+            r = api.call("POST", "emails?$select=activityid", body, solution=False, prefer=True)
+            if e.get("attachment") and r.get("activityid"):
+                with open(os.path.join(SEED, e["attachment"]), "rb") as f:
+                    data = __import__("base64").b64encode(f.read()).decode()
+                api.call("POST", "activitymimeattachments", {
+                    "objecttypecode": "email", "objectid_activitypointer@odata.bind": f"/activitypointers({r['activityid']})",
+                    "filename": e["attachment"], "body": data,
+                    "mimetype": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}, solution=False)
             L.ok += 1
             print(f"  created {e['id']} {body['subject']}")
         except RuntimeError as ex:

@@ -35,6 +35,17 @@ class MdmResetTests(unittest.TestCase):
         bodies = [c.args[6] for c in self.loader.upsert.call_args_list]
         self.assertEqual(bodies[1]["lam_requeststatus"], load_seed.ch("lead", "lam_requeststatus", "Duplicate Check"))
         self.assertEqual(bodies[2]["lam_requeststatus"], load_seed.ch("lead", "lam_requeststatus", "Prospect Created"))
+        request = bodies[2]
+        self.assertEqual(request["address1_name"], "Customer 4 Foundry")
+        self.assertEqual(request["address1_city"], "Singapore")
+        self.assertEqual(request["address2_name"], "C4-FAB-S1")
+        self.assertEqual(request["address2_line1"], "(synthetic) 4 Woodlands Ave.")
+        self.assertEqual(request["address2_city"], "Singapore")
+        self.assertEqual(request["address2_postalcode"], "738000")
+        self.assertEqual(request["address2_country"], "Singapore")
+        for role in ("Sold-To", "Bill-To", "Payer", "Ship-To"):
+            self.assertIn(role, request["description"])
+        self.assertIsNone(bodies[0]["address2_name"])
 
     def test_missing_request_does_not_run_an_unscoped_log_delete(self):
         self.loader.upsert.side_effect = [None, None, None]

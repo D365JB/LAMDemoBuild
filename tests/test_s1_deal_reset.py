@@ -103,6 +103,13 @@ class DealResetTests(unittest.TestCase):
                     ("Deal below $50M - Financial ADM", "Deal Value", 50000000, "Financial ADM", 3),
                 )
             ]}
+        if method == "POST" and path.startswith("lam_integrationlogs?"):
+            oid = body["lam_opportunity@odata.bind"].split("(")[1][:-1]
+            rid = self.new_log(body["lam_system"], body["lam_operation"],
+                               {"lam_opportunity": ("opportunities", oid)}, json.loads(body["lam_request"]),
+                               body["lam_businessstate"])
+            self.dv("PATCH", f"lam_integrationlogs({rid})", body)
+            return {"lam_integrationlogid": rid}
         es, rid = path.split("(", 1)
         rid = rid.split(")", 1)[0]
         rows = self.records if es == "opportunities" else self.logs
@@ -135,6 +142,102 @@ class DealResetTests(unittest.TestCase):
         rid, _ = self.latest("RequestApproval")
         self.env["complete_approval"]({"logId": rid, "outcome": "Approve",
                                       "responses": [{"responder": {"displayName": "Test approver"}}]})
+
+    def submit(self, **request):
+        rid = self.new_log("Power Automate Approvals", "SubmitDeal",
+                           {"lam_opportunity": ("opportunities", "70001")}, request, "")
+        self.env["route_deal"](rid, copy.deepcopy(self.logs[rid]))
+
+    def test_scope_approval_survives_repeat_and_concurrent_submissions_without_duplicate_cards(self):
+        self.records["70001"].update(estimatedvalue=29800000, lam_costsnapshot=17680000)
+        self.submit(scopeAdded=True, reason="Added FID 23457")
+        request_id, request = self.latest("RequestApproval")
+        self.assertIn("Deal scope (new transaction)", json.loads(request["lam_request"])["changed"])
+        self.submit()
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(lambda _: self.submit(), range(4)))
+        self.assertEqual(self.latest("RequestApproval")[0], request_id)
+        self.assertEqual(sum(log["lam_operation"] == "RequestApproval" and log["lam_logstatus"] != 520000004
+                             for log in self.logs.values()), 1)
+        self.assertEqual(json.loads(self.records["70001"]["lam_approvalsnapshot"])["pending"], ["Financial ADM"])
+        self.assertEqual(self.records["70001"]["lam_dealstatus"], self.env["DEAL"]["In Approval"])
+        self.approve()
+        approved = copy.deepcopy(self.records["70001"])
+        self.approve()
+        self.assertEqual(self.records["70001"], approved)
+        self.submit()
+        self.assertEqual(self.records["70001"]["lam_dealstatus"], self.env["DEAL"]["Approved"])
+
+    def test_submit_recovers_legacy_orphan_card_instead_of_auto_approving(self):
+        self.records["70001"].update(estimatedvalue=29800000, lam_costsnapshot=17680000)
+        self.submit(scopeAdded=True, reason="Added FID 23457")
+        rid, log = self.latest("RequestApproval")
+        request = json.loads(log["lam_request"])
+        request.pop("context")
+        log["lam_request"] = json.dumps(request)
+        snap = json.loads(self.records["70001"]["lam_approvalsnapshot"])
+        snap["pending"] = []
+        snap.pop("scopeChange")
+        self.records["70001"].update(lam_approvalsnapshot=json.dumps(snap), lam_dealstatus=self.env["DEAL"]["Approved"])
+        self.submit()
+        self.assertEqual(self.latest("RequestApproval")[0], rid)
+        self.assertEqual(json.loads(self.records["70001"]["lam_approvalsnapshot"])["pending"], ["Financial ADM"])
+        self.assertEqual(self.records["70001"]["lam_dealstatus"], self.env["DEAL"]["In Approval"])
+
+    def test_changed_inputs_reject_old_callback_and_require_a_fresh_approval(self):
+        self.records["70001"].update(estimatedvalue=29800000, lam_costsnapshot=17680000)
+        self.submit(scopeAdded=True, reason="Added FID 23457")
+        old_id, _ = self.latest("RequestApproval")
+        previous_finance = json.loads(self.records["70001"]["lam_approvalsnapshot"])["roles"]["Financial ADM"]
+        self.records["70001"]["lam_costsnapshot"] = 18500000
+        self.assertFalse(self.env["complete_approval"]({"logId": old_id, "outcome": "Approve"}))
+        snap = json.loads(self.records["70001"]["lam_approvalsnapshot"])
+        self.assertEqual(snap["roles"]["Financial ADM"], previous_finance)
+        self.assertEqual(snap["pending"], ["Financial ADM"])
+        self.assertEqual(self.logs[old_id]["lam_httpstatus"], 409)
+        fresh_id, fresh = self.latest("RequestApproval")
+        self.assertNotEqual(fresh_id, old_id)
+        self.assertEqual(json.loads(fresh["lam_request"])["inputs"]["Margin"], round((29800000 - 18500000) / 29800000 * 100, 2))
+        self.approve()
+        self.assertEqual(self.records["70001"]["lam_dealstatus"], self.env["DEAL"]["Approved"])
+        self.assertEqual(self.records["70001"]["lam_costatapproval"], 18500000)
+
+    def test_changed_scope_supersedes_old_card_and_d365_does_not_claim_its_response_approved(self):
+        self.records["70001"].update(estimatedvalue=29800000, lam_costsnapshot=17680000)
+        self.submit(scopeAdded=True, reason="Added FID 23457")
+        old_id, _ = self.latest("RequestApproval")
+        self.submit(scopeAdded=True, reason="Added another transaction with unchanged numeric inputs")
+        fresh_id, _ = self.latest("RequestApproval")
+        self.assertNotEqual(old_id, fresh_id)
+        self.assertEqual(self.logs[old_id]["lam_httpstatus"], 409)
+        self.assertFalse(self.env["complete_approval"]({"logId": old_id, "outcome": "Approve"}))
+        self.records["70001"]["lam_costsnapshot"] = 18500000
+        decide_id = self.new_log("", "Decide", {"lam_opportunity": ("opportunities", "70001")},
+                                 {"requestLogId": fresh_id, "outcome": "Approve"}, "")
+        self.env["decide_in_d365"](decide_id, self.logs[decide_id])
+        self.assertEqual(self.logs[decide_id]["lam_httpstatus"], 409)
+        self.assertIn("ignored", self.logs[decide_id]["lam_businessstate"])
+        self.assertEqual(self.records["70001"]["lam_dealstatus"], self.env["DEAL"]["In Approval"])
+
+    def test_delayed_flow_response_cannot_reopen_a_completed_or_superseded_request(self):
+        self.records["70001"].update(estimatedvalue=29800000, lam_costsnapshot=17680000)
+        self.submit(scopeAdded=True, reason="Added FID 23457")
+        rid, log = self.latest("RequestApproval")
+        self.env.update({"urllib": urllib, "time": time, "MAX_ATTEMPTS": 1,
+                         "DV": "https://d365.example.invalid", "PUBLIC_BASE": "https://integration.example.invalid",
+                         "KEY": "test-only", "env_value": lambda name: "https://flow.example.invalid"})
+
+        def finish_during_start(*args, **kwargs):
+            self.env["complete_approval"]({"logId": rid, "outcome": "Approve"})
+            return Mock(status=202, read=lambda: b"{}")
+
+        with patch("urllib.request.urlopen", side_effect=finish_during_start) as send:
+            self.env["request_approval"](rid, copy.deepcopy(log))
+            self.assertEqual(self.logs[rid]["lam_logstatus"], self.env["LOG"]["Completed"])
+            self.assertIn("Approved by", self.logs[rid]["lam_businessstate"])
+            send.assert_called_once()
+            self.env["request_approval"](rid, copy.deepcopy(log))
+            send.assert_called_once()
 
     def test_cost_exercise_then_package_change_requests_finance_on_same_deal_without_reset(self):
         fixtures = json.loads((ROOT / "integration" / "mocks.json").read_text())["sap.getcost"]
@@ -190,10 +293,10 @@ class DealResetTests(unittest.TestCase):
         self.assertEqual(self.records, before)
         self.assertEqual(len(self.logs), log_count)
 
-    def test_reset_after_run_clears_completed_history_and_restores_baseline_idempotently(self):
+    def test_reset_after_run_replaces_completed_history_with_prior_approvals_idempotently(self):
         for oid in self.seed:
             self.records[oid].update(estimatedvalue=40800000, lam_costatapproval=24178000,
-                                      lam_approvalsnapshot='{"pending":["Treasury"]}',
+                                      lam_approvalsnapshot='{"pending":["Treasury"],"scopeChange":"old-scope"}',
                                       lam_gatestatus="Approved in previous run", lam_dealdesksummary="Old summary")
             for operation in ("GetCost", "SubmitDeal", "RequestApproval", "Decide"):
                 rid = self.new_log("", operation, {"lam_opportunity": ("opportunities", oid)}, {}, "")
@@ -205,10 +308,47 @@ class DealResetTests(unittest.TestCase):
                 deal = self.records[oid]
                 self.assertEqual(deal["estimatedvalue"], 20000000)
                 self.assertEqual(deal["lam_costatapproval"], 12150000)
-                self.assertIsNone(deal["lam_approvalsnapshot"])
+                snapshot = json.loads(deal["lam_approvalsnapshot"])
+                self.assertEqual(snapshot["pending"], [])
+                self.assertNotIn("scopeChange", snapshot)
+                self.assertEqual(snapshot["roles"]["Business development"]["inputs"], {"Discount": 22})
+                self.assertEqual(snapshot["roles"]["Financial ADM"]["inputs"], {"Deal Value": 20000000, "Margin": 39.25})
+                self.assertEqual(deal["lam_approvalroute"], "Business development -> Financial ADM")
                 self.assertIsNone(deal["lam_dealdesksummary"])
-                self.assertIsNone(deal["lam_gatestatus"])
-            self.assertEqual([l["_lam_opportunity_value"] for l in self.logs.values()], ["unrelated"])
+                self.assertIn("Previously approved", deal["lam_gatestatus"])
+            history = [log for log in self.logs.values() if log["_lam_opportunity_value"] == "70001"]
+            self.assertEqual(len(history), 2)
+            self.assertEqual({json.loads(log["lam_request"])["role"] for log in history},
+                             {"Business development", "Financial ADM"})
+            for log in history:
+                self.assertEqual(log["lam_system"], 520000013)
+                self.assertEqual(log["lam_logstatus"], 520000004)
+                self.assertEqual(json.loads(log["lam_response"])["outcome"], "Approve")
+                self.assertIn("seeded baseline", log["lam_businessstate"])
+            self.assertEqual(len([log for log in self.logs.values() if log["_lam_opportunity_value"] == "unrelated"]), 1)
+
+    def test_history_repair_preserves_current_reapproval_and_proposal_idempotently(self):
+        snapshot = json.loads(self.records["70001"]["lam_approvalsnapshot"])
+        snapshot["roles"]["Financial ADM"]["inputs"]["Margin"] = 38
+        self.records["70001"].update(lam_proposalquotes="saved manifest", lam_bookedvalue=10000000,
+                                      lam_costsnapshot=12400000, lam_costatapproval=12400000, lam_margin=38,
+                                      lam_approvalsnapshot=json.dumps(snapshot))
+        before = copy.deepcopy(self.records["70001"])
+        self.logs.clear()
+        existing = self.new_log("Power Automate Approvals", "RequestApproval",
+                                 {"lam_opportunity": ("opportunities", "70001")},
+                                 {"role": "Financial ADM", "inputs": {"Margin": 38}}, "Approved during demo")
+        previous_log = copy.deepcopy(self.logs[existing])
+        for _ in range(2):
+            load_seed.seed_scene_deal_approval_history(self.loader, "70001", self.seed["70001"])
+        self.assertEqual(len(self.logs), 3)
+        self.assertEqual(self.logs[existing], previous_log)
+        self.assertEqual(self.records["70001"], before)
+
+    def test_history_write_failure_is_reported(self):
+        self.loader.upsert_where = Mock(return_value=None)
+        with self.assertRaisesRegex(RuntimeError, "Could not seed approval history"):
+            load_seed.seed_scene_deal_approvals(self.loader, "70001", self.seed["70001"])
 
     def test_failed_reset_is_not_reported_as_success(self):
         with self.assertRaisesRegex(RuntimeError, "opportunity missing"):
@@ -245,108 +385,6 @@ class DealResetTests(unittest.TestCase):
              patch.object(s1b, "opp_body", return_value={}):
             with self.assertRaisesRegex(RuntimeError, "membership denied"):
                 s1b.load(loader, ctx)
-
-
-    def submit(self, **request):
-        rid = self.new_log("Power Automate Approvals", "SubmitDeal",
-                           {"lam_opportunity": ("opportunities", "70001")}, request, "")
-        self.env["route_deal"](rid, copy.deepcopy(self.logs[rid]))
-
-
-    def test_scope_approval_survives_repeat_and_concurrent_submissions_without_duplicate_cards(self):
-        self.records["70001"].update(estimatedvalue=29800000, lam_costsnapshot=17680000)
-        self.submit(scopeAdded=True, reason="Added FID 23457")
-        request_id, request = self.latest("RequestApproval")
-        self.assertIn("Deal scope (new transaction)", json.loads(request["lam_request"])["changed"])
-        self.submit()
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-            list(pool.map(lambda _: self.submit(), range(4)))
-        self.assertEqual(self.latest("RequestApproval")[0], request_id)
-        self.assertEqual(sum(log["lam_operation"] == "RequestApproval" and log["lam_logstatus"] != 520000004
-                             for log in self.logs.values()), 1)
-        self.assertEqual(json.loads(self.records["70001"]["lam_approvalsnapshot"])["pending"], ["Financial ADM"])
-        self.assertEqual(self.records["70001"]["lam_dealstatus"], self.env["DEAL"]["In Approval"])
-        self.approve()
-        approved = copy.deepcopy(self.records["70001"])
-        self.approve()
-        self.assertEqual(self.records["70001"], approved)
-        self.submit()
-        self.assertEqual(self.records["70001"]["lam_dealstatus"], self.env["DEAL"]["Approved"])
-
-
-    def test_submit_recovers_legacy_orphan_card_instead_of_auto_approving(self):
-        self.records["70001"].update(estimatedvalue=29800000, lam_costsnapshot=17680000)
-        self.submit(scopeAdded=True, reason="Added FID 23457")
-        rid, log = self.latest("RequestApproval")
-        request = json.loads(log["lam_request"])
-        request.pop("context")
-        log["lam_request"] = json.dumps(request)
-        snap = json.loads(self.records["70001"]["lam_approvalsnapshot"])
-        snap["pending"] = []
-        snap.pop("scopeChange")
-        self.records["70001"].update(lam_approvalsnapshot=json.dumps(snap), lam_dealstatus=self.env["DEAL"]["Approved"])
-        self.submit()
-        self.assertEqual(self.latest("RequestApproval")[0], rid)
-        self.assertEqual(json.loads(self.records["70001"]["lam_approvalsnapshot"])["pending"], ["Financial ADM"])
-        self.assertEqual(self.records["70001"]["lam_dealstatus"], self.env["DEAL"]["In Approval"])
-
-
-    def test_changed_inputs_reject_old_callback_and_require_a_fresh_approval(self):
-        self.records["70001"].update(estimatedvalue=29800000, lam_costsnapshot=17680000)
-        self.submit(scopeAdded=True, reason="Added FID 23457")
-        old_id, _ = self.latest("RequestApproval")
-        previous_finance = json.loads(self.records["70001"]["lam_approvalsnapshot"])["roles"]["Financial ADM"]
-        self.records["70001"]["lam_costsnapshot"] = 18500000
-        self.assertFalse(self.env["complete_approval"]({"logId": old_id, "outcome": "Approve"}))
-        snap = json.loads(self.records["70001"]["lam_approvalsnapshot"])
-        self.assertEqual(snap["roles"]["Financial ADM"], previous_finance)
-        self.assertEqual(snap["pending"], ["Financial ADM"])
-        self.assertEqual(self.logs[old_id]["lam_httpstatus"], 409)
-        fresh_id, fresh = self.latest("RequestApproval")
-        self.assertNotEqual(fresh_id, old_id)
-        self.assertEqual(json.loads(fresh["lam_request"])["inputs"]["Margin"], round((29800000 - 18500000) / 29800000 * 100, 2))
-        self.approve()
-        self.assertEqual(self.records["70001"]["lam_dealstatus"], self.env["DEAL"]["Approved"])
-        self.assertEqual(self.records["70001"]["lam_costatapproval"], 18500000)
-
-
-    def test_changed_scope_supersedes_old_card_and_d365_does_not_claim_its_response_approved(self):
-        self.records["70001"].update(estimatedvalue=29800000, lam_costsnapshot=17680000)
-        self.submit(scopeAdded=True, reason="Added FID 23457")
-        old_id, _ = self.latest("RequestApproval")
-        self.submit(scopeAdded=True, reason="Added another transaction with unchanged numeric inputs")
-        fresh_id, _ = self.latest("RequestApproval")
-        self.assertNotEqual(old_id, fresh_id)
-        self.assertEqual(self.logs[old_id]["lam_httpstatus"], 409)
-        self.assertFalse(self.env["complete_approval"]({"logId": old_id, "outcome": "Approve"}))
-        self.records["70001"]["lam_costsnapshot"] = 18500000
-        decide_id = self.new_log("", "Decide", {"lam_opportunity": ("opportunities", "70001")},
-                                 {"requestLogId": fresh_id, "outcome": "Approve"}, "")
-        self.env["decide_in_d365"](decide_id, self.logs[decide_id])
-        self.assertEqual(self.logs[decide_id]["lam_httpstatus"], 409)
-        self.assertIn("ignored", self.logs[decide_id]["lam_businessstate"])
-        self.assertEqual(self.records["70001"]["lam_dealstatus"], self.env["DEAL"]["In Approval"])
-
-
-    def test_delayed_flow_response_cannot_reopen_a_completed_or_superseded_request(self):
-        self.records["70001"].update(estimatedvalue=29800000, lam_costsnapshot=17680000)
-        self.submit(scopeAdded=True, reason="Added FID 23457")
-        rid, log = self.latest("RequestApproval")
-        self.env.update({"urllib": urllib, "time": time, "MAX_ATTEMPTS": 1,
-                         "DV": "https://d365.example.invalid", "PUBLIC_BASE": "https://integration.example.invalid",
-                         "KEY": "test-only", "env_value": lambda name: "https://flow.example.invalid"})
-
-        def finish_during_start(*args, **kwargs):
-            self.env["complete_approval"]({"logId": rid, "outcome": "Approve"})
-            return Mock(status=202, read=lambda: b"{}")
-
-        with patch("urllib.request.urlopen", side_effect=finish_during_start) as send:
-            self.env["request_approval"](rid, copy.deepcopy(log))
-            self.assertEqual(self.logs[rid]["lam_logstatus"], self.env["LOG"]["Completed"])
-            self.assertIn("Approved by", self.logs[rid]["lam_businessstate"])
-            send.assert_called_once()
-            self.env["request_approval"](rid, copy.deepcopy(log))
-            send.assert_called_once()
 
 
 class ChangeOrderTests(unittest.TestCase):
@@ -460,7 +498,6 @@ class ChangeOrderTests(unittest.TestCase):
         self.assertTrue(self.emails["email"]["sent"])
         self.assertEqual(self.emails["email"]["email_activity_parties"], [
             {"participationtypemask": 2, "partyid_contact@odata.bind": "/contacts(buyer)"}])
-
 
 
 if __name__ == "__main__":

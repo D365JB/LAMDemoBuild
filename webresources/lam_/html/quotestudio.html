@@ -431,6 +431,9 @@ function actions(q, service) {
   if (!fc || !I || !Q) { box.innerHTML = ""; return; }
   function add(label, cls, fn) { list.push({ label: label, cls: cls, fn: fn }); }
   Promise.resolve(I.canConfigureService ? I.canConfigureService(fc) : false).then(function (canCfg) {
+    if (Q.canRecommendedServices && Q.canRecommendedServices(fc)) {
+      add("Tools and Services", "primary", function () { Q.openRecommendedServices(fc); });
+    }
     if (service || canCfg) {
       if (canCfg) { add(LK.icon("sliders", { size: 14 }) + " Configure service", q.lam_serviceconfig ? "" : "ai", function () { I.configureService(fc); }); }
       var needsRelease = !!q.lam_serviceconfig && q.lam_quoterelease !== 520000002;

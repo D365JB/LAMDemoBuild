@@ -303,7 +303,6 @@ test("Scene 1.2a splits quote removal from dedicated recommended services", () =
     assert.match(gap, /"lam_parentopportunity@odata\.bind": "\/opportunities\("/);
     assert.match(gap, /"lam_coveredtoolopp@odata\.bind": "\/opportunities\("/);
     assert.match(gap, /description: "Tool uptime >90% \/ 12 months"/);
-    assert.match(gap, /var REC_PRICE = 450000/);
     assert.match(gap, /lineitemnumber: 2, quantity: 1, ispriceoverridden: true, priceperunit: REC_PRICE/);
     assert.match(gap, /lam_listprice: REC_PRICE, lam_offeredprice: REC_PRICE, lam_finalprice: REC_PRICE/);
     assert.match(gap, /"lam_lineopportunity@odata\.bind": "\/opportunities\("/);
@@ -317,61 +316,77 @@ test("Scene 1.2a splits quote removal from dedicated recommended services", () =
     assert.match(opp, /oppid === "90008"/);
 });
 
-test("recommended services creates or repairs one CID and one quote line with valid bindings", async () => {
+function recommendedServicesHarness(existing = false, options = {}) {
     const gap = fs.readFileSync(path.join(dir, "gap_s1a.html"), "utf8");
     const flow = gap.match(/var REC_TYPE[\s\S]*?\nfunction vOneQuote/)[0].replace(/\nfunction vOneQuote$/, "");
-    async function run(existing) {
         const writes = [], action = { innerHTML: "" };
+        const service = { opportunityid: "23459-guid", lam_oppid: "23459", estimatedvalue: 450000, _lam_coveredtoolopp_value: "23477-guid" };
         const state = {
-            strategic: { opportunityid: "90008-guid", lam_opportunitytype: 520000002, _parentaccountid_value: "account-guid" },
-            tool: { opportunityid: "23477-guid", name: "FID 23477", estimatedvalue: 11800000, _lam_parentopportunity_value: "90008-guid" },
-            service: null,
+            strategic: { opportunityid: "90008-guid", lam_opportunitytype: 520000002, _parentaccountid_value: "account-guid", estimatedvalue: 450000 },
+            tool: { opportunityid: "23477-guid", name: "FID 23477", _lam_parentopportunity_value: "90008-guid" },
+            toolLine: { quotedetailid: "tool-line-guid", _lam_lineopportunity_value: "23477-guid" },
+            service: existing ? service : null,
             quote: { quoteid: "400160-guid", lam_quoteversionid: "400160_v1", _opportunityid_value: "23477-guid" },
-            line: null, toolLine: { quotedetailid: "tool-line", _lam_lineopportunity_value: "23477-guid" },
-            account: { paymenttermscode: 1 }, logs: []
+            line: existing ? { quotedetailid: "line-guid", quantity: 1, priceperunit: 30000 } : null,
+            account: { paymenttermscode: options.missingTerms ? null : 1 },
+            children: [{ opportunityid: "23477-guid", estimatedvalue: 11800000 }],
+            logs: []
         };
-        function save(entity, id, body) {
-            const row = { ...body, [entity + "id"]: id };
-            for (const [field, value] of Object.entries(body)) {
-                if (field.endsWith("@odata.bind")) row["_" + field.replace("@odata.bind", "") + "_value"] = /\(([^)]+)\)/.exec(value)[1];
+        if (existing) { state.children.push(service); }
+        function merge(target, body) {
+            Object.assign(target, body);
+            for (const [key, value] of Object.entries(body)) {
+                if (key.endsWith("@odata.bind")) { target[`_${key.split("@")[0]}_value`] = value.match(/\((.+)\)/)[1]; }
             }
-            if (entity === "opportunity" && id === "90008-guid") Object.assign(state.strategic, row);
-            else if (entity === "opportunity") state.service = row;
-            else if (entity === "quotedetail") state.line = row;
-            else if (entity === "lam_integrationlog") state.logs.push(row);
         }
         const api = {
             retrieveMultipleRecords: async entity => ({
-                entities: entity === "opportunity" && existing ? [{ opportunityid: "23459-guid" }]
-                    : entity === "quotedetail" && existing ? [{ quotedetailid: "line-guid" }] : []
+                entities: entity === "opportunity" && state.service ? [state.service]
+                    : entity === "quotedetail" && state.line ? [state.line] : []
             }),
             createRecord: async (entity, body) => {
                 writes.push({ method: "create", entity, body });
-                const id = entity === "opportunity" ? "23459-guid" : entity === "quotedetail" ? "line-guid" : "log-guid";
-                save(entity, id, body);
-                return { id };
+                if (entity === "opportunity") {
+                    state.service = { opportunityid: "23459-guid" };
+                    merge(state.service, body);
+                    state.children.push(state.service);
+                } else if (entity === "quotedetail") {
+                    if (options.lineFailure) { throw new Error("Quote line write denied"); }
+                    state.line = { quotedetailid: "line-guid" };
+                    merge(state.line, body);
+                } else if (entity === "lam_integrationlog") {
+                    state.logs.unshift({ lam_integrationlogid: "check-guid", ...body });
+                    return { id: "check-guid" };
+                }
+                return { id: entity === "opportunity" ? "23459-guid" : "line-guid" };
             },
-            updateRecord: async (entity, id, body) => { writes.push({ method: "update", entity, id, body }); save(entity, id, body); },
+            updateRecord: async (entity, id, body) => {
+                if (entity === "quotedetail" && options.lineFailure) { throw new Error("Quote line write denied"); }
+                writes.push({ method: "update", entity, id, body });
+                merge(entity === "quotedetail" ? state.line : id === "90008-guid" ? state.strategic : state.service, body);
+            },
             retrieveRecord: async () => ({ lam_opportunitytype: 520000002 })
         };
         const context = {
             Promise, document: { getElementById: () => action },
-            LK: { toast() {}, runPane() {}, buttons: (el, buttons) => { el.buttons = buttons; }, fv: () => "", money: String,
-                get: async entity => entity === "product" ? [{ productid: "product-guid", _defaultuomid_value: "uom-guid" }]
-                    : entity === "opportunity" ? [state.tool, ...(state.service ? [state.service] : [])] : [] },
+            LK: {
+                toast() {}, runPane() {}, buttons: (el, buttons) => { el.buttons = buttons; }, fv: () => "", money: String,
+                get: async entity => entity === "product"
+                    ? [{ productid: "product-guid", _defaultuomid_value: "uom-guid" }] : state.children
+            },
             OTYPE: {}, E: String, lnk: (_entity, _id, text) => text, out() {}, head() {}, fail(error) { throw error; },
-            W: () => api, one: async entity => entity === "product"
-                ? { productid: "product-guid", _defaultuomid_value: "uom-guid" } : null
+            W: () => api
         };
         vm.runInNewContext(flow, context);
-        context.recommendedState = async () => ({ ...state, children: [state.tool, ...(state.service ? [state.service] : [])] });
+        context.recommendedState = async () => state;
         context.vRecommended = () => {};
-        await context.addRecommendedServices();
-        return writes;
-    }
+        return { context, writes, state };
+}
 
+test("recommended services creates or repairs consistent prices, coverage, revenue and a real terms-check request", async () => {
     for (const existing of [false, true]) {
-        const writes = await run(existing);
+        const { context, writes, state } = recommendedServicesHarness(existing);
+        await context.addRecommendedServices();
         const cid = writes.find(write => write.entity === "opportunity");
         const line = writes.find(write => write.entity === "quotedetail");
         assert.equal(cid.method, existing ? "update" : "create");
@@ -386,29 +401,92 @@ test("recommended services creates or repairs one CID and one quote line with va
         assert.equal(line.method, existing ? "update" : "create");
         assert.equal(line.body.lineitemnumber, 2);
         assert.equal(line.body.quantity, 1);
-        assert.equal(line.body.priceperunit, 450000);
-        assert.equal(line.body.lam_listprice, 450000);
-        assert.equal(line.body.lam_offeredprice, 450000);
-        assert.equal(line.body.lam_finalprice, 450000);
+        assert.equal(cid.body.estimatedvalue, 450000);
+        assert.equal(line.body.priceperunit, cid.body.estimatedvalue);
+        assert.equal(line.body.lam_listprice, cid.body.estimatedvalue);
+        assert.equal(line.body.lam_offeredprice, cid.body.estimatedvalue);
+        assert.equal(line.body.lam_finalprice, cid.body.estimatedvalue);
         assert.equal(line.body.description, "Tool uptime >90% / 12 months");
         assert.equal(line.body["quoteid@odata.bind"], "/quotes(400160-guid)");
         assert.equal(line.body["lam_lineopportunity@odata.bind"], "/opportunities(23459-guid)");
-        assert.equal(line.body["lam_coveredquoteline@odata.bind"], "/quotedetails(tool-line)");
         assert.equal(line.body["lam_coveredtoolopp@odata.bind"], undefined);
-        assert.equal(writes.find(write => write.id === "90008-guid").body.estimatedvalue, 12250000);
-        const request = JSON.parse(writes.find(write => write.entity === "lam_integrationlog").body.lam_request);
+        assert.equal(line.body["lam_coveredquoteline@odata.bind"], "/quotedetails(tool-line-guid)");
+        assert.equal(state.strategic.estimatedvalue, 12250000);
+        assert.equal(context.recommendedReady(state), true);
+        const log = writes.find(write => write.entity === "lam_integrationlog");
+        assert.equal(log.body.lam_operation, "TermsCheck");
+        assert.equal(log.body.lam_logstatus, 520000000);
+        assert.equal(log.body.lam_response, undefined);
+        assert.equal(log.body["lam_quote@odata.bind"], "/quotes(400160-guid)");
+        assert.equal(log.body["lam_opportunity@odata.bind"], "/opportunities(23459-guid)");
+        const request = JSON.parse(log.body.lam_request);
         assert.equal(request.value, 450000);
-        assert.equal(request.serviceLines[0].coveredQuoteLine, "tool-line");
+        assert.equal(request.paymentTerms, "Net 30");
+        assert.equal(request.serviceLines[0].lineId, "line-guid");
+        assert.equal(request.serviceLines[0].coveredQuoteLine, "tool-line-guid");
+        assert.equal(writes.some(write => write.id === "23477-guid" || write.id === "tool-line-guid" || write.entity === "quote"), false);
     }
 });
 
-test("process-bar action is only on Opportunity 90008", () => {
+test("recommended-services reruns reuse matching pending and completed checks without duplicating records", async () => {
+    const { context, state, writes } = recommendedServicesHarness();
+    await context.addRecommendedServices();
+    await context.addRecommendedServices();
+    state.logs[0].lam_logstatus = 520000004;
+    await context.addRecommendedServices();
+    assert.equal(writes.filter(write => write.method === "create" && write.entity === "opportunity").length, 1);
+    assert.equal(writes.filter(write => write.method === "create" && write.entity === "quotedetail").length, 1);
+    assert.equal(writes.filter(write => write.entity === "lam_integrationlog").length, 1);
+    assert.equal(state.strategic.estimatedvalue, 12250000);
+    state.line.lam_finalprice = 30000;
+    assert.equal(context.recommendedReady(state), false);
+    assert.equal(context.recommendedTermsLog(state), null);
+});
+
+test("recommended services reports incomplete writes and missing terms instead of sending a success-shaped check", async () => {
+    for (const options of [{ lineFailure: true }, { missingTerms: true }]) {
+        const { context, writes } = recommendedServicesHarness(true, options);
+        await assert.rejects(context.addRecommendedServices(), options.lineFailure ? /write denied/ : /payment terms/);
+        assert.equal(writes.some(write => write.entity === "lam_integrationlog"), false);
+        assert.equal(writes.some(write => write.id === "90008-guid"), false);
+    }
+});
+
+test("adding recommended services stays on Opportunity 90008, separate from quote-line management", () => {
     const quoteStudio = fs.readFileSync(path.join(dir, "quotestudio.html"), "utf8");
     const oppOverview = fs.readFileSync(path.join(dir, "oppoverview.html"), "utf8");
-    assert.doesNotMatch(quoteStudio, /Recommended services|openRecommendedServices/);
+    assert.doesNotMatch(quoteStudio, /Add recommended services/);
     assert.match(oppOverview, /lam_oppid === "90008"/);
     assert.match(oppOverview, /Add recommended services/);
     assert.match(oppOverview, /Add recommended services", ""/);
+});
+
+test("400161 restores Tools and Services with the current quote context, not the opportunity recommendation flow", async () => {
+    for (const version of ["400161_v1", "400160_v1"]) {
+        const current = quote("current-quote", version, "tool-opportunity", 20000000);
+        const result = await studio(current, [current]);
+        const navigation = [];
+        const commands = { window: {}, Xrm: { Navigation: { navigateTo: (page, settings) => navigation.push({ page, settings }) } } };
+        vm.runInNewContext(fs.readFileSync(path.join(dir, "..", "scripts", "quote.js"), "utf8"), commands);
+        result.context.fc = {
+            ui: { getFormType: () => 2 },
+            data: { entity: { getId: () => "{current-quote}" } },
+            getAttribute: name => ({ getValue: () => name === "lam_quoteversionid" ? version : null })
+        };
+        result.context.Lam = { Integration: {}, Quote: commands.Lam.Quote };
+        result.context.actions(current, false);
+        await new Promise(resolve => setImmediate(resolve));
+        if (version === "400161_v1") {
+            assert.match(result.elements["#acts"].innerHTML, /Tools and Services/);
+            result.actionButtons[0].onclick();
+            assert.equal(navigation.length, 1);
+            assert.equal(navigation[0].page.webresourceName, "lam_/html/gap_s1a.html");
+            assert.deepEqual(JSON.parse(navigation[0].page.data), { view: "onequote", id: current.quoteid });
+        } else {
+            assert.doesNotMatch(result.elements["#acts"].innerHTML, /Tools and Services/);
+            assert.equal(navigation.length, 0);
+        }
+    }
 });
 
 test("a separate tools-and-services quote shows only its own versions", async () => {

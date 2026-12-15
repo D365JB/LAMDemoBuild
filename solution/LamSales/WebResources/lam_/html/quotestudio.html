@@ -12,6 +12,10 @@
 <link rel="stylesheet" href="lamkit.css" />
 <style>
   .head { padding: 18px 20px; }
+  .quote-head { flex-wrap: wrap; }
+  .quote-head > .lk-grow { flex: 1 1 320px; }
+  .quote-head > .tot { flex: 1 1 360px; min-width: 0; }
+  .quote-head .lk-btn { max-width: 100%; }
   .vid { font-size: 26px; font-weight: 600; letter-spacing: -.025em; }
   .tot { text-align: right; }
   .tot .v { font-size: 30px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; }
@@ -88,6 +92,7 @@
 <div class="lk-card head" id="head"><div class="lk-shimmer"></div></div>
 <div class="lk-grid c4 kpis" id="kpis"></div>
 <div id="notes"></div>
+<div class="lk-card notes" id="forecastRecords" style="display:none"></div>
 <div class="sect"><span class="lk-h2" style="font-weight:600">Lines</span><span class="lk-link lk-small" id="wf">Detailed waterfall &rsaquo;</span></div>
 <div id="lines"></div>
 <script src="lamkit.js"></script>
@@ -101,26 +106,26 @@ function setContext(formContext, lam) {
   load();
 }
 var VT = { Configured: 520000000, Customer: 520000001, Accepted: 520000002 }, CFG = { NotChecked: 520000000, Valid: 520000001, Invalid: 520000002 };
-var qid = LK.recordId(), esc = LK.esc, money = LK.money;
+var qid = LK.recordId(), esc = LK.esc, money = LK.money, forecastOpen = false;
 function umoney(v) { return v && Math.abs(v) < 100 && v % 1 ? "$" + v.toFixed(2) : money(v); }
 
 function load() {
   if (!LK.X() || !qid) { LK.$("#head").innerHTML = '<div class="lk-empty">Save the quote to open the studio.</div>'; return; }
   LK.X().WebApi.retrieveRecord("quote", qid, "?$select=name,quotenumber,lam_quoteversionid,totalamount,totallineitemamount,lam_versiontype,lam_isprimary,lam_configstatus," +
-    "lam_configresult,lam_changesfromprevious,lam_configuration,statecode,description,lam_serviceconfig,_lam_agreement_value,lam_icertisresult,_opportunityid_value,createdon,effectivefrom,effectiveto")
+    "lam_configresult,lam_changesfromprevious,lam_configuration,statecode,description,lam_serviceconfig,lam_quoterelease,_lam_agreement_value,lam_icertisresult,lam_serviceorderno,lam_customerproject,_opportunityid_value,_customerid_value,createdon,effectivefrom,effectiveto")
     .then(function (q) {
       var base = (q.lam_quoteversionid || q.quotenumber || "").split("_v")[0].split("-")[0];
-      var vf = q._opportunityid_value ? "_opportunityid_value eq " + q._opportunityid_value : "startswith(lam_quoteversionid,'" + base + "_v')";
+      var vf = "startswith(lam_quoteversionid,'" + base + "_v')" + (q._opportunityid_value ? " and _opportunityid_value eq " + q._opportunityid_value : "");
       return Promise.all([
         q,
-        LK.get("quote", "?$select=lam_quoteversionid,name,totalamount,lam_versiontype,lam_isprimary,createdon&$filter=" + vf + "&$orderby=createdon asc"),
+        LK.get("quote", "?$select=quoteid,lam_quoteversionid,name,totalamount,lam_versiontype,lam_isprimary,createdon&$filter=" + vf + "&$orderby=createdon asc"),
         LK.get("quotedetail", "?$select=lineitemnumber,quantity,priceperunit,extendedamount,baseamount,lam_listprice,lam_targetprice,lam_targetpricesource,lam_offeredprice,lam_finalprice," +
           "lam_pricemethod,lam_pricerounds,lam_discountpct,lam_creditamount,lam_credittype,lam_pricereason,lam_waterfall,lam_equipmentids,productdescription,lam_overrideapprover" +
           "&$expand=productid($select=name,standardcost,productnumber)&$filter=_quoteid_value eq " + qid + "&$orderby=lineitemnumber asc"),
-        q._opportunityid_value ? LK.X().WebApi.retrieveRecord("opportunity", q._opportunityid_value, "?$select=name,lam_margintarget,lam_marginlow,lam_marginhigh,lam_discountmin,lam_discountmax,lam_dealstatus,_lam_parentopportunity_value")
-          .catch(function () { return null; }) : null
+        q._opportunityid_value ? LK.X().WebApi.retrieveRecord("opportunity", q._opportunityid_value, "?$select=name,lam_margintarget,lam_marginlow,lam_marginhigh,lam_discountmin,lam_discountmax,lam_dealstatus,_lam_parentopportunity_value,_lam_deal_value,_lam_installedasset_value") : null,
+        q._lam_agreement_value ? LK.X().WebApi.retrieveRecord("msdyn_agreement", q._lam_agreement_value, "?$select=lam_contractnumber,lam_icertisstatus,lam_s4contract") : null
       ]);
-    }).then(function (r) { render(r[0], r[1], r[2], r[3]); })
+    }).then(function (r) { render(r[0], r[1], r[2], r[3], r[4]); })
     .catch(function (e) { LK.$("#head").innerHTML = '<div class="lk-empty">' + esc(e.message) + "</div>"; });
 }
 
@@ -138,8 +143,9 @@ function lineModel(l) {
     name: (l.productid && l.productid.name) || l.productdescription || "Line " + l.lineitemnumber };
 }
 
-function render(q, vers, lines, opp) {
+function render(q, vers, lines, opp, agreement) {
   var M = lines.map(lineModel), listT = 0, netT = 0, costT = 0, costKnown = true;
+  var spares = lines.some(function (l, i) { return isSparesLine(l, M[i]); });
   M.forEach(function (m) { listT += m.list * m.qty; netT += m.net; if (m.cost == null) { costKnown = false; } else { costT += m.cost; } });
   var total = q.totalamount != null ? q.totalamount : netT, disc = listT ? (1 - netT / listT) * 100 : 0;
   var margin = costKnown && netT ? (netT - costT) / netT * 100 : null, target = opp && opp.lam_margintarget;
@@ -147,7 +153,8 @@ function render(q, vers, lines, opp) {
   /* ---- head: version, state, total, version rail ---- */
   var idx = -1; vers.forEach(function (v, i) { if (v.quoteid === qid) { idx = i; } });
   var prev = idx > 0 ? vers[idx - 1] : null, d = prev && prev.totalamount ? total - prev.totalamount : null;
-  var vt = LK.fv(q, "lam_versiontype"), cs = q.lam_configstatus, service = /^Created from Account 360/.test(q.description || "");
+  var vt = LK.fv(q, "lam_versiontype"), cs = q.lam_configstatus;
+  var service = !!(fc && Lam && Lam.Integration && Lam.Integration.isServiceQuote && Lam.Integration.isServiceQuote(fc));
   var pills = (q.lam_isprimary ? '<span class="lk-pill info"><span class="star">' + LK.icon("star", { size: 12, fill: true }) + '</span> Primary</span>' : "") +
     (vt ? '<span class="lk-pill ' + (q.lam_versiontype === VT.Accepted ? "ok" : q.lam_versiontype === VT.Customer ? "info" : "") + '">' + esc(vt) + "</span>" : "") +
     (cs === CFG.Valid ? '<span class="lk-pill ok cfg">' + LK.icon("check", { size: 12 }) + 'SAP VC valid</span>' : cs === CFG.Invalid ? '<span class="lk-pill bad cfg">' + LK.icon("x", { size: 12 }) + 'SAP VC invalid</span>' :
@@ -158,14 +165,67 @@ function render(q, vers, lines, opp) {
       esc((v.lam_quoteversionid || v.name).replace(/^Quote /, "")) + (v.lam_isprimary ? ' <span class="star">' + LK.icon("star", { size: 12, fill: true }) + '</span>' : "") + '</div><div class="a">' + money(v.totalamount) +
       '</div><div class="t">' + esc(LK.fv(v, "lam_versiontype") || "Draft") + " &middot; " + esc(LK.day(v.createdon)) + "</div></div>";
   }).join("") + "</div>" : "";
-  LK.$("#head").innerHTML = '<div class="lk-row" style="align-items:flex-start"><div class="lk-grow"><div class="lk-eyebrow">Quote studio' +
+  var navigation = opp ? [["_lam_deal_value", "Open Deal"], ["_lam_parentopportunity_value", "Open Strategic Opportunity"]].filter(function (item) {
+    return !!opp[item[0]];
+  }).map(function (item) {
+    return '<button type="button" class="lk-btn" data-opp="' + esc(opp[item[0]]) + '">' + LK.icon("external", { size: 14 }) + " " +
+      item[1] + ": " + esc(LK.fv(opp, item[0])) + '</button>';
+  }).join("") : "";
+  if (opp && opp._lam_installedasset_value) {
+    navigation += '<button type="button" class="lk-btn" id="installedtool">' + LK.icon("external", { size: 14 }) +
+      " Installed Tool: " + esc(LK.fv(opp, "_lam_installedasset_value")) + '</button>';
+  }
+  if (spares) {
+    navigation += '<button type="button" class="lk-btn" id="forecasts">Spares forecast lines</button>' +
+      '<button type="button" class="lk-btn" id="serviceConsole">Service Contract Console</button>';
+  }
+  if (q.lam_versiontype === VT.Accepted && q._lam_agreement_value && agreement && agreement.lam_icertisstatus === "Executed" &&
+      agreement.lam_s4contract && q.lam_serviceorderno && q.lam_customerproject) {
+    navigation += '<button type="button" class="lk-btn" id="agreement">' + LK.icon("external", { size: 14 }) +
+      " Open Agreement: " + esc(agreement.lam_contractnumber || LK.fv(q, "_lam_agreement_value")) + '</button>';
+  }
+  LK.$("#head").innerHTML = '<div class="lk-row quote-head" style="align-items:flex-start"><div class="lk-grow"><div class="lk-eyebrow">Quote studio' +
     (opp ? " &middot; " + esc(opp.name) : "") + '</div><div class="vid">' + esc(q.lam_quoteversionid || q.name) + '</div><div class="lk-row wrap" style="margin-top:8px;gap:6px">' + pills +
-    '</div></div><div class="tot"><div class="lk-eyebrow">Quote total</div><div class="v">' + money(total) + "</div>" +
+    '</div>' + (navigation ? '<div class="lk-row wrap" style="margin-top:10px;gap:8px">' + navigation + '</div>' : "") +
+    '</div><div class="tot"><div class="lk-eyebrow">Quote total</div><div class="v">' + money(total) + "</div>" +
     (d != null && Math.abs(d) > 0.5 ? '<div class="delta ' + (d < 0 ? "dn" : "up") + '">' + (LK.icon(d < 0 ? "arrow-down" : "arrow-up", { size: 12 }) + " ") + money(Math.abs(d)) + " (" + (d / prev.totalamount * 100).toFixed(1) +
       "%) vs " + esc((prev.lam_quoteversionid || "").replace(/^.*_/, "")) + "</div>" : "") + '<div class="acts" id="acts"></div></div></div>' + rail;
   Array.prototype.forEach.call(document.querySelectorAll(".ver[data-q]"), function (el) {
     if (el.getAttribute("data-q") !== qid) { el.onclick = function () { LK.open("quote", el.getAttribute("data-q")); }; }
   });
+  Array.prototype.forEach.call(document.querySelectorAll("button[data-opp]"), function (el) {
+    el.onclick = function () { LK.open("opportunity", el.getAttribute("data-opp")); };
+  });
+  var installedTool = LK.$("#installedtool");
+  if (installedTool && opp && opp._lam_installedasset_value) {
+    installedTool.onclick = function () { return openRelatedRecord("msdyn_customerasset", opp._lam_installedasset_value, "Installed Tool"); };
+  }
+  var agreementLink = LK.$("#agreement");
+  if (agreementLink) { agreementLink.onclick = function () { LK.open("msdyn_agreement", q._lam_agreement_value); }; }
+  LK.$("#forecastRecords").style.display = spares && forecastOpen ? "" : "none";
+  if (spares) {
+    LK.$("#forecasts").onclick = function () {
+      forecastOpen = !forecastOpen;
+      LK.$("#forecastRecords").style.display = forecastOpen ? "" : "none";
+      if (forecastOpen) { return showForecasts(q); }
+    };
+    LK.$("#serviceConsole").onclick = function () {
+      if (!q._customerid_value || !q._opportunityid_value) {
+        LK.toast("This quote needs a customer account and CID before opening the Service Contract Console.", 6000); return;
+      }
+      var button = LK.$("#serviceConsole");
+      button.disabled = true;
+      return LK.X().Navigation.navigateTo({
+        pageType: "webresource", webresourceName: "lam_/html/gap_fix3_console.html",
+        data: JSON.stringify({ accountId: q._customerid_value, opportunityId: q._opportunityid_value, tab: "cids",
+          contract: agreement && agreement.lam_contractnumber || "" })
+      }, {
+        target: 2, position: 1, width: { value: 94, unit: "%" }, height: { value: 90, unit: "%" }, title: "Service Contract Console"
+      }).then(function () { button.disabled = false; })
+        .catch(function (e) { button.disabled = false; LK.toast(e.message, 6000); });
+    };
+    if (forecastOpen) { showForecasts(q); }
+  }
   actions(q, service);
 
   /* ---- KPIs ---- */
@@ -186,6 +246,11 @@ function render(q, vers, lines, opp) {
 
   /* ---- what changed / SAP VC / Icertis ---- */
   var n = "";
+  if (spares && !q._lam_agreement_value) {
+    n += '<div class="lk-card notes"><div class="lk-eyebrow">Service agreement not created yet</div>' +
+      '<div class="lk-small lk-muted" style="margin-top:6px">Forecast lines and contract price terms are available now. ' +
+      'Use Contract Desk to continue the acceptance workflow; signing and activation are separate steps.</div></div>';
+  }
   if (q.lam_changesfromprevious) { n += '<div class="lk-card notes"><div class="lk-eyebrow">What changed in this version</div><pre>' + esc(q.lam_changesfromprevious) + "</pre></div>"; }
   if (q.lam_configresult) { n += '<div class="lk-card notes ' + (cs === CFG.Invalid ? "hl-bad" : "hl-ok") + '"><div class="lk-eyebrow">SAP Variant Configuration</div><pre>' + esc(q.lam_configresult) + "</pre></div>"; }
   if (q.lam_icertisresult) { n += '<div class="lk-card notes hl-ok"><div class="lk-eyebrow">Icertis terms check</div><pre>' + esc(q.lam_icertisresult) + "</pre></div>"; }
@@ -210,12 +275,16 @@ function render(q, vers, lines, opp) {
       (m.rounds.length ? "<span><b>" + m.rounds.length + "</b> offer round" + (m.rounds.length > 1 ? "s" : "") + "</span>" : "") +
       (l.lam_pricemethod != null ? "<span>" + esc(LK.fv(l, "lam_pricemethod")) + (l.lam_overrideapprover ? " by " + esc(l.lam_overrideapprover) : "") + "</span>" : "") +
       (lm != null ? '<span>Margin <b style="color:var(--' + (target != null && lm < target ? "bad" : "ok") + ')">' + lm.toFixed(1) + "%</b></span>" : "") +
+      (isSparesLine(l, m) ? '<button type="button" class="lk-btn" data-terms="1">Contract price terms</button>' : "") +
       '<span class="wfbtn" data-wf="1">Waterfall <span class="chev">&rsaquo;</span></span></div>' +
       '<div class="wf">' + waterfall(l, m, target) + "</div></div>";
   }).join("") : '<div class="lk-card lk-empty">No lines yet &mdash; add products on the Summary tab' + (service ? " or Configure service" : "") + ".</div>";
   Array.prototype.forEach.call(document.querySelectorAll("[data-l]"), function (el) {
     if (openLines[el.getAttribute("data-l")]) { el.classList.add("open"); }
     el.onclick = function (e) {
+      if (e.target.closest("[data-terms]")) {
+        return openRelatedRecord("quotedetail", el.getAttribute("data-l"), "Contract price terms", "lam_qltab");
+      }
       if (e.target.closest(".wf")) { return; }
       if (e.target.closest("[data-wf]")) {
         var o = el.classList.toggle("open"); openLines[el.getAttribute("data-l")] = o; syncWfLink(); return;
@@ -224,6 +293,44 @@ function render(q, vers, lines, opp) {
     };
   });
   syncWfLink();
+}
+
+function isSparesLine(l, m) {
+  return (l.productid && l.productid.productnumber === "SVC-SPARES-FCST") || (m.wf && m.wf.kind === "spares");
+}
+function openRelatedRecord(entity, id, title, tabName) {
+  var page = { pageType: "entityrecord", entityName: entity, entityId: id };
+  if (tabName) { page.tabName = tabName; }
+  return LK.X().Navigation.navigateTo(page, {
+    target: 2, position: 1, width: { value: 90, unit: "%" }, height: { value: 90, unit: "%" }, title: title
+  }).catch(function (e) { LK.toast(e.message, 6000); });
+}
+function showForecasts(q) {
+  var section = LK.$("#forecastRecords"), button = LK.$("#forecasts");
+  button.disabled = true;
+  section.innerHTML = '<div class="lk-eyebrow">Spares forecast lines - ' + esc(q.lam_quoteversionid || q.name) +
+    '</div><div class="lk-small lk-muted" style="margin-top:6px">Loading forecast records...</div>';
+  return LK.get("lam_sparesforecastline", "?$select=lam_sparesforecastlineid,lam_name,lam_historyqty,lam_forecastqty,lam_currentprice,lam_contractprice,lam_unitcost," +
+    "lam_onsiteconsignment,_lam_product_value,_lam_shipto_value,_lam_asset_value&$filter=_lam_quote_value eq " + qid + "&$orderby=lam_name asc")
+    .then(function (rows) {
+      section.innerHTML = '<div class="lk-eyebrow">Spares forecast lines - ' + esc(q.lam_quoteversionid || q.name) + " (" + rows.length + ")</div>" +
+        (rows.length ? '<div style="overflow-x:auto"><table class="wt"><thead><tr><th>Forecast record / part</th><th>History/yr</th><th>Forecast/yr</th>' +
+          '<th>Current price</th><th>Contract price</th><th>Unit cost</th><th>Consignment</th><th>Ship-to</th><th>Top-consuming tool</th></tr></thead><tbody>' +
+          rows.map(function (r) {
+            return '<tr><td><button type="button" class="lk-btn" data-forecast="' + esc(r.lam_sparesforecastlineid) + '">' + esc(r.lam_name) +
+              '</button><div class="lk-muted">' + esc(LK.fv(r, "_lam_product_value") || "-") + "</div></td><td>" + esc(r.lam_historyqty == null ? "-" : r.lam_historyqty) +
+              "</td><td>" + esc(r.lam_forecastqty == null ? "-" : r.lam_forecastqty) + "</td><td>" + money(r.lam_currentprice, 1) +
+              "</td><td>" + money(r.lam_contractprice, 1) + "</td><td>" + money(r.lam_unitcost, 1) + "</td><td>" +
+              (r.lam_onsiteconsignment == null ? "-" : r.lam_onsiteconsignment ? "Yes" : "No") + "</td><td>" +
+              esc(LK.fv(r, "_lam_shipto_value") || "-") + "</td><td>" + esc(LK.fv(r, "_lam_asset_value") || "-") + "</td></tr>";
+          }).join("") + "</tbody></table></div>" :
+          '<div class="lk-small lk-muted" style="margin-top:6px">No forecast lines for this quote version. Select Configure service &gt; Build forecast.</div>');
+      Array.prototype.forEach.call(section.querySelectorAll("[data-forecast]"), function (el) {
+        el.onclick = function () { return openRelatedRecord("lam_sparesforecastline", el.getAttribute("data-forecast"), "Spares forecast line"); };
+      });
+      section.scrollIntoView({ behavior: "smooth", block: "start" });
+    }).catch(function (e) { section.innerHTML = '<div class="lk-empty">' + esc(e.message) + "</div>"; LK.toast(e.message, 6000); })
+    .then(function () { button.disabled = false; });
 }
 
 /* ---- detailed waterfall (same rules as the "Lam Version & Pricing" tab, drawn as floating steps) ---- */
@@ -324,13 +431,30 @@ function actions(q, service) {
   if (!fc || !I || !Q) { box.innerHTML = ""; return; }
   function add(label, cls, fn) { list.push({ label: label, cls: cls, fn: fn }); }
   Promise.resolve(I.canConfigureService ? I.canConfigureService(fc) : false).then(function (canCfg) {
+    if (Q.canRecommendedServices && Q.canRecommendedServices(fc)) {
+      add("Tools and Services", "primary", function () { Q.openRecommendedServices(fc); });
+    }
     if (service || canCfg) {
       if (canCfg) { add(LK.icon("sliders", { size: 14 }) + " Configure service", q.lam_serviceconfig ? "" : "ai", function () { I.configureService(fc); }); }
-      if (I.canAcceptService && I.canAcceptService(fc)) { add(LK.icon("check", { size: 14 }) + " Customer accepted", "primary", function () { I.acceptService(fc); }); }
+      var needsRelease = !!q.lam_serviceconfig && q.lam_quoterelease !== 520000002;
+      if (needsRelease) {
+        add(LK.icon("send", { size: 14 }) + " Release to customer", "primary", function () {
+          if (!I.releaseServiceQuote) { LK.toast("Refresh the quote to load the Release to customer command.", 5000); return; }
+          I.releaseServiceQuote(fc);
+        });
+      }
+      add(LK.icon("external", { size: 14 }) + " Contract Desk", "", function () {
+        var tab = fc.ui.tabs.get("gaps3_desk");
+        if (!tab) { LK.toast("Contract Desk is not available on this quote form. Reopen the quote in the Lam Demo app.", 5000); return; }
+        tab.setVisible(true);
+        tab.setFocus();
+      });
+      if (I.canAcceptService && I.canAcceptService(fc)) { add(LK.icon("check", { size: 14 }) + " Customer accepted", needsRelease ? "" : "primary", function () { I.acceptService(fc); }); }
       if (I.canGenerateProposal && I.canGenerateProposal(fc)) { add(LK.icon("sparkles", { size: 14 }) + " Generate proposal", "ai", function () { I.generateProposal(fc); }); }
     } else {
+      if (q.lam_isprimary === true) { add(LK.icon("plus", { size: 14 }) + " Start revision", "primary", function () { return Q.newVersion(fc, "lam_qtab_studio"); }); }
       if (q.lam_configstatus !== CFG.Valid) { add(LK.icon("check", { size: 14 }) + " Validate configuration", "ai", function () { I.validateConfig(fc); }); }
-      if (I.canSubmitRevision && I.canSubmitRevision(fc)) { add(LK.icon("send", { size: 14 }) + " Submit revision", list.length ? "" : "primary", function () { I.submitRevision(fc); }); }
+      if (q.lam_isprimary !== true && I.canSubmitRevision && I.canSubmitRevision(fc)) { add(LK.icon("send", { size: 14 }) + " Submit revision", list.length ? "" : "primary", function () { I.submitRevision(fc); }); }
     }
     if (Q.canSetPrimary && Q.canSetPrimary(fc)) { add(LK.icon("star", { size: 14 }) + " Set primary", "", function () { Q.setPrimary(fc); }); }
     add(LK.icon("plus", { size: 14 }) + " New version", "ghost", function () { Q.newVersion(fc); });
