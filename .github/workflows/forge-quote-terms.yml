@@ -1,0 +1,37 @@
+name: Publish quote payment-term rule
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: forge-lam
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Require current main
+        shell: pwsh
+        run: |
+          $latest = git ls-remote --exit-code origin refs/heads/main
+          if ($LASTEXITCODE -ne 0 -or ($latest -split '\s+')[0] -ne $env:GITHUB_SHA) { throw 'Refusing to publish stale source.' }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate quote guard and surgical deployment
+        run: python -m unittest discover -s tests -p test_quote_terms*.py
+      - uses: azure/login@v2
+        with:
+          client-id: c7980efe-194d-4925-9dc0-b51555697676
+          tenant-id: d2a857ff-6cf1-4889-978d-db5ef44bf6fb
+          subscription-id: 01d3d379-0e92-403b-a98c-b1504b4fbe9d
+      - name: Preserve live service and publish only the quote rule
+        run: python provision/deploy_quote_terms.py

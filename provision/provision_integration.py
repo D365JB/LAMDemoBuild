@@ -28,6 +28,8 @@ STEPS = [
     ("slot-update", "Update", "lam_slotrequest", "lam_slotstatus", "Slot request submitted -> Kinaxis slot request"),
     ("opp-forecast", "Update", "opportunity", "msdyn_forecastcategory,lam_shippingapproval,lam_slottingapproval,lam_acceptanceresult,lam_evaloutcome,lam_buyoutpo",
      "Forecast category changed -> Kinaxis + Workday Adaptive; evaluation gates/outcome changed -> SAP release, conversion or return"),
+    ("quote-terms", "Update", "quote", "paymenttermscode,lam_isprimary,opportunityid",
+     "Primary quote payment terms changed -> re-evaluate deal approval guardrails without submitting approval"),
 ]
 
 

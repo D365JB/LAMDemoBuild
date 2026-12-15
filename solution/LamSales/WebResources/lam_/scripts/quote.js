@@ -10,13 +10,14 @@ Lam.Quote = (function () {
     var VERSION = { Configured: 520000000, Customer: 520000001, Accepted: 520000002 };
     var CONFIG = { NotChecked: 520000000, Valid: 520000001, Invalid: 520000002 };
     var NOTE = "lam_quote";
-    var COPY = ["lam_configuration", "lam_contractmonths", "lam_serviceorderno", "lam_customerproject", "description",
-        "effectivefrom", "effectiveto"];
+    var COPY = ["lam_configuration", "lam_serviceconfig", "lam_contractmonths", "lam_serviceorderno", "lam_customerproject", "description",
+        "effectivefrom", "effectiveto", "paymenttermscode"];
     var LINE_COPY = ["lineitemnumber", "quantity", "priceperunit", "lam_listprice", "lam_targetprice", "lam_targetpricesource",
         "lam_offeredprice", "lam_finalprice", "lam_pricemethod", "lam_pricereason", "lam_pricerounds", "lam_discountpct",
         "lam_overrideapprover", "lam_creditamount", "lam_credittype", "lam_refurbished", "lam_onsite", "lam_coveredtool",
         "lam_commercialmodel", "lam_standardfeatures", "lam_optionalfeatures", "lam_servicelevel", "lam_contractpriceterms",
-        "lam_toolset", "lam_equipmentids", "lam_toolconfiguration", "lam_application", "productdescription"];
+        "lam_toolset", "lam_equipmentids", "lam_toolconfiguration", "lam_application", "productdescription",
+        "lam_servicestart", "lam_serviceend", "lam_linecost", "lam_waterfall"];
 
     function id(fc) {
         return fc.data.entity.getId().replace(/[{}]/g, "").toLowerCase();
@@ -88,9 +89,9 @@ Lam.Quote = (function () {
     }
 
     /* ---------- New Version ---------- */
-    function newVersion(fc) {
+    function newVersion(fc, tabName) {
         var qid = id(fc);
-        fc.data.save().then(function () {
+        return fc.data.save().then(function () {
             return Xrm.WebApi.retrieveRecord("quote", qid, "?$select=name,quotenumber,lam_quoteversionid," + COPY.join(",") +
                 ",_customerid_value,_opportunityid_value,_pricelevelid_value,_transactioncurrencyid_value");
         }).then(function (q) {
@@ -117,6 +118,7 @@ Lam.Quote = (function () {
             bind(rec, "opportunityid", "opportunities", q._opportunityid_value);
             bind(rec, "pricelevelid", "pricelevels", q._pricelevelid_value);
             bind(rec, "transactioncurrencyid", "transactioncurrencies", q._transactioncurrencyid_value);
+            bind(rec, "lam_priorquote", "quotes", qid);
             rec.quote_details = s.lines.map(function (l) {
                 var d = { ispriceoverridden: true };
                 LINE_COPY.forEach(function (c) { if (l[c] !== null && l[c] !== undefined) { d[c] = l[c]; } });
@@ -127,8 +129,9 @@ Lam.Quote = (function () {
             });
             return Xrm.WebApi.createRecord("quote", rec).then(function (r) { return { id: r.id, vid: vid }; });
         }).then(function (r) {
-            Xrm.Navigation.openForm({ entityName: "quote", entityId: r.id });
-        }, function (e) {
+            if (tabName) { return Xrm.Navigation.navigateTo({ pageType: "entityrecord", entityName: "quote", entityId: r.id, tabName: tabName }); }
+            return Xrm.Navigation.openForm({ entityName: "quote", entityId: r.id });
+        }).catch(function (e) {
             fc.ui.setFormNotification("New version failed: " + e.message, "ERROR", NOTE);
         });
     }

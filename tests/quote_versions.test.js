@@ -10,6 +10,7 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
 test("New Version retains required pricing context and terms on every successive revision, not approval results", async () => {
     const quotes = {
         original: { name: "Quote 400123_v6", lam_quoteversionid: "400123_v6", paymenttermscode: 2,
+            lam_serviceconfig: JSON.stringify({ input: { paymentTerms: "Net 30", clauses: ["Agreed clause"] } }),
             _customerid_value: "customer", _opportunityid_value: "opportunity", _pricelevelid_value: "prices",
             _transactioncurrencyid_value: "currency", lam_quoteapproval: "Approved", lam_isprimary: true,
             lam_configstatus: 520000001 }
@@ -19,6 +20,7 @@ test("New Version retains required pricing context and terms on every successive
             lam_overrideapprover: "Business development", lam_pricereason: "Competitive response",
             lam_pricemethod: 520000000, lam_targetprice: 95, lam_targetpricesource: "Approved prior sale",
             lam_pricerounds: "Round 1: $100", lam_creditamount: 0, lam_refurbished: false, lam_onsite: 520000000,
+            lam_servicestart: "2027-04-01", lam_serviceend: "2027-12-31", lam_linecost: 60, lam_waterfall: '{"net":100}',
             _productid_value: "product", _uomid_value: "unit", _lam_lineopportunity_value: "split-opportunity" }]
     };
     const opened = [], navigation = [], errors = [];
@@ -76,6 +78,12 @@ test("New Version retains required pricing context and terms on every successive
         assert.equal(line.lam_onsite, 520000000);
         assert.equal(line["lam_lineopportunity@odata.bind"], "/opportunities(split-opportunity)");
         assert.equal(created.paymenttermscode, 2);
+        assert.equal(created.lam_serviceconfig, quotes.original.lam_serviceconfig);
+        assert.equal(created["lam_priorquote@odata.bind"], "/quotes(" + source + ")");
+        assert.equal(line.lam_servicestart, "2027-04-01");
+        assert.equal(line.lam_serviceend, "2027-12-31");
+        assert.equal(line.lam_linecost, 60);
+        assert.equal(line.lam_waterfall, '{"net":100}');
         assert.equal(created.lam_isprimary, false);
         assert.equal(created.lam_configstatus, 520000000);
         assert.equal(created.lam_versiontype, 520000000);
