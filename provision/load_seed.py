@@ -1383,10 +1383,12 @@ def load_services(L, ctx):
 SPARES_SIG = "Created by Spares Intake Agent"
 
 
-def load_spares(L, ctx):
+def load_spares(L, ctx, scoped=False):
     """Act IV inbox + demo reset: remove everything the Spares Intake agent produced, put order 8013896 and the quartz window
-    price back to the seed, then create the ten inbound spares emails (EM-01..EM-10) in received order."""
-    print("spares intake reset + inbound emails")
+    price back to the seed, then create the ten inbound spares emails (EM-01..EM-10) in received order.
+    scoped=True (the Scenario 4-only reset) leaves other scenarios' spares-style records alone: only SP-/BL- cases and their
+    orders go, so the Command Center drill (DRILL-9503) and Scenario 5's field parts (FP-) cases and orders survive."""
+    print("spares intake reset + inbound emails" + (" (Scenario 4 only)" if scoped else ""))
     api = L.api
     import datetime as _dt
 
@@ -1396,21 +1398,29 @@ def load_spares(L, ctx):
         except RuntimeError as ex:
             L._failed(f"delete {label}", ex)
 
-    for o in L.q(f"salesorders?$select=salesorderid,name&$filter=startswith(description,'{SPARES_SIG}')"):
+    cases = L.q(f"incidents?$select=incidentid,lam_caseid,statecode&$filter=startswith(description,'{SPARES_SIG}')")
+    if scoped:
+        cases = [c for c in cases if (c.get("lam_caseid") or "").startswith(("SP-", "BL-"))]
+    mine = {c["incidentid"] for c in cases}
+    for o in L.q(f"salesorders?$select=salesorderid,name,_lam_case_value&$filter=startswith(description,'{SPARES_SIG}')"):
+        if scoped and o.get("_lam_case_value") not in mine:
+            continue
         for s in L.q(f"lam_shipments?$select=lam_shipmentid&$filter=_lam_salesorder_value eq {o['salesorderid']}"):
             delete("lam_shipments", s["lam_shipmentid"], "shipment")
         delete("salesorders", o["salesorderid"], o["name"])
         print(f"  deleted {o['name']}")
-    for c in L.q(f"incidents?$select=incidentid,lam_caseid,statecode&$filter=startswith(description,'{SPARES_SIG}')"):
+    for c in cases:
         for s in L.q(f"lam_shipments?$select=lam_shipmentid&$filter=_lam_case_value eq {c['incidentid']}"):
             delete("lam_shipments", s["lam_shipmentid"], "shipment")
         delete("incidents", c["incidentid"], f"case {c['lam_caseid']}")
         print(f"  deleted case {c['lam_caseid']}")
+    # Scenario 5 logs SupplyCheck and agent actions against work orders; the scoped reset keeps those.
+    wo = " and _lam_workorder_value eq null" if scoped else ""
     agents = " or ".join(f"lam_agent eq {520000000 + i}" for i in (2, 3, 4))
-    for a in L.q(f"lam_agentactions?$select=lam_agentactionid&$filter={agents}"):
+    for a in L.q(f"lam_agentactions?$select=lam_agentactionid&$filter=({agents}){wo}"):
         delete("lam_agentactions", a["lam_agentactionid"], "agent action")
     ops = " or ".join(f"lam_operation eq '{o}'" for o in ("Intake", "ProcessEmail", "CreateSparesOrder", "PriceRequest", "SupplyCheck"))
-    for g in L.q(f"lam_integrationlogs?$select=lam_integrationlogid&$filter=({ops})"):
+    for g in L.q(f"lam_integrationlogs?$select=lam_integrationlogid&$filter=({ops}){wo}"):
         delete("lam_integrationlogs", g["lam_integrationlogid"], "log")
     for e in L.q(f"emails?$select=activityid&$filter=startswith(lam_expectedclassification,'EM-') or "
                  f"startswith(lam_expectedclassification,'{SPARES_SIG}')"):
@@ -1656,7 +1666,7 @@ STEPS.append(("s4wo", load_s4wo))
 def load_s4(L, ctx):
     """Scenario 4-only reset: the spares inbox (EM-01..EM-10), the Scenario 4 seed extensions (s4, zzz_fix4) and 4.3's WO 34561,
     without the other scenarios' seed extensions that `gaps` also runs."""
-    load_spares(L, ctx)
+    load_spares(L, ctx, scoped=True)
     load_gaps(L, ctx, only=("s4", "zzz_fix4"))
     load_s4wo(L, ctx)
 
