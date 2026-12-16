@@ -725,7 +725,7 @@ window.TELL_STORIES = (function () {
                 ["link", "One case calls the systems of record", "MDM customer, Teamcenter part data, Icertis terms, Servigistics stock, SAP entitlement and order.", "Integration"],
                 ["gear", "Rules decide, the CSR approves", "superseded ? successor, duplicates, FRU, MDM plant extension, price tolerance; a reason kept on every override.", "Rules"]], n: "Same agent on the inbox run (EM-01..10 ? SP-41xx) and on the Spares Intake Desk (EM-11+ ? SP-40xx). The buyer sees the result in MyLam." },
       { t: "Watch for", sh: { f: ["buyer", "agents", "d365", "mdm", "sap", "tc", "spares"], h: ["d365"], m: [["d365", "ok", "SP-4101 touchless"], ["sap", "ok", "SAP order"], ["mdm", "f", "Plant extended"], ["buyer", "ok", "MyLam tracking"]] },
-        b: [["eye", "Inbox run: SP-4101, 4102, 4104", "touchless; -020 ordered as successor -021; part from tool 21345. SP-4105 answer cites KB-2005; SP-4107 held, rejected with a reason.", ""],
+        b: [["eye", "Inbox run: SP-4101, 4102, 4104", "touchless; -020 held, successor -021 and alternate shown, ordered after approval; part from tool 21345. SP-4105 answer cites KB-2005; SP-4107 held, rejected with a reason.", ""],
                 ["eye", "Desk: EM-11 PDF ? SP-4001, EM-12 Excel ? SP-4002", "FRU approved onto SAP 8153489; plant extension written back to MDM; contract price stands.", ""],
                 ["eye", "Spares Case Lens ? MyLam", "the source-system calls and Sent emails on the case; Mei sees commit date and UPS tracking.", ""]], n: "" }
     ]),
