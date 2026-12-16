@@ -9,7 +9,7 @@ on:
         default: "quote|Traceback|processing failed|rror"
       tail:
         description: "Lines to read"
-        default: "1500"
+        default: "300"
 
 permissions:
   id-token: write
@@ -24,6 +24,10 @@ jobs:
   logs:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - uses: azure/login@v2
         with:
           client-id: ${{ env.AZURE_CLIENT_ID }}
@@ -34,3 +38,8 @@ jobs:
           az containerapp logs show -g rg-lamdemo-integration -n lamdemo-lamint-rypr5v --tail "${{ inputs.tail }}" --format text --type console \
             | grep -Ei "${{ inputs.pattern }}" | tail -80 | cut -c1-400 || true
           az containerapp revision list -g rg-lamdemo-integration -n lamdemo-lamint-rypr5v --query "[].{n:name,created:properties.createdTime,active:properties.active}" -o table
+      - name: Revisions, code hashes and extension check
+        run: |
+          az containerapp revision list -g rg-lamdemo-integration -n lamdemo-lamint-rypr5v -o json | python -c "import json,sys; [print(r['name'],r['properties']['createdTime'],r['properties']['active'],r['properties'].get('trafficWeight')) for r in json.load(sys.stdin)]"
+          az containerapp show -g rg-lamdemo-integration -n lamdemo-lamint-rypr5v --query "properties.template.containers[0].env[?name=='CODE_HASH'].value | [0]" -o tsv
+          python provision/check_drift.py --org https://forge-lam.crm.dynamics.com --rg rg-lamdemo-integration || true
