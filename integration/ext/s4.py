@@ -350,6 +350,10 @@ def _s4_table_lines(rows):
 
 # ------------------------------------------------------------------ S4 intake engine
 class S4Email(SparesEmail):
+    def signature(self, lines):
+        # desk demand is deduplicated only against desk cases, never against the 4.1a inbox cases
+        return super().signature(lines) + "|S4"
+
     def load(self):
         super().load()
         self.ref = "S4 " + self.ref
