@@ -4381,7 +4381,9 @@ class SparesEmail:
                                 + (f"; {p['lam_traderestriction']}: cleared for ship-to {self.shipto['lam_partnerid']}" if p.get("lam_traderestriction") else ""))
             else:
                 exceptions.append((i, ln, p))
-                self.note("EXCEPTION", f"{p['productnumber']}: no customer or list price -> pricing workflow", 0.15)
+                self.note("EXCEPTION", f"SAP S/4HANA pricing: no customer or list price condition for {p['productnumber']} "
+                                       f"(sold-to {self.acct.get('lam_sapsoldto') or self.acct.get('lam_mdmid')}); order cannot be created -> "
+                                       "Lam pricing workflow", 0.15)
         cno = None
         sig = self.signature([ln for ln, _ in resolved])
         title = f"{'MACHINE DOWN - ' if urgency == 'Machine Down' else ''}Spares order: " + \
@@ -4417,7 +4419,8 @@ class SparesEmail:
                         {"option": "Release priced lines first", "detail": "split the order; needs customer agreement to a partial shipment"}]
                 rec, _, xpath, xres = resolve_exception("Missing Price", facts, opts, "Pricing workflow")
                 tid = case_task(case["incidentid"], f"Missing price: {p['productnumber']} x{ln['qty']} (case {cno})", TASK["Missing Price"],
-                                "Spares pricing analyst", f"No customer or list price for {p['productnumber']} {p['name']} (standard cost "
+                                "Spares pricing analyst", f"SAP S/4HANA pricing validation: no customer or list price condition for "
+                                f"{p['productnumber']} {p['name']} (standard cost "
                                 f"{float(p.get('standardcost') or 0):,.0f}). Sent to the Lam pricing workflow; the case resumes automatically."
                                 f"\n\nRecommended next step (Exception Resolution agent, {xpath}): {rec}",
                                 hours=4, priority=2)
@@ -4430,7 +4433,7 @@ class SparesEmail:
                     "tier": fv(self.acct, "lam_tier"), "_d365": {"lineId": line["salesorderdetailid"], "taskId": tid, "productId": p["productid"],
                                                                  "priceLevelId": pl, "orderId": sid}},
                     state=f"Case {cno} on hold: price requested for {p['productnumber']}.")
-                _hist(case["incidentid"], f"Exception raised: Missing Price on {p['productnumber']} x{ln['qty']} (typed task, owner Spares pricing analyst, "
+                _hist(case["incidentid"], f"SAP S/4HANA pricing validation: no price condition for {p['productnumber']}. Exception raised: Missing Price on {p['productnumber']} x{ln['qty']} (typed task, owner Spares pricing analyst, "
                                           f"priority Normal, SLA 4h); price request sent to the Lam pricing workflow; order held before SAP creation")
             outcome = f"On hold: missing price ({', '.join(p['productnumber'] for _, _, p in exceptions)}) -> pricing workflow; case {cno}"
         elif supers:

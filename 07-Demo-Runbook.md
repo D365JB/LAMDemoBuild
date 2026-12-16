@@ -1728,7 +1728,7 @@ Shots: `4.10-0.png` (login), `4.10-1a`–`1d` (home, orders, cases, equipment), 
 | # | Click | Say |
 |---|---|---|
 | 12 | **SP-4103** → task *Missing price* (completed; owner, priority Normal, SLA) → order line 1,500 | "No price for the quartz window. A typed exception went to the pricing workflow with an owner, a priority and an SLA. The price came back at 1,500, and the case resumed into SAP on its own. The task shows how long it was open. The pricing decision was the only manual step." [S4-4.2-01, S4-4.2-02, S4-4.2-03, S4-4.2-04, S4-4.2-06, S4-4.2-07] |
-| 12.1 | On **SP-4103** → **Spares Case Lens** tab → **Send customer emails** → *Email thread*: *Order acknowledgment - Lam order 81xxxxx* (commit date) and *Part information* **Sent**; the line price 1,500 has source *Pricing Workflow* | "Once the price was in, the acknowledgment with the commit date went to the buyer without anyone touching it." [S4-4.2-05, S4-4.1-20, S4-4.2-07] |
+| 12.1 | On **SP-4103** → **Spares Case Lens** tab → *Email thread*: *Order acknowledgment - Lam order 81xxxxx* (commit date) and *Part information* already **Sent** (no click); *Validation results* shows **SAP S/4HANA pricing: no customer or list price condition**; the line price 1,500 has source *Pricing Workflow* | "The missing price came from SAP's own pricing validation: we don't rebuild that rule here. Once the price was in, the acknowledgment with the commit date went to the buyer without anyone touching it." [S4-4.2-05, S4-4.2-08, S4-4.1-20, S4-4.2-07] |
 
 ### Expected outcome
 EM-03 → **SP-4103** → task *Missing price* (completed) → PRW-xxxxx **1,500 USD** → automatic resume → SAP order, acknowledgment Sent. The Exception Resolution agent's next step on that task is shown in 4.1a step 14.
