@@ -472,3 +472,65 @@ def load(L, ctx):
                 L._failed(f"{e['id']} attachment", ex)
         print(f"  created {e['id']} {body['subject']}" + (f" + {att[0]}" if att else ""))
     twd_pricing(L, ctx)
+
+
+# 4.3: the field engineer's parts request runs on its own WO, so Scenario 5's WOs (34534, 34560, ...) are never touched.
+# Tool 98754 is NOT set Down: Scenario 3's coverage scan and opportunity step read its status. The WO carries the tool-down story.
+WO43, WO43_TOOL, WO43_AGR = "34561", "98754", "456743"
+WO43_SUMMARY = ("Chamber liner arcing on 98754 (Kiyo GX), tool down; replacement chamber liner FRU 853-40010-901 not on site. "
+                "Coverage: Covered (Spares Forecast contract 456743).")
+
+
+def field_wo(L, ctx):
+    """Seed WO 34561 clean: drop its field parts case (with SAP order, logs, tasks) and the WO tree, then re-create it In Progress."""
+    q, api = L.q, L.api
+    for w in q(f"msdyn_workorders?$select=msdyn_workorderid&$filter=msdyn_name eq '{WO43}'"):
+        wid = w["msdyn_workorderid"]
+        for c in q(f"incidents?$select=incidentid&$filter=contains(description,'field parts for WO {WO43}')"):
+            for es, pk, col in (("salesorders", "salesorderid", "_lam_case_value"), ("lam_integrationlogs", "lam_integrationlogid", "_lam_incident_value"),
+                                ("tasks", "activityid", "_regardingobjectid_value"), ("emails", "activityid", "_regardingobjectid_value")):
+                for x in q(f"{es}?$select={pk}&$filter={col} eq {c['incidentid']}"):
+                    _delete(L, es, x[pk], f"WO {WO43} case {es}")
+            _delete(L, "incidents", c["incidentid"], f"WO {WO43} field parts case")
+        for es, pk, col in (("bookableresourcebookings", "bookableresourcebookingid", "_msdyn_workorder_value"),
+                            ("msdyn_workorderproducts", "msdyn_workorderproductid", "_msdyn_workorder_value"),
+                            ("lam_wocharges", "lam_wochargeid", "_lam_workorder_value"),
+                            ("lam_agentactions", "lam_agentactionid", "_lam_workorder_value"),
+                            ("lam_integrationlogs", "lam_integrationlogid", "_lam_workorder_value"),
+                            ("annotations", "annotationid", "_objectid_value")):
+            try:
+                xs = q(f"{es}?$select={pk}&$filter={col} eq {wid}")
+            except RuntimeError:
+                xs = []
+            for x in xs:
+                _delete(L, es, x[pk], f"WO {WO43} {es}")
+        _delete(L, "msdyn_workorders", wid, f"WO {WO43}")
+    a = q("msdyn_customerassets?$select=msdyn_customerassetid,_msdyn_account_value,_msdyn_functionallocation_value"
+          f"&$filter=lam_equipmentid eq '{WO43_TOOL}'")
+    agr = ctx.get("agr", {}).get(WO43_AGR) or L.find("msdyn_agreements", "msdyn_agreementid", "lam_contractnumber", WO43_AGR)
+    if not (a and agr):
+        return L._failed(f"WO {WO43}", RuntimeError(f"missing tool {WO43_TOOL} or agreement {WO43_AGR}"))
+    a = a[0]
+    acct, fl = a["_msdyn_account_value"], a.get("_msdyn_functionallocation_value")
+    pl = q(f"msdyn_agreements?$select=_msdyn_pricelist_value&$filter=msdyn_agreementid eq {agr}")[0].get("_msdyn_pricelist_value")
+    cur = q(f"pricelevels?$select=_transactioncurrencyid_value&$filter=pricelevelid eq {pl}")[0]["_transactioncurrencyid_value"] if pl else None
+    wot = L.find("msdyn_workordertypes", "msdyn_workordertypeid", "msdyn_name", "Corrective Maintenance")
+    inc = L.find("msdyn_incidenttypes", "msdyn_incidenttypeid", "msdyn_name", "Corrective Maintenance")
+    t = "msdyn_workorder"
+    body = {"msdyn_name": WO43, "msdyn_workordersummary": WO43_SUMMARY, "msdyn_instructions": "Scenario 4 use case 4.3: field parts request",
+            "lam_entitlementstatus": 520000000, "lam_billingbasis": 520000000, "lam_schedulestatus": 520000002,  # Covered, Entitled, Released
+            "msdyn_timefrompromised": _dt.date.today().isoformat()}
+    for attr, es, rid in (("msdyn_serviceaccount", "accounts", acct), ("msdyn_billingaccount", "accounts", acct), ("msdyn_pricelist", "pricelevels", pl),
+                          ("transactioncurrencyid", "transactioncurrencies", cur), ("msdyn_workordertype", "msdyn_workordertypes", wot),
+                          ("msdyn_primaryincidenttype", "msdyn_incidenttypes", inc),
+                          ("msdyn_customerasset", "msdyn_customerassets", a["msdyn_customerassetid"]),
+                          ("msdyn_functionallocation", "msdyn_functionallocations", fl), ("msdyn_agreement", "msdyn_agreements", agr)):
+        L.bind(body, t, attr, es, rid)
+    try:
+        wid = api.call("POST", "msdyn_workorders?$select=msdyn_workorderid", body, solution=False, prefer=True)["msdyn_workorderid"]
+    except RuntimeError as ex:
+        return L._failed(f"WO {WO43}", ex)
+    L.soft_patch(f"WO {WO43} In Progress", "msdyn_workorders", wid, {"msdyn_systemstatus": 690970002})
+    ctx.setdefault("wo", {})[WO43] = wid
+    L.ok += 1
+    print(f"  WO {WO43} on {WO43_TOOL} (agreement {WO43_AGR}): Covered / Entitled, Released, no field parts case")

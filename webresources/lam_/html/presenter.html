@@ -272,9 +272,9 @@
         U("4.3", "Parts request by a field service engineer", "p39", [
           "Request a part directly from the service work order using the installed tool's context.",
           "Use the same spares validation, ordering and fulfilment flow as a customer request.",
-          "Return order status and the commit date to the linked work order; the shared run also proves use case 5.4."
+          "Return order status and the commit date to the linked work order. Scenario 5's use case 5.4 repeats it on its own job."
         ], [
-          { no: "4.3a", ref: "5.11", tk: "s4.3", t: "Field desk: parts request from the work order (shared run with 5.4a)", who: "Resident FSE", c: "WO 34560 \u2192 Field desk", go: wo("34560"), miss: "WO 34560 is missing: run the Scenario 5 reset", dep: "Shared run with Scenario 5 (5.4a); separate from warranty WO 34534" }]),
+          { no: "4.3a", ref: "5.11", tk: "s4.3", t: "Field desk: parts request from the work order", who: "Resident FSE", c: "WO 34561 \u2192 Field desk", go: wo("34561"), miss: "WO 34561 is missing: run load_seed --only s4wo" }]),
         U("4.4", "Order change and exceptions", "p39", [
           "Recognize a change email as work on the existing order and case, not a duplicate new request.",
           "Assess quantity changes, cancellations, shortages and part transitions against the in-flight commitment.",

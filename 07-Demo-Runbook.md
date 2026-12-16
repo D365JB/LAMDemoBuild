@@ -124,7 +124,7 @@ Scenes follow the POC Scenarios PDF: one section per scenario, scenes grouped un
 | [4.1c](#scene-41c-410--mylam-spares-order-order-status-and-shipment-tracking-customer-buyer) | 4.10 | UC 4.1 (p37) | MyLam: spares order, order status and shipment tracking |
 | [4.2a](#scene-42a-4x-agent-run--missing-price-typed-exception-pricing-workflow-automatic-resume-spares-csr--pricing) | 4.x | UC 4.2 (p38) | Missing price: typed exception, pricing workflow, automatic resume |
 | [4.2b](#scene-42b-47--entitlement-and-validation-exceptions-spares-csr--account-team--credit--trade-compliance) | 4.7 | UC 4.2 (p38) | Entitlement and validation exceptions |
-| 4.3a | → 5.4a | UC 4.3 (p39) | Field parts request: same run as 5.4a (WO 34534), shown in Scenario 5 |
+| 4.3a | 5.11 | UC 4.3 (p39) | Field parts request from its own WO 34561 (chamber liner FRU 853-40010-901) |
 | [4.4a](#scene-44a-4x-agent-run--order-change-on-the-open-case-a-task-not-a-new-case-order-admin) | 4.x | UC 4.4 (p39) | Order change on the open case: a task, not a new case |
 | [4.4b](#scene-44b-48--changes-cancellations-shortages-escalation-dormant-part-part-transition-spares-csr--escalations-specialist) | 4.8 | UC 4.4 (p39) | Changes, cancellations, shortages, escalation, dormant part, part transition |
 | [4.5a](#scene-45a-4x-agent-run--shortfall-solved-from-supply-without-leaving-the-case-commit-revised-order-admin) | 4.x | UC 4.5 (p40) | Shortfall solved from supply without leaving the case; commit revised |
@@ -184,7 +184,7 @@ Scenes follow the POC Scenarios PDF: one section per scenario, scenes grouped un
 | [C.5](#scene-c5-c5--one-platform-every-appendix-a-solution-area-evidence-versions-exec--enterprise-architecture) | C.5 | App. A (p52) | One platform, every Appendix A solution area; evidence versions |
 | CPQ | CPQ | lamdemo org | [Mach IQ configuration rules](#cpq-scene-lamdemo-org--mach-iq-configuration-rules-brd-41426--quote-rules-q1q8-sales-ops--product-marketing) |
 
-> **Run order** (dependencies inside the PDF order): 1.1g before 1.3a (it holds PO 4500098767) · 3.2b before 3.2c · 3.3b before 4.1b · 4.1a before 4.2a, 4.4a and 4.5a · 5.1a before 5.1b · 5.3b before 5.3c · 5.5a before 5.4a and 5.5b (4.3a is the 5.4a run). 5.5 is superseded by 5.5a, 5.4a and 5.5b. Do a full presenter reset and a dry run before Dec 17.
+> **Run order** (dependencies inside the PDF order): 1.1g before 1.3a (it holds PO 4500098767) · 3.2b before 3.2c · 3.3b before 4.1b · 4.1a before 4.2a, 4.4a and 4.5a · 5.1a before 5.1b · 5.3b before 5.3c · 5.5a before 5.4a and 5.5b. 5.5 is superseded by 5.5a, 5.4a and 5.5b. Do a full presenter reset and a dry run before Dec 17.
 
 ## Full reset (run the day before and the morning of the demo)
 The Presenter progress banner follows the actual **Reset** operation, including after reopening the page. A completed **Disarm** action only clears failure drills; it does not mean the data reset has finished.
@@ -1771,7 +1771,7 @@ As scene 4.1b.
 > **Lam asks:** The engineer requests a part from the work order, worked like a customer order. One shared run with use case 5.4.
 > **Scenes:** 4.3a
 
-> **4.3a** is the same live run as **5.4a**: the resident engineer requests a part from WO 34534 on the Field desk and it is worked like a customer spares order. WO 34534 is created in Scenario 5 (5.5a), so it is shown there. See [Scene 5.4a](#scene-54a-511--field-desk-parts-request-from-the-field-knowledge-escalation-pass-down-resident-field-service-engineer).
+> **4.3a** runs on its own **WO 34561** (tool 98754 Kiyo GX, account 100245, Spares Forecast contract 456743: Covered / Entitled). Field desk → *Check part* **853-40010-901** (Chamber liner FRU, $9,000, plant 4100) → *Add* → urgency **Machine Down** → reason → *Request parts*. The request opens **FP-5102 "MACHINE DOWN - Field parts for WO 34561: 853-40010-901 x1"**, worked like a customer spares order (SAP order, commit date). *Refresh SAP status* writes the commit date back to the WO. Reset only it with `python provision\load_seed.py --org https://forge-lam.crm.dynamics.com --only s4wo` (not part of `gaps` or a full reset). The tool is not set Down (Scenario 3 reads that status). Scenario 5's 5.4a repeats the flow on its own WO.
 
 ## Use case 4.4 – Order change and exceptions (p39)
 > **Lam asks:** A change email links to the original case as an order-change task, not a new case; other in-flight events handled on the existing case.

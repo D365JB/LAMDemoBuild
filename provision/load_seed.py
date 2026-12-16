@@ -1639,8 +1639,20 @@ def load_s2eval(L, ctx):
 
 
 STEPS.append(("s2eval", load_s2eval))
-# These steps already run within gaps in a full reset.
-NAMED_ONLY = {"s5", "s2eval"}
+
+
+def load_s4wo(L, ctx):
+    """Scenario 4.3 only: drop and re-create WO 34561 (seed_ext/s4.py field_wo). Not part of gaps or a full reset."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("seed_ext_s4", os.path.join(os.path.dirname(os.path.abspath(__file__)), "seed_ext", "s4.py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    m.field_wo(L, ctx)
+
+
+STEPS.append(("s4wo", load_s4wo))
+# s5 and s2eval already run within gaps in a full reset; s4wo runs only when named.
+NAMED_ONLY = {"s5", "s2eval", "s4wo"}
 
 
 def prime(L, ctx):
