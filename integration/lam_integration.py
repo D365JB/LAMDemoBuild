@@ -4238,8 +4238,10 @@ class SparesEmail:
         urgency = "Machine Down" if intent == "Machine Down" else ("Expedite" if intent == "Expedite" else "Standard")
         if self.acct and self.lines:
             sig = self.signature(self.lines)
-            dup = _q(f"incidents?$select=incidentid,lam_caseid,ticketnumber,title&$filter=statecode eq 0 and "
-                     f"contains(description,'Demand signature: {_s(sig)}')&$top=1")
+            # contains() is a prefix match (EM-01's demand is a prefix of desk SP-4002's), so require the exact signature line
+            dup = [d for d in _q(f"incidents?$select=incidentid,lam_caseid,ticketnumber,title,description&$filter=statecode eq 0 and "
+                                 f"contains(description,'Demand signature: {_s(sig)}')")
+                   if f"Demand signature: {sig}\n" in (d.get("description") or "") + "\n"][:1]
             if dup:
                 d = dup[0]
                 self.note("DUPLICATE", f"Same customer, ship-to, parts and quantities as open case {d['lam_caseid']} ('{d['title']}'): "
