@@ -6826,9 +6826,9 @@ def mcp_rpc(msg):
 # ------------------------------------------------------------------ demo control: one-button data reset (Presenter mode)
 # The pack (provision/build_reset_pack.py) carries load_seed + seed data; its steps run here in-process with this identity.
 RESET_PACK = "lam_/reset/resetpack.js"
-RESET_GROUPS = ["accounts,leads", "opportunities,processes,quotes", "bookings", "services", "spares", "fieldservice", "fieldchanges", "s5", "gaps", "s2eval"]
-# The default "all groups" reset: s5 is left out because gaps already runs the Scenario 5 seed extensions.
-DEFAULT_RESET_GROUPS = [g for g in RESET_GROUPS if g not in ("s5", "s2eval")]
+RESET_GROUPS = ["accounts,leads", "opportunities,processes,quotes", "bookings", "services", "spares", "fieldservice", "fieldchanges", "s4", "s5", "gaps", "s2eval"]
+# The default "all groups" reset: s4 and s5 are left out because spares + gaps already run their seed extensions.
+DEFAULT_RESET_GROUPS = [g for g in RESET_GROUPS if g not in ("s4", "s5", "s2eval")]
 _reset_lock = threading.Lock()
 
 

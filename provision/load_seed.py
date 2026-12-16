@@ -1651,8 +1651,19 @@ def load_s4wo(L, ctx):
 
 
 STEPS.append(("s4wo", load_s4wo))
-# s5 and s2eval already run within gaps in a full reset; s4wo runs only when named.
-NAMED_ONLY = {"s5", "s2eval", "s4wo"}
+
+
+def load_s4(L, ctx):
+    """Scenario 4-only reset: the spares inbox (EM-01..EM-10), the Scenario 4 seed extensions (s4, zzz_fix4) and 4.3's WO 34561,
+    without the other scenarios' seed extensions that `gaps` also runs."""
+    load_spares(L, ctx)
+    load_gaps(L, ctx, only=("s4", "zzz_fix4"))
+    load_s4wo(L, ctx)
+
+
+STEPS.append(("s4", load_s4))
+# s5, s4 and s2eval re-run steps a full reset already covers (spares + gaps); s4wo (inside s4) runs only when named.
+NAMED_ONLY = {"s5", "s2eval", "s4wo", "s4"}
 
 
 def prime(L, ctx):

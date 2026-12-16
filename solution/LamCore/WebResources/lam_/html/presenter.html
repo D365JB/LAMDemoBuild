@@ -104,7 +104,7 @@
 (function () {
   "use strict";
   var ORG = /\.dynamics\.com$/.test(location.hostname) ? location.origin : "https://lamdemo.crm3.dynamics.com";
-  var ORDER = ["accounts,leads", "opportunities,processes,quotes", "bookings", "services", "spares", "fieldservice", "fieldchanges", "s5", "gaps", "s2eval"];
+  var ORDER = ["accounts,leads", "opportunities,processes,quotes", "bookings", "services", "spares", "fieldservice", "fieldchanges", "s4", "s5", "gaps", "s2eval"];
   var DC = 520000021, LOGST = { sent: 520000000, ack: 520000001, failed: 520000002, retry: 520000003, done: 520000004 }, CAN = false, ACTIVE = null, POLL = null;
   var NOTE = { bookings: "~10 min", fieldservice: "run after spares" };
   function opp(id) { return { e: "opportunity", set: "opportunities", f: "lam_oppid eq '" + id + "'" }; }
@@ -250,8 +250,10 @@
           { no: "3.4b", ref: "3.8", tk: "s3.4b", t: "Renewal of 456800: co-term, proration, add/remove", who: "Services Sales", c: "Agreement 456800 \u2192 Overview \u2192 Contract Desk \u2192 Renewal sweep (as-of 2027-10-01)", go: { e: "msdyn_agreement", set: "msdyn_agreements", f: "lam_contractnumber eq '456800'", tab: "lam_gtab_story" }, miss: "Agreement 456800 was not found. Complete Scene 3.1a before starting Scene 3.4b.", dep: "Run after 3.1a" }])) },
     { n: "4", t: "Spares order", s: "Scenario 4 \u00b7 PDF p36\u201342", checks: [
         { t: "Inbound spares emails are open (EM-01..)", q: ["email", "startswith(lam_expectedclassification,'EM-') and statecode eq 0", "subject"],
-          want: function (r) { return r.length >= 10; }, got: function (r) { return r.length + " open"; }, cmd: "spares" }],
-      rs: ["spares", "gaps"],
+          want: function (r) { return r.length >= 10; }, got: function (r) { return r.length + " open"; }, cmd: "s4" },
+        { t: "WO 34561 has no field parts request yet (4.3a)", q: ["incident", "contains(description,'field parts for WO 34561')", "lam_caseid"],
+          want: function (r) { return !r.length; }, got: function (r) { return r.length ? r.map(function (x) { return x.lam_caseid; }).join(", ") : "none"; }, cmd: "s4" }],
+      rs: ["s4"],
       scenes: [].concat(
         U("4.1", "Spares order by email", "p37", [
           "Turn differently formatted emailed purchase orders and requests into tracked spares cases.",
@@ -274,7 +276,7 @@
           "Use the same spares validation, ordering and fulfilment flow as a customer request.",
           "Return order status and the commit date to the linked work order. Scenario 5's use case 5.4 repeats it on its own job."
         ], [
-          { no: "4.3a", ref: "5.11", tk: "s4.3", t: "Field desk: parts request from the work order", who: "Resident FSE", c: "WO 34561 \u2192 Field desk", go: wo("34561"), miss: "WO 34561 is missing: run load_seed --only s4wo" }]),
+          { no: "4.3a", ref: "5.11", tk: "s4.3", t: "Field desk: parts request from the work order", who: "Resident FSE", c: "WO 34561 \u2192 Field desk", go: wo("34561"), miss: "WO 34561 is missing: run the Scenario 4 reset" }]),
         U("4.4", "Order change and exceptions", "p39", [
           "Recognize a change email as work on the existing order and case, not a duplicate new request.",
           "Assess quantity changes, cancellations, shortages and part transitions against the in-flight commitment.",
@@ -623,7 +625,7 @@
     else if (e.key === "r" || e.key === "R") { checkAll(); }
   });
   LK.$("#recheck").onclick = checkAll;
-  LK.$("#resetall").onclick = function () { startReset(ORDER.filter(function (o) { return o !== "s5" && o !== "s2eval"; }), "all demo data"); };
+  LK.$("#resetall").onclick = function () { startReset(ORDER.filter(function (o) { return o !== "s4" && o !== "s5" && o !== "s2eval"; }), "all demo data"); };
   window.addEventListener("scroll", function () { if (restoreY === null) { saveView(); } }, { passive: true });
   window.addEventListener("pagehide", saveView);
   ["wheel", "touchstart", "pointerdown", "keydown"].forEach(function (event) {
