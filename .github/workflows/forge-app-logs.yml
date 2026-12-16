@@ -43,3 +43,6 @@ jobs:
           az containerapp revision list -g rg-lamdemo-integration -n lamdemo-lamint-rypr5v -o json | python -c "import json,sys; [print(r['name'],r['properties']['createdTime'],r['properties']['active'],r['properties'].get('trafficWeight')) for r in json.load(sys.stdin)]"
           az containerapp show -g rg-lamdemo-integration -n lamdemo-lamint-rypr5v --query "properties.template.containers[0].env[?name=='CODE_HASH'].value | [0]" -o tsv
           python provision/check_drift.py --org https://forge-lam.crm.dynamics.com --rg rg-lamdemo-integration || true
+      - name: Who changed the container app
+        run: |
+          az monitor activity-log list --resource-group rg-lamdemo-integration --offset 6h --query "[?contains(operationName.value,'containerApps')].{t:eventTimestamp,op:operationName.value,who:caller,st:status.value,client:httpRequest.clientIpAddress}" -o tsv | sort | tail -40 || true
