@@ -1,0 +1,36 @@
+# Read-only: print recent integration service logs (quote events, webhook handling, errors) to the run page.
+name: Forge app logs
+
+on:
+  workflow_dispatch:
+    inputs:
+      pattern:
+        description: "Regex to keep (default: quote and errors)"
+        default: "quote|Traceback|processing failed|rror"
+      tail:
+        description: "Lines to read"
+        default: "1500"
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AZURE_CLIENT_ID: c7980efe-194d-4925-9dc0-b51555697676
+  AZURE_TENANT_ID: d2a857ff-6cf1-4889-978d-db5ef44bf6fb
+  AZURE_SUBSCRIPTION_ID: 01d3d379-0e92-403b-a98c-b1504b4fbe9d
+
+jobs:
+  logs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+      - name: Read logs
+        run: |
+          az containerapp logs show -g rg-lamdemo-integration -n lamdemo-lamint-rypr5v --tail "${{ inputs.tail }}" --format text --type console \
+            | grep -Ei "${{ inputs.pattern }}" | tail -80 | cut -c1-400 || true
+          az containerapp revision list -g rg-lamdemo-integration -n lamdemo-lamint-rypr5v --query "[].{n:name,created:properties.createdTime,active:properties.active}" -o table
