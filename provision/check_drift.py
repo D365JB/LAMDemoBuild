@@ -109,6 +109,16 @@ def main():
     print("Reset pack: " + ("OUT OF LINE: missing safeguards " + ", ".join(lost) if lost else "entitlement, approval-history, NCR address and attachment safeguards present"))
     drift |= bool(lost)
 
+    steps = api.call("GET", "sdkmessageprocessingsteps?$select=filteringattributes,statecode&$filter=name eq 'Lam Integration: Update of quote'",
+                     solution=False)["value"]
+    step_ok = any(s["statecode"] == 0 and {"paymenttermscode", "lam_isprimary"} <= set((s.get("filteringattributes") or "").split(","))
+                  for s in steps)
+    rule_ok = os.path.exists(os.path.join(ROOT, "integration", "ext", "zz_quote_terms.py"))
+    print("Net 90 reopen rule: " + ("quote Update step enabled and rule in repo" if step_ok and rule_ok else
+                                    "OUT OF LINE: " + ("quote Update step missing or disabled; " if not step_ok else "") +
+                                    ("integration/ext/zz_quote_terms.py missing" if not rule_ok else "")))
+    drift |= not (step_ok and rule_ok)
+
     if not a.skip_app:
         want = repo_code_hash()
         app, have = app_code_hash(a.rg)
