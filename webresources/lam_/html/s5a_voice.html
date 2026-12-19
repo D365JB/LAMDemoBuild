@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lam field agent</title>
 <!-- Scenario 5.A voice-first field engineer agent on WO 34590 (synthetic demo). Speech in via the browser's Web Speech API, replies
@@ -81,7 +81,7 @@ async function handle(text){
    [`Read WO ${wo.msdyn_name}, ${tasks.length} tasks, ${parts.length} part line`,`Procedure ${wo.lam_procedureref} attached`,`Coverage: ${F(wo,'_lam_entitlement_value')||'install warranty'}`]);}
  else if(/start|check.?in|arriv|on site|begin/.test(s)){
   await patch('bookableresourcebookings',bk.bookableresourcebookingid,{'BookingStatus@odata.bind':`/bookingstatuses(${ST.inprog})`,msdyn_actualarrivaltime:new Date().toISOString()});
-  flags.start=true;reply(`You're checked in. The clock is running on this job.`,['Booking set to In Progress','Arrival time recorded','Work order moved to In Progress']);}
+  flags.start=true;reply(`You're checked in. The clock is running on this job.`,['Booking set to In Progress','Arrival time recorded','Work order shows the engineer on site']);}
  else if(/task|done|finished|complete[d]? (step|task)/.test(s)&&!/wrap|close/.test(s)){
   let idx=/all|every/.test(s)?tasks.map((_,i)=>i):[...new Set((s.match(/\b(one|two|three|first|second|third|1|2|3)\b/g)||[]).map(w=>NUM[w]-1))];
   if(!idx.length)idx=tasks.map((_,i)=>i).filter(i=>tasks[i].msdyn_percentcomplete<100).slice(0,1);
