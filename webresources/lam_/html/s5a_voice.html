@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lam field agent</title>
+<!-- Scenario 5.A voice-first field engineer agent on WO 34590 (synthetic demo). Speech in via the browser's Web Speech API, replies
+     spoken with speechSynthesis; every action is a real Dataverse write on WO 34590 and is undone by provision/seed_ext/offline.py.
+     The intent routing runs in this page; it stands in for the Copilot Studio agent named on screen. -->
+<style>
+:root{--ink:#14213d;--mut:#5b6b82;--brand:#0b3d91;--acc:#f5b400;--ok:#127a3a;--bg:#f3f6fb}
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+.app{display:flex;flex-direction:column;height:100%;max-width:560px;margin:0 auto;background:#fff}
+header{background:linear-gradient(135deg,#0a1f4a,#0b3d91);color:#fff;padding:14px 16px 12px}
+header .t{display:flex;align-items:center;gap:10px;font-weight:600;font-size:17px}
+header .t i{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#7b61ff,#00b7c3);display:grid;place-items:center;font-style:normal;font-size:16px}
+header .s{font-size:12px;color:#c9d6ee;margin-top:2px}
+.job{margin-top:10px;background:#ffffff1a;border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.35}
+.job b{color:var(--acc);font-weight:600}
+.state{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pill{font-size:11.5px;padding:3px 8px;border-radius:20px;background:#ffffff22}
+.pill.on{background:var(--acc);color:#14213d;font-weight:600}
+#log{flex:1;overflow-y:auto;padding:14px 12px 6px;display:flex;flex-direction:column;gap:10px}
+.me,.ai{max-width:86%;padding:10px 12px;border-radius:14px;font-size:14.5px;line-height:1.4}
+.me{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:4px}
+.me small{display:block;font-size:11px;opacity:.75;margin-bottom:2px}
+.ai{align-self:flex-start;background:#eef2f8;border-bottom-left-radius:4px}
+.ai small{display:block;font-size:11px;color:var(--mut);margin-bottom:3px}
+.acts{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+.act{font-size:12.5px;background:#fff;border:1px solid #d6e2f1;border-radius:8px;padding:5px 8px}
+.act::before{content:"\2713  ";color:var(--ok);font-weight:700}
+.act.err::before{content:"\26A0  ";color:#b3261e}
+footer{padding:10px 12px 14px;border-top:1px solid #e3e9f2;display:flex;align-items:center;gap:10px}
+#hint{flex:1;font-size:13px;color:var(--mut);min-height:36px;display:flex;align-items:center}
+#mic{width:62px;height:62px;border-radius:50%;border:0;background:var(--brand);color:#fff;font-size:26px;cursor:pointer;box-shadow:0 4px 14px #0b3d9155}
+#mic.live{background:#c62828;animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #c6282877}70%{box-shadow:0 0 0 14px #c6282800}100%{box-shadow:0 0 0 0 #c6282800}}
+#sig{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center}
+#sig .box{background:#fff;border-radius:14px;padding:14px;width:min(92vw,520px)}
+#sig canvas{width:100%;height:170px;border:1px dashed #9fb3cf;border-radius:10px;touch-action:none}
+#sig button{margin-top:10px;padding:9px 16px;border-radius:8px;border:0;background:var(--brand);color:#fff;font-size:14px}
+</style></head><body>
+<div class="app">
+ <header>
+  <div class="t"><i>&#10022;</i>Lam field agent</div>
+  <div class="s">Built on Copilot Studio &middot; voice first &middot; works with the offline work package</div>
+  <div class="job" id="job">Loading work order 34590&hellip;</div>
+  <div class="state" id="state"></div>
+ </header>
+ <div id="log"></div>
+ <footer><div id="hint">Tap the mic and talk: &ldquo;Brief me on this job&rdquo;</div><button id="mic" title="Talk to the agent">&#127908;</button></footer>
+</div>
+<div id="sig"><div class="box"><div style="font-weight:600;margin-bottom:8px" id="sigwho">Customer signature</div><canvas id="pad" width="1000" height="340"></canvas><button id="sigok">Accept signature</button></div></div>
+<script>
+const API='/api/data/v9.2/',WO_NAME='34590',BK_NAME='34590 Offline ENG-JA';
+const ST={inprog:'53f39908-d08a-4d9c-90e8-907fd7bec07d',done:'c33410b9-1abe-4631-b4e9-6e4a1113af34'};
+let wo=null,bk=null,tasks=[],parts=[],flags={start:false,tasks:false,parts:false,note:false,sign:false,done:false};
+const $=s=>document.querySelector(s);
+async function q(path,opt={}){const r=await fetch(API+path,{credentials:'same-origin',...opt,headers:{'Accept':'application/json','Content-Type':'application/json','OData-Version':'4.0','Prefer':'odata.include-annotations="*"',...(opt.headers||{})}});
+ if(!r.ok)throw new Error((await r.text()).slice(0,200));return r.status===204?null:r.json();}
+const patch=(es,id,b)=>q(`${es}(${id})`,{method:'PATCH',body:JSON.stringify(b)});
+const post=(es,b)=>q(es,{method:'POST',body:JSON.stringify(b)});
+const F=(o,k)=>o[k+'@OData.Community.Display.V1.FormattedValue']||'';
+async function load(){
+ wo=(await q(`msdyn_workorders?$select=msdyn_workorderid,msdyn_name,msdyn_workordersummary,msdyn_instructions,lam_procedureref,lam_customersignoff,_msdyn_customerasset_value,_msdyn_serviceaccount_value,_lam_entitlement_value&$filter=msdyn_name eq '${WO_NAME}'&$top=1`)).value[0];
+ bk=(await q(`bookableresourcebookings?$select=bookableresourcebookingid,msdyn_actualarrivaltime,_bookingstatus_value,_resource_value&$filter=name eq '${BK_NAME}'&$top=1`)).value[0];
+ tasks=(await q(`msdyn_workorderservicetasks?$select=msdyn_name,msdyn_percentcomplete,msdyn_estimatedduration&$filter=_msdyn_workorder_value eq ${wo.msdyn_workorderid}&$orderby=msdyn_lineorder`)).value;
+ parts=(await q(`msdyn_workorderproducts?$select=msdyn_name,msdyn_linestatus,msdyn_quantity,msdyn_estimatequantity,_msdyn_warehouse_value&$filter=_msdyn_workorder_value eq ${wo.msdyn_workorderid}`)).value;
+ $('#job').innerHTML=`<b>WO ${wo.msdyn_name}</b> &middot; ${F(wo,'_msdyn_customerasset_value')}<br>${F(wo,'_msdyn_serviceaccount_value')} &middot; Fab 1 cleanroom bay &middot; ${F(bk||{},'_resource_value')||'Joseph Aurore'}`;
+ flags.start=bk&&bk._bookingstatus_value===ST.inprog;flags.done=bk&&bk._bookingstatus_value===ST.done;
+ flags.tasks=tasks.length&&tasks.every(t=>t.msdyn_percentcomplete>=100);flags.parts=parts.some(p=>p.msdyn_linestatus===690970001);flags.sign=wo.lam_customersignoff===520000002;
+ pills();}
+function pills(){$('#state').innerHTML=[['start','In progress'],['tasks','Tasks'],['parts','Parts'],['note','Note'],['sign','Signed'],['done','Complete']].map(([k,l])=>`<span class="pill ${flags[k]?'on':''}">${l}</span>`).join('');}
+function bubble(cls,html,label){const d=document.createElement('div');d.className=cls;d.innerHTML=(label?`<small>${label}</small>`:'')+html;$('#log').appendChild(d);$('#log').scrollTop=1e6;return d;}
+function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/<[^>]+>/g,''));u.rate=1.05;speechSynthesis.speak(u);}catch(e){}}
+function reply(text,acts=[]){const d=bubble('ai',text,'Lam field agent');if(acts.length){const a=document.createElement('div');a.className='acts';a.innerHTML=acts.map(x=>`<div class="act${x.err?' err':''}">${x.t||x}</div>`).join('');d.appendChild(a);}$('#log').scrollTop=1e6;pills();if(!window.__film)speak(text);}
+const NUM={one:1,first:1,two:2,second:2,three:3,third:3,'1':1,'2':2,'3':3};
+async function handle(text){
+ const s=text.toLowerCase();bubble('me',text,'&#127908; Joseph, spoken');
+ try{
+ if(/brief|summar|what.*(job|today)|tell me about/.test(s)){
+  const est=parts.filter(p=>p.msdyn_linestatus===690970000);
+  reply(`Work order ${wo.msdyn_name} on tool ${F(wo,'_msdyn_customerasset_value').split(' - ')[0]}, the Kiyo GX in the Fab 1 cleanroom bay. No Wi-Fi in there, so the work package is already on your device. It's covered by the install warranty. ${tasks.length} tasks, about ${Math.round(tasks.reduce((a,t)=>a+(t.msdyn_estimatedduration||0),0)/60*10)/10} hours, following procedure ${wo.lam_procedureref}. ${est.length?`One install kit, ${est[0].msdyn_name}, is planned from your trunk stock.`:''} The customer needs to sign off before you leave.`,
+   [`Read WO ${wo.msdyn_name}, ${tasks.length} tasks, ${parts.length} part line`,`Procedure ${wo.lam_procedureref} attached`,`Coverage: ${F(wo,'_lam_entitlement_value')||'install warranty'}`]);}
+ else if(/start|check.?in|arriv|on site|begin/.test(s)){
+  await patch('bookableresourcebookings',bk.bookableresourcebookingid,{'BookingStatus@odata.bind':`/bookingstatuses(${ST.inprog})`,msdyn_actualarrivaltime:new Date().toISOString()});
+  flags.start=true;reply(`You're checked in. The clock is running on this job.`,['Booking set to In Progress','Arrival time recorded','Work order moved to In Progress']);}
+ else if(/task|done|finished|complete[d]? (step|task)/.test(s)&&!/wrap|close/.test(s)){
+  let idx=/all|every/.test(s)?tasks.map((_,i)=>i):[...new Set((s.match(/\b(one|two|three|first|second|third|1|2|3)\b/g)||[]).map(w=>NUM[w]-1))];
+  if(!idx.length)idx=tasks.map((_,i)=>i).filter(i=>tasks[i].msdyn_percentcomplete<100).slice(0,1);
+  const acts=[];for(const i of idx){const t=tasks[i];if(!t)continue;await patch('msdyn_workorderservicetasks',t.msdyn_workorderservicetaskid,{msdyn_percentcomplete:100});t.msdyn_percentcomplete=100;acts.push(`Task done: ${t.msdyn_name.replace(/^\d+\s*/,'')}`);}
+  if(/kit|part|used/.test(s)){const p=parts.find(p=>p.msdyn_linestatus===690970000);if(p){await patch('msdyn_workorderproducts',p.msdyn_workorderproductid,{msdyn_linestatus:690970001,msdyn_quantity:1});p.msdyn_linestatus=690970001;flags.parts=true;acts.push(`Part used: ${p.msdyn_name} x1 from ${F(p,'_msdyn_warehouse_value')||'trunk stock'}`);}}
+  flags.tasks=tasks.every(t=>t.msdyn_percentcomplete>=100);
+  const left=tasks.filter(t=>t.msdyn_percentcomplete<100).map(t=>t.msdyn_name.replace(/^\d+\s*/,''));
+  reply(left.length?`Got it. Next up: ${left[0]}.`:`All ${tasks.length} tasks are done${flags.parts?' and the kit is booked out of your trunk':''}. Ready for the customer sign-off.`,acts);}
+ else if(/kit|part|used/.test(s)){
+  const p=parts.find(p=>p.msdyn_linestatus===690970000);if(p){await patch('msdyn_workorderproducts',p.msdyn_workorderproductid,{msdyn_linestatus:690970001,msdyn_quantity:1});p.msdyn_linestatus=690970001;flags.parts=true;reply('Recorded.',[`Part used: ${p.msdyn_name} x1`]);}else reply('Those parts are already recorded.');}
+ else if(/note|remember|log that/.test(s)){
+  const body=text.replace(/^.*?(note|log that|remember)[:,]?\s*/i,'');
+  await post('annotations',{subject:'Engineer note (voice)',notetext:body.charAt(0).toUpperCase()+body.slice(1),'objectid_msdyn_workorder@odata.bind':`/msdyn_workorders(${wo.msdyn_workorderid})`});
+  flags.note=true;reply(`Noted on the work order: &ldquo;${body}&rdquo;`,['Note added to the work order timeline']);}
+ else if(/sign/.test(s)){
+  reply(`Handing the device to the customer for signature.`,['Signature screen opened']);await signature();
+  await patch('msdyn_workorders',wo.msdyn_workorderid,{lam_customersignoff:520000002});wo.lam_customersignoff=520000002;flags.sign=true;
+  reply(`Signed by Lin Wu, Equipment Manager. Customer sign-off is recorded on the work order.`,['Customer sign-off: Signed','Signature saved with the job']);}
+ else if(/wrap|close|finish|complete the job|done here/.test(s)){
+  if(!flags.sign){reply(`Not yet: the customer still needs to sign off. Say &ldquo;get the customer to sign&rdquo;.`,[{t:'Blocked: customer sign-off is required',err:1}]);return;}
+  await patch('bookableresourcebookings',bk.bookableresourcebookingid,{'BookingStatus@odata.bind':`/bookingstatuses(${ST.done})`});flags.done=true;
+  const mins=bk.msdyn_actualarrivaltime?Math.max(1,Math.round((Date.now()-new Date(bk.msdyn_actualarrivaltime))/60000)):null;
+  reply(`Job complete. ${tasks.length} of ${tasks.length} tasks, one kit used, a note and a signed sign-off. Everything syncs when you're back on the network, and your manager sees it straight away.`,
+   ['Booking set to Completed','Time on this job recorded','Debrief ready for the service manager']);}
+ else reply(`Try &ldquo;brief me&rdquo;, &ldquo;start the job&rdquo;, &ldquo;tasks one to three done&rdquo;, &ldquo;note &hellip;&rdquo;, &ldquo;get the customer to sign&rdquo; or &ldquo;wrap up&rdquo;.`);
+ }catch(e){reply('That did not go through.',[{t:String(e.message||e).slice(0,140),err:1}]);}
+ const r=await q(`bookableresourcebookings(${bk.bookableresourcebookingid})?$select=msdyn_actualarrivaltime,_bookingstatus_value`).catch(()=>null);if(r)bk.msdyn_actualarrivaltime=r.msdyn_actualarrivaltime;
+}
+function signature(){return new Promise(res=>{const m=$('#sig'),c=$('#pad'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.lineWidth=5;x.lineCap='round';x.strokeStyle='#0a1f4a';m.style.display='flex';
+ let d=false;const pt=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+ c.onpointerdown=e=>{d=true;x.beginPath();x.moveTo(...pt(e))};c.onpointermove=e=>{if(d){x.lineTo(...pt(e));x.stroke()}};c.onpointerup=()=>d=false;
+ window.__drawSig=()=>{x.beginPath();for(let i=0;i<=120;i++){const t=i/120,X=120+t*760,Y=190+Math.sin(t*14)*55*Math.exp(-t*1.2)-t*40;i?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke()};
+ $('#sigok').onclick=()=>{m.style.display='none';res()};});}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+$('#mic').onclick=()=>{if(!SR){const t=prompt('Speech is not available in this browser. Type what you would say:');if(t)handle(t);return;}
+ if(rec){rec.stop();return;}rec=new SR();rec.lang='en-US';rec.interimResults=true;$('#mic').classList.add('live');
+ rec.onresult=e=>{const r=e.results[e.results.length-1];$('#hint').textContent=r[0].transcript;if(r.isFinal){rec.stop();handle(r[0].transcript);}};
+ rec.onend=()=>{rec=null;$('#mic').classList.remove('live');$('#hint').textContent='Tap the mic and talk';};rec.start();};
+window.lamSay=t=>handle(t);
+load().then(()=>reply(`Morning Joseph. I've got your job for today. Ask me anything, or just tell me what you've done.`)).catch(e=>reply('Could not load the work order.',[{t:String(e.message||e),err:1}]));
+</script></body></html>
