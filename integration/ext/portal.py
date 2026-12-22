@@ -315,7 +315,7 @@ def pt_service_request(contact, acct, asset_id, subject, details, urgency, po, c
     eq, model = a.get("lam_equipmentid"), _model(a)
     cno = _pt_case_no()
     urg = urgency if urgency in URG else "Standard"
-    body = {"title": f"{model} {eq}: {subject}"[:200], "lam_caseid": cno, "lam_casetype": PT_CASETYPE["Service Request"],
+    body = {"title": f"{model} {eq}: {subject}"[:200], "lam_caseid": cno, "ticketnumber": cno, "lam_casetype": PT_CASETYPE["Service Request"],
             "lam_urgency": URG[urg], "prioritycode": 1 if urg == "Machine Down" else 2, "caseorigincode": PT_ORIGIN_WEB,
             "description": (f"Raised by: {contact['fullname']} ({channel}). {details}\n"
                             f"Customer PO: {po or 'not provided'}\n"
@@ -512,7 +512,7 @@ def pt_follow(contact, acct, wo_id):
     a = _asset(w["_msdyn_customerasset_value"]) if w.get("_msdyn_customerasset_value") else {}
     kind = fv(w, "_msdyn_workordertype_value") or "Installation"
     cno = _pt_case_no()
-    body = {"title": f"Updates requested: {kind} {a.get('lam_equipmentid') or ''} (WO {w['msdyn_name']})"[:200], "lam_caseid": cno,
+    body = {"title": f"Updates requested: {kind} {a.get('lam_equipmentid') or ''} (WO {w['msdyn_name']})"[:200], "lam_caseid": cno, "ticketnumber": cno,
             "lam_casetype": PT_CASETYPE["Install Visibility"], "lam_urgency": URG["Standard"], "prioritycode": 3,
             "caseorigincode": PT_ORIGIN_WEB,
             "description": (f"{contact['fullname']} asked on MyLam to follow work order {w['msdyn_name']} ({kind}). Visibility only: "
@@ -641,7 +641,7 @@ def pt_assistant_case(contact, acct, q, asset_id):
         return dict(r, message=f"Case {r['case']} opened. {r['message']}")
     cno = _pt_case_no()
     c = dv("POST", "incidents?$select=incidentid,lam_caseid", {
-        "title": f"MyLam assistant: {q}"[:200], "lam_caseid": cno, "caseorigincode": PT_ORIGIN_WEB, "lam_urgency": URG["Standard"],
+        "title": f"MyLam assistant: {q}"[:200], "lam_caseid": cno, "ticketnumber": cno, "caseorigincode": PT_ORIGIN_WEB, "lam_urgency": URG["Standard"],
         "prioritycode": 2, "description": f"Raised by: {contact['fullname']} (MyLam AI assistant). {q}\n{PT_SIG} (MyLam AI assistant).",
         "customerid_account@odata.bind": f"/accounts({acct['accountid']})", "primarycontactid@odata.bind": f"/contacts({contact['contactid']})"})
     audit_log("Field Service Agent", "PortalRequest", {"lam_incident": ("incidents", c["incidentid"])},

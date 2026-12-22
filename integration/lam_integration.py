@@ -4182,7 +4182,8 @@ class SparesEmail:
         dv("PATCH", f"emails({self.eid})", {"statecode": 1, "statuscode": 4})
 
     def new_case(self, title, ctype, intent, urgency, sig="", status=None):
-        body = {"title": title[:200], "lam_caseid": _case_no(), "caseorigincode": 2, "lam_casetype": CASETYPE[ctype], "lam_intent": intent,
+        cno = _case_no()
+        body = {"title": title[:200], "lam_caseid": cno, "ticketnumber": cno, "caseorigincode": 2, "lam_casetype": CASETYPE[ctype], "lam_intent": intent,
                 "lam_urgency": URG[urgency], "prioritycode": 1 if urgency == "Machine Down" else 2,
                 "description": f"{SPARES_SIG} from email '{self.subject}' ({self.addr}).\n" + (f"Demand signature: {sig}\n" if sig else "")
                                + "\n".join(self.findings)}
@@ -5105,7 +5106,7 @@ def _field_parts(w, parts, urgency, need, why):
     _, pl = _usd()
     cno = f"FP-{_next_free('incidents', 'lam_caseid', 5101, 'FP-{}')}"
     lines_txt = ", ".join(f"{p['productnumber']} x{q}" for p, q in parts)
-    body = {"title": f"{'MACHINE DOWN - ' if urgency == 'Machine Down' else ''}Field parts for WO {wo}: {lines_txt}"[:200], "lam_caseid": cno,
+    body = {"title": f"{'MACHINE DOWN - ' if urgency == 'Machine Down' else ''}Field parts for WO {wo}: {lines_txt}"[:200], "lam_caseid": cno, "ticketnumber": cno,
             "caseorigincode": 3, "lam_casetype": CASE_FIELDPARTS, "lam_intent": "Field parts request", "lam_urgency": URG[urgency],
             "prioritycode": 1 if urgency == "Machine Down" else 2, "description": f"{FS_SIG}: field parts for WO {wo}. {why}",
             "customerid_account@odata.bind": f"/accounts({asset['_msdyn_account_value']})",
@@ -5492,7 +5493,7 @@ def ei_alarm(log_id, log):
                 return _done(log_id, f"Duplicate alarm {a['alarmId']} ({a['timestamp']}): same tool {asset['lam_equipmentid']} and code within 10 min "
                                      f"of case {c['lam_caseid']} -> linked, no new case.", {"duplicateOf": c["lam_caseid"]})
         cov, agr, note = coverage_at(asset, when.date())
-        body = {"title": f"ALARM {a['code']} - {asset['msdyn_name']} ({a.get('severity', 'Critical')})"[:200], "lam_caseid": a["alarmId"],
+        body = {"title": f"ALARM {a['code']} - {asset['msdyn_name']} ({a.get('severity', 'Critical')})"[:200], "lam_caseid": a["alarmId"], "ticketnumber": a["alarmId"],
                 "caseorigincode": ORIGIN_IOT, "lam_casetype": CASE_ALARM, "lam_urgency": URG["Machine Down"], "prioritycode": 1,
                 "lam_intent": "Equipment alarm", "lam_alarmid": a["alarmId"], "lam_alarmcode": a["code"], "lam_alarmtime": a["timestamp"],
                 "description": (f"{FS_SIG}: Equipment Intelligence alarm {a['alarmId']} from {a.get('source', 'EI-01')} via Event Hub.\n"

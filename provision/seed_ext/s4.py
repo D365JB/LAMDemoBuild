@@ -410,7 +410,7 @@ def load(L, ctx):
     bo = L.find("salesorders", "salesorderid", "lam_sapsoid", "678678")
     c1 = acct["100245"]
     mei = ctx["contact"].get("C-5002")
-    body = {"title": BLANKET_TITLE, "lam_caseid": "BL-678678", "caseorigincode": 2, "lam_casetype": 520000000,
+    body = {"title": BLANKET_TITLE, "lam_caseid": "BL-678678", "ticketnumber": "BL-678678", "caseorigincode": 2, "lam_casetype": 520000000,
             "lam_intent": "Blanket order", "lam_urgency": 520000002, "prioritycode": 2,
             "description": "Blanket order case (seed): blanket 678678 / customer PO 9909. Releases against the blanket update this case.",
             "lam_fulfilmenthistory": "Blanket 678678 / PO 9909: line 10 831-87374-086 x1, line 20 716-23455-121 x50. Released so far: none.",

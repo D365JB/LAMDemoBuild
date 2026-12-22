@@ -301,7 +301,7 @@ def snapshot(L, ctx, delete):
     wot = L.find("msdyn_workordertypes", "msdyn_workordertypeid", "msdyn_name", "Corrective Maintenance")
     inc = L.find("msdyn_incidenttypes", "msdyn_incidenttypeid", "msdyn_name", "Corrective Maintenance")
     try:
-        body = {"title": f"ALARM TMP-VIB-HIGH - {a['msdyn_name']} (Critical)"[:200], "lam_caseid": SNAP_CASE,
+        body = {"title": f"ALARM TMP-VIB-HIGH - {a['msdyn_name']} (Critical)"[:200], "lam_caseid": SNAP_CASE, "ticketnumber": SNAP_CASE,
                 "caseorigincode": 700610000, "lam_casetype": 520000005, "lam_urgency": 520000000, "prioritycode": 1,  # IoT, Alarm, Machine Down
                 "lam_intent": "Equipment alarm", "lam_alarmid": SNAP_CASE, "lam_alarmcode": "TMP-VIB-HIGH", "lam_alarmtime": SNAP_ALARM,
                 "description": (f"(synthetic) Equipment Intelligence alarm {SNAP_CASE} from EI-01 via Event Hub.\n"

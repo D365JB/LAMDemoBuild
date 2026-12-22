@@ -1368,8 +1368,8 @@ def required_roles(o, inputs, auto_out=None):
         if rr and rr != region:
             continue
         dim = fv(r, "lam_dimension")
-        if auto and dim == "Deal Value" and not (r.get("lam_threshold") or 0):
-            continue
+        if auto and (dim == "Region" or (dim == "Deal Value" and not (r.get("lam_threshold") or 0))):
+            continue  # results-based auto-approval also replaces the regional deal-size approver
         e = roles.setdefault(r["lam_approverrole"], {"sequence": 999, "rules": [], "watch": []})
         watch = [dim, "Low-Case Margin"] if dim == "Contract Type" else ["Region", "Deal Value"] if dim == "Region" else [dim]
         for w in watch:

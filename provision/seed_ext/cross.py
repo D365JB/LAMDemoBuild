@@ -65,7 +65,7 @@ def drill(L, acct):
         print("  drill prerequisites missing (ship-to / part / price list); drill not seeded")
         return
     cid = L.upsert(f"case {DRILL_CASE}", "incident", "incidents", "incidentid", "lam_caseid", DRILL_CASE, {
-        "lam_caseid": DRILL_CASE, "title": f"Spares order: {DRILL_PART} x2 to {SHIPTO_PARTNER} (SAP outage drill, synthetic)",
+        "lam_caseid": DRILL_CASE, "ticketnumber": DRILL_CASE, "title": f"Spares order: {DRILL_PART} x2 to {SHIPTO_PARTNER} (SAP outage drill, synthetic)",
         "lam_casetype": 520000000, "lam_urgency": 520000002, "statuscode": 1,
         "description": "Synthetic case for the C.3 integration failure drill: the spares order is validated and waits for SAP. "
                        "The Command Center arms a simulated SAP 503 outage, the call retries and is held, then the presenter retries it.",

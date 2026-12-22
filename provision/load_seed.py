@@ -289,6 +289,15 @@ def load_contacts(L, ctx):
                 "lam_authorizedsites": r["sites"]}
         L.bind(body, "contact", "parentcustomerid", "accounts", ctx["acct"].get(r["account"]))
         ctx["contact"][r["contactid"]] = L.upsert(r["name"], "contact", "contacts", "contactid", "lam_contactid", r["contactid"], body)
+    emails = {r["contactid"]: r["email"] for r in rows("contacts")}
+    for acct, cid in ACCOUNT_PRIMARY_CONTACT.items():  # buyer contact shown on the account and used for PO correspondence
+        if ctx["acct"].get(acct) and ctx["contact"].get(cid):
+            body = {"emailaddress1": emails[cid]}
+            L.bind(body, "account", "primarycontactid", "contacts", ctx["contact"][cid])
+            L.soft_patch(f"primary contact {acct}", "accounts", ctx["acct"][acct], body)
+
+
+ACCOUNT_PRIMARY_CONTACT = {"100245": "C-5001"}
 
 
 def ensure_price_setup(L, ctx):

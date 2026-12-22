@@ -1304,7 +1304,7 @@ def s5_addvisibilitycase(log_id, log):
     asset = _asset(w["_msdyn_customerasset_value"])
     cno = f"VIS-{_next_free('incidents', 'lam_caseid', 5101, 'VIS-{}')}"
     contact = _q(f"contacts?$select=contactid&$filter=_parentcustomerid_value eq {w['_msdyn_serviceaccount_value']} and jobtitle eq 'Equipment Manager'&$top=1")
-    body = {"title": f"Install visibility: {asset['msdyn_name']} (WO {wo})", "lam_caseid": cno, "lam_casetype": S5A_CASE_VIS, "caseorigincode": 3,
+    body = {"title": f"Install visibility: {asset['msdyn_name']} (WO {wo})", "lam_caseid": cno, "ticketnumber": cno, "lam_casetype": S5A_CASE_VIS, "caseorigincode": 3,
             "description": (f"{FS_SIG}. Customer asked to follow install WO {wo} on the portal. Visibility only: no triage, no entitlement "
                             "check, no work orders created from this case; it closes with the work order."),
             "customerid_account@odata.bind": f"/accounts({w['_msdyn_serviceaccount_value']})",
@@ -1713,7 +1713,7 @@ def s5_intakerequest(log_id, log):
     urg = rq.get("urgency") if rq.get("urgency") in URG else ("Machine Down" if re.search(r"\bdown\b", text, re.I) else "Standard")
     ctx_line = (f"Intake context: customer {fv(asset, '_msdyn_account_value')}, tool {asset['msdyn_name']}, site {site}, "
                 f"coverage {cov}" + (f" (contract {agr.get('lam_contractnumber')})" if agr else "") + f" - {note}.")
-    body = {"title": (rq.get("subject") or f"{asset['msdyn_name']}: {text[:80]}")[:200], "lam_caseid": cno,
+    body = {"title": (rq.get("subject") or f"{asset['msdyn_name']}: {text[:80]}")[:200], "lam_caseid": cno, "ticketnumber": cno,
             "lam_casetype": 520000003, "lam_urgency": URG[urg], "caseorigincode": S5A_ORIGIN[ch],
             "description": (f"Channel: {ch}. Raised by: {ct[0]['fullname'] if ct else who or 'customer'}" + (f" ({who})" if who and ct and who != ct[0]['fullname'] else "")
                             + f".\n{text}\n{ctx_line}")[:4000],

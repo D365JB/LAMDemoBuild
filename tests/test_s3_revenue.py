@@ -363,5 +363,35 @@ class RenewalApprovalTests(unittest.TestCase):
         self.assertEqual(roles[0]["rules"], ["Services margin below floor"])
 
 
+class RegionalApproverTest(unittest.TestCase):
+    def setUp(self):
+        self.rules = [
+            {"lam_name": "Services Finance review", "lam_dimension": "Deal Value", "lam_threshold": 0,
+             "lam_approverrole": "Services Finance", "lam_sequence": 1, "lam_appliesto": "Services"},
+            {"lam_name": "Results-based contract", "lam_dimension": "Contract Type", "lam_threshold": 10,
+             "lam_approverrole": "Services Operations", "lam_sequence": 3, "lam_appliesto": "Services"},
+            {"lam_name": "Services deal above $5M (APAC)", "lam_dimension": "Region", "lam_threshold": 5000000,
+             "lam_approverrole": "Services VP APAC", "lam_sequence": 3, "lam_appliesto": "Services", "lam_region": "APAC"},
+        ]
+        self.env = {"dv": lambda method, path: {"value": self.rules}, "fv": lambda row, field: row.get(field),
+                    "APPLIES": {"Services": "Services"}}
+        for path, names in (("lam_integration.py", ("is_results", "rule_fires", "results_auto")), ("ext/s3.py", ("required_roles",))):
+            source = ast.parse((ROOT / "integration" / path).read_text(encoding="utf-8-sig"))
+            for name in names:
+                fn = next(n for n in source.body if isinstance(n, ast.FunctionDef) and n.name == name)
+                exec(compile(ast.Module(body=[fn], type_ignores=[]), path, "exec"), self.env)
+
+    def roles(self, low, contract="Results-Based"):
+        inputs = {"Deal Value": 12250000, "Contract Type": contract, "Low-Case Margin": low, "Region": "APAC"}
+        return [r["role"] for r in self.env["required_roles"]({"lam_dealtype": "Services"}, inputs, {})]
+
+    def test_auto_approved_results_deal_skips_regional_vp(self):
+        self.assertEqual(self.roles(low=11.8), [])
+
+    def test_regional_vp_still_applies_when_results_deal_routes_or_is_fixed_price(self):
+        self.assertIn("Services VP APAC", self.roles(low=8.1))
+        self.assertIn("Services VP APAC", self.roles(low=None, contract="Fixed Price"))
+
+
 if __name__ == "__main__":
     unittest.main()
