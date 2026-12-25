@@ -395,13 +395,14 @@ Lam.Integration = (function () {
     /* ---------- Services (Scene 3.1): Quote "Configure Service" / "Accept & Send to Icertis", Agreement "Activate Contract" ---------- */
     var ENGINE = 520000015, VERSION_ACCEPTED = 520000002, AGR_ESTIMATE = 690970000;
 
-    function engineCall(fc, op, lookupCol, eset, state, label, timeoutSec) {
+    function engineCall(fc, op, lookupCol, eset, state, label, timeoutSec, request) {
         var since = new Date(Date.now() - 5000);
         var body = {
             lam_name: "Service Contract Engine " + op, lam_system: ENGINE, lam_operation: op, lam_direction: 520000000,
             lam_logstatus: 520000000, lam_retrycount: 0, lam_businessstate: state
         };
         body[lookupCol + "@odata.bind"] = "/" + eset + "(" + id(fc) + ")";
+        if (request) { body.lam_request = JSON.stringify(request); }
         fc.data.save().then(function () {
             return Xrm.WebApi.createRecord("lam_integrationlog", body);
         }).then(function () {
@@ -411,7 +412,7 @@ Lam.Integration = (function () {
     }
 
     function isServiceQuote(fc) {
-        return fc.ui.getFormType() !== 1 && /^Created from Account 360/.test(val(fc, "description") || "");
+        return fc.ui.getFormType() !== 1 && (!!val(fc, "lam_serviceconfig") || /^Created from Account 360/.test(val(fc, "description") || ""));
     }
 
     /* Save only when needed and never let a slow or stuck save keep the dialog from opening */
@@ -447,6 +448,12 @@ Lam.Integration = (function () {
     function canConfigureService(fc) {
         if (val(fc, "lam_versiontype") === VERSION_ACCEPTED) { return false; }
         return isServiceQuote(fc) ? true : isResultsQuote(fc);
+    }
+
+    function releaseServiceQuote(fc) {
+        engineCall(fc, "QuoteRelease", "lam_quote", "quotes", "Quote Approver: release to customer.",
+            "Quote Approver: releasing the quote to the customer...", 90,
+            { decision: "Release", approver: Xrm.Utility.getGlobalContext().userSettings.userName });
     }
 
     function acceptService(fc) {
@@ -564,8 +571,8 @@ Lam.Integration = (function () {
     }
 
     function releaseSchedule(fc) {
-        fsCall(fc, "ReleaseSchedule", "lam_workorder", "msdyn_workorders", "Release the reviewed micro-schedule: phases, crew bookings, field parts.",
-            "Releasing the schedule: phase work orders, crew bookings and field parts request...", 120);
+        fsCall(fc, "ReleaseSchedule", "lam_workorder", "msdyn_workorders", "Release the reviewed micro-schedule: task work orders, crew bookings, field parts.",
+            "Releasing the schedule: task work orders, crew bookings and field parts request...", 120);
     }
 
     function canReleaseSchedule(fc) {
@@ -588,10 +595,14 @@ Lam.Integration = (function () {
     }
 
     function recordCustomerPo(fc) {
-        var limit = val(fc, "lam_costlimit");
-        ask({ key: "po", title: "Customer authorization", subtitle: "The customer's PO authorises this billable estimate. Scheduling starts as soon as you record it.",
+        var limit = val(fc, "lam_costlimit"), cov = heldCoveredScope(fc);
+        var xm = cov ? /extra scope ([\d,.]+) USD/.exec(val(fc, "lam_customerauth") || "") : null;
+        ask({ key: "po", title: "Customer authorization", subtitle: cov ? "The customer's PO authorises the extra scope only; the covered work stays on the contract. Scheduling resumes as soon as you record it."
+                : "The customer's PO authorises this billable estimate. Scheduling starts as soon as you record it.",
             icon: "file-text", primary: "Record PO & schedule",
-            context: [["Work order", val(fc, "msdyn_name") || ""], ["Billing", "Billable (not entitled)"],
+            context: cov ? [["Work order", val(fc, "msdyn_name") || ""], ["Billing", (val(fc, "lam_billingbasis") === WARRANTY ? "Warranty" : "Entitled") + " + billable extra scope"],
+                ["Extra scope to authorise", xm ? "$" + xm[1] : (val(fc, "lam_customerauth") || "-")]]
+                : [["Work order", val(fc, "msdyn_name") || ""], ["Billing", "Billable (not entitled)"],
                 ["Approved cost limit", limit ? "$" + Math.round(limit).toLocaleString("en-US") : "Set by the estimate"]],
             fields: [{ k: "po", label: "Customer PO number", value: "4500" + Math.floor(100000 + Math.random() * 899999), required: true,
                 hint: "Received by email from the customer's purchasing team" }] }, 440).then(function (v) {
@@ -602,21 +613,35 @@ Lam.Integration = (function () {
     }
 
     function canRecordCustomerPo(fc) {
+        if (heldCoveredScope(fc)) { return true; }
         return isServiceWo(fc) && val(fc, "lam_billingbasis") === BILLABLE && !/^(PO |Held for approval)/.test(val(fc, "lam_customerauth") || "");
     }
 
+    // Covered (Entitled / Warranty) WO with a scope change held In Review: the customer's PO authorises the extra scope only.
+    var ENTITLED = 520000000, WARRANTY = 520000001;
+    function heldCoveredScope(fc) {
+        var b = val(fc, "lam_billingbasis");
+        return isServiceWo(fc) && (b === ENTITLED || b === WARRANTY) && val(fc, "lam_schedulestatus") === SCHED.Review &&
+            /^Re-authorisation requested/.test(val(fc, "lam_customerauth") || "");
+    }
+
+    /* BQ: parts picker (catalog search), optional incident type and labor hours; old callers' {part} preset is still accepted */
     function scopeChange(fc, preset) {
-        var p = preset || {};
-        ask({ key: "scope", title: "Scope change on site", subtitle: "Tell the agent what you found. It re-estimates against the customer's authorised cost limit.",
-            icon: "wrench", primary: "Re-estimate",
-            context: [["Work order", val(fc, "msdyn_name") || ""], ["Authorization", val(fc, "lam_customerauth") || "-"]],
-            fields: [{ k: "hours", label: "Additional labor", type: "number", value: p.hours != null ? p.hours : 4, step: 1, unit: "hours" },
-                { k: "part", label: "Additional part", value: p.part != null ? p.part : "P-10001", placeholder: "Leave blank for none" },
-                { k: "reason", label: "What was found", type: "textarea", value: "ESC chuck worn beyond spec; helium leak traced to chuck surface" }] }, 560)
-            .then(function (v) {
+        var p = preset || {}, key = "lam_ask:scope", b = val(fc, "lam_billingbasis");
+        try { localStorage.removeItem(key); } catch (e) { /* storage blocked */ }
+        var spec = { key: "scope", wo: val(fc, "msdyn_name") || "", auth: val(fc, "lam_customerauth") || "-", limit: val(fc, "lam_costlimit"),
+            hours: p.hours != null ? p.hours : 4, covered: b === ENTITLED || b === WARRANTY };
+        Xrm.Navigation.navigateTo({ pageType: "webresource", webresourceName: "lam_/html/scopechange.html", data: JSON.stringify(spec) },
+            { target: 2, position: 1, width: { value: 640, unit: "px" }, height: { value: 680, unit: "px" }, title: " " })
+            .then(function () {
+                var v = null;
+                try { v = localStorage.getItem(key); localStorage.removeItem(key); } catch (e) { /* storage blocked */ }
+                v = v ? JSON.parse(v) : null;
                 if (!v) { return; }
+                var parts = v.parts || [];
                 fsCall(fc, "ScopeChange", "lam_workorder", "msdyn_workorders", "Engineer reported a scope change on site.",
-                    "Field Service Agent: re-estimating against the authorised cost limit...", 90, { hours: Number(v.hours) || 0, part: v.part, reason: v.reason });
+                    "Field Service Agent: re-estimating against the authorised cost limit...", 90,
+                    { hours: Number(v.hours) || 0, parts: parts, incidentType: v.incidentType || null, part: parts.length ? parts[0].pn : (p.part || ""), reason: v.reason });
             });
     }
 
@@ -625,8 +650,20 @@ Lam.Integration = (function () {
     }
 
     function debrief(fc) {
-        fsCall(fc, "Debrief", "lam_workorder", "msdyn_workorders", "Engineer completed the work: debrief.",
-            "Debrief: installed base, CQ failure record, SAP confirmation, knowledge draft...", 120);
+        var go = function () {
+            fsCall(fc, "Debrief", "lam_workorder", "msdyn_workorders", "Engineer completed the work: debrief.",
+                "Debrief: installed base, CQ failure record, SAP confirmation, knowledge draft...", 120);
+        };
+        /* CP: a work order from a non-alarm case (e.g. a billable service request) settles on the Overview's Engineer debrief card */
+        var cs = fc.getAttribute("msdyn_servicerequest"), cv = cs && cs.getValue();
+        if (!cv || !cv.length || val(fc, "lam_billingbasis") === 520000001) { go(); return; }
+        Xrm.WebApi.retrieveRecord("incident", cv[0].id.replace(/[{}]/g, ""), "?$select=lam_casetype").then(function (c) {
+            if (c.lam_casetype === CASE_ALARM) { go(); return; }
+            var t = fc.ui.tabs.get("lam_wotab_hero");
+            if (t) { t.setFocus(); }
+            Xrm.Navigation.openAlertDialog({ text: "This work order is not an alarm (break-fix) job. Use Submit debrief on the Engineer debrief card in the Overview: " +
+                "it settles labor, parts, travel and expenses." });
+        }, go);
     }
 
     function canDebrief(fc) {
@@ -723,7 +760,7 @@ Lam.Integration = (function () {
     }
 
     function canCreateCampaignWos(fc) {
-        return fc.ui.getFormType() !== 1 && val(fc, "lam_fcstatus") === FC_CONFIRM && !!val(fc, "lam_affectedtools") && !!val(fc, "lam_customertiming");
+        return fc.ui.getFormType() !== 1 && val(fc, "lam_fcstatus") === FC_CONFIRM && !!val(fc, "lam_affectedtools") && /recorded by/i.test(val(fc, "lam_customertiming") || "");
     }
 
     /* Form onLoad for the Act V forms (work order, case, warranty claim): hands the form context to every lam_ HTML tab so its
@@ -798,7 +835,7 @@ Lam.Integration = (function () {
         canSimulateAlarm: canSimulateAlarm, validateClaim: validateClaim, canValidateClaim: canValidateClaim,
         findAffected: findAffected, canFindAffected: canFindAffected, createCampaignWos: createCampaignWos, canCreateCampaignWos: canCreateCampaignWos,
         generateRenewal: generateRenewal, canGenerateRenewal: canGenerateRenewal,
-        configureService: configureService, canConfigureService: canConfigureService, acceptService: acceptService,
+        isServiceQuote: isServiceQuote, configureService: configureService, canConfigureService: canConfigureService, acceptService: acceptService, releaseServiceQuote: releaseServiceQuote,
         canAcceptService: canAcceptService, activateContract: activateContract, canActivateContract: canActivateContract,
         generateProposal: generateProposal, canGenerateProposal: canGenerateProposal, releaseProposal: releaseProposal, canReleaseProposal: canReleaseProposal,
         submitMdm: submitMdm, canSubmitMdm: canSubmitMdm, activateMdm: activateMdm, canActivateMdm: canActivateMdm,

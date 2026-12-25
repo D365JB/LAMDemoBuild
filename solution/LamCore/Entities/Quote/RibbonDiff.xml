@@ -21,7 +21,7 @@
     </CustomAction>
     <CustomAction Id="exp.Experlogix.quote.grid.MainGroup.CustomAction" Location="Mscrm.HomepageGrid.quote.MainTab.Groups._children">
       <CommandUIDefinition>
-        <Group Command="Experlogix.quote.grid.MainGroup.Command" Description="$LocLabels:Experlogix.quote.grid.MainGroup.Title" Id="Experlogix.quote.grid.MainGroup" Sequence="20" Template="Mscrm.Templates.Flexible2" Title="$LocLabels:Experlogix.quote.grid.MainGroup.Title">
+        <Group Command="Experlogix.quote.grid.MainGroup.Command" Description="$LocLabels:Experlogix.quote.grid.MainGroup.Title" Id="Experlogix.quote.grid.MainGroup" Sequence="10" Template="Mscrm.Templates.Flexible2" Title="$LocLabels:Experlogix.quote.grid.MainGroup.Title">
           <Controls Id="Experlogix.quote.grid.MainGroup.Controls">
             <Button Id="Experlogix.quote.grid.MainGroup.ConfigureLink" Command="Experlogix.quote.grid.ConfigureLink" Sequence="10" Alt="$LocLabels:Experlogix.quote.grid.MainGroup.ConfigureLink.Alt" LabelText="$LocLabels:Experlogix.quote.grid.MainGroup.ConfigureLink.LabelText" TemplateAlias="o1" Image16by16="$webresource:exp_ConfigureIcon16_2013" Image32by32="$webresource:exp_ConfigureIcon32_2013" ModernImage="$webresource:exp_ConfigureIcon.svg" ToolTipDescription="$LocLabels:Experlogix.quote.grid.MainGroup.ConfigureLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.quote.grid.MainGroup.ConfigureLink.ToolTipTitle" />
             <Button Id="Experlogix.quote.grid.MainGroup.CopyLink" Command="Experlogix.quote.grid.CopyLink" Sequence="20" Alt="$LocLabels:Experlogix.quote.grid.MainGroup.CopyLink.Alt" LabelText="$LocLabels:Experlogix.quote.grid.MainGroup.CopyLink.LabelText" TemplateAlias="o2" Image16by16="$webresource:exp_CopyIcon16_2013" Image32by32="$webresource:exp_CopyIcon32_2013" ModernImage="$webresource:exp_CopyIcon.svg" ToolTipDescription="$LocLabels:Experlogix.quote.grid.MainGroup.CopyLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.quote.grid.MainGroup.CopyLink.ToolTipTitle" />
@@ -37,49 +37,54 @@
         <MaxSize Id="Experlogix.quote.grid.MainGroup.MaxSize.MaxSize" GroupId="Experlogix.quote.grid.MainGroup" Sequence="31" Size="LargeMedium" />
       </CommandUIDefinition>
     </CustomAction>
-    <CustomAction Id="lam.quote.AcceptService.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="10">
+    <CustomAction Id="lam.quote.AcceptService.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="11">
       <CommandUIDefinition>
-        <Button Id="lam.quote.AcceptService.Button" Command="lam.quote.AcceptService.Command" LabelText="$LocLabels:lam.quote.AcceptService.Label" ToolTipTitle="$LocLabels:lam.quote.AcceptService.Label" ToolTipDescription="$LocLabels:lam.quote.AcceptService.Tip" ModernImage="Accept" TemplateAlias="o1" Sequence="10" />
+        <Button Id="lam.quote.AcceptService.Button" Command="lam.quote.AcceptService.Command" LabelText="$LocLabels:lam.quote.AcceptService.Label" ToolTipTitle="$LocLabels:lam.quote.AcceptService.Label" ToolTipDescription="$LocLabels:lam.quote.AcceptService.Tip" ModernImage="Accept" TemplateAlias="o1" Sequence="11" />
       </CommandUIDefinition>
     </CustomAction>
-    <CustomAction Id="lam.quote.ConfigureService.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="9">
+    <CustomAction Id="lam.quote.ConfigureService.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="10">
       <CommandUIDefinition>
-        <Button Id="lam.quote.ConfigureService.Button" Command="lam.quote.ConfigureService.Command" LabelText="$LocLabels:lam.quote.ConfigureService.Label" ToolTipTitle="$LocLabels:lam.quote.ConfigureService.Label" ToolTipDescription="$LocLabels:lam.quote.ConfigureService.Tip" ModernImage="Settings" TemplateAlias="o1" Sequence="9" />
+        <Button Id="lam.quote.ConfigureService.Button" Command="lam.quote.ConfigureService.Command" LabelText="$LocLabels:lam.quote.ConfigureService.Label" ToolTipTitle="$LocLabels:lam.quote.ConfigureService.Label" ToolTipDescription="$LocLabels:lam.quote.ConfigureService.Tip" ModernImage="Settings" TemplateAlias="o1" Sequence="10" />
       </CommandUIDefinition>
     </CustomAction>
-    <CustomAction Id="lam.quote.NewVersion.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="6">
+    <CustomAction Id="lam.quote.NewVersion.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="7">
       <CommandUIDefinition>
-        <Button Id="lam.quote.NewVersion.Button" Command="lam.quote.NewVersion.Command" LabelText="$LocLabels:lam.quote.NewVersion.Label" ToolTipTitle="$LocLabels:lam.quote.NewVersion.Label" ToolTipDescription="$LocLabels:lam.quote.NewVersion.Tip" ModernImage="Copy" TemplateAlias="o1" Sequence="6" />
+        <Button Id="lam.quote.NewVersion.Button" Command="lam.quote.NewVersion.Command" LabelText="$LocLabels:lam.quote.NewVersion.Label" ToolTipTitle="$LocLabels:lam.quote.NewVersion.Label" ToolTipDescription="$LocLabels:lam.quote.NewVersion.Tip" ModernImage="Copy" TemplateAlias="o1" Sequence="7" />
       </CommandUIDefinition>
     </CustomAction>
-    <CustomAction Id="lam.quote.S2AsMaintained.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="12">
+    <CustomAction Id="lam.quote.RecommendedServices.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="5">
       <CommandUIDefinition>
-        <Button Id="lam.quote.S2AsMaintained.Button" Command="lam.quote.S2AsMaintained.Command" LabelText="$LocLabels:lam.quote.S2AsMaintained.Label" ToolTipTitle="$LocLabels:lam.quote.S2AsMaintained.Label" ToolTipDescription="$LocLabels:lam.quote.S2AsMaintained.Tip" ModernImage="Search" TemplateAlias="o1" Sequence="12" />
+        <Button Id="lam.quote.RecommendedServices.Button" Command="lam.quote.RecommendedServices.Command" LabelText="$LocLabels:lam.quote.RecommendedServices.Label" ToolTipTitle="$LocLabels:lam.quote.RecommendedServices.Label" ToolTipDescription="$LocLabels:lam.quote.RecommendedServices.Tip" ModernImage="Link" TemplateAlias="o1" Sequence="5" />
       </CommandUIDefinition>
     </CustomAction>
-    <CustomAction Id="lam.quote.S2RefurbUpgrade.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="11">
+    <CustomAction Id="lam.quote.S2AsMaintained.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="13">
       <CommandUIDefinition>
-        <Button Id="lam.quote.S2RefurbUpgrade.Button" Command="lam.quote.S2RefurbUpgrade.Command" LabelText="$LocLabels:lam.quote.S2RefurbUpgrade.Label" ToolTipTitle="$LocLabels:lam.quote.S2RefurbUpgrade.Label" ToolTipDescription="$LocLabels:lam.quote.S2RefurbUpgrade.Tip" ModernImage="Settings" TemplateAlias="o1" Sequence="11" />
+        <Button Id="lam.quote.S2AsMaintained.Button" Command="lam.quote.S2AsMaintained.Command" LabelText="$LocLabels:lam.quote.S2AsMaintained.Label" ToolTipTitle="$LocLabels:lam.quote.S2AsMaintained.Label" ToolTipDescription="$LocLabels:lam.quote.S2AsMaintained.Tip" ModernImage="Search" TemplateAlias="o1" Sequence="13" />
       </CommandUIDefinition>
     </CustomAction>
-    <CustomAction Id="lam.quote.S2SoftwareQuote.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="13">
+    <CustomAction Id="lam.quote.S2RefurbUpgrade.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="12">
       <CommandUIDefinition>
-        <Button Id="lam.quote.S2SoftwareQuote.Button" Command="lam.quote.S2SoftwareQuote.Command" LabelText="$LocLabels:lam.quote.S2SoftwareQuote.Label" ToolTipTitle="$LocLabels:lam.quote.S2SoftwareQuote.Label" ToolTipDescription="$LocLabels:lam.quote.S2SoftwareQuote.Tip" ModernImage="CheckList" TemplateAlias="o1" Sequence="13" />
+        <Button Id="lam.quote.S2RefurbUpgrade.Button" Command="lam.quote.S2RefurbUpgrade.Command" LabelText="$LocLabels:lam.quote.S2RefurbUpgrade.Label" ToolTipTitle="$LocLabels:lam.quote.S2RefurbUpgrade.Label" ToolTipDescription="$LocLabels:lam.quote.S2RefurbUpgrade.Tip" ModernImage="Settings" TemplateAlias="o1" Sequence="12" />
       </CommandUIDefinition>
     </CustomAction>
-    <CustomAction Id="lam.quote.SetPrimary.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="7">
+    <CustomAction Id="lam.quote.S2SoftwareQuote.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="14">
       <CommandUIDefinition>
-        <Button Id="lam.quote.SetPrimary.Button" Command="lam.quote.SetPrimary.Command" LabelText="$LocLabels:lam.quote.SetPrimary.Label" ToolTipTitle="$LocLabels:lam.quote.SetPrimary.Label" ToolTipDescription="$LocLabels:lam.quote.SetPrimary.Tip" ModernImage="Favorite" TemplateAlias="o1" Sequence="7" />
+        <Button Id="lam.quote.S2SoftwareQuote.Button" Command="lam.quote.S2SoftwareQuote.Command" LabelText="$LocLabels:lam.quote.S2SoftwareQuote.Label" ToolTipTitle="$LocLabels:lam.quote.S2SoftwareQuote.Label" ToolTipDescription="$LocLabels:lam.quote.S2SoftwareQuote.Tip" ModernImage="CheckList" TemplateAlias="o1" Sequence="14" />
       </CommandUIDefinition>
     </CustomAction>
-    <CustomAction Id="lam.quote.SubmitRevision.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="8">
+    <CustomAction Id="lam.quote.SetPrimary.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="8">
       <CommandUIDefinition>
-        <Button Id="lam.quote.SubmitRevision.Button" Command="lam.quote.SubmitRevision.Command" LabelText="$LocLabels:lam.quote.SubmitRevision.Label" ToolTipTitle="$LocLabels:lam.quote.SubmitRevision.Label" ToolTipDescription="$LocLabels:lam.quote.SubmitRevision.Tip" ModernImage="Send" TemplateAlias="o1" Sequence="8" />
+        <Button Id="lam.quote.SetPrimary.Button" Command="lam.quote.SetPrimary.Command" LabelText="$LocLabels:lam.quote.SetPrimary.Label" ToolTipTitle="$LocLabels:lam.quote.SetPrimary.Label" ToolTipDescription="$LocLabels:lam.quote.SetPrimary.Tip" ModernImage="Favorite" TemplateAlias="o1" Sequence="8" />
       </CommandUIDefinition>
     </CustomAction>
-    <CustomAction Id="lam.quote.ValidateConfig.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="5">
+    <CustomAction Id="lam.quote.SubmitRevision.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="9">
       <CommandUIDefinition>
-        <Button Id="lam.quote.ValidateConfig.Button" Command="lam.quote.ValidateConfig.Command" LabelText="$LocLabels:lam.quote.ValidateConfig.Label" ToolTipTitle="$LocLabels:lam.quote.ValidateConfig.Label" ToolTipDescription="$LocLabels:lam.quote.ValidateConfig.Tip" ModernImage="CheckList" TemplateAlias="o1" Sequence="5" />
+        <Button Id="lam.quote.SubmitRevision.Button" Command="lam.quote.SubmitRevision.Command" LabelText="$LocLabels:lam.quote.SubmitRevision.Label" ToolTipTitle="$LocLabels:lam.quote.SubmitRevision.Label" ToolTipDescription="$LocLabels:lam.quote.SubmitRevision.Tip" ModernImage="Send" TemplateAlias="o1" Sequence="9" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.quote.ValidateConfig.CustomAction" Location="Mscrm.Form.quote.MainTab.Save.Controls._children" Sequence="6">
+      <CommandUIDefinition>
+        <Button Id="lam.quote.ValidateConfig.Button" Command="lam.quote.ValidateConfig.Command" LabelText="$LocLabels:lam.quote.ValidateConfig.Label" ToolTipTitle="$LocLabels:lam.quote.ValidateConfig.Label" ToolTipDescription="$LocLabels:lam.quote.ValidateConfig.Tip" ModernImage="CheckList" TemplateAlias="o1" Sequence="6" />
       </CommandUIDefinition>
     </CustomAction>
   </CustomActions>
@@ -310,6 +315,17 @@
         </JavaScriptFunction>
       </Actions>
     </CommandDefinition>
+    <CommandDefinition Id="lam.quote.RecommendedServices.Command">
+      <EnableRules>
+        <EnableRule Id="lam.quote.RecommendedServices.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/quote.js" FunctionName="Lam.Quote.openRecommendedServices">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
     <CommandDefinition Id="lam.quote.S2AsMaintained.Command">
       <EnableRules>
         <EnableRule Id="lam.quote.S2AsMaintained.EnableRule" />
@@ -400,6 +416,11 @@
       </EnableRule>
       <EnableRule Id="lam.quote.NewVersion.EnableRule">
         <CustomRule Library="$webresource:lam_/scripts/quote.js" FunctionName="Lam.Quote.isSaved" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
+      </EnableRule>
+      <EnableRule Id="lam.quote.RecommendedServices.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/quote.js" FunctionName="Lam.Quote.canRecommendedServices" Default="false">
           <CrmParameter Value="PrimaryControl" />
         </CustomRule>
       </EnableRule>
@@ -714,6 +735,16 @@
     <LocLabel Id="lam.quote.NewVersion.Tip">
       <Titles>
         <Title description="Copy this quote and its lines into the next quote version (for example 400123_v3 -&gt; 400123_v4)." languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.quote.RecommendedServices.Label">
+      <Titles>
+        <Title description="Recommended services" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.quote.RecommendedServices.Tip">
+      <Titles>
+        <Title description="Open the 400161 recommended-services removal view." languagecode="1033" />
       </Titles>
     </LocLabel>
     <LocLabel Id="lam.quote.S2AsMaintained.Label">

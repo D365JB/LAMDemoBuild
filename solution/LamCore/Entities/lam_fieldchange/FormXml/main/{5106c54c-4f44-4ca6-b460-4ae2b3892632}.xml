@@ -7,6 +7,66 @@
     <FormActivationState>1</FormActivationState>
     <form>
       <tabs>
+        <tab name="s5x_fc_notice" verticallayout="true" id="{aa4e5af1-44f4-4183-bdba-f2622d801991}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" visible="false">
+          <labels>
+            <label description="The notice" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section name="s5x_fc_notice_section_brief" showlabel="false" showbar="false" id="{fa1d522b-e12d-4512-b4f2-e8f51ab9fd16}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0">
+                  <labels>
+                    <label description="The notice" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{9979d22a-6929-45ba-b343-2cc446f3f5c5}" showlabel="false" colspan="1" rowspan="26" auto="false" locklevel="0">
+                        <labels>
+                          <label description="The notice" languagecode="1033" />
+                        </labels>
+                        <control id="WebResource_s5x_fc_notice" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>hso_/html/fieldchange/notice.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <WebResourceId>{40e04a9f-c8f5-f111-a5ec-6045bd018636}</WebResourceId>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
         <tab name="lam_fctab_hero" verticallayout="true" id="{929a610e-eec3-5fdb-9bbf-dc0714feb042}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true">
           <labels>
             <label description="Campaign" languagecode="1033" />
@@ -36,6 +96,127 @@
                         </control>
                       </cell>
                     </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="s5x_fc_customer" visible="false" verticallayout="true" id="{a733d6eb-98f4-4349-94b6-2b1b86585cf9}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true">
+          <labels>
+            <label description="Scope and customer" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="60%">
+              <sections>
+                <section name="s5x_fc_customer_section_scope" showlabel="false" showbar="false" id="{b20186c9-a390-403b-a0c9-72dce574b12c}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0">
+                  <labels>
+                    <label description="Scope and customer timing" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{c4ae37e1-6903-43ab-b4fe-13b5c217c8cd}" showlabel="false" colspan="1" rowspan="26" auto="false" locklevel="0">
+                        <labels>
+                          <label description="Scope and customer timing" languagecode="1033" />
+                        </labels>
+                        <control id="WebResource_s5x_fc_scope" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>hso_/html/fieldchange/scope_customer.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <WebResourceId>{451bab80-c0f5-f111-a5ec-6045bd018636}</WebResourceId>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+                <section name="s5x_fc_customer_section_list" showlabel="true" showbar="false" id="{03fa9eb5-6bc8-4ceb-8eb6-788c8d481fa5}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0">
+                  <labels>
+                    <label description="Supplied list" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{60c0fdd5-d663-45a4-9134-cd9518c3c03b}" showlabel="true" colspan="1" rowspan="4" auto="false" locklevel="0">
+                        <labels>
+                          <label description="Expected tools" languagecode="1033" />
+                        </labels>
+                        <control id="hso_expectedtools_memo" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="hso_expectedtools_memo" disabled="false" />
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="40%">
+              <sections>
+                <section name="s5x_fc_customer_section_timeline" showlabel="false" showbar="false" id="{74238b2a-f8a3-49f1-9463-a38647e323fd}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0">
+                  <labels>
+                    <label description="Timeline" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{2c69d19f-2236-4108-ac43-d7b80d68b40a}" showlabel="false" colspan="1" rowspan="25" auto="false" locklevel="0">
+                        <labels>
+                          <label description="Timeline" languagecode="1033" />
+                        </labels>
+                        <control id="notescontrol" classid="{06375649-c143-495e-a496-c962e5b4488e}" />
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
                   </rows>
                 </section>
               </sections>
@@ -154,11 +335,13 @@
       </tabs>
       <formLibraries>
         <Library name="lam_/scripts/integration.js" libraryUniqueId="{162ac113-5bad-50cc-a340-a7fecd2a9157}" />
+        <Library name="hso_/scripts/fieldchange/s5x_fieldchange_form.js" libraryUniqueId="{269c2761-0b45-4296-a0c3-874db04c15b0}" />
       </formLibraries>
       <events>
         <event name="onload" application="false" active="false">
           <Handlers>
             <Handler functionName="Lam.Integration.onLoadHero" libraryName="lam_/scripts/integration.js" handlerUniqueId="{a4b3636a-c82d-5519-8bd6-88545dc74e2b}" enabled="true" parameters="" passExecutionContext="true" />
+            <Handler functionName="S5x.FieldChange.onLoad" libraryName="hso_/scripts/fieldchange/s5x_fieldchange_form.js" handlerUniqueId="{051001f7-20fa-4ea5-811c-58ec9d97eb1c}" enabled="true" parameters="" passExecutionContext="true" />
           </Handlers>
         </event>
       </events>

@@ -39,12 +39,11 @@ S2.mount(function () {
           ["Evaluation window ends", LK.day(o.lam_acceptancewindowend) + (o.lam_extensionend ? ' &rarr; extended to <b>' + LK.day(o.lam_extensionend) + "</b>" : "") + (o.lam_evaloverdue ? " " + S2.pill("Overdue") : "")],
           ["Ownership", '<span class="lk-small">' + E(o.lam_toolownership || "Lam Research retains ownership (loaned equipment)") + (o.lam_ownershipdate ? " · " + LK.day(o.lam_ownershipdate) : "") + "</span>"],
           ["Gates / risk", '<span class="lk-small">' + E(o.lam_gatestatus || o.lam_forecastrisk || "") + "</span>"]]);
-        var id = o.lam_oppid, sl = o.lam_slottingapproval === APPROVED, sh = o.lam_shippingapproval === APPROVED;
+        var id = o.lam_oppid, sl = o.lam_slottingapproval === APPROVED;
         var btns = lost || passed ? [] : [
           !sl ? { label: "Product Group declines slotting", icon: "x", payload: { action: "setSlotting", oppid: id, value: "Rejected" },
             preview: "Sets slotting approval on <b>" + E(id) + "</b> to Rejected. Rule EVAL-AUTOCAT moves the forecast to <b>Lost</b>; no order is released." } : null,
-          !sh ? { label: "Approve shipping", icon: "check", payload: { action: "setShipping", oppid: id, value: "Approved" },
-            preview: "Sets shipping approval on <b>" + E(id) + "</b> to Approved. Under REL-EVAL the ZEVL order is released only when the zero-value PO is booked and slotting is also approved, in any order." } : null,
+          S2.shippingApproval(o),
           !sl ? { label: "Approve slotting", icon: "check", cls: "primary", payload: { action: "setSlotting", oppid: id, value: "Approved" },
             preview: "Sets slotting approval on <b>" + E(id) + "</b> to Approved. If the zero-value PO is booked and shipping is approved, REL-EVAL releases the ZEVL evaluation order within about 15 seconds." } : null,
           { label: "Tool fails acceptance: return (RMA)", icon: "x", payload: { action: "evalReturn", oppid: id },
@@ -61,10 +60,16 @@ S2.mount(function () {
           btns.push({ label: "Reset this evaluation", icon: "refresh", payload: { action: "resetBranch" },
             preview: "Puts " + E(id) + " back to slotting and shipping Pending, forecast Upside, removes its orders and slot requests and returns its PO to the inbox." });
         }
-        var others = r[6].filter(function (x) { return x.opportunityid !== o.opportunityid; });
+        if (S2.fixed("resetBuyout", o)) {
+          btns.push({ label: "Reset this evaluation", icon: "refresh", payload: { action: "resetBuyout" },
+            preview: "Resets only the Scenario 2 buy-out: FID 23469, tool EV-23469, quote 400135_v1, certificate ACC-23469-01 and PO 4500099136 (Received). Removes its generated orders, warranty and booking evidence; restores the zero-value historical booking. Scene 1 PO 4500099120 and other evaluations are preserved. Confirm nobody is using this evaluation." });
+        }
+        var others = r[6].filter(function (x) { return x.opportunityid !== o.opportunityid && x.lam_oppid !== "23462"; });
         var strip = others.length ? S2.card("Other evaluations at this account", S2.chips(others.map(function (x) {
           return ["FID " + x.lam_oppid + " · " + LK.fv(x, "msdyn_forecastcategory"), "msdyn_customerasset", x._lam_installedasset_value, LK.fv(x, "_lam_installedasset_value")]; }))) : "";
-        return S2.header("Evaluation tool " + (a.lam_equipmentid || "") + " · FID " + id, E(o.name), "", r[0]) + strip +
+        var openOpportunity = '<div class="rel"><button type="button" class="lk-btn" data-e="opportunity" data-id="' + E(o.opportunityid) + '">' +
+          LK.icon("external", { size: 14 }) + ' Open Opportunity ' + E(id) + '</button></div>';
+        return S2.header("Evaluation tool " + (a.lam_equipmentid || "") + " · FID " + id, E(o.name), "", openOpportunity + r[0]) + strip +
           '<div class="cols"><div>' + S2.card("Release gates, acceptance and ownership", gates + S2.bar(btns)) +
           S2.card("PO intake and bookings", S2.bookingTable(bks)) +
           S2.card("Evaluation quotes - terms and ownership", S2.quoteTable(r[1], ["Evaluation terms / ownership", function (x) {

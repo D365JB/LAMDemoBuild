@@ -13,10 +13,15 @@
     <AppModuleComponent type="1" schemaName="entity" solutionaction="Added" />
     <AppModuleComponent type="1" schemaName="environmentvariabledefinition" solutionaction="Added" />
     <AppModuleComponent type="1" schemaName="exp_setting" solutionaction="Added" />
+    <AppModuleComponent type="1" schemaName="lam_approvalrule" solutionaction="Added" />
     <AppModuleComponent type="1" schemaName="lam_booking" solutionaction="Added" />
+    <AppModuleComponent type="1" schemaName="lam_servicesstrategicprocess" solutionaction="Added" />
+    <AppModuleComponent type="1" schemaName="lam_servicestransactionprocess" solutionaction="Added" />
     <AppModuleComponent type="1" schemaName="lam_specresponse" solutionaction="Added" />
     <AppModuleComponent type="1" schemaName="pricelevel" solutionaction="Added" />
     <AppModuleComponent type="29" id="{e94b7573-a72e-5dc6-8009-713f3987fda1}" solutionaction="Added" />
+    <AppModuleComponent type="29" id="{0f23b858-310d-5265-86f5-a2bd53bcd7d5}" solutionaction="Added" />
+    <AppModuleComponent type="29" id="{775a095d-1328-54f5-baee-a31a190ecf2c}" solutionaction="Added" />
     <AppModuleComponent type="29" id="{30913116-4fe7-5bce-b738-bba4dd214e49}" solutionaction="Added" />
     <AppModuleComponent type="29" id="{e4efd7f0-e34e-5e5b-a512-f96ffc222d79}" solutionaction="Added" />
   </AppModuleComponents>

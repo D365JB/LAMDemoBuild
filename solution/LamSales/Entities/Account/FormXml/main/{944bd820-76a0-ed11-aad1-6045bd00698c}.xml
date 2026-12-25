@@ -15,7 +15,7 @@
                   <rows>
                     <row>
                       <cell locklevel="0" id="{d51529e0-2cdb-4398-ae02-6a47fa25bb15}" colspan="1" rowspan="1" showlabel="false" ordinalvalue="10000">
-                        <control id="name" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" isunbound="true" isrequired="false" uniqueid="{4E57119B-66D7-4EAF-818D-71248AB58B79}" solutionaction="Modified" />
+                        <control id="name" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" isunbound="true" isrequired="false" uniqueid="{4e57119b-66d7-4eaf-818d-71248ab58b79}" />
                       </cell>
                     </row>
                   </rows>
@@ -229,7 +229,7 @@
         </rows>
       </header>
       <controlDescriptions>
-        <controlDescription forControl="{4E57119B-66D7-4EAF-818D-71248AB58B79}" solutionaction="Modified">
+        <controlDescription forControl="{4e57119b-66d7-4eaf-818d-71248ab58b79}" solutionaction="Modified">
           <customControl formFactor="0" name="MscrmControls.FieldControls.CustomerCard">
             <parameters>
               <entityLogicalName type="Enum" static="true">account</entityLogicalName>

@@ -25,6 +25,8 @@
   .rules b { font-size: 12px; } .rule { font-size: 12px; margin: 4px 0; } .rule .id { font-family: Consolas, monospace; color: #605e5c; }
   .ok { color: #107c10; font-weight: 600; } .bad { color: #a4262c; font-weight: 600; } .lock { color: #605e5c; font-size: 12px; }
   button.fix { padding: 1px 8px; font-size: 12px; margin-left: 6px; }
+  .extras { margin-top: 12px; }
+  .extras fieldset { border: 0; padding: 0; margin: 0 0 10px; }
 </style>
 </head>
 <body>
@@ -47,6 +49,24 @@
   <div><label>Term (months, if not co-terminus)</label><input type="number" id="months" value="12" min="1" max="60" /></div>
 </div>
 <label class="opt"><input type="checkbox" id="coterm" checked /> Co-terminus with the account's existing contracts</label>
+<div class="extras">
+<label>Additional quote lines <span class="muted">(optional; added outside the Fleet Matching fixed fee)</span></label>
+<label class="opt"><input type="checkbox" id="addlabor" /> Include field-service labor (T&amp;M, billed as used)</label>
+<fieldset id="laborfields" disabled aria-label="Field-service labor">
+  <div class="row">
+    <div><label for="laborhours">Estimated hours</label><input type="number" id="laborhours" value="120" min="0.01" step="any" required /></div>
+    <div><label for="laborrate">Hourly rate ($)</label><input type="number" id="laborrate" value="185" min="0.01" step="any" required /></div>
+  </div>
+</fieldset>
+<label class="opt"><input type="checkbox" id="addkit" /> Include PM spares kits (consumables per PM)</label>
+<fieldset id="kitfields" disabled aria-label="PM spares kits">
+  <div class="row">
+    <div><label for="kitqty">Kit quantity</label><input type="number" id="kitqty" value="4" min="1" step="1" required /></div>
+    <div><label for="kitprice">Price per kit ($)</label><input type="number" id="kitprice" value="6500" min="0.01" step="any" required /></div>
+  </div>
+</fieldset>
+<div class="muted">For the demo: labor 120 &times; $185 = $22,200; kits 4 &times; $6,500 = $26,000. Select both to add $48,200. Reconfiguring replaces the quote lines; it does not append duplicates.</div>
+</div>
 </div>
 <div id="results" style="display:none">
 <div class="muted" id="rstd"></div>
@@ -105,6 +125,12 @@
     window.close();
   }
   document.getElementById("cancel").onclick = closeDialog;
+  function extraFields() {
+    document.getElementById("laborfields").disabled = !document.getElementById("addlabor").checked;
+    document.getElementById("kitfields").disabled = !document.getElementById("addkit").checked;
+  }
+  document.getElementById("addlabor").onchange = extraFields;
+  document.getElementById("addkit").onchange = extraFields;
 
   function money(v) { return "$" + Math.round(v).toLocaleString("en-US"); }
 
@@ -250,6 +276,13 @@
         "> " + esc(p.name) + ' <span class="muted">+' + money(p.price) + "</span>" + (p.productnumber === "SVC-F-UPTIME" ? '<span class="lock" id="uplock"></span>' : "") + "</label>";
     }).join("");
     if (prev.eiTier && EI_NAMES[prev.eiTier]) { document.getElementById("ei").value = prev.eiTier; }
+    document.getElementById("addlabor").checked = prev.addLabor === true;
+    document.getElementById("addkit").checked = prev.addKit === true;
+    ["laborhours:laborHours", "laborrate:laborRate", "kitqty:kitQty", "kitprice:kitPrice"].forEach(function (pair) {
+      var keys = pair.split(":");
+      if (prev[keys[1]] != null) { document.getElementById(keys[0]).value = prev[keys[1]]; }
+    });
+    extraFields();
     document.getElementById("ei").onchange = evalFleet;
     Array.prototype.forEach.call(document.querySelectorAll("#options input"), function (b) { b.onchange = evalFleet; });
     evalFleet();
@@ -294,6 +327,18 @@
         extraDiscount: parseFloat(document.getElementById("extra").value) || 0,
         eiTier: document.getElementById("ei").value
       };
+      req.addLabor = document.getElementById("addlabor").checked;
+      req.addKit = document.getElementById("addkit").checked;
+      var extras = (req.addLabor ? ["laborhours:laborHours", "laborrate:laborRate"] : [])
+        .concat(req.addKit ? ["kitqty:kitQty", "kitprice:kitPrice"] : []);
+      for (var i = 0; i < extras.length; i++) {
+        var keys = extras[i].split(":"), input = document.getElementById(keys[0]);
+        if (!input.reportValidity()) {
+          document.getElementById("err").textContent = "Enter positive labor hours and rates, and a positive whole-number kit quantity.";
+          return;
+        }
+        req[keys[1]] = Number(input.value);
+      }
       if (req.eiTier === "eipt") { req.options.push("SVC-F-EIPT"); }
       op = "Configure";
       state = "Configuring " + req.options.length + " optional feature(s), " + req.paymentTerms + ", " + req.clauses.length + " clause(s).";

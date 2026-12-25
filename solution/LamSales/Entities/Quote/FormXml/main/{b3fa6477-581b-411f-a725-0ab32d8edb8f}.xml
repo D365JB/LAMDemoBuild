@@ -182,7 +182,7 @@
                   <rows>
                     <row>
                       <cell colspan="2" rowspan="4" showlabel="false" id="{09274D2B-B78F-471F-86CB-04F4EF9B88EF}" labelid="{e8927133-ac0e-417c-b416-dd3ec922094b}" auto="true" ordinalvalue="10000">
-                        <control id="quotedetailsGrid" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" uniqueid="{E0311661-813C-C403-DDCD-8DE7B8B20DAA}" indicationOfSubgrid="true" solutionaction="Modified" />
+                        <control id="quotedetailsGrid" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" uniqueid="{e0311661-813c-c403-ddcd-8de7b8b20daa}" indicationOfSubgrid="true" />
                       </cell>
                     </row>
                   </rows>
@@ -550,7 +550,7 @@
                     <row>
                       <cell id="{8eba7e1c-ad75-545c-bf30-e4b7d8f282ca}" showlabel="true" locklevel="0" ordinalvalue="10005">
                         <labels>
-                          <label description="Origin" languagecode="1033" />
+                          <label description="Partner Functions / Request Notes" languagecode="1033" />
                         </labels>
                         <control id="description_lam" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="description" disabled="false" />
                       </cell>
@@ -872,7 +872,7 @@
         </event>
       </events>
       <controlDescriptions>
-        <controlDescription forControl="{E0311661-813C-C403-DDCD-8DE7B8B20DAA}" solutionaction="Modified">
+        <controlDescription forControl="{e0311661-813c-c403-ddcd-8de7b8b20daa}" solutionaction="Modified">
           <customControl id="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" formFactor="0">
             <parameters>
               <TargetEntityType>quotedetail</TargetEntityType>

@@ -22,7 +22,7 @@
                     </row>
                     <row>
                       <cell id="{829593c5-5207-e979-c5bc-52b6722eba30}" showlabel="true" locklevel="0" visible="false" ordinalvalue="10002">
-                        <control id="telephone1" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="telephone1" disabled="false" uniqueid="{550BE006-4E8D-2064-98A3-CEE2BE5902D7}" solutionaction="Modified" />
+                        <control id="telephone1" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="telephone1" disabled="false" uniqueid="{550be006-4e8d-2064-98a3-cee2be5902d7}" />
                       </cell>
                     </row>
                   </rows>
@@ -428,7 +428,7 @@
         </rows>
       </header>
       <controlDescriptions>
-        <controlDescription forControl="{550BE006-4E8D-2064-98A3-CEE2BE5902D7}" solutionaction="Modified">
+        <controlDescription forControl="{550be006-4e8d-2064-98a3-cee2be5902d7}" solutionaction="Modified">
           <customControl id="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}">
             <parameters>
               <datafieldname>telephone1</datafieldname>

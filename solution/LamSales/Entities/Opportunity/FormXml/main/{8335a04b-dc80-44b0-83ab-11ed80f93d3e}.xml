@@ -150,7 +150,7 @@
                     </row>
                     <row>
                       <cell colspan="2" rowspan="6" showlabel="false" id="{22177595-7784-43da-9af2-50e9115b956e}" labelid="{8a522042-c1a0-4895-9c0a-21b3be91c6a0}" auto="false" ordinalvalue="10004">
-                        <control id="opportunityproductsGrid" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" uniqueid="{65B8B4C5-6BE3-DB88-E63A-B75BB49673E3}" indicationOfSubgrid="true" solutionaction="Modified" />
+                        <control id="opportunityproductsGrid" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" uniqueid="{65b8b4c5-6be3-db88-e63a-b75bb49673e3}" indicationOfSubgrid="true" />
                       </cell>
                     </row>
                   </rows>
@@ -303,7 +303,7 @@
         </event>
       </events>
       <controlDescriptions>
-        <controlDescription forControl="{65B8B4C5-6BE3-DB88-E63A-B75BB49673E3}" solutionaction="Modified">
+        <controlDescription forControl="{65b8b4c5-6be3-db88-e63a-b75bb49673e3}" solutionaction="Modified">
           <customControl id="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" formFactor="0">
             <parameters>
               <TargetEntityType>opportunityproduct</TargetEntityType>

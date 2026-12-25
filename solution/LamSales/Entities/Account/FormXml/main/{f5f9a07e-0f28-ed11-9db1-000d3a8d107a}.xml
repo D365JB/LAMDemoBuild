@@ -15,7 +15,7 @@
                   <rows>
                     <row>
                       <cell locklevel="0" id="{6dbd67c0-4333-4149-9ce7-09d28f2a81c0}" colspan="1" rowspan="1" showlabel="false" ordinalvalue="10000">
-                        <control id="cc_1662014496768" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" isunbound="true" isrequired="false" uniqueid="{3C66F7B1-D9A8-42B6-A5B6-3E0384E8C987}" solutionaction="Modified" />
+                        <control id="cc_1662014496768" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" isunbound="true" isrequired="false" uniqueid="{3c66f7b1-d9a8-42b6-a5b6-3e0384e8c987}" />
                       </cell>
                     </row>
                   </rows>
@@ -24,7 +24,7 @@
                   <rows>
                     <row>
                       <cell locklevel="0" id="{5a472282-bd58-401b-a5f4-2ad46ba556a4}" colspan="1" rowspan="1" showlabel="false" ordinalvalue="10000">
-                        <control indicationOfSubgrid="true" id="cc_1661863836105" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" uniqueid="{AA043BA1-8531-4CE5-825C-227340B0A231}" solutionaction="Modified" />
+                        <control indicationOfSubgrid="true" id="cc_1661863836105" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" uniqueid="{aa043ba1-8531-4ce5-825c-227340b0a231}" />
                       </cell>
                     </row>
                   </rows>
@@ -238,7 +238,7 @@
         </rows>
       </header>
       <controlDescriptions>
-        <controlDescription forControl="{AA043BA1-8531-4CE5-825C-227340B0A231}" solutionaction="Modified">
+        <controlDescription forControl="{aa043ba1-8531-4ce5-825c-227340b0a231}" solutionaction="Modified">
           <customControl id="{E7A81278-8635-4D9E-8D4D-59480B391C5B}">
             <parameters />
           </customControl>
@@ -282,7 +282,7 @@
             </parameters>
           </customControl>
         </controlDescription>
-        <controlDescription forControl="{3C66F7B1-D9A8-42B6-A5B6-3E0384E8C987}" solutionaction="Modified">
+        <controlDescription forControl="{3c66f7b1-d9a8-42b6-a5b6-3e0384e8c987}" solutionaction="Modified">
           <customControl formFactor="0" name="MscrmControls.FieldControls.CustomerCard">
             <parameters>
               <property1 type="Lookup.Simple">primarycontactid</property1>

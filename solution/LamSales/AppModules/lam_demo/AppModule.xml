@@ -11,7 +11,11 @@
   <NavigationType>0</NavigationType>
   <AppModuleComponents>
     <AppModuleComponent type="1" schemaName="entity" />
+    <AppModuleComponent type="1" schemaName="lam_servicesstrategicprocess" />
+    <AppModuleComponent type="1" schemaName="lam_servicestransactionprocess" />
     <AppModuleComponent type="29" id="{e94b7573-a72e-5dc6-8009-713f3987fda1}" />
+    <AppModuleComponent type="29" id="{0f23b858-310d-5265-86f5-a2bd53bcd7d5}" />
+    <AppModuleComponent type="29" id="{775a095d-1328-54f5-baee-a31a190ecf2c}" />
     <AppModuleComponent type="29" id="{30913116-4fe7-5bce-b738-bba4dd214e49}" />
     <AppModuleComponent type="29" id="{e4efd7f0-e34e-5e5b-a512-f96ffc222d79}" />
     <AppModuleComponent type="60" id="{c063fd64-eee8-f111-84ea-0022480b1c7f}" />

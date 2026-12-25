@@ -15,22 +15,22 @@
                   <rows>
                     <row>
                       <cell id="{b6f69544-6287-4b8a-b60c-3d66f1cac75d}" userspacer="0" labelid="{8b8eacd1-c39a-4c6e-90e3-1af7c64311cc}" colspan="1" rowspan="1" ordinalvalue="10005">
-                        <control id="subjectid" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="subjectid" uniqueid="{D4AA7BE4-2608-46F6-BC8B-4B6CA355DC71}" solutionaction="Modified" />
+                        <control id="subjectid" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="subjectid" uniqueid="{d4aa7be4-2608-46f6-bc8b-4b6ca355dc71}" />
                       </cell>
                     </row>
                     <row>
                       <cell id="{2D8C61A2-7CFC-4DD8-A8AF-2CB82760E559}" showlabel="true" locklevel="0" rowspan="8" auto="true" labelid="{3117fc10-7a63-467e-902c-bf41c2291eca}" colspan="1" ordinalvalue="10006">
-                        <control id="description" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="description" disabled="false" uniqueid="{E33CC110-F8D5-452E-A4CA-B18A42F2E487}" solutionaction="Modified" />
+                        <control id="description" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="description" disabled="false" uniqueid="{e33cc110-f8d5-452e-a4ca-b18a42f2e487}" />
                       </cell>
                     </row>
                     <row>
                       <cell id="{f0ced6ce-b0a8-4b46-855a-388c88c6f966}" locklevel="0" colspan="1" rowspan="1" ordinalvalue="10009">
-                        <control id="prioritycode" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="prioritycode" disabled="false" uniqueid="{4964DA88-B8AF-48D2-80EE-9DA3DECD0D59}" solutionaction="Modified" />
+                        <control id="prioritycode" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="prioritycode" disabled="false" uniqueid="{4964da88-b8af-48d2-80ee-9da3decd0d59}" />
                       </cell>
                     </row>
                     <row>
                       <cell id="{9c83d022-ae44-4f57-9373-d96984c3d157}" locklevel="0" colspan="1" rowspan="1" ordinalvalue="10010">
-                        <control id="statuscode" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="statuscode" disabled="false" uniqueid="{23DE0407-5DED-4B49-88F1-34C1B1C84E76}" solutionaction="Modified" />
+                        <control id="statuscode" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="statuscode" disabled="false" uniqueid="{23de0407-5ded-4b49-88f1-34c1b1c84e76}" />
                       </cell>
                     </row>
                   </rows>
@@ -39,7 +39,7 @@
             </column>
           </columns>
         </tab>
-        <tab name="notes" id="705a3a14-50a2-4c6d-b9e2-4d6650cb6a25" IsUserDefined="0" locklevel="0" showlabel="true" ordinalvalue="4" solutionaction="Modified">
+        <tab name="notes" id="705a3a14-50a2-4c6d-b9e2-4d6650cb6a25" IsUserDefined="0" locklevel="0" showlabel="true" ordinalvalue="5" solutionaction="Modified">
           <columns>
             <column width="100%" id="0">
               <sections>
@@ -47,7 +47,7 @@
                   <rows>
                     <row>
                       <cell id="{60ebdc56-e043-cd32-d153-d3329123659b}" showlabel="false" locklevel="0" ordinalvalue="10000">
-                        <control id="msdyn_precreatenotesid" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="msdyn_precreatenotesid" disabled="false" uniqueid="{866B8D75-3512-B93E-C81E-B7B597EBC01C}" solutionaction="Modified" />
+                        <control id="msdyn_precreatenotesid" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="msdyn_precreatenotesid" disabled="false" uniqueid="{866b8d75-3512-b93e-c81e-b7b597ebc01c}" />
                       </cell>
                     </row>
                   </rows>
@@ -56,7 +56,7 @@
             </column>
           </columns>
         </tab>
-        <tab name="attachment" id="ef9fc6b9-4815-42c2-82e7-83f8caed09ee" IsUserDefined="0" locklevel="0" showlabel="true" ordinalvalue="5" solutionaction="Modified">
+        <tab name="attachment" id="ef9fc6b9-4815-42c2-82e7-83f8caed09ee" IsUserDefined="0" locklevel="0" showlabel="true" ordinalvalue="6" solutionaction="Modified">
           <columns>
             <column width="100%" id="0">
               <sections>
@@ -64,7 +64,7 @@
                   <rows>
                     <row>
                       <cell locklevel="0" id="{53fc0b4a-b099-4aac-9b93-f9a50d368474}" showlabel="false" ordinalvalue="10000">
-                        <control id="msdyn_precreateattachmentsid" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="msdyn_precreateattachmentsid" uniqueid="{19D7A2BF-48A1-4676-8EA9-7F4E874FAE8E}" solutionaction="Modified" />
+                        <control id="msdyn_precreateattachmentsid" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="msdyn_precreateattachmentsid" uniqueid="{19d7a2bf-48a1-4676-8ea9-7f4e874fae8e}" />
                       </cell>
                     </row>
                   </rows>
@@ -117,7 +117,61 @@
             </column>
           </columns>
         </tab>
-        <tab name="gaps4_fulfil" verticallayout="true" id="{225e73f5-668e-5c6c-a537-e9dd93485114}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="2" solutionaction="Added">
+        <tab name="gaps4_lens" verticallayout="true" id="{177fe2bd-c90c-5b41-a4ef-e06985ac5e04}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="2" solutionaction="Added">
+          <labels>
+            <label description="Spares Case Lens" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="gaps4_lens_sec" showlabel="true" showbar="false" id="{c8417229-5d9f-52f5-9f94-8e20c79ae079}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Spares case lens" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{b7f3b60a-2784-5e4c-9a42-3089923c6eef}" showlabel="false" colspan="1" rowspan="60" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Spares case lens" languagecode="1033" />
+                        </labels>
+                        <control id="WebResource_gaps4_lens" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>lam_/html/gap_fix4_case.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <WebResourceId>{9af99372-4de9-f111-84ea-70a8a5b246f4}</WebResourceId>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="gaps4_fulfil" verticallayout="true" id="{225e73f5-668e-5c6c-a537-e9dd93485114}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="3" solutionaction="Added">
           <labels>
             <label description="Spares Fulfilment" languagecode="1033" />
           </labels>
@@ -234,7 +288,7 @@
             </column>
           </columns>
         </tab>
-        <tab name="lam_ctab_lam" verticallayout="true" id="{9625bf07-b905-5b23-bb4b-f4eccc727080}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="3" solutionaction="Added">
+        <tab name="lam_ctab_lam" verticallayout="true" id="{9625bf07-b905-5b23-bb4b-f4eccc727080}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="4" solutionaction="Added">
           <labels>
             <label description="Lam Case" languagecode="1033" />
           </labels>
@@ -433,7 +487,7 @@
         </event>
       </events>
       <controlDescriptions>
-        <controlDescription forControl="{866B8D75-3512-B93E-C81E-B7B597EBC01C}" solutionaction="Modified">
+        <controlDescription forControl="{866b8d75-3512-b93e-c81e-b7b597ebc01c}" solutionaction="Modified">
           <customControl id="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}">
             <parameters>
               <datafieldname>msdyn_precreatenotesid</datafieldname>
@@ -461,7 +515,7 @@
             </parameters>
           </customControl>
         </controlDescription>
-        <controlDescription forControl="{23DE0407-5DED-4B49-88F1-34C1B1C84E76}" solutionaction="Modified">
+        <controlDescription forControl="{23de0407-5ded-4b49-88f1-34c1b1c84e76}" solutionaction="Modified">
           <customControl id="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}">
             <parameters>
               <datafieldname>statuscode</datafieldname>
@@ -483,7 +537,7 @@
             </parameters>
           </customControl>
         </controlDescription>
-        <controlDescription forControl="{4964DA88-B8AF-48D2-80EE-9DA3DECD0D59}" solutionaction="Modified">
+        <controlDescription forControl="{4964da88-b8af-48d2-80ee-9da3decd0d59}" solutionaction="Modified">
           <customControl id="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}">
             <parameters>
               <datafieldname>prioritycode</datafieldname>
@@ -505,7 +559,7 @@
             </parameters>
           </customControl>
         </controlDescription>
-        <controlDescription forControl="{E33CC110-F8D5-452E-A4CA-B18A42F2E487}" solutionaction="Modified">
+        <controlDescription forControl="{e33cc110-f8d5-452e-a4ca-b18a42f2e487}" solutionaction="Modified">
           <customControl id="{E0DECE4B-6FC8-4A8F-A065-082708572369}">
             <parameters>
               <datafieldname>description</datafieldname>
@@ -527,7 +581,7 @@
             </parameters>
           </customControl>
         </controlDescription>
-        <controlDescription forControl="{19D7A2BF-48A1-4676-8EA9-7F4E874FAE8E}" solutionaction="Modified">
+        <controlDescription forControl="{19d7a2bf-48a1-4676-8ea9-7f4e874fae8e}" solutionaction="Modified">
           <customControl id="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}">
             <parameters>
               <datafieldname>msdyn_precreateattachmentsid</datafieldname>
@@ -555,7 +609,7 @@
             </parameters>
           </customControl>
         </controlDescription>
-        <controlDescription forControl="{D4AA7BE4-2608-46F6-BC8B-4B6CA355DC71}" solutionaction="Modified">
+        <controlDescription forControl="{d4aa7be4-2608-46f6-bc8b-4b6ca355dc71}" solutionaction="Modified">
           <customControl id="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" formFactor="0">
             <parameters>
               <datafieldname>subjectid</datafieldname>

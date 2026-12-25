@@ -54,7 +54,7 @@
 <script src="lamkit.js"></script>
 <script>
 var E = LK.esc, fv = LK.fv;
-var S2 = ["23460", "23461", "23462", "23463", "23464", "23465", "23466"];
+var S2 = ["23468", "23461", "23469", "23463", "23464", "23465", "23466"];
 var BK = { booked: 520000003, rel: 520000004, held: 520000002 };
 var K = {}, O = {}, ALL = {};
 function base() { return LK.X().Utility.getGlobalContext().getClientUrl() + "/api/data/v9.2/"; }
@@ -82,7 +82,7 @@ function drawK() {
 function stage(ok, text, warn) { return ok ? pill(text, "ok") : warn ? pill(text, "warn") : pill(text, "bad"); }
 
 function load() {
-  return q("opportunity", "?$filter=" + S2.concat(["70003", "24567", "90001"]).map(function (o) { return "lam_oppid eq '" + o + "'"; }).join(" or ")).then(function (r) {
+  return q("opportunity", "?$filter=" + S2.concat(["70004", "70003", "24567", "90001"]).map(function (o) { return "lam_oppid eq '" + o + "'"; }).join(" or ")).then(function (r) {
     r.forEach(function (o) { O[o.lam_oppid] = o; });
     var ids = S2.map(function (k) { return O[k] && O[k].opportunityid; }).filter(Boolean);
     ALL.ids = ids;
@@ -149,7 +149,8 @@ function flow() {
   var p = O["90001"];
   LK.$("#flow").innerHTML = tbl(["Opportunity", "Quote (CPQ) / approval", "Slot", "Booking (PO Intake Agent)", "SAP order: type, quote version, PO, release rule", "Forecast category / published", "Booked value"], rows) +
     (p ? '<div class="sm" style="margin-top:6px">Strategic opportunity ' + lnk("opportunity", p.opportunityid, "90001") + " booked value (sum of its transactions): <b>" + LK.money(p.lam_bookedvalue || 0, 0) + "</b>" +
-      (O["70003"] ? " &middot; deal " + lnk("opportunity", O["70003"].opportunityid, "70003") + " (refurbished and upgrades only) booked: <b>" + LK.money(O["70003"].lam_bookedvalue || 0, 0) + "</b>" : "") + "</div>" : "");
+      (O["70004"] ? " &middot; Scenario 2 deal " + lnk("opportunity", O["70004"].opportunityid, "70004") + " (refurbished tool) booked: <b>" + LK.money(O["70004"].lam_bookedvalue || 0, 0) + "</b>" : "") +
+      (O["70003"] ? " &middot; deal " + lnk("opportunity", O["70003"].opportunityid, "70003") + " (Scenario 1 refurbished tool and upgrade) booked: <b>" + LK.money(O["70003"].lam_bookedvalue || 0, 0) + "</b>" : "") + "</div>" : "");
 }
 
 function tt() {
@@ -227,7 +228,7 @@ function interventions() {
 }
 
 function revisions() {
-  var deals = ["70003", "70001"].filter(function (d) { return O[d]; });
+  var deals = ["70004", "70003", "70001"].filter(function (d) { return O[d]; });
   if (!deals.length) { LK.$("#rev").innerHTML = '<div class="lk-muted">No deals</div>'; return Promise.resolve(); }
   return q("lam_integrationlog", "?$select=lam_integrationlogid,lam_operation,lam_businessstate,lam_request,createdon,_lam_opportunity_value&$orderby=createdon asc&$filter=(" +
     deals.map(function (d) { return "_lam_opportunity_value eq " + O[d].opportunityid; }).join(" or ") + ") and (lam_operation eq 'SubmitDeal' or lam_operation eq 'RequestApproval' or lam_operation eq 'Decide')").then(function (r) {

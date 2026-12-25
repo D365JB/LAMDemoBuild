@@ -27,7 +27,10 @@
     display: flex; align-items: center; justify-content: center; transition: --p .8s ease; }
   .ring::after { content: ""; width: 36px; height: 36px; border-radius: 50%; background: #fff; }
 
-  .tools { display: flex; align-items: center; gap: 12px; margin: 20px 0 12px; }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 20px 0 12px; }
+  .po-search { display: flex; align-items: center; gap: 8px; color: var(--ink2); font-size: 12.5px; }
+  .po-search input { width: 230px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-sm);
+    background: var(--card); color: var(--ink); font: inherit; }
 
   .board { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 12px; align-items: start; }
   @media (max-width: 1150px) { .board { grid-template-columns: repeat(3, minmax(0,1fr)); } .kpis { grid-template-columns: repeat(2, minmax(0,1fr)); } }
@@ -100,6 +103,8 @@
     <button class="on" data-c="">All</button><button data-c="520000000"><span data-icon="mail" data-size="13"></span> Email</button>
     <button data-c="520000001"><span data-icon="globe" data-size="13"></span> Portal</button><button data-c="520000002"><span data-icon="plug" data-size="13"></span> EDI</button>
   </div>
+  <label class="po-search" for="posearch">Find PO <input type="search" id="posearch" placeholder="PO number or last 3 digits" autocomplete="off" /></label>
+  <span class="lk-small" id="matches" role="status" aria-live="polite"></span>
   <span class="lk-grow"></span>
   <span class="lk-link lk-small" id="grid"><span data-icon="layers" data-size="13"></span> Open as list</span>
   <button class="lk-btn ai lg" id="runall" disabled><span data-icon="sparkles" data-size="15"></span> <span id="runlbl">Run intake agent</span></button>
@@ -128,7 +133,7 @@
   var FIND = { OK: ["ok", "check"], INFO: ["info", "info"], GATE: ["gate", "lock"], HOLD: ["hold", "pause"], REJECT: ["bad", "x"], WARN: ["hold", "alert"] };
   var COLS = "lam_name,lam_ponumber,lam_poamount,lam_bookedvalue,lam_bookingstatus,lam_intakechannel,lam_language,lam_touchless,lam_agentfindings,lam_holdreason," +
     "lam_poextract,lam_poquoteref,lam_pooppref,lam_sapsoid,lam_bookeddate,_lam_account_value,_lam_opportunity_value,createdon,modifiedon";
-  var rows = [], chan = "", open = null, timer = null, prevStatus = {};
+  var rows = [], chan = "", search = "", open = null, timer = null, prevStatus = {};
 
   function parse(s) { try { return JSON.parse(s || "{}") || {}; } catch (e) { return {}; } }
   function ex(b) { if (!b._x) { b._x = parse(b.lam_poextract); } return b._x; }
@@ -175,7 +180,13 @@
       (ok && st !== S.Validating ? " \u00b7 " + ok + " check" + (ok > 1 ? "s" : "") + " passed" : "") + "</div>" + (chips.length ? '<div class="chips">' + chips.join("") + "</div>" : "") + ft + "</div>";
   }
 
-  function visible() { return rows.filter(function (b) { return !chan || String(b.lam_intakechannel) === chan; }); }
+  function visible() {
+    return rows.filter(function (b) {
+      var number = poNo(b).toLowerCase();
+      return (!chan || String(b.lam_intakechannel) === chan) &&
+        (!search || (/^[0-9]{3}$/.test(search) ? number.slice(-3) === search : number.indexOf(search) >= 0));
+    });
+  }
 
   function render() {
     var v = visible(), first = {};
@@ -196,6 +207,7 @@
         { duration: 620, easing: "cubic-bezier(.2,.8,.2,1)" });
     });
     kpis();
+    LK.$("#matches").textContent = search ? (v.length ? v.length + " matching PO" + (v.length === 1 ? "" : "s") : "No POs match") : "";
     var n = v.filter(function (b) { return b.lam_bookingstatus === S.Received; }).length;
     LK.$("#runall").disabled = !n;
     LK.$("#runlbl").textContent = n ? "Run intake agent on " + n + " new" : "No new POs";
@@ -349,6 +361,7 @@
       chan = btn.getAttribute("data-c"); render();
     };
   });
+  LK.$("#posearch").oninput = function () { search = this.value.trim().toLowerCase(); render(); };
   LK.$("#runall").onclick = function () { run(visible().filter(function (b) { return b.lam_bookingstatus === S.Received; })); };
   LK.$("#grid").onclick = function () { X().Navigation.navigateTo({ pageType: "entitylist", entityName: "lam_booking" }, { target: 1 }); };
   LK.$("#scrim").onclick = hide;

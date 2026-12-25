@@ -52,7 +52,61 @@
             </column>
           </columns>
         </tab>
-        <tab name="gaps4_fulfil" verticallayout="true" id="{225e73f5-668e-5c6c-a537-e9dd93485114}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="2" solutionaction="Added">
+        <tab name="gaps4_lens" verticallayout="true" id="{177fe2bd-c90c-5b41-a4ef-e06985ac5e04}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="2" solutionaction="Added">
+          <labels>
+            <label description="Spares Case Lens" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="gaps4_lens_sec" showlabel="true" showbar="false" id="{c8417229-5d9f-52f5-9f94-8e20c79ae079}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Spares case lens" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{b7f3b60a-2784-5e4c-9a42-3089923c6eef}" showlabel="false" colspan="1" rowspan="60" auto="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Spares case lens" languagecode="1033" />
+                        </labels>
+                        <control id="WebResource_gaps4_lens" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}">
+                          <parameters>
+                            <Url>lam_/html/gap_fix4_case.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <WebResourceId>{9af99372-4de9-f111-84ea-70a8a5b246f4}</WebResourceId>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="gaps4_fulfil" verticallayout="true" id="{225e73f5-668e-5c6c-a537-e9dd93485114}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="3" solutionaction="Added">
           <labels>
             <label description="Spares Fulfilment" languagecode="1033" />
           </labels>
@@ -169,7 +223,7 @@
             </column>
           </columns>
         </tab>
-        <tab name="lam_ctab_lam" verticallayout="true" id="{9625bf07-b905-5b23-bb4b-f4eccc727080}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="3" solutionaction="Added">
+        <tab name="lam_ctab_lam" verticallayout="true" id="{9625bf07-b905-5b23-bb4b-f4eccc727080}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="4" solutionaction="Added">
           <labels>
             <label description="Lam Case" languagecode="1033" />
           </labels>

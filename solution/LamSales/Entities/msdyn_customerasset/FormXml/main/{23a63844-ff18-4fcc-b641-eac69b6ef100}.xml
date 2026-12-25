@@ -7,7 +7,7 @@
     <FormActivationState>1</FormActivationState>
     <form shownavigationbar="true" showImage="false" maxWidth="1900">
       <tabs>
-        <tab verticallayout="true" id="{b3f36061-1f16-4bbb-bd74-44fac42c9094}" IsUserDefined="1" name="fstab_summary" locklevel="0" expanded="true" showlabel="true" labelid="{26c11141-321f-4925-a46a-cedf05f38a3b}" ordinalvalue="1" solutionaction="Modified">
+        <tab verticallayout="true" id="{b3f36061-1f16-4bbb-bd74-44fac42c9094}" IsUserDefined="1" name="fstab_summary" locklevel="0" expanded="true" showlabel="true" labelid="{26c11141-321f-4925-a46a-cedf05f38a3b}" ordinalvalue="2" solutionaction="Modified">
           <columns>
             <column width="28%" id="0">
               <sections>
@@ -100,7 +100,7 @@
                         <labels>
                           <label description="Device ID" languagecode="1033" solutionaction="Added" />
                         </labels>
-                        <control disabled="false" id="msdyn_deviceid" datafieldname="msdyn_deviceid" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" uniqueid="{0C44205B-0324-B4DA-B951-C43E1764037D}" solutionaction="Modified" />
+                        <control disabled="false" id="msdyn_deviceid" datafieldname="msdyn_deviceid" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" uniqueid="{0c44205b-0324-b4da-b951-c43e1764037d}" />
                       </cell>
                     </row>
                   </rows>
@@ -109,10 +109,10 @@
             </column>
           </columns>
         </tab>
-        <tab name="CommandsTab" id="{d6253c54-4628-4892-04c5-500672b54452}" IsUserDefined="0" locklevel="0" showlabel="true" expanded="true" visible="false" ordinalvalue="4" solutionaction="Modified" />
-        <tab id="{0c626da7-260d-b59d-252e-1eb32a3ecd2a}" name="DeviceInsightsTab" showlabel="true" expanded="true" locklevel="0" IsUserDefined="0" visible="false" availableforphone="true" ordinalvalue="5" solutionaction="Modified" />
-        <tab name="fstab_sub_grids" id="{8cdb258c-1ad6-3943-036c-9b645d0acaa1}" IsUserDefined="0" locklevel="0" showlabel="true" expanded="true" ordinalvalue="6" solutionaction="Modified" />
-        <tab name="fstab_AssetHierarchy" id="{1f235db4-8356-4d8c-91ca-3626d29c9f66}" IsUserDefined="0" locklevel="0" showlabel="true" expanded="true" availableforphone="true" ordinalvalue="7" solutionaction="Modified">
+        <tab name="CommandsTab" id="{d6253c54-4628-4892-04c5-500672b54452}" IsUserDefined="0" locklevel="0" showlabel="true" expanded="true" visible="false" ordinalvalue="5" solutionaction="Modified" />
+        <tab id="{0c626da7-260d-b59d-252e-1eb32a3ecd2a}" name="DeviceInsightsTab" showlabel="true" expanded="true" locklevel="0" IsUserDefined="0" visible="false" availableforphone="true" ordinalvalue="6" solutionaction="Modified" />
+        <tab name="fstab_sub_grids" id="{8cdb258c-1ad6-3943-036c-9b645d0acaa1}" IsUserDefined="0" locklevel="0" showlabel="true" expanded="true" ordinalvalue="7" solutionaction="Modified" />
+        <tab name="fstab_AssetHierarchy" id="{1f235db4-8356-4d8c-91ca-3626d29c9f66}" IsUserDefined="0" locklevel="0" showlabel="true" expanded="true" availableforphone="true" ordinalvalue="8" solutionaction="Modified">
           <columns>
             <column width="100%" id="0">
               <sections>
@@ -131,8 +131,34 @@
             </column>
           </columns>
         </tab>
-        <tab name="PropertyLogsTab" id="{73924064-543e-d5a0-7138-902d0d5132b6}" IsUserDefined="0" locklevel="0" showlabel="true" expanded="true" ordinalvalue="8" solutionaction="Modified" />
-        <tab name="lam_ttab_story" verticallayout="true" id="{618f3462-1e4b-55e7-9c43-edb5f43df3d3}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="0" solutionaction="Added">
+        <tab name="PropertyLogsTab" id="{73924064-543e-d5a0-7138-902d0d5132b6}" IsUserDefined="0" locklevel="0" showlabel="true" expanded="true" ordinalvalue="9" solutionaction="Modified" />
+        <tab name="s5x_tool_overview" id="{bcc97e15-f5d5-4d2e-8c4f-ab25de593d0b}" IsUserDefined="1" showlabel="true" expanded="true" locklevel="0" ordinalvalue="0" solutionaction="Added">
+          <labels>
+            <label description="Tool overview" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="s5x_tool_overview_section" id="{4f6744be-cc2e-4bc8-9c12-dbe5634862a7}" columns="1" showlabel="false" showbar="false" IsUserDefined="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" ordinalvalue="0">
+                  <labels>
+                    <label description="Tool overview" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{72f869a0-d831-4be9-83d7-23690a135bb3}" showlabel="false" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Equipment ID" languagecode="1033" />
+                        </labels>
+                        <control id="lam_equipmentid1" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="lam_equipmentid" disabled="false" uniqueid="{507FBF97-1334-49EE-9596-7156578C76CD}" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="lam_ttab_story" verticallayout="true" id="{618f3462-1e4b-55e7-9c43-edb5f43df3d3}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="1" solutionaction="Added">
           <labels>
             <label description="Overview" languagecode="1033" />
           </labels>
@@ -176,7 +202,7 @@
             </column>
           </columns>
         </tab>
-        <tab name="lam_attab_tool" verticallayout="true" id="{8a42f5ed-080c-52f5-afa8-f2d1c0dc1bdb}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="2" solutionaction="Added">
+        <tab name="lam_attab_tool" verticallayout="true" id="{8a42f5ed-080c-52f5-afa8-f2d1c0dc1bdb}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="3" solutionaction="Added">
           <labels>
             <label description="Lam Tool" languagecode="1033" />
           </labels>
@@ -300,7 +326,7 @@
             </column>
           </columns>
         </tab>
-        <tab name="s5btab_re" verticallayout="true" id="{422409ed-1725-53f8-93f3-7fe655bbc632}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="3" solutionaction="Added">
+        <tab name="s5btab_re" verticallayout="true" id="{422409ed-1725-53f8-93f3-7fe655bbc632}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="4" solutionaction="Added">
           <labels>
             <label description="Resident engineer" languagecode="1033" />
           </labels>
@@ -354,7 +380,7 @@
             </column>
           </columns>
         </tab>
-        <tab name="s2_upgrades" verticallayout="true" id="{53e81582-37ad-5cfa-8190-bfe92a31d7e2}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="9" solutionaction="Added">
+        <tab name="s2_upgrades" verticallayout="true" id="{53e81582-37ad-5cfa-8190-bfe92a31d7e2}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="10" solutionaction="Added">
           <labels>
             <label description="Upgrades" languagecode="1033" />
           </labels>
@@ -398,7 +424,7 @@
             </column>
           </columns>
         </tab>
-        <tab name="s2_evaluation" verticallayout="true" id="{2ebb4c0d-3839-510c-ab07-5a74c5763d10}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="10" solutionaction="Added">
+        <tab name="s2_evaluation" verticallayout="true" id="{2ebb4c0d-3839-510c-ab07-5a74c5763d10}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="11" solutionaction="Added">
           <labels>
             <label description="Evaluation" languagecode="1033" />
           </labels>
@@ -454,7 +480,7 @@
         </event>
       </events>
       <controlDescriptions>
-        <controlDescription forControl="{0C44205B-0324-B4DA-B951-C43E1764037D}" solutionaction="Modified">
+        <controlDescription forControl="{0c44205b-0324-b4da-b951-c43e1764037d}" solutionaction="Modified">
           <customControl id="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}">
             <parameters>
               <datafieldname>msdyn_deviceid</datafieldname>
@@ -476,6 +502,56 @@
             <parameters>
               <DeviceIDorAlertID>msdyn_deviceid</DeviceIDorAlertID>
               <Configuration_Type type="Enum" static="true">Configuration 1</Configuration_Type>
+            </parameters>
+          </customControl>
+        </controlDescription>
+        <controlDescription forControl="{507FBF97-1334-49EE-9596-7156578C76CD}" solutionaction="Added">
+          <customControl formFactor="0" version="1.0.0" name="hso_HSO.Lam.PCF.ToolOverview">
+            <parameters>
+              <configMaintained>lam_configasmaintained</configMaintained>
+              <configShipped>lam_configasshipped</configShipped>
+              <coverageNote>lam_coveragenote</coverageNote>
+              <coverageStatus>lam_coveragestatus</coverageStatus>
+              <equipmentId>lam_equipmentid</equipmentId>
+              <installDate>lam_installdate</installDate>
+              <maintenanceHistory>lam_asmaintainedbom</maintenanceHistory>
+              <serial>lam_serial</serial>
+              <softwareVersion>lam_softwareversion</softwareVersion>
+              <toolName>msdyn_name</toolName>
+              <toolStatus>lam_toolstatus</toolStatus>
+              <warrantyEnd>lam_warrantyend</warrantyEnd>
+            </parameters>
+          </customControl>
+          <customControl formFactor="1" version="1.0.0" name="hso_HSO.Lam.PCF.ToolOverview">
+            <parameters>
+              <configMaintained>lam_configasmaintained</configMaintained>
+              <configShipped>lam_configasshipped</configShipped>
+              <coverageNote>lam_coveragenote</coverageNote>
+              <coverageStatus>lam_coveragestatus</coverageStatus>
+              <equipmentId>lam_equipmentid</equipmentId>
+              <installDate>lam_installdate</installDate>
+              <maintenanceHistory>lam_asmaintainedbom</maintenanceHistory>
+              <serial>lam_serial</serial>
+              <softwareVersion>lam_softwareversion</softwareVersion>
+              <toolName>msdyn_name</toolName>
+              <toolStatus>lam_toolstatus</toolStatus>
+              <warrantyEnd>lam_warrantyend</warrantyEnd>
+            </parameters>
+          </customControl>
+          <customControl formFactor="2" version="1.0.0" name="hso_HSO.Lam.PCF.ToolOverview">
+            <parameters>
+              <configMaintained>lam_configasmaintained</configMaintained>
+              <configShipped>lam_configasshipped</configShipped>
+              <coverageNote>lam_coveragenote</coverageNote>
+              <coverageStatus>lam_coveragestatus</coverageStatus>
+              <equipmentId>lam_equipmentid</equipmentId>
+              <installDate>lam_installdate</installDate>
+              <maintenanceHistory>lam_asmaintainedbom</maintenanceHistory>
+              <serial>lam_serial</serial>
+              <softwareVersion>lam_softwareversion</softwareVersion>
+              <toolName>msdyn_name</toolName>
+              <toolStatus>lam_toolstatus</toolStatus>
+              <warrantyEnd>lam_warrantyend</warrantyEnd>
             </parameters>
           </customControl>
         </controlDescription>

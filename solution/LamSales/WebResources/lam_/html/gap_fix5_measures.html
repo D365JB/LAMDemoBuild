@@ -33,6 +33,8 @@
 <div class="lk-h1" style="margin:2px 0 0">Service configuration and outcome measures</div>
 <div class="sub" id="asof"></div>
 <div class="kpis" id="kpis"><div class="lk-shimmer" style="width:100%;height:60px"></div></div>
+<div class="lk-card full"><div class="h">AI measures</div><div class="sub">Counted from the agent action records (decision field). Pending decisions are not counted as accepted. Click a tile for the records it counts.</div>
+  <div class="kpis" id="ai"><div class="lk-shimmer" style="width:100%;height:60px"></div></div><div id="aiList" style="margin-top:8px"></div></div>
 <div class="grid2">
   <div class="lk-card"><div class="h">Work order categories and states</div><div class="sub">Work order types (category) and the Lam status / system status every WO moves through.</div><div id="cat"></div></div>
   <div class="lk-card"><div class="h">Sign-off requirement by contract</div><div class="sub">Per contract: is customer sign-off required, and which role may sign. Results-based contracts close without sign-off; billable work and installs always need it.</div><div id="sign"></div></div>
@@ -217,11 +219,55 @@ function kb() {
     }), "No candidates yet");
   });
 }
+// lam_agentaction.lam_agent / lam_humandecision values (integration/lam_integration.py AGENT_* and HUMAN)
+var AG = { micro: 520000005, wogen: 520000006, trouble: 520000007, kbdraft: 520000008 }, HD = { acc: 520000001, mod: 520000002, rej: 520000003 };
+var AI = [];
+function decided(a) { return a.lam_humandecision === HD.acc || a.lam_humandecision === HD.mod || a.lam_humandecision === HD.rej; }
+function aiTile(i) {
+  var t = AI[i];
+  LK.$("#aiList").innerHTML = '<div class="sub">' + E(t.label) + ": the agent action records counted</div>" +
+    tbl(["Agent action", "Decision", "Work order", "Counted", "Created"], t.rows.map(function (a) {
+      return [lnk("lam_agentaction", a.lam_agentactionid, a.lam_name), E(fv(a, "lam_humandecision") || "Pending"), E(fv(a, "_lam_workorder_value") || "-"),
+        E(a._n == null ? "-" : a._n), E(new Date(a.createdon).toLocaleString())];
+    }), "No records yet");
+}
+function drawAI() {
+  LK.$("#ai").innerHTML = AI.map(function (t, i) {
+    return '<div class="kpi" style="cursor:pointer" title="Show the records counted" onclick="aiTile(' + i + ')"><b>' + E(t.n + " of " + t.m) + "</b><span>" + E(t.label) + "</span>" +
+      (t.note ? '<span style="display:block">' + E(t.note) + "</span>" : "") + "</div>";
+  }).join("");
+}
+function aiMeasures() {
+  var sel = "?$select=lam_agentactionid,lam_name,lam_agent,lam_humandecision,lam_output,createdon,_lam_workorder_value&$orderby=createdon desc&$filter=lam_agent eq ";
+  return Promise.all([q("lam_agentaction", sel + AG.micro), q("lam_agentaction", sel + AG.wogen), q("lam_agentaction", sel + AG.trouble + " and startswith(lam_name,'Troubleshooter seeded question set')"),
+    q("lam_agentaction", sel + AG.kbdraft)]).then(function (r) {
+    // 1. micro-schedule: latest decided action per install WO; its tasks (on that WO) released without change = lam_changedbyreviewer false
+    var seen = {}, micro = r[0].filter(function (a) { if (!decided(a) || !a._lam_workorder_value || seen[a._lam_workorder_value]) { return false; } seen[a._lam_workorder_value] = 1; return true; });
+    return Promise.all(micro.map(function (a) {
+      return q("msdyn_workorderservicetask", "?$select=lam_changedbyreviewer&$filter=_msdyn_workorder_value eq " + a._lam_workorder_value);
+    })).then(function (ts) {
+      var n1 = 0, m1 = 0;
+      micro.forEach(function (a, i) { var k = ts[i].filter(function (t) { return !t.lam_changedbyreviewer; }).length; a._n = k + " of " + ts[i].length + " unchanged"; n1 += k; m1 += ts[i].length; });
+      var wg = r[1].filter(decided), qs = r[2].slice(0, 1), kd = r[3].filter(decided);
+      var mq = /(\d+)\/(\d+) answered with the correct cited article; (\d+)\/(\d+) correctly withheld/.exec(qs.length ? qs[0].lam_output || "" : "");
+      wg.forEach(function (a) { a._n = a.lam_humandecision === HD.acc ? "accepted unchanged" : "not counted"; });
+      kd.forEach(function (a) { a._n = a.lam_humandecision === HD.acc ? "accepted" : "not counted"; });
+      AI = [
+        { label: "micro-schedule tasks released without change / tasks released (5.1)", n: n1, m: m1, rows: micro },
+        { label: "AI work orders accepted without change / AI work orders decided (5.2, 5.3)", n: wg.filter(function (a) { return a.lam_humandecision === HD.acc; }).length, m: wg.length, rows: wg },
+        { label: "seeded troubleshooting questions answered correctly with a citation / asked (latest run)", n: mq ? +mq[1] : 0, m: mq ? +mq[2] : 0, rows: qs,
+          note: mq ? "plus " + mq[3] + " of " + mq[4] + " correctly withheld" : "not run yet" },
+        { label: "knowledge candidates accepted without major rework / candidates decided", n: kd.filter(function (a) { return a.lam_humandecision === HD.acc; }).length, m: kd.length, rows: kd,
+          note: "Modified counts as rework" }];
+      drawAI();
+    });
+  });
+}
 function go() {
   if (!LK.X()) { document.body.innerHTML = "<p>Open inside D365.</p>"; return; }
   LK.$("#asof").textContent = "Computed from live Dataverse data on " + new Date().toLocaleString();
   drawK();
-  [categories, signoff, auth, currency, rules, trace, cases, asMaintained, kb, rekey].forEach(function (f) {
+  [aiMeasures, categories, signoff, auth, currency, rules, trace, cases, asMaintained, kb, rekey].forEach(function (f) {
     f().catch(function (e) { console.error(e); });
   });
 }

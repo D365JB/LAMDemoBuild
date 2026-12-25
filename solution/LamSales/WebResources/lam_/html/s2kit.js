@@ -6,6 +6,7 @@ var S2 = (function () {
   var E = LK.esc, NIL = "00000000-0000-0000-0000-000000000000", view = null;
   (function (day) { LK.day = function (v) { var m = /^(\d{4}-\d{2}-\d{2})(T00:00:00Z)?$/.exec(v || ""); return m ? day(m[1] + "T12:00:00Z") : day(v); }; })(LK.day);
   (function () {
+    if (document.body.getAttribute("data-s2-styles") === "false") { return; }
     var s = document.createElement("style");
     s.textContent = "body{padding:16px}table.t{width:100%;border-collapse:collapse;font-size:12.5px}table.t th{text-align:left;color:var(--ink3);font-weight:600;border-bottom:1px solid #e3e6ea;padding:5px 6px;white-space:nowrap}" +
       "table.t td{border-bottom:1px solid #f1f2f4;padding:6px;vertical-align:top}b[data-e]{color:var(--brand);cursor:pointer}.cols{display:grid;grid-template-columns:1.35fr 1fr;gap:12px}" +
@@ -49,9 +50,15 @@ var S2 = (function () {
   function kit(o) { return /without/i.test(LK.fv(o || {}, "lam_withconfiguration")); }
   /* Phase 1: these integration handlers still act on one fixed demo record and ignore the oppid they are sent, so their buttons only show
      on that record. Phase 2 makes the handlers record-driven and removes this map. */
-  var FIXED = { extension: "23464", overdueCheck: "23464", resetBranch: "23466", stewardFix: "23461", newUpgradeVersion: "23461",
-    tierApproval: "23463", tierDecide: "23463", legalDecision: "23463", revInside: "70003", revRound2: "70003", approvePending: "70003", costCheck: "70003", revConfig: "70003" };
+  var FIXED = { extension: "23464", overdueCheck: "23464", resetBranch: "23466", resetBuyout: "23469", stewardFix: "23461", newUpgradeVersion: "23461",
+    tierApproval: "23463", tierDecide: "23463", legalDecision: "23463", revInside: "70004", revRound2: "70004", approvePending: "70004", costCheck: "70004", revConfig: "70004" };
   function fixed(action, o) { return !FIXED[action] || (o && o.lam_oppid === FIXED[action]); }
+  function shippingApproval(o) {
+    if (!o || o.lam_transactiontype !== 520000004 || o.lam_shippingapproval === 520000001 ||
+        /lost/i.test(LK.fv(o, "msdyn_forecastcategory")) || /passed/i.test(LK.fv(o, "lam_acceptanceresult"))) { return null; }
+    return { label: "Approve shipping", icon: "check", payload: { action: "setShipping", oppid: o.lam_oppid, value: "Approved" },
+      preview: "Sets shipping approval on <b>" + E(o.lam_oppid) + "</b> to Approved. Under REL-EVAL the ZEVL order is released only when the zero-value PO is booked and slotting is also approved, in any order." };
+  }
 
   /* ---------- related strip: account, parent, deal, tool, primary quote, bookings, SAP orders */
   function related(o) {
@@ -88,7 +95,7 @@ var S2 = (function () {
     LK.buttons(document.getElementById(id), [{ label: "Confirm", icon: "check", cls: "primary", fn: run }, { label: "Cancel", icon: "x", fn: function () { show(""); } }]);
     LK.$("#out").scrollIntoView({ block: "nearest" });
   }
-  function wait(logId, label) {
+  function wait(logId, label, onComplete) {
     var n = 0;
     show('<div class="lk-card hl-warn">' + E(label) + " &hellip;</div>");
     (function poll() {
@@ -96,15 +103,16 @@ var S2 = (function () {
         if (g.lam_logstatus === 520000004 || g.lam_logstatus === 520000002) {
           show('<div class="lk-card ' + (g.lam_logstatus === 520000004 ? "hl-ok" : "hl-bad") + '">' + E(g.lam_businessstate) +
             '<div class="lk-small lk-faint">Follow-on integration steps run in the background; the page refreshes again in 15 s.</div></div>');
-          refresh(); setTimeout(refresh, 15000);
+          var after = onComplete || refresh;
+          after(); setTimeout(after, 15000);
         } else if (++n < 90) { setTimeout(poll, 2000); }
       });
     })();
   }
-  function act(label, payload) {
+  function act(label, payload, onComplete) {
     var body = { lam_name: "S2 " + payload.action, lam_system: 520000021, lam_operation: "S2Action", lam_direction: 520000000, lam_logstatus: 520000000,
       lam_retrycount: 0, lam_businessstate: label, lam_request: JSON.stringify(payload) };
-    LK.X().WebApi.createRecord("lam_integrationlog", body).then(function (r) { wait(r.id, label); }, function (e) { show('<div class="lk-card hl-bad">' + E(e.message) + "</div>"); });
+    LK.X().WebApi.createRecord("lam_integrationlog", body).then(function (r) { wait(r.id, label, onComplete); }, function (e) { show('<div class="lk-card hl-bad">' + E(e.message) + "</div>"); });
   }
   /* Same as the PO Intake Board / "Run PO Intake Agent": booking -> Validating, then an Intake log for the agent. */
   function intake(b) {
@@ -123,7 +131,7 @@ var S2 = (function () {
       var list = bars[id]; delete bars[id];
       LK.buttons(el, list.filter(Boolean).map(function (b) {
         return { label: b.label, icon: b.icon || "play", cls: b.cls || "", fn: function () {
-          confirm(b.label, b.preview || "Sends this step to the integration service.", function () { if (b.run) { b.run(); } else { act(b.label, b.payload); } });
+          confirm(b.label, b.preview || "Sends this step to the integration service.", function () { if (b.run) { b.run(); } else { act(b.label, b.payload, b.onComplete); } });
         } };
       }));
     });
@@ -211,7 +219,7 @@ var S2 = (function () {
   /* ---------- page mount */
   function bind(root) {
     fillBars();
-    Array.prototype.forEach.call((root || document).querySelectorAll("b[data-e]"), function (b) { b.onclick = function () { LK.open(b.getAttribute("data-e"), b.getAttribute("data-id")); }; });
+    Array.prototype.forEach.call((root || document).querySelectorAll("b[data-e], button[data-e]"), function (b) { b.onclick = function () { LK.open(b.getAttribute("data-e"), b.getAttribute("data-id")); }; });
   }
   function refresh() {
     if (!view) { return; }
@@ -227,7 +235,7 @@ var S2 = (function () {
   function id() { return (LK.recordId() || "").replace(/[{}]/g, "").toLowerCase(); }
 
   return { q: q, one: one, pill: pill, link: link, card: card, table: table, kv: kv, num: num, ors: ors, opp: opp, opps: opps, tt: tt, TT: TT, rulesFor: rulesFor, kit: kit, fixed: fixed, OPPCOLS: OPPCOLS, id: id,
-    related: related, chips: chips, header: header, confirm: confirm, act: act, intake: intake, bar: bar, show: show, rules: rules, ruleTable: ruleTable,
+    related: related, chips: chips, header: header, shippingApproval: shippingApproval, confirm: confirm, act: act, intake: intake, bar: bar, show: show, rules: rules, ruleTable: ruleTable,
     logs: logs, orders: orders, orderTable: orderTable, bookings: bookings, oppBookings: oppBookings, bookingTable: bookingTable, received: received,
     intakeBtn: intakeBtn, quotes: quotes, quoteTable: quoteTable, slots: slots, tasks: tasks, refresh: refresh, mount: mount, NIL: NIL };
 })();

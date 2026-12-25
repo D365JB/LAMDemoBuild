@@ -490,7 +490,7 @@
                     <row>
                       <cell id="{8eba7e1c-ad75-545c-bf30-e4b7d8f282ca}" showlabel="true" locklevel="0" ordinalvalue="10005">
                         <labels>
-                          <label description="Origin" languagecode="1033" />
+                          <label description="Partner Functions / Request Notes" languagecode="1033" />
                         </labels>
                         <control id="description_lam" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="description" disabled="false" />
                       </cell>

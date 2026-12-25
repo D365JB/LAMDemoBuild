@@ -9,7 +9,8 @@
      (accepted quote version -> Icertis -> SAP contract, service order, customer project -> activation -> entitlements per quote line),
      the renewal (prior quote, window, proration per line), the services portfolio (contract types, SKU tiers, features with cost /
      price / quantity / value model, entitlement mapping, clause library), the services-only strategic opportunity and the
-     installed base coverage. Tabs: data={"tab":"cids|trace|renewal|portfolio|strategic|base","contract":"456800"}. -->
+     installed base coverage. Tabs: data={"tab":"cids|trace|renewal|portfolio|strategic|base","contract":"456800"}.
+     Account 360 passes accountId to scope customer data; Portfolio remains shared reference data. -->
 <link rel="stylesheet" href="lamkit.css" />
 <style>
   body { padding: 14px 18px; }
@@ -36,19 +37,28 @@
   <div><div class="lk-eyebrow">Scenario 3 - services contracts</div><div class="lk-h1" id="title">Services contract console</div></div>
   <div class="lk-seg" id="seg"></div>
 </div>
+<div class="mut" id="account" style="margin-bottom:10px"></div>
 <div id="out"><div class="lk-card lk-shimmer" style="height:120px"></div></div>
 <script src="lamkit.js"></script>
 <script>
 (function () {
   var D = LK.data(), TAB = D.tab || LK.param("tab") || "cids", CONTRACT = D.contract || "456800";
+  var ACCOUNT = (D.accountId || "").replace(/[{}]/g, "").toLowerCase(), account = null, contracts = [];
+  var OPPORTUNITY = (D.opportunityId || "").replace(/[{}]/g, "").toLowerCase();
+  if (OPPORTUNITY && !D.contract) { CONTRACT = ""; }
   var TABS = [["cids", "Services CIDs & references"], ["trace", "Contract trace"], ["renewal", "Renewal"], ["portfolio", "Portfolio"],
               ["strategic", "Strategic (services)"], ["base", "Installed base"]];
-  var CIDS = ["12345", "67891", "78689", "12350", "12351", "12352", "12353", "12360", "12361"];
+  var CIDS = ["12345", "67891", "78689", "12350", "12351", "12352", "12353", "12360", "12361", "12363"];
   var SYSTEM_USER = "453c5e84";
   var E = LK.esc, F = LK.fv, $ = function (id) { return document.getElementById(id); };
   function api(path) {
     return fetch(LK.X().Utility.getGlobalContext().getClientUrl() + "/api/data/v9.2/" + path, { headers: { Accept: "application/json", "OData-Version": "4.0",
-      Prefer: 'odata.include-annotations="*",odata.maxpagesize=5000' }, credentials: "same-origin" }).then(function (r) { return r.json(); })
+      Prefer: 'odata.include-annotations="*",odata.maxpagesize=5000' }, credentials: "same-origin" }).then(function (r) {
+        return r.json().then(function (j) {
+          if (!r.ok) { throw new Error(j.error && j.error.message || "Dataverse request failed (HTTP " + r.status + ")"); }
+          return j;
+        });
+      })
       .then(function (j) { return j.value || j; });
   }
   function link(etn, id, text) { return id ? '<a class="r" data-e="' + etn + '" data-i="' + id + '">' + E(text) + "</a>" : '<span class="none">-</span>'; }
@@ -73,13 +83,15 @@
   function cids() {
     var opps, quotes = {}, agrs = {}, assets = {}, orders = {};
     return api("opportunities?$select=opportunityid,lam_oppid,name,_customerid_value,_lam_functionallocation_value,_lam_shipto_value,lam_contracttype," +
-      "msdyn_forecastcategory,lam_publishedcategory,estimatedvalue,lam_orderreference,lam_contractref,_lam_parentopportunity_value,_lam_deal_value&$filter=" + inList("lam_oppid", CIDS))
+      "msdyn_forecastcategory,lam_publishedcategory,estimatedvalue,lam_orderreference,lam_contractref,_lam_parentopportunity_value,_lam_deal_value&$filter=" +
+      (ACCOUNT ? "(" + inList("lam_oppid", CIDS) + " or _lam_serviceproduct_value ne null) and _parentaccountid_value eq " + ACCOUNT : inList("lam_oppid", CIDS)) +
+      (OPPORTUNITY ? " and opportunityid eq " + OPPORTUNITY : ""))
     .then(function (r) {
       opps = r.sort(function (a, b) { return CIDS.indexOf(a.lam_oppid) - CIDS.indexOf(b.lam_oppid); });
       var ids = opps.map(function (o) { return "_opportunityid_value eq " + o.opportunityid; }).join(" or ");
       return Promise.all([
-        api("quotes?$select=quoteid,lam_quoteversionid,_opportunityid_value,lam_isprimary,createdon,lam_serviceorderno,lam_customerproject,_lam_agreement_value,totalamount&$filter=" + ids + "&$orderby=createdon desc"),
-        api("salesorders?$select=salesorderid,_opportunityid_value&$filter=" + ids)]);
+        ids ? api("quotes?$select=quoteid,lam_quoteversionid,_opportunityid_value,lam_isprimary,createdon,lam_serviceorderno,lam_customerproject,_lam_agreement_value,totalamount&$filter=" + ids + "&$orderby=createdon desc") : [],
+        ids ? api("salesorders?$select=salesorderid,_opportunityid_value&$filter=" + ids) : []]);
     }).then(function (r) {
       r[0].forEach(function (q) { var k = q._opportunityid_value; if (!quotes[k] || (q.lam_isprimary && !quotes[k].lam_isprimary)) { quotes[k] = q; } });
       r[1].forEach(function (s) { orders[s._opportunityid_value] = (orders[s._opportunityid_value] || 0) + 1; });
@@ -105,7 +117,7 @@
           tl || '<span class="none">none yet</span>', E(F(o, "lam_contracttype") || "-"),
           '<span class="lk-pill info">' + E(o.lam_publishedcategory || F(o, "msdyn_forecastcategory") || "-") + "</span>",
           q.quoteid ? link("quote", q.quoteid, q.lam_quoteversionid) + '<div class="mut">' + money(q.totalamount) + "</div>" : '<span class="none">no quote</span>',
-          a.msdyn_agreementid ? link("msdyn_agreement", a.msdyn_agreementid, a.lam_contractnumber) + '<div class="mut">' + E(F(a, "msdyn_systemstatus")) + (a.lam_s4contract ? " - SAP " + E(a.lam_s4contract) : "") + "</div>" : '<span class="none">-</span>',
+          a.msdyn_agreementid ? link("msdyn_agreement", a.msdyn_agreementid, a.lam_contractnumber) + '<div class="mut">' + E(F(a, "msdyn_systemstatus")) + (a.lam_s4contract ? " - SAP " + E(a.lam_s4contract) : "") + "</div>" : '<span class="none">' + (q.quoteid ? "No agreement yet" : "-") + "</span>",
           E(q.lam_serviceorderno || o.lam_orderreference || "-"), E(q.lam_customerproject || "-"),
           orders[o.opportunityid] ? '<span class="lk-pill bad">' + orders[o.opportunityid] + "</span>" : '<span class="lk-pill ok">None</span>'];
       });
@@ -118,8 +130,11 @@
 
   /* ---------- Contract trace ---------- */
   function trace() {
+    if (ACCOUNT && !contracts.length) { return Promise.resolve(card("Contract trace",
+      OPPORTUNITY ? "No service agreement for this CID yet. Complete the quote acceptance workflow first." : "No contracts on this account.")); }
     var a, q, ents, logs, lines = {};
-    return api("msdyn_agreements?$filter=lam_contractnumber eq '" + CONTRACT + "'").then(function (r) {
+    return api("msdyn_agreements?$filter=lam_contractnumber eq '" + CONTRACT.replace(/'/g, "''") + "'" +
+      (ACCOUNT ? " and _msdyn_serviceaccount_value eq " + ACCOUNT : "")).then(function (r) {
       a = r[0]; if (!a) { throw new Error("Contract " + CONTRACT + " not found"); }
       return Promise.all([a._lam_quote_value ? api("quotes(" + a._lam_quote_value + ")?$select=quoteid,lam_quoteversionid,lam_serviceorderno,lam_customerproject,lam_icertisid,_opportunityid_value,statecode")
           : api("quotes?$select=quoteid,lam_quoteversionid,lam_serviceorderno,lam_customerproject,lam_icertisid,_opportunityid_value,statecode&$filter=_lam_agreement_value eq " + a.msdyn_agreementid + "&$orderby=createdon desc&$top=1").then(function (x) { return x[0] || null; }),
@@ -161,7 +176,8 @@
         return '<li><span class="ic ' + (ok ? "ok" : "warn") + '"></span><div class="t">' + E(l.lam_operation) + '</div><div class="d">' + E((l.lam_businessstate || "").slice(0, 260)) +
           '</div><div class="m">' + E(String(l.createdon).replace("T", " ").slice(0, 19)) + " - " + E(by) + "</div></li>";
       }).join("") + "</ul>";
-      var pick = ["456800", "345346", "456743", "86576", "456801"].map(function (c) { return '<button class="lk-btn' + (c === CONTRACT ? " primary" : "") + '" data-c="' + c + '">' + c + "</button>"; }).join(" ");
+      var pick = (ACCOUNT ? contracts.map(function (c) { return c.lam_contractnumber; }).filter(Boolean) : ["456800", "345346", "456743", "86576", "456801"])
+        .map(function (c) { return '<button class="lk-btn' + (c === CONTRACT ? " primary" : "") + '" data-c="' + E(c) + '">' + E(c) + "</button>"; }).join(" ");
       return '<div style="margin-bottom:10px">' + pick + "</div>" + head + ent + card("Integration audit trail (Icertis, SAP S/4HANA, booking checklist)", tl || '<span class="none">No integration events yet</span>');
     });
   }
@@ -169,18 +185,27 @@
   /* ---------- Renewal ---------- */
   function renewal() {
     var q, prior, agr, lines, sweep;
-    return api("quotes?$select=quoteid,lam_quoteversionid,totalamount,effectivefrom,effectiveto,description,lam_configuration,_lam_priorquote_value,_lam_agreement_value,_opportunityid_value,lam_versiontype&$filter=lam_quoteversionid eq '400314_v1'")
+    return api("msdyn_agreements?$select=msdyn_agreementid,lam_contractnumber,msdyn_enddate,lam_renewalleaddays,lam_renewalwindowstart&$filter=lam_contractnumber eq '" +
+      CONTRACT.replace(/'/g, "''") + "'" + (ACCOUNT ? " and _msdyn_serviceaccount_value eq " + ACCOUNT : ""))
     .then(function (r) {
-      q = r[0]; if (!q) { throw new Error("Renewal quote 400314_v1 not generated yet (run the 3.8 renewal sweep)"); }
+      if (r.length !== 1) { throw new Error("Select an existing agreement before viewing its renewal."); }
+      agr = r[0];
+      return api("opportunities?$select=opportunityid&$filter=_lam_existingagreement_value eq " + agr.msdyn_agreementid +
+        " and startswith(description,'Created from renewal')");
+    }).then(function (cids) {
+      if (!cids.length) { throw new Error("No renewal generated for agreement " + agr.lam_contractnumber + ". Run its renewal sweep first."); }
+      return api("quotes?$select=quoteid,lam_quoteversionid,totalamount,effectivefrom,effectiveto,description,lam_configuration,_lam_priorquote_value,_lam_agreement_value,_opportunityid_value,lam_versiontype&$filter=(" +
+        cids.map(function (c) { return "_opportunityid_value eq " + c.opportunityid; }).join(" or ") + ")" +
+        (ACCOUNT ? " and _customerid_value eq " + ACCOUNT : "") + "&$orderby=lam_isprimary desc,createdon desc&$top=1");
+    }).then(function (r) {
+      q = r[0]; if (!q) { throw new Error("No renewal quote is available for agreement " + agr.lam_contractnumber + " yet."); }
       return Promise.all([q._lam_priorquote_value ? api("quotes(" + q._lam_priorquote_value + ")?$select=quoteid,lam_quoteversionid,totalamount,effectivefrom,effectiveto,_lam_agreement_value") : null,
         api("quotedetails?$select=lineitemnumber,productname,quotedetailname,lam_equipmentids,lam_servicestart,lam_serviceend,extendedamount,lam_listprice,lam_waterfall,description&$filter=_quoteid_value eq " + q.quoteid + "&$orderby=lineitemnumber"),
-        api("lam_integrationlogs?$select=lam_request,lam_businessstate,createdon,_lam_agreement_value&$filter=lam_operation eq 'RenewalSweep'&$orderby=createdon desc&$top=1")]);
+        api("lam_integrationlogs?$select=lam_request,lam_businessstate,createdon,_lam_agreement_value&$filter=lam_operation eq 'RenewalSweep'" +
+          " and lam_logstatus eq 520000004 and _lam_agreement_value eq " + agr.msdyn_agreementid +
+          " and _lam_opportunity_value eq " + q._opportunityid_value + "&$orderby=createdon desc&$top=1")]);
     }).then(function (r) {
       prior = r[0]; lines = r[1]; sweep = r[2][0];
-      var aid = prior && prior._lam_agreement_value;
-      return aid ? api("msdyn_agreements(" + aid + ")?$select=msdyn_agreementid,lam_contractnumber,msdyn_enddate,lam_renewalleaddays,lam_renewalwindowstart") : null;
-    }).then(function (a) {
-      agr = a || {};
       var req = {}; try { req = JSON.parse(sweep && sweep.lam_request || "{}"); } catch (e) { /* not json */ }
       var inWin = req.asOf && agr.lam_renewalwindowstart && req.asOf >= agr.lam_renewalwindowstart && req.asOf <= d10(agr.msdyn_enddate);
       var kv = [["Renewal quote", link("quote", q.quoteid, q.lam_quoteversionid) + ' <span class="lk-pill info">' + E(F(q, "lam_versiontype") || "Renewal") + "</span>"],
@@ -254,7 +279,8 @@
   var STAGES = ["Research", "Sizing", "Resourcing", "Qualification", "DTOR", "PTOR", "Commercial / Negotiate", "Ramp"];
   function strategic() {
     var s, kids;
-    return api("opportunities?$select=opportunityid,lam_oppid,name,lam_stage,estimatedvalue,description,_customerid_value,_lam_functionallocation_value,lam_opportunitytype,lam_opptype,lam_publishedcategory&$filter=lam_oppid eq '90007'")
+    return api("opportunities?$select=opportunityid,lam_oppid,name,lam_stage,estimatedvalue,description,_customerid_value,_lam_functionallocation_value,lam_opportunitytype,lam_opptype,lam_publishedcategory&$filter=lam_oppid eq '90007'" +
+      (ACCOUNT ? " and _parentaccountid_value eq " + ACCOUNT : ""))
     .then(function (r) {
       s = r[0]; if (!s) { throw new Error("Strategic services opportunity 90007 not seeded (run zzz_fix3)"); }
       return Promise.all([api("opportunities?$select=opportunityid,lam_oppid,name,estimatedvalue,lam_contracttype,lam_publishedcategory,_lam_serviceproduct_value&$filter=_lam_parentopportunity_value eq " + s.opportunityid),
@@ -277,7 +303,7 @@
   /* ---------- Installed base ---------- */
   function base() {
     var asOf = D.asof || "2026-12-17", horizon = "2027-04-16";
-    return api("accounts?$select=accountid,name&$filter=lam_mdmid eq '100245'").then(function (r) {
+    return (ACCOUNT ? Promise.resolve([account]) : api("accounts?$select=accountid,name&$filter=lam_mdmid eq '100245'")).then(function (r) {
       var acc = r[0];
       return Promise.all([acc, api("msdyn_customerassets?$select=msdyn_customerassetid,lam_equipmentid,msdyn_name,lam_warrantyend,lam_coverageend,lam_coveragestatus,lam_coveragenote,_msdyn_functionallocation_value&$filter=_msdyn_account_value eq " + acc.accountid + " and lam_equipmentid ne null&$orderby=lam_equipmentid"),
         api("msdyn_agreements?$select=msdyn_agreementid,lam_contractnumber,lam_contracttype,msdyn_systemstatus,msdyn_startdate,msdyn_enddate,lam_coveredtools&$filter=_msdyn_serviceaccount_value eq " + acc.accountid + "&$orderby=msdyn_enddate")]);
@@ -300,9 +326,30 @@
   var FN = { cids: cids, trace: trace, renewal: renewal, portfolio: portfolio, strategic: strategic, base: base };
   function render() {
     $("out").innerHTML = '<div class="lk-card lk-shimmer" style="height:120px"></div>';
-    FN[TAB]().then(function (h) { $("out").innerHTML = h; }).catch(function (e) { $("out").innerHTML = '<div class="lk-card hl-bad">' + E(e.message || e) + "</div>"; });
+    Promise.resolve().then(function () {
+      if (!FN[TAB]) { throw new Error("Unknown console tab: " + TAB); }
+      return FN[TAB]();
+    }).then(function (h) { $("out").innerHTML = h; }).catch(showError);
   }
-  seg(); render();
+  function showError(e) { $("out").innerHTML = '<div class="lk-card hl-bad">' + E(e.message || e) + "</div>"; }
+  if (!LK.X()) { showError(new Error("Open the Service Contract Console from an account's Service Coverage tab in Dynamics 365.")); return; }
+  if (ACCOUNT && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(ACCOUNT)) {
+    showError(new Error("Invalid account reference. Reopen the console from Service Coverage.")); return;
+  }
+  if (OPPORTUNITY && !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(OPPORTUNITY)) {
+    showError(new Error("Invalid CID reference. Reopen the console from Quote Studio.")); return;
+  }
+  var ready = ACCOUNT ? Promise.all([
+    api("accounts(" + ACCOUNT + ")?$select=accountid,name"),
+    api("msdyn_agreements?$select=msdyn_agreementid,lam_contractnumber&$filter=_msdyn_serviceaccount_value eq " + ACCOUNT + "&$orderby=lam_contractnumber")
+  ]).then(function (r) {
+    account = r[0]; contracts = r[1];
+    if (OPPORTUNITY) { contracts = contracts.filter(function (c) { return c.lam_contractnumber === CONTRACT; }); }
+    if (!contracts.some(function (c) { return c.lam_contractnumber === CONTRACT; })) { CONTRACT = contracts.length ? contracts[0].lam_contractnumber : ""; }
+    $("title").textContent = "Services contract console - " + account.name;
+    $("account").textContent = "Account: " + account.name + ". Customer records are scoped to this account; Portfolio is shared reference data.";
+  }) : Promise.resolve();
+  ready.then(function () { seg(); render(); }).catch(showError);
 }());
 </script>
 </body>

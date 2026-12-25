@@ -15,7 +15,7 @@
                   <rows>
                     <row>
                       <cell locklevel="0" id="{fedee599-2c1e-46e0-9142-4aee6dfa2ad9}" rowspan="4" colspan="1" auto="false" showlabel="false" ordinalvalue="10001">
-                        <control indicationOfSubgrid="true" id="Recent_Cases" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" uniqueid="{9D3423BD-754D-4A56-BBAD-67F21E7AD4D1}" solutionaction="Modified" />
+                        <control indicationOfSubgrid="true" id="Recent_Cases" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" uniqueid="{9d3423bd-754d-4a56-bbad-67f21e7ad4d1}" />
                       </cell>
                     </row>
                   </rows>
@@ -218,7 +218,7 @@
         </tab>
       </tabs>
       <controlDescriptions>
-        <controlDescription forControl="{9D3423BD-754D-4A56-BBAD-67F21E7AD4D1}" solutionaction="Modified">
+        <controlDescription forControl="{9d3423bd-754d-4a56-bbad-67f21e7ad4d1}" solutionaction="Modified">
           <customControl id="{E7A81278-8635-4D9E-8D4D-59480B391C5B}">
             <parameters>
               <RecordsPerPage>4</RecordsPerPage>

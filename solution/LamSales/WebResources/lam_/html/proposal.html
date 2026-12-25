@@ -34,6 +34,7 @@
 <div id="value"></div>
 <div id="match"></div>
 <div id="doc"></div>
+<div id="history"></div>
 <script src="lamkit.js"></script>
 <script>
 var qid = LK.recordId(), esc = LK.esc, money = LK.money, PROP = { Draft: 520000000, Released: 520000001 }, APPROVED = 520000002;
@@ -133,11 +134,16 @@ function load() {
         q._opportunityid_value ? LK.X().WebApi.retrieveRecord("opportunity", q._opportunityid_value, "?$select=_lam_deal_value&$expand=lam_serviceproduct($select=productnumber,name)").then(function (c) {
           SVC = (c.lam_serviceproduct && c.lam_serviceproduct.productnumber) || "SVC-FLEET-MATCH";
           return c._lam_deal_value ? LK.X().WebApi.retrieveRecord("opportunity", c._lam_deal_value, "?$select=lam_dealstatus,lam_oppid") : null;
-        }).catch(function () { return null; }) : null]);
+        }).catch(function () { return null; }) : null,
+        LQH.load(q).then(function (history) { return { data: history }; }, function (error) { return { error: error }; })]);
     }).then(function (r) {
       return LK.get("knowledgearticle", "?$select=knowledgearticleid,title,description,lam_articleid&$filter=lam_articletype eq " + COLLATERAL +
         "&$orderby=lam_articleid asc").catch(function () { return []; }).then(function (kb) { COLL = kb; return loadAnswers(); }).then(function () { return r; });
-    }).then(function (r) { render(r[0], r[1], r[2]); })
+    }).then(function (r) {
+      render(r[3].data ? LQH.carry(r[0], snap(r[0], r[1]), r[3].data.versions) : r[0], r[1], r[2]);
+      if (r[3].data) { LQH.render("#history", r[0], r[3].data); }
+      else { LQH.failure("#history", r[0], r[3].error); }
+    })
     .catch(function (e) { LK.$("#doc").innerHTML = '<div class="lk-empty">' + esc(e.message) + "</div>"; });
 }
 
@@ -146,9 +152,11 @@ function render(q, lines, deal) {
   var released = q.lam_proposalstatus === PROP.Released, approved = deal && deal.lam_dealstatus === APPROVED;
   var qr = QREL[q.lam_quoterelease] || QREL[520000000], rejected = q.lam_quoterelease === 520000003;
   var live = snap(q, lines), m = data ? compare(data, live) : null;
-  var canRel = !!data && !released && approved && !rejected && m && !m.bad.length;
+  var canRel = !!data && !data.reviewRequired && !released && approved && !rejected && m && !m.bad.length;
   var why = !data ? "Generate the proposal first" : released ? "Already released" : !approved ? "Release unlocks when the deal is approved (deal is " +
     esc(deal ? LK.fv(deal, "lam_dealstatus") || "not approved" : "missing") + ")" : rejected ? "The Quote Approver rejected this quote version: revise it first" :
+    data.reviewRequired ? (q.lam_serviceconfig ? "Carried forward from " + esc(data.carriedFrom) +
+      ": review the narrative against this version's prices, scope and terms, then regenerate before release" : "Configure service for this quote version before regenerating its proposal") :
     m.bad.length ? "Quote changed since generation: regenerate" : "";
   LK.$("#value").innerHTML = valueModel(q, lines) + collateral() + '<div id="answers">' + answers() + "</div>";
   wireAnswers();
@@ -156,7 +164,7 @@ function render(q, lines, deal) {
   LK.$("#bar").innerHTML = (released ? '<span class="lk-pill ok">Released to customer</span>' : data ? '<span class="lk-pill warn">Draft</span>' : '<span class="lk-pill">No proposal yet</span>') +
     '<span class="lk-pill ' + qr[1] + '" title="' + esc(q.lam_quotereleasedby ? "By " + q.lam_quotereleasedby + (q.lam_quotereleasedon ? " on " + LK.day(q.lam_quotereleasedon) : "") : "Quote Approver step on the Contract Desk tab") +
     '">Quote Approver: ' + qr[0] + "</span>" +
-    (data ? '<span class="lk-pill ' + (data.path === "AI" ? "ai" : "") + '">' + esc(data.path === "AI" ? "Narrative by AI" : "Narrative by rules template") + "</span>" : "") +
+    (data ? '<span class="lk-pill ' + (data.path === "AI" ? "ai" : "") + '">' + esc(data.carriedFrom ? "Draft narrative from " + data.carriedFrom : data.path === "AI" ? "Narrative by AI" : "Narrative by rules template") + "</span>" : "") +
     '<span class="lk-grow"></span>' +
     (!released && q.lam_serviceconfig ? '<button class="lk-btn ai" id="gen">' + LK.icon("sparkles", { size: 14 }) + (data ? " Regenerate" : " Generate proposal") + "</button>" : "") +
     (data && !released ? '<button class="lk-btn primary" id="rel"' + (canRel ? "" : " disabled") + ' title="' + why + '">' + LK.icon("send", { size: 14 }) + " Release</button>" : "");

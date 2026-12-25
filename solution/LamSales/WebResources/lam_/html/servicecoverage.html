@@ -67,11 +67,31 @@
   .asof input { font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; margin-left: 4px; }
   .dock select { font: inherit; border-radius: 10px; padding: 6px 8px; border: 0; }
   .sect { display: flex; align-items: baseline; justify-content: space-between; margin: 20px 2px 8px; }
+  .services { padding: 14px 16px; margin-top: 12px; }
+  .services summary { cursor: pointer; font-weight: 600; }
+  .services[open] summary { margin-bottom: 10px; }
+  .services-table { overflow-x: auto; margin-top: 10px; }
+  .services table { width: 100%; min-width: 700px; border-collapse: collapse; text-align: left; }
+  .services th, .services td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .services th { font-size: 11px; color: var(--ink3); text-transform: uppercase; }
+  .services td { font-size: 12px; }
+  .services .lk-btn { margin: 0 4px 4px 0; }
 </style>
 </head>
 <body class="lk-embed">
+<div class="lk-row" style="justify-content:flex-end;margin-bottom:10px">
+  <button type="button" class="lk-btn" id="console" disabled><span data-icon="external" data-size="14"></span> Service Contract Console</button>
+</div>
 <div class="lk-card hero" id="hero"><div class="lk-grow"><div class="lk-shimmer"></div></div></div>
 <div id="run"></div>
+<details class="lk-card services" aria-labelledby="services-title">
+  <summary id="services-title">Services deals &amp; opportunities</summary>
+  <div class="lk-row" style="justify-content:flex-end">
+    <button type="button" class="lk-btn" id="refresh-services" disabled>Refresh list</button>
+  </div>
+  <div class="lk-small lk-muted">Created services records for this account, newest first. Open the Deal for approvals, the Opportunity (CID) for the sales record, or the Quote to configure service.</div>
+  <div id="services"><div class="lk-small lk-muted">Save the account to see its services records.</div></div>
+</details>
 <div class="bar">
   <div class="lk-seg" id="filter"><button class="on" data-f="all">All tools</button><button data-f="act">Needs action</button><button data-f="cov">Covered</button></div>
   <div class="legend">
@@ -193,6 +213,72 @@
     });
   }
 
+  function getAll(entity, query) {
+    var rows = [];
+    function page(q) {
+      return X().WebApi.retrieveMultipleRecords(entity, q, 5000).then(function (r) {
+        rows = rows.concat(r.entities);
+        return r.nextLink ? page("?" + r.nextLink.split("?")[1]) : rows;
+      });
+    }
+    return page(query);
+  }
+
+  function loadServices() {
+    var box = LK.$("#services"), button = LK.$("#refresh-services"), opps;
+    var columns = "opportunityid,lam_oppid,name,lam_opptype,_lam_deal_value,createdon,statecode,lam_dealstatus,_lam_serviceproduct_value";
+    button.disabled = true;
+    box.innerHTML = '<div class="lk-small lk-muted">Loading services records...</div>';
+    return getAll("opportunity", "?$select=" + columns +
+      "&$filter=_parentaccountid_value eq " + aid + " and (lam_dealtype eq 520000002 or lam_transactiontype eq 520000001)&$orderby=createdon desc").then(function (r) {
+      opps = r;
+      var known = {}, missing = {};
+      opps.forEach(function (o) { known[o.opportunityid] = true; });
+      opps.forEach(function (o) { if (o._lam_deal_value && !known[o._lam_deal_value]) { missing[o._lam_deal_value] = true; } });
+      var ids = Object.keys(missing).map(function (id) { return "opportunityid eq " + id; }).join(" or ");
+      return ids ? getAll("opportunity", "?$select=" + columns + "&$filter=_parentaccountid_value eq " + aid + " and (" + ids + ")") : [];
+    }).then(function (r) {
+      opps = opps.concat(r);
+      var ids = opps.map(function (o) { return "_opportunityid_value eq " + o.opportunityid; }).join(" or ");
+      return ids ? Promise.all([
+        getAll("quote", "?$select=quoteid,name,lam_quoteversionid,lam_isprimary,_opportunityid_value,createdon&$filter=_customerid_value eq " + aid + " and (" + ids + ")&$orderby=createdon desc"),
+        getAll("opportunityproduct", "?$select=_opportunityid_value,lam_equipmentids&$filter=" + ids)
+      ]) : [[], []];
+    }).then(function (r) {
+      var byId = {}, quotes = {}, tools = {}, linked = {};
+      opps.forEach(function (o) { byId[o.opportunityid] = o; if (o._lam_deal_value) { linked[o._lam_deal_value] = true; } });
+      r[0].forEach(function (q) { (quotes[q._opportunityid_value] = quotes[q._opportunityid_value] || []).push(q); });
+      r[1].forEach(function (p) {
+        var set = tools[p._opportunityid_value] = tools[p._opportunityid_value] || {};
+        (p.lam_equipmentids || "").split(/[,;\s]+/).filter(Boolean).forEach(function (t) { set[t] = true; });
+      });
+      var rows = opps.filter(function (o) { return !linked[o.opportunityid]; }).map(function (o) {
+        var isDeal = o.lam_opptype === 520000001, deal = isDeal ? o : byId[o._lam_deal_value];
+        function record(label, entity, id, text) {
+          return '<button type="button" class="lk-btn" data-e="' + entity + '" data-id="' + id + '">' + label + " " + esc(text) + "</button>";
+        }
+        var q = (quotes[o.opportunityid] || []).map(function (quote) {
+          return record("Quote", "quote", quote.quoteid, (quote.lam_quoteversionid || quote.name) + (quote.lam_isprimary ? " (Primary)" : ""));
+        }).join("");
+        return "<tr><td>" + (deal ? record("Deal", "opportunity", deal.opportunityid, deal.lam_oppid || deal.name) +
+          '<div class="lk-small lk-muted">' + esc(LK.fv(deal, "lam_dealstatus") || LK.fv(deal, "statecode")) + "</div>" : '<span class="lk-muted">No linked account deal</span>') +
+          "</td><td>" + (isDeal ? '<span class="lk-muted">No linked services opportunity yet</span>' :
+            record("Opportunity (CID)", "opportunity", o.opportunityid, o.lam_oppid || o.name) + '<div class="lk-small lk-muted">' + esc(o.name) + "</div>") +
+          "</td><td>" + esc(Object.keys(tools[o.opportunityid] || {}).join(" / ") || "-") + "</td><td>" +
+          (q || '<span class="lk-muted">No quote yet</span>') + "</td><td>" + esc(LK.day(o.createdon)) + "</td></tr>";
+      });
+      box.innerHTML = rows.length ? '<div class="services-table"><table><thead><tr><th>Deal</th><th>Services opportunity (CID)</th><th>Tools</th><th>Quotes</th><th>Created</th></tr></thead><tbody>' +
+        rows.join("") + "</tbody></table></div>" : '<div class="lk-empty">No services deals or opportunities on this account yet. Create services opportunity below to start.</div>';
+      Array.prototype.forEach.call(document.querySelectorAll("#services [data-e]"), function (el) {
+        el.onclick = function () { LK.open(el.getAttribute("data-e"), el.getAttribute("data-id")); };
+      });
+      button.disabled = false;
+    }).catch(function (e) {
+      box.innerHTML = '<div class="lk-empty">Could not load services records: ' + esc(e.message) + ". Use Refresh list to retry.</div>";
+      button.disabled = false;
+    });
+  }
+
   /* Queue a Service Contract Engine operation on this account and narrate it until it finishes. */
   function run(op, title, state, request) {
     var steps = [], box = LK.$("#run");
@@ -241,7 +327,7 @@
     run("CoverageScan", "Scanning warranty, service and spares contracts for every installed tool" + (d ? " as of " + d : ""),
       "Account 360: coverage scan of the installed base" + (d ? " as of " + d : "") + ".", d ? { asOf: d } : null).then(function (r) {
       r.paint('<div class="lk-small lk-muted" style="margin-top:4px">Map refreshed below.</div>');
-      return Promise.all([loadTools(), loadAgreements()]);
+      return Promise.all([loadTools(), loadAgreements(), loadServices()]);
     }).catch(function () { /* shown in the run card */ }).then(function () { LK.$("#scan").disabled = false; });
   };
 
@@ -256,6 +342,7 @@
         chip("Quote", "quote", o.quote.id, o.quote.version) + "</div>" : " ");
       Array.prototype.forEach.call(document.querySelectorAll("#run [data-e]"), function (el) { el.onclick = function () { LK.open(el.getAttribute("data-e"), el.getAttribute("data-id")); }; });
       LK.$("#run").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      return loadServices();
     }).catch(function () { /* shown in the run card */ }).then(function () { LK.$("#create").disabled = false; });
   };
 
@@ -265,6 +352,21 @@
   });
 
   if (!X() || !aid) { LK.$("#hero").innerHTML = '<div class="lk-empty lk-grow">Save the account to see its service coverage.</div>'; return; }
+  LK.$("#refresh-services").onclick = loadServices;
+  loadServices();
+  LK.$("#console").disabled = false;
+  LK.$("#console").onclick = function () {
+    LK.$("#console").disabled = true;
+    X().Navigation.navigateTo({
+      pageType: "webresource", webresourceName: "lam_/html/gap_fix3_console.html",
+      data: JSON.stringify({ accountId: aid, tab: "base", asof: LK.$("#asof").value })
+    }, {
+      target: 2, position: 1, width: { value: 94, unit: "%" }, height: { value: 90, unit: "%" }, title: "Service Contract Console"
+    }).then(function () {
+      LK.$("#console").disabled = false;
+      return Promise.all([loadTools(), loadAgreements(), loadServices()]);
+    }).catch(function (e) { LK.$("#console").disabled = false; LK.toast(e.message, 6000); });
+  };
   LK.$("#asof").onchange = function () { loadAgreements(); };
   loadAsOf().then(function () { return Promise.all([loadTools(), loadAgreements()]); }).catch(function (e) { LK.$("#hero").innerHTML = '<div class="lk-empty lk-grow">' + esc(e.message) + "</div>"; });
 }());

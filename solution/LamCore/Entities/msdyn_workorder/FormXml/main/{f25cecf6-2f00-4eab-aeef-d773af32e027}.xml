@@ -7,7 +7,7 @@
     <FormActivationState>1</FormActivationState>
     <form shownavigationbar="true" showImage="false" maxWidth="1900">
       <tabs>
-        <tab verticallayout="true" id="{b8e326ee-5c21-4a18-ba55-e3b56966c249}" IsUserDefined="1" locklevel="0" showlabel="true" expanded="true" name="{b8e326ee-5c21-4a18-ba55-e3b56966c249}" labelid="{b756bd03-60c5-475e-b9ba-b79fbddd3ad3}" ordinalvalue="1" solutionaction="Modified">
+        <tab verticallayout="true" id="{b8e326ee-5c21-4a18-ba55-e3b56966c249}" IsUserDefined="1" locklevel="0" showlabel="true" expanded="true" name="{b8e326ee-5c21-4a18-ba55-e3b56966c249}" labelid="{b756bd03-60c5-475e-b9ba-b79fbddd3ad3}" ordinalvalue="2" solutionaction="Modified">
           <columns>
             <column width="34%" id="0">
               <sections>
@@ -265,9 +265,37 @@
                 </section>
               </sections>
             </column>
+            <column width="33%" id="1">
+              <sections>
+                <section id="{2de964c0-9168-4451-be9e-21cc6c0590e7}" name="{b8e326ee-5c21-4a18-ba55-e3b56966c249}_column_2_section_1" columns="1" showlabel="true" showbar="false" IsUserDefined="0" locklevel="0" labelwidth="130" celllabelalignment="Left" celllabelposition="Left" ordinalvalue="1" solutionaction="Modified" />
+                <section name="s5x_wo_toolconfig" id="{a36f6c19-aae4-4af2-971f-17b8ee6a23f0}" columns="1" showlabel="true" showbar="false" IsUserDefined="0" labelwidth="115" ordinalvalue="0" solutionaction="Added">
+                  <labels>
+                    <label description="Tool configuration (as maintained)" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{3badddf6-5c30-49a5-bf76-02e34a62aba9}" showlabel="false" locklevel="0" rowspan="25" ordinalvalue="10000">
+                        <labels>
+                          <label description="Primary Incident Customer Asset" languagecode="1033" />
+                        </labels>
+                        <control id="s5x_qv_toolconfig" classid="{5C5600E0-1D6E-4205-A272-BE80DA87FD42}" datafieldname="msdyn_customerasset" disabled="false">
+                          <parameters>
+                            <QuickForms>&lt;QuickFormIds&gt;&lt;QuickFormId entityname="msdyn_customerasset"&gt;0a42aea7-01f5-f111-a5ed-0022480b1ca1&lt;/QuickFormId&gt;&lt;/QuickFormIds&gt;</QuickForms>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
           </columns>
         </tab>
-        <tab name="tab_8" id="{e9c6b493-dd60-864b-8de0-3d6d989be7eb}" IsUserDefined="0" locklevel="0" showlabel="true" expanded="false" labelid="{dea18fb0-ca00-4a3f-ae52-8a2d56681ba1}" ordinalvalue="4" solutionaction="Modified">
+        <tab name="tab_8" id="{e9c6b493-dd60-864b-8de0-3d6d989be7eb}" IsUserDefined="0" locklevel="0" showlabel="true" expanded="false" labelid="{dea18fb0-ca00-4a3f-ae52-8a2d56681ba1}" ordinalvalue="6" solutionaction="Modified">
           <columns>
             <column width="100%" id="0">
               <sections>
@@ -330,7 +358,54 @@
             </column>
           </columns>
         </tab>
-        <tab name="lam_wotab_fs" verticallayout="true" id="{930757e2-b8e2-59d0-a225-79aeda4d3d8f}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="2" solutionaction="Added">
+        <tab name="s5x_wo_timelapse" id="{a0e5d974-15f2-422e-8ec8-4634216c0b68}" IsUserDefined="1" showlabel="true" expanded="true" locklevel="0" visible="false" ordinalvalue="1" solutionaction="Added">
+          <labels>
+            <label description="Time-lapse (demo)" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="s5x_wo_timelapse_sec" id="{3d2a55f6-d835-47cb-b455-611d0d0a406c}" columns="1" showlabel="true" showbar="false" IsUserDefined="0" labelwidth="115" ordinalvalue="0">
+                  <labels>
+                    <label description="Time-lapse (demo)" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{db83a18f-08db-4992-b5f9-cba66ca038af}" showlabel="false" locklevel="0" rowspan="12" ordinalvalue="10000">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                        <control id="WebResource_s5x_timelapse" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}" disabled="false">
+                          <parameters>
+                            <Url>hso_/html/workorder/timelapse.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <SizeType>Specific</SizeType>
+                            <Height>380</Height>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="lam_wotab_fs" verticallayout="true" id="{930757e2-b8e2-59d0-a225-79aeda4d3d8f}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="3" solutionaction="Added">
           <labels>
             <label description="Lam Field Service" languagecode="1033" />
           </labels>
@@ -478,6 +553,15 @@
                         </control>
                       </cell>
                     </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
                   </rows>
                 </section>
               </sections>
@@ -568,7 +652,7 @@
             </column>
           </columns>
         </tab>
-        <tab name="s5btab_field" verticallayout="true" id="{c32f22c7-cf5d-570f-ba07-6400f6aea04e}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" availableforphone="false" ordinalvalue="3" solutionaction="Added">
+        <tab name="s5btab_field" verticallayout="true" id="{c32f22c7-cf5d-570f-ba07-6400f6aea04e}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" availableforphone="false" ordinalvalue="4" solutionaction="Added">
           <labels>
             <label description="Field desk" languagecode="1033" />
           </labels>
@@ -603,6 +687,55 @@
                     <row />
                     <row />
                     <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="s5x_wo_debrief" id="{56b484d1-dec5-4e6e-bee3-97811b8854fc}" IsUserDefined="1" showlabel="true" expanded="true" locklevel="0" visible="false" ordinalvalue="5" solutionaction="Added">
+          <labels>
+            <label description="Debrief results" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%" id="0">
+              <sections>
+                <section name="s5x_wo_debrief_sec" id="{d951206d-b29b-46ea-8261-8ca6763b6c00}" columns="1" showlabel="true" showbar="false" IsUserDefined="0" labelwidth="115" ordinalvalue="0">
+                  <labels>
+                    <label description="Debrief results" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{3c00a2d9-6e43-4bbe-97eb-808042107d70}" showlabel="false" locklevel="0" rowspan="14" ordinalvalue="10000">
+                        <labels>
+                          <label description="" languagecode="1033" />
+                        </labels>
+                        <control id="WebResource_s5x_debrief" classid="{9FDF5F91-88B1-47f4-AD53-C11EFC01A01D}" disabled="false">
+                          <parameters>
+                            <Url>hso_/html/workorder/debrief_results.html</Url>
+                            <PassParameters>true</PassParameters>
+                            <Security>false</Security>
+                            <Scrolling>auto</Scrolling>
+                            <Border>false</Border>
+                            <SizeType>Specific</SizeType>
+                            <Height>420</Height>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
                     <row />
                     <row />
                     <row />
@@ -1443,11 +1576,13 @@
       </Navigation>
       <formLibraries>
         <Library name="lam_/scripts/integration.js" libraryUniqueId="{162ac113-5bad-50cc-a340-a7fecd2a9157}" solutionaction="Added" />
+        <Library name="hso_/scripts/workorder/s5x_workorder_form.js" libraryUniqueId="{184d992f-ef2f-4fc2-80d2-0f1562da3a5a}" solutionaction="Added" />
       </formLibraries>
       <events>
         <event name="onload" application="false" active="false">
           <Handlers>
             <Handler functionName="Lam.Integration.onLoadHero" libraryName="lam_/scripts/integration.js" handlerUniqueId="{b38864ee-f0f6-5ca4-8cee-81e1491de97b}" enabled="true" parameters="" passExecutionContext="true" ordinalvalue="3" solutionaction="Added" />
+            <Handler functionName="S5x.WorkOrder.onLoad" libraryName="hso_/scripts/workorder/s5x_workorder_form.js" handlerUniqueId="{3c009722-aa77-4d26-ba80-d20884b757ef}" enabled="true" passExecutionContext="true" ordinalvalue="4" solutionaction="Added" />
           </Handlers>
         </event>
       </events>

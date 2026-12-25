@@ -46,6 +46,7 @@
   var X = LK.X, esc = LK.esc;
   var SPARES = 520000017, LOG = { Completed: 520000004, Failed: 520000002 };
   var data = (LK.data && LK.data()) || {}, app = LK.$("#app"), cid = null;
+  var onForm = !!LK.param("typename");
   function d10(v) { return v ? String(v).slice(0, 10) : "-"; }
   function n(v) { return v == null ? "-" : Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 }); }
   function on(sel, fn) { Array.prototype.forEach.call(document.querySelectorAll(sel), function (e) { e.onclick = fn; }); }
@@ -70,6 +71,7 @@
               (ok ? "Done" : done ? "Failed" : "Still running") + '</span><b class="lk-grow">' + esc(title) + '</b></div><div class="lk-small" style="margin-top:6px">' +
               esc(l.lam_businessstate || "") + "</div></div>";
             setTimeout(load, 300);
+            if (onForm) { try { window.parent.Xrm.Page.data.refresh(false); } catch (e) { /* form refresh is best effort */ } }
           } else { setTimeout(tick, 1500); }
         });
       }());
@@ -87,6 +89,7 @@
   function findCase() {
     var rid = LK.recordId && LK.recordId();
     if (rid) { return Promise.resolve(rid); }
+    if (onForm) { return Promise.reject(new Error("Save the case to see its spares lens.")); }
     return LK.get("incident", "?$select=incidentid&$filter=lam_caseid eq '" + String(data.case || "1234").replace(/'/g, "''") + "'&$top=1").then(function (r) {
       if (!r.length) { throw new Error("Case " + data.case + " not found"); }
       return r[0].incidentid;
@@ -129,7 +132,7 @@
       var so = orders[0] || {};
       var tc = {};
       logs.forEach(function (l) { if (l.lam_operation === "GetPartData") { var j = json(l.lam_response); var pn = (/(\d{3}-\d{5,6}-\d{3})/.exec(l.lam_businessstate || "") || [])[1]; if (pn && !tc[pn]) { tc[pn] = j; } } });
-      var h = '<div class="lk-card box"><h3>' + LK.icon("clipboard", { size: 14 }) + " Case " + esc(c.lam_caseid) + " &middot; " + esc(c.title || "") + ('<span style="float:right;font-weight:400"><input id="f4case" size="9" value="' + esc(c.lam_caseid) + '" title="Case number"> <button class="btn" id="f4go">Open case</button></span>') + "</h3><div class=\"kv\">" +
+      var h = '<div class="lk-card box"><h3>' + LK.icon("clipboard", { size: 14 }) + " Case " + esc(c.lam_caseid) + " &middot; " + esc(c.title || "") + (onForm ? "" : '<span style="float:right;font-weight:400"><input id="f4case" size="9" value="' + esc(c.lam_caseid) + '" title="Case number"> <button class="btn" id="f4go">Open case</button></span>') + "</h3><div class=\"kv\">" +
         kv("Status", esc(fv(c, "statuscode"))) + kv("Intent", esc(c.lam_intent || "-")) + kv("Urgency / priority", esc(fv(c, "lam_urgency") || "-")) + kv("Commit", d10(c.lam_commitdate)) +
         kv("Channel", esc(fv(c, "caseorigincode") || "-")) + kv("Opened", d10(c.createdon)) + kv("Duplicate of", esc(fv(c, "_lam_duplicateof_value") || "-")) + kv("Closure", esc((c.lam_closurecriteria || "-").slice(0, 120))) + "</div></div>";
       h += '<div class="lk-card box"><h3>' + LK.icon("shield", { size: 14 }) + " Entitlement applied</h3><div>" + esc(c.lam_entitlementapplied || "Not evaluated yet") + "</div></div>";

@@ -81,7 +81,7 @@
                     <row>
                       <cell id="{7184ac6f-f24e-5f3c-9f78-87806e3f93e1}" showlabel="true" locklevel="0">
                         <labels>
-                          <label description="Labor Hours" languagecode="1033" />
+                          <label description="Warranty labor hours" languagecode="1033" />
                         </labels>
                         <control id="lam_laborhours" classid="{C3EFE0C3-0EC6-42be-8349-CBD9079DFD8E}" datafieldname="lam_laborhours" disabled="false" />
                       </cell>

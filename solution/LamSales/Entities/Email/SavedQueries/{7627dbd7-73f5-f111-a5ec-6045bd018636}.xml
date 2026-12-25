@@ -1,0 +1,53 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>0</isdefault>
+    <savedqueryid>{7627dbd7-73f5-f111-a5ec-6045bd018636}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="subject" select="1" preview="1" icon="1">
+        <row name="result" id="activityid">
+          <cell name="subject" width="250" />
+          <cell name="from" disableSorting="1" width="150" />
+          <cell name="regardingobjectid" width="300" />
+          <cell name="prioritycode" width="140" />
+          <cell name="statuscode" width="100" />
+          <cell name="modifiedon" width="140" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>0</querytype>
+    <fetchxml>
+      <fetch version="1.0" output-format="xml-platform" mapping="logical">
+        <entity name="email">
+          <attribute name="subject" />
+          <attribute name="from" />
+          <attribute name="to" />
+          <attribute name="regardingobjectid" />
+          <attribute name="prioritycode" />
+          <attribute name="statuscode" />
+          <attribute name="modifiedon" />
+          <attribute name="activityid" />
+          <order attribute="subject" descending="false" />
+          <filter type="and">
+            <condition attribute="directioncode" operator="eq" value="0" />
+            <filter type="or">
+              <condition attribute="lam_expectedclassification" operator="like" value="EM-0%" />
+              <condition attribute="lam_expectedclassification" operator="like" value="EM-10:%" />
+            </filter>
+          </filter>
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.0.0.1</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Spares Demo Emails" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="The ten seeded spares inbox emails (EM-01 to EM-10)." languagecode="1033" />
+    </Descriptions>
+  </savedquery>
+</savedqueries>

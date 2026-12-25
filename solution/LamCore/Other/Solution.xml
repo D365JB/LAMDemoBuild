@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<ImportExportXml version="9.2.26113.135" SolutionPackageVersion="9.2" languagecode="1033" generatedBy="CrmLive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" OrganizationVersion="9.2.26113.135" OrganizationSchemaType="Full" CRMServerServiceabilityVersion="9.2.26113.00148">
+<ImportExportXml version="9.2.26122.131" SolutionPackageVersion="9.2" languagecode="1033" generatedBy="CrmLive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" OrganizationVersion="9.2.26122.131" OrganizationSchemaType="Full" CRMServerServiceabilityVersion="9.2.26122.00131">
   <SolutionManifest>
     <UniqueName>LamCore</UniqueName>
     <LocalizedNames>
@@ -119,6 +119,7 @@
       <RootComponent type="1" schemaName="task" behavior="1" />
       <RootComponent type="61" schemaName="lam_/html/presenter.html" behavior="0" />
       <RootComponent type="61" schemaName="lam_/html/quotestudio.html" behavior="0" />
+      <RootComponent type="61" schemaName="lam_/html/tell_content.js" behavior="0" />
       <RootComponent type="61" schemaName="lam_/reset/resetpack.js" behavior="0" />
       <RootComponent type="62" schemaName="lam_demo_sitemap" behavior="0" />
     </RootComponents>
@@ -179,13 +180,13 @@
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="dynamicproperty" displayName="Property" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="dynamicproperty" displayName="Property" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
@@ -275,177 +276,177 @@
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="msdyn_agreement" displayName="Agreement" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="1" schemaName="msdyn_agreement" displayName="Agreement" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="1" schemaName="msdyn_customerasset" displayName="Customer Asset" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="1" schemaName="msdyn_customerasset" displayName="Customer Asset" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="1" schemaName="msdyn_customerasset" displayName="Customer Asset" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="14" schemaName="lam_key_fabcode" displayName="lam_key_fabcode" parentSchemaName="msdyn_functionallocation" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="14" schemaName="lam_key_partnerid" displayName="lam_key_partnerid" parentSchemaName="msdyn_functionallocation" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="2" schemaName="lam_account" displayName="Account" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="2" schemaName="lam_badgerequired" displayName="Badge Required" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="2" schemaName="lam_code" displayName="Fab Code / Customer Fab Code" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="2" schemaName="lam_exportcontrolclass" displayName="Export Control Class" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="2" schemaName="lam_node" displayName="Node" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="2" schemaName="lam_partnerfunction" displayName="Function" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="2" schemaName="lam_partnerid" displayName="Partner ID" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="2" schemaName="lam_region" displayName="Region" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="2" schemaName="lam_servingplant" displayName="Serving Plant" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="62" schemaName="lam_demo_sitemap" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="msdyn_workorder" displayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="1" schemaName="msdyn_workorder" displayName="Work Order" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="msdyn_workorderincident" displayName="Work Order Incident" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="msdyn_workorderproduct" displayName="Work Order Product" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="msdyn_workorderservice" displayName="Work Order Service" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="msdyn_workorderservicetask" displayName="Work Order Service Task" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="1" schemaName="msdyn_workorderservicetask" displayName="Work Order Service Task" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="msdyn_workorderservicetask" displayName="Work Order Service Task" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="2" schemaName="lam_changedbyreviewer" displayName="Changed by Reviewer" parentSchemaName="msdyn_workorderservicetask" parentDisplayName="Work Order Service Task" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="msdyn_workorderservicetask" displayName="Work Order Service Task" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="2" schemaName="lam_headcount" displayName="Headcount" parentSchemaName="msdyn_workorderservicetask" parentDisplayName="Work Order Service Task" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="msdyn_workorderservicetask" displayName="Work Order Service Task" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="2" schemaName="lam_parts" displayName="Parts" parentSchemaName="msdyn_workorderservicetask" parentDisplayName="Work Order Service Task" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="msdyn_workorderservicetask" displayName="Work Order Service Task" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="2" schemaName="lam_qccheckpoint" displayName="QC Checkpoint" parentSchemaName="msdyn_workorderservicetask" parentDisplayName="Work Order Service Task" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="msdyn_workorderservicetask" displayName="Work Order Service Task" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="2" schemaName="lam_safety" displayName="Safety Steps" parentSchemaName="msdyn_workorderservicetask" parentDisplayName="Work Order Service Task" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="msdyn_workorderservicetask" displayName="Work Order Service Task" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="2" schemaName="lam_skills" displayName="Skills" parentSchemaName="msdyn_workorderservicetask" parentDisplayName="Work Order Service Task" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="msdyn_workorderservicetask" displayName="Work Order Service Task" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
@@ -487,73 +488,73 @@
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="pricelevel" displayName="Price List" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="62" schemaName="lam_demo_sitemap" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="product" displayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="1" schemaName="product" displayName="Product" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="productassociation" displayName="Product Association" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="productassociation" displayName="Product Association" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="productpricelevel" displayName="Price List Item" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="1" schemaName="productpricelevel" displayName="Price List Item" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="productpricelevel" displayName="Price List Item" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="2" schemaName="lam_approvalband" displayName="Approval Band" parentSchemaName="productpricelevel" parentDisplayName="Price List Item" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="productpricelevel" displayName="Price List Item" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="2" schemaName="lam_contractprice" displayName="Contract Price" parentSchemaName="productpricelevel" parentDisplayName="Price List Item" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="productpricelevel" displayName="Price List Item" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="2" schemaName="lam_contractprice_base" displayName="Contract Price (Base)" parentSchemaName="productpricelevel" parentDisplayName="Price List Item" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="productpricelevel" displayName="Price List Item" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="productpricelevel" displayName="Price List Item" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="productsubstitute" displayName="Product Relationship" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="productsubstitute" displayName="Product Relationship" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
@@ -587,199 +588,199 @@
       </MissingDependency>
       <MissingDependency>
         <Required type="10" schemaName="msdyn_account_msdyn_workorder_BillingAccount" displayName="msdyn_account_msdyn_workorder_BillingAccount" parentSchemaName="account" parentDisplayName="Account" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="10" schemaName="msdyn_account_msdyn_workorder_ServiceAccount" displayName="msdyn_account_msdyn_workorder_ServiceAccount" parentSchemaName="account" parentDisplayName="Account" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="10" schemaName="msdyn_account_product_DefaultVendor" displayName="msdyn_account_product_DefaultVendor" parentSchemaName="account" parentDisplayName="Account" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="10" schemaName="msdyn_bookableresource_msdyn_workorder_SupportContact" displayName="msdyn_bookableresource_msdyn_workorder_SupportContact" parentSchemaName="bookableresource" parentDisplayName="Bookable Resource" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="10" schemaName="msdyn_contact_msdyn_workorder_ReportedByContact" displayName="msdyn_contact_msdyn_workorder_ReportedByContact" parentSchemaName="contact" parentDisplayName="Contact" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="10" schemaName="msdyn_msdyn_customerasset_msdyn_workorder_CustomerAsset" displayName="msdyn_msdyn_customerasset_msdyn_workorder_CustomerAsset" parentSchemaName="msdyn_customerasset" parentDisplayName="Customer Asset" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="10" schemaName="msdyn_msdyn_functionallocation_msdyn_workorder_FunctionalLocation" displayName="msdyn_msdyn_functionallocation_msdyn_workorder_FunctionalLocation" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" solution="msdyn_FieldService_patch_update (8.8.151.223)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+        <Required type="10" schemaName="msdyn_msdyn_functionallocation_msdyn_workorder_FunctionalLocation" displayName="msdyn_msdyn_functionallocation_msdyn_workorder_FunctionalLocation" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" solution="msdyn_FieldService_patch_update (8.8.152.27)">
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="10" schemaName="msdyn_msdyn_incidenttype_msdyn_workorder_PrimaryIncidentType" displayName="msdyn_msdyn_incidenttype_msdyn_workorder_PrimaryIncidentType" parentSchemaName="msdyn_incidenttype" parentDisplayName="Incident Type" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="10" schemaName="msdyn_msdyn_iotalert_msdyn_workorder_IoTAlert" displayName="msdyn_msdyn_iotalert_msdyn_workorder_IoTAlert" parentSchemaName="msdyn_iotalert" parentDisplayName="IoT Alert" solution="ConnectedFieldService (1.8.53.0)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="10" schemaName="msdyn_msdyn_priority_msdyn_workorder_Priority" displayName="msdyn_msdyn_priority_msdyn_workorder_Priority" parentSchemaName="msdyn_priority" parentDisplayName="Priority" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="10" schemaName="msdyn_msdyn_resolution_msdyn_workorder_PrimaryResolution" displayName="msdyn_msdyn_resolution_msdyn_workorder_PrimaryResolution" parentSchemaName="msdyn_resolution" parentDisplayName="Resolution" solution="msdyn_FieldService_patch_update (8.8.151.223)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+        <Required type="10" schemaName="msdyn_msdyn_resolution_msdyn_workorder_PrimaryResolution" displayName="msdyn_msdyn_resolution_msdyn_workorder_PrimaryResolution" parentSchemaName="msdyn_resolution" parentDisplayName="Resolution" solution="msdyn_FieldService_patch_update (8.8.152.27)">
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="10" schemaName="msdyn_msdyn_taxcode_msdyn_workorder_TaxCode" displayName="msdyn_msdyn_taxcode_msdyn_workorder_TaxCode" parentSchemaName="msdyn_taxcode" parentDisplayName="Tax Code" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="10" schemaName="msdyn_msdyn_trade_msdyn_workorder_Trade" displayName="msdyn_msdyn_trade_msdyn_workorder_Trade" parentSchemaName="msdyn_trade" parentDisplayName="Trade" solution="msdyn_FieldService_patch_update (8.8.151.223)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+        <Required type="10" schemaName="msdyn_msdyn_trade_msdyn_workorder_Trade" displayName="msdyn_msdyn_trade_msdyn_workorder_Trade" parentSchemaName="msdyn_trade" parentDisplayName="Trade" solution="msdyn_FieldService_patch_update (8.8.152.27)">
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="10" schemaName="msdyn_msdyn_workorder_bookableresourcebooking_WorkOrder" displayName="msdyn_msdyn_workorder_bookableresourcebooking_WorkOrder" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="10" schemaName="msdyn_msdyn_workorder_msdyn_workorder_ParentWorkOrder" displayName="msdyn_msdyn_workorder_msdyn_workorder_ParentWorkOrder" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="10" schemaName="msdyn_msdyn_workorder_msdyn_workorderincident_WorkOrder" displayName="msdyn_msdyn_workorder_msdyn_workorderincident_WorkOrder" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="10" schemaName="msdyn_msdyn_workorder_msdyn_workorderproduct_WorkOrder" displayName="msdyn_msdyn_workorder_msdyn_workorderproduct_WorkOrder" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="10" schemaName="msdyn_msdyn_workorder_msdyn_workorderservice_WorkOrder" displayName="msdyn_msdyn_workorder_msdyn_workorderservice_WorkOrder" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="10" schemaName="msdyn_msdyn_workorder_msdyn_workorderservicetask_WorkOrder" displayName="msdyn_msdyn_workorder_msdyn_workorderservicetask_WorkOrder" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="10" schemaName="msdyn_msdyn_workordersubstatus_msdyn_workorder_Status" displayName="msdyn_msdyn_workordersubstatus_msdyn_workorder_Status" parentSchemaName="msdyn_workordersubstatus" parentDisplayName="Work Order Substatus" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="10" schemaName="msdyn_msdyn_workordertype_msdyn_workorder_WorkOrderType" displayName="msdyn_msdyn_workordertype_msdyn_workorder_WorkOrderType" parentSchemaName="msdyn_workordertype" parentDisplayName="Work Order Type" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="10" schemaName="msdyn_pricelevel_msdyn_workorder_PriceList" displayName="msdyn_pricelevel_msdyn_workorder_PriceList" parentSchemaName="pricelevel" parentDisplayName="Price List" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="10" schemaName="msdyn_product_msdyn_fieldservicepricelistitem_ProductService" displayName="msdyn_product_msdyn_fieldservicepricelistitem_ProductService" parentSchemaName="product" parentDisplayName="Product" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="10" schemaName="msdyn_product_msdyn_productinventory_Product" displayName="msdyn_product_msdyn_productinventory_Product" parentSchemaName="product" parentDisplayName="Product" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="10" schemaName="msdyn_territory_msdyn_workorder_ServiceTerritory" displayName="msdyn_territory_msdyn_workorder_ServiceTerritory" parentSchemaName="territory" parentDisplayName="Territory" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="currentcost" displayName="Current Cost" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="currentcost" displayName="Current Cost" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="defaultuomid" displayName="Default Unit" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="defaultuomid" displayName="Default Unit" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="defaultuomscheduleid" displayName="Unit Group" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="defaultuomscheduleid" displayName="Unit Group" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="description" displayName="Description" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="description" displayName="Description" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
@@ -809,19 +810,19 @@
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_address1" displayName="Street 1" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_address2" displayName="Street 2" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_address3" displayName="Street 3" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
@@ -833,571 +834,571 @@
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_billingaccount" displayName="Billing Account" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_city" displayName="City" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_converttocustomerasset" displayName="Convert to Customer Asset" parentSchemaName="product" parentDisplayName="Product" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="2" schemaName="msdyn_costntepercent" displayName="Cost not-to-exceed" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="msdyn_FieldService_patch_update (8.8.151.223)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+        <Required type="2" schemaName="msdyn_costntepercent" displayName="Cost not-to-exceed" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="msdyn_FieldService_patch_update (8.8.152.27)">
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_country" displayName="Country/Region" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_customerasset" displayName="Primary Incident Customer Asset" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_customerasset" displayName="Customer Asset" parentSchemaName="msdyn_workorderservicetask" parentDisplayName="Work Order Service Task" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_defaultvendor" displayName="Default Vendor" parentSchemaName="product" parentDisplayName="Product" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_duration" displayName="Duration" parentSchemaName="msdyn_workorderservice" parentDisplayName="Work Order Service" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_estimateduration" displayName="Estimate Duration" parentSchemaName="msdyn_workorderservice" parentDisplayName="Work Order Service" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_estimatequantity" displayName="Estimate Quantity" parentSchemaName="msdyn_workorderproduct" parentDisplayName="Work Order Product" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_estimatesubtotalamount" displayName="Estimate Subtotal Amount" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_estimateunitamount" displayName="Estimate Unit Amount" parentSchemaName="msdyn_workorderproduct" parentDisplayName="Work Order Product" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_estimateunitamount" displayName="Estimate Unit Amount" parentSchemaName="msdyn_workorderservice" parentDisplayName="Work Order Service" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_fieldserviceproducttype" displayName="Field Service Product Type" parentSchemaName="product" parentDisplayName="Product" solution="FieldServiceCommon (1.0.0.1185)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="2" schemaName="msdyn_functionallocation" displayName="Functional Location" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="msdyn_FieldService_patch_update (8.8.151.223)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+        <Required type="2" schemaName="msdyn_functionallocation" displayName="Functional Location" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="msdyn_FieldService_patch_update (8.8.152.27)">
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="2" schemaName="msdyn_inspection" displayName="Inspection Template" parentSchemaName="msdyn_workorderservicetask" parentDisplayName="Work Order Service Task" solution="msdyn_FieldService_patch_update (8.8.151.223)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+        <Required type="2" schemaName="msdyn_inspection" displayName="Inspection Template" parentSchemaName="msdyn_workorderservicetask" parentDisplayName="Work Order Service Task" solution="msdyn_FieldService_patch_update (8.8.152.27)">
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_instructions" displayName="Instructions" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_internalflags" displayName="Internal Flags" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_iotalert" displayName="IoT Alert" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="ConnectedFieldService (1.8.53.0)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_latitude" displayName="Latitude" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_linestatus" displayName="Line Status" parentSchemaName="msdyn_workorderproduct" parentDisplayName="Work Order Product" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_linestatus" displayName="Line Status" parentSchemaName="msdyn_workorderservice" parentDisplayName="Work Order Service" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_longitude" displayName="Longitude" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_mapcontrol" displayName="This field should only be used to load the custom map control" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_name" displayName="Agreement Number" parentSchemaName="msdyn_agreement" parentDisplayName="Agreement" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="10" schemaName="lam_customerasset_agreement" displayName="lam_customerasset_agreement" parentSchemaName="msdyn_agreement" parentDisplayName="Agreement" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_name" displayName="Agreement Number" parentSchemaName="msdyn_agreement" parentDisplayName="Agreement" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="10" schemaName="lam_entitlement_agreement" displayName="lam_entitlement_agreement" parentSchemaName="msdyn_agreement" parentDisplayName="Agreement" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_name" displayName="Agreement Number" parentSchemaName="msdyn_agreement" parentDisplayName="Agreement" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="10" schemaName="lam_integrationlog_agreement" displayName="lam_integrationlog_agreement" parentSchemaName="msdyn_agreement" parentDisplayName="Agreement" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_name" displayName="Agreement Number" parentSchemaName="msdyn_agreement" parentDisplayName="Agreement" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="10" schemaName="lam_opportunity_existingagreement" displayName="lam_opportunity_existingagreement" parentSchemaName="msdyn_agreement" parentDisplayName="Agreement" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_name" displayName="Agreement Number" parentSchemaName="msdyn_agreement" parentDisplayName="Agreement" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="10" schemaName="lam_quote_agreement" displayName="lam_quote_agreement" parentSchemaName="msdyn_agreement" parentDisplayName="Agreement" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_name" displayName="Agreement Number" parentSchemaName="msdyn_agreement" parentDisplayName="Agreement" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="10" schemaName="lam_salesorderdetail_agreement" displayName="lam_salesorderdetail_agreement" parentSchemaName="msdyn_agreement" parentDisplayName="Agreement" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_customerasset" parentDisplayName="Customer Asset" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_customerasset" parentDisplayName="Customer Asset" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="10" schemaName="lam_entitlement_asset" displayName="lam_entitlement_asset" parentSchemaName="msdyn_customerasset" parentDisplayName="Customer Asset" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_customerasset" parentDisplayName="Customer Asset" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_customerasset" parentDisplayName="Customer Asset" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="10" schemaName="lam_ibchangereview_asset" displayName="lam_ibchangereview_asset" parentSchemaName="msdyn_customerasset" parentDisplayName="Customer Asset" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_customerasset" parentDisplayName="Customer Asset" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_customerasset" parentDisplayName="Customer Asset" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="10" schemaName="lam_incident_asset" displayName="lam_incident_asset" parentSchemaName="msdyn_customerasset" parentDisplayName="Customer Asset" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_customerasset" parentDisplayName="Customer Asset" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_customerasset" parentDisplayName="Customer Asset" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="10" schemaName="lam_opportunity_installedasset" displayName="lam_opportunity_installedasset" parentSchemaName="msdyn_customerasset" parentDisplayName="Customer Asset" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_customerasset" parentDisplayName="Customer Asset" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_customerasset" parentDisplayName="Customer Asset" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="10" schemaName="lam_sparesforecastline_asset" displayName="lam_sparesforecastline_asset" parentSchemaName="msdyn_customerasset" parentDisplayName="Customer Asset" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_customerasset" parentDisplayName="Customer Asset" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_customerasset" parentDisplayName="Customer Asset" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="10" schemaName="lam_warrantyclaim_asset" displayName="lam_warrantyclaim_asset" parentSchemaName="msdyn_customerasset" parentDisplayName="Customer Asset" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="10" schemaName="lam_booking_shipto" displayName="lam_booking_shipto" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="10" schemaName="lam_opportunity_functionallocation" displayName="lam_opportunity_functionallocation" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="10" schemaName="lam_opportunity_shipto" displayName="lam_opportunity_shipto" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="10" schemaName="lam_salesorder_shipto" displayName="lam_salesorder_shipto" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="10" schemaName="lam_shipment_shipto" displayName="lam_shipment_shipto" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="10" schemaName="lam_sparesforecastline_shipto" displayName="lam_sparesforecastline_shipto" parentSchemaName="msdyn_functionallocation" parentDisplayName="Functional Location" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_name" displayName="Work Order Number" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="10" schemaName="lam_agentaction_workorder" displayName="lam_agentaction_workorder" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_name" displayName="Work Order Number" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="10" schemaName="lam_ibchangereview_workorder" displayName="lam_ibchangereview_workorder" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_name" displayName="Work Order Number" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="10" schemaName="lam_integrationlog_workorder" displayName="lam_integrationlog_workorder" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_name" displayName="Work Order Number" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="10" schemaName="lam_knowledgearticle_workorder" displayName="lam_knowledgearticle_workorder" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_name" displayName="Work Order Number" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="10" schemaName="lam_warrantyclaim_workorder" displayName="lam_warrantyclaim_workorder" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_name" displayName="Work Order Number" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="14" schemaName="lam_key_woname" displayName="lam_key_woname" parentSchemaName="msdyn_workorder" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_name" displayName="Work Order Number" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_workorderproduct" parentDisplayName="Work Order Product" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_workorderservice" parentDisplayName="Work Order Service" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_name" displayName="Name" parentSchemaName="msdyn_workorderservicetask" parentDisplayName="Work Order Service Task" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_parentworkorder" displayName="Parent Work Order" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_percentcomplete" displayName="% Complete" parentSchemaName="msdyn_workorderservicetask" parentDisplayName="Work Order Service Task" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="2" schemaName="msdyn_phoneNumber" displayName="Customer Phone Number" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="msdyn_FieldService_patch_update (8.8.151.223)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+        <Required type="2" schemaName="msdyn_phoneNumber" displayName="Customer Phone Number" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="msdyn_FieldService_patch_update (8.8.152.27)">
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_postalcode" displayName="Postal Code" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_pricelist" displayName="Price List" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="2" schemaName="msdyn_pricentepercent" displayName="Price not-to-exceed" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="msdyn_FieldService_patch_update (8.8.151.223)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+        <Required type="2" schemaName="msdyn_pricentepercent" displayName="Price not-to-exceed" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="msdyn_FieldService_patch_update (8.8.152.27)">
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_primaryincidentdescription" displayName="Primary Incident Description" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_primaryincidenttype" displayName="Primary Incident Type" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="2" schemaName="msdyn_primaryresolution" displayName="Primary Resolution" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="msdyn_FieldService_patch_update (8.8.151.223)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+        <Required type="2" schemaName="msdyn_primaryresolution" displayName="Primary Resolution" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="msdyn_FieldService_patch_update (8.8.152.27)">
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_priority" displayName="Priority" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_product" displayName="Product" parentSchemaName="msdyn_workorderproduct" parentDisplayName="Work Order Product" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="2" schemaName="msdyn_productsservicescost" displayName="Total Cost" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="msdyn_FieldService_patch_update (8.8.151.223)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+        <Required type="2" schemaName="msdyn_productsservicescost" displayName="Total Cost" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="msdyn_FieldService_patch_update (8.8.152.27)">
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="2" schemaName="msdyn_productsservicesestimatedcost" displayName="Total Estimated Cost" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="msdyn_FieldService_patch_update (8.8.151.223)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+        <Required type="2" schemaName="msdyn_productsservicesestimatedcost" displayName="Total Estimated Cost" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="msdyn_FieldService_patch_update (8.8.152.27)">
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_purchasename" displayName="Purchase Name" parentSchemaName="product" parentDisplayName="Product" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_quantity" displayName="Quantity" parentSchemaName="msdyn_workorderproduct" parentDisplayName="Work Order Product" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_reportedbycontact" displayName="Reported By Contact" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_serviceaccount" displayName="Service Account" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_serviceterritory" displayName="Service Territory" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_stateorprovince" displayName="State Or Province" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_substatus" displayName="Substatus" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_subtotalamount" displayName="Subtotal Amount" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_supportcontact" displayName="Support Contact" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_systemstatus" displayName="System Status" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_taxable" displayName="Taxable" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_taxable" displayName="Taxable" parentSchemaName="product" parentDisplayName="Product" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_taxcode" displayName="Sales Tax Code" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_timefrompromised" displayName="Time From Promised" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_timetopromised" displayName="Time To Promised" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_totalamount" displayName="Total Amount" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="2" schemaName="msdyn_totalestimatedaftertaxprice" displayName="Total Estimated After Tax Price" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="msdyn_FieldService_patch_update (8.8.151.223)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+        <Required type="2" schemaName="msdyn_totalestimatedaftertaxprice" displayName="Total Estimated After Tax Price" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="msdyn_FieldService_patch_update (8.8.152.27)">
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_totalsalestax" displayName="Total Sales Tax" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="2" schemaName="msdyn_trade" displayName="Trade" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="msdyn_FieldService_patch_update (8.8.151.223)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+        <Required type="2" schemaName="msdyn_trade" displayName="Trade" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="msdyn_FieldService_patch_update (8.8.152.27)">
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_unit" displayName="Unit" parentSchemaName="msdyn_workorderproduct" parentDisplayName="Work Order Product" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_upccode" displayName="UPC Code" parentSchemaName="product" parentDisplayName="Product" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_warehouse" displayName="Warehouse" parentSchemaName="msdyn_workorderproduct" parentDisplayName="Work Order Product" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_workorderproductid" displayName="Work Order Product" parentSchemaName="msdyn_workorderproduct" parentDisplayName="Work Order Product" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_workorderserviceid" displayName="Work Order Service" parentSchemaName="msdyn_workorderservice" parentDisplayName="Work Order Service" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_workorderservicetaskid" displayName="Work Order Service Task" parentSchemaName="msdyn_workorderservicetask" parentDisplayName="Work Order Service Task" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_workordersummary" displayName="Work Order Summary" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="msdyn_workordertype" displayName="Work Order Type" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
@@ -1469,67 +1470,67 @@
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="name" displayName="Name" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="10" schemaName="lam_agreement_serviceproduct" displayName="lam_agreement_serviceproduct" parentSchemaName="product" parentDisplayName="Product" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="name" displayName="Name" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="10" schemaName="lam_knowledgearticle_product" displayName="lam_knowledgearticle_product" parentSchemaName="product" parentDisplayName="Product" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="name" displayName="Name" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="10" schemaName="lam_lifecyclenoticeline_product" displayName="lam_lifecyclenoticeline_product" parentSchemaName="product" parentDisplayName="Product" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="name" displayName="Name" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="10" schemaName="lam_opportunity_serviceproduct" displayName="lam_opportunity_serviceproduct" parentSchemaName="product" parentDisplayName="Product" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="name" displayName="Name" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="10" schemaName="lam_product_fru" displayName="lam_product_fru" parentSchemaName="product" parentDisplayName="Product" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="name" displayName="Name" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="10" schemaName="lam_product_supersededby" displayName="lam_product_supersededby" parentSchemaName="product" parentDisplayName="Product" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="name" displayName="Name" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="10" schemaName="lam_product_toolmodel" displayName="lam_product_toolmodel" parentSchemaName="product" parentDisplayName="Product" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="name" displayName="Name" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="10" schemaName="lam_sparesforecastline_product" displayName="lam_sparesforecastline_product" parentSchemaName="product" parentDisplayName="Product" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="name" displayName="Name" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="10" schemaName="lam_specresponse_product" displayName="lam_specresponse_product" parentSchemaName="product" parentDisplayName="Product" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="name" displayName="Name" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="name" displayName="Name" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
@@ -1599,13 +1600,13 @@
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="parentproductid" displayName="Parent" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="parentproductid" displayName="Parent" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
@@ -1617,55 +1618,55 @@
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="price" displayName="List Price" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="price" displayName="List Price" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="pricelevelid" displayName="Default Price List" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="pricelevelid" displayName="Default Price List" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="productnumber" displayName="Product ID" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="14" schemaName="lam_key_productnumber" displayName="lam_key_productnumber" parentSchemaName="product" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="productnumber" displayName="Product ID" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="productnumber" displayName="Product ID" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="quantitydecimal" displayName="Decimals Supported" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="quantitydecimal" displayName="Decimals Supported" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
@@ -1689,31 +1690,31 @@
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="standardcost" displayName="Standard Cost" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="standardcost" displayName="Standard Cost" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="statecode" displayName="Status" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="statecode" displayName="Status" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="subjectid" displayName="Subject" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
@@ -1759,13 +1760,13 @@
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="validfromdate" displayName="Valid From" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="2" schemaName="validtodate" displayName="Valid To" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
@@ -1783,79 +1784,79 @@
       </MissingDependency>
       <MissingDependency>
         <Required type="20" displayName="Field Service - Resource" solution="FieldService (8.8.0.88)" id="{dc08bfde-da92-e111-9d8c-000c2959f9b8}">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="Active Price Lists" displayName="Active Price Lists" parentSchemaName="pricelevel" parentDisplayName="Price List" solution="msdynce_ProductManagement (9.0.4.0066)" id="{2261e01b-b7e6-433a-8d6d-f1fd6ac9f70f}">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="Active Price Lists" displayName="Active Price Lists" parentSchemaName="pricelevel" parentDisplayName="Price List" solution="msdynce_ProductManagement (9.0.4.0066)" id="{2261e01b-b7e6-433a-8d6d-f1fd6ac9f70f}">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="Active Resource Bookings (Field Service Information)" displayName="Active Resource Bookings (Field Service Information)" parentSchemaName="bookableresourcebooking" parentDisplayName="Bookable Resource Booking" solution="FieldService (8.8.0.88)" id="{8af53d0e-07fe-49d4-bbba-ca524dd6551b}">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="Active Work Order Incidents" displayName="Active Work Order Incidents" parentSchemaName="msdyn_workorderincident" parentDisplayName="Work Order Incident" solution="FieldService (8.8.0.88)" id="{869d188f-6b03-4e54-bb63-ae4a11c0324f}">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="Active Work Order Service Tasks" displayName="Active Work Order Service Tasks" parentSchemaName="msdyn_workorderservicetask" parentDisplayName="Work Order Service Task" solution="FieldService (8.8.0.88)" id="{c9fd8f4d-8184-4ddb-a31a-89e66e8e710e}">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="All Product Relationships" displayName="All Product Relationships" parentSchemaName="productsubstitute" parentDisplayName="Product Relationship" solution="msdynce_ProductManagement (9.0.4.0066)" id="{400c861d-f355-42b2-9899-2b3196cbd71f}">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="All Product Relationships" displayName="All Product Relationships" parentSchemaName="productsubstitute" parentDisplayName="Product Relationship" solution="msdynce_ProductManagement (9.0.4.0066)" id="{400c861d-f355-42b2-9899-2b3196cbd71f}">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="Allow On Work Order Lookup" displayName="Allow On Work Order Lookup" parentSchemaName="msdyn_incidenttype" parentDisplayName="Incident Type" solution="FieldService (8.8.0.88)" id="{82e357fe-4361-e111-ac14-000c2959f9b8}">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="Extended Product Price List - Products" displayName="Extended Product Price List - Products" parentSchemaName="productpricelevel" parentDisplayName="Price List Item" solution="msdynce_ProductManagement (9.0.4.0066)" id="{19103072-cd05-42c7-b174-f981d33b8beb}">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="Extended Product Price List - Products" displayName="Extended Product Price List - Products" parentSchemaName="productpricelevel" parentDisplayName="Price List Item" solution="msdynce_ProductManagement (9.0.4.0066)" id="{19103072-cd05-42c7-b174-f981d33b8beb}">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="FSM Work Order Lookup View" displayName="FSM Work Order Lookup View" parentSchemaName="msdyn_workorder" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)" id="{c0c4fd32-f265-497d-bfae-546c88d5bb3b}">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="Price List Lookup View" displayName="Price List Lookup View" parentSchemaName="pricelevel" parentDisplayName="Price List" solution="msdynce_ProductManagement (9.0.4.0066)" id="{ee499892-35e1-4d07-a1b7-bb69fe9bfd42}">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
@@ -1865,98 +1866,102 @@
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="Product Association Associated View" displayName="Product Association Associated View" parentSchemaName="productassociation" parentDisplayName="Product Association" solution="msdynce_ProductManagement (9.0.4.0066)" id="{8f4f0419-a73a-4ac5-b59b-38fe04f21336}">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="Product Association Associated View" displayName="Product Association Associated View" parentSchemaName="productassociation" parentDisplayName="Product Association" solution="msdynce_ProductManagement (9.0.4.0066)" id="{8f4f0419-a73a-4ac5-b59b-38fe04f21336}">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="Product Family Lookup View" displayName="Product Family Lookup View" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)" id="{19d7f2e0-e427-40fb-85e8-53e7cef2b166}">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="Product Family Lookup View" displayName="Product Family Lookup View" parentSchemaName="product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)" id="{19d7f2e0-e427-40fb-85e8-53e7cef2b166}">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="Properties - Product Families" displayName="Properties - Product Families" parentSchemaName="dynamicproperty" parentDisplayName="Property" solution="msdynce_ProductManagement (9.0.4.0066)" id="{63abc191-f333-47e1-9f3f-ef1cbf8df1c0}">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="Properties - Product Families" displayName="Properties - Product Families" parentSchemaName="dynamicproperty" parentDisplayName="Property" solution="msdynce_ProductManagement (9.0.4.0066)" id="{63abc191-f333-47e1-9f3f-ef1cbf8df1c0}">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="Resource Booking View - Mobile" displayName="Resource Booking View - Mobile" parentSchemaName="bookableresourcebooking" parentDisplayName="Bookable Resource Booking" solution="FieldService (8.8.0.88)" id="{54398353-d05f-e611-8109-000d3a146973}">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="26" schemaName="Trade Lookup View" displayName="Trade Lookup View" parentSchemaName="msdyn_trade" parentDisplayName="Trade" solution="msdyn_FieldService_patch_update (8.8.151.223)" id="{78b832f0-d9b7-4405-a538-e6e111965ac7}">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+        <Required type="26" schemaName="Trade Lookup View" displayName="Trade Lookup View" parentSchemaName="msdyn_trade" parentDisplayName="Trade" solution="msdyn_FieldService_patch_update (8.8.152.27)" id="{78b832f0-d9b7-4405-a538-e6e111965ac7}">
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="Unit Group Units Lookup View" displayName="Unit Group Units Lookup View" parentSchemaName="uom" parentDisplayName="Unit" solution="msdynce_ProductManagement (9.0.4.0066)" id="{4da6f46b-3649-4d0e-b5d2-ccb590f4227d}">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="Unit Group Units Lookup View" displayName="Unit Group Units Lookup View" parentSchemaName="uom" parentDisplayName="Unit" solution="msdynce_ProductManagement (9.0.4.0066)" id="{4da6f46b-3649-4d0e-b5d2-ccb590f4227d}">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="Unit Groups Lookup View" displayName="Unit Groups Lookup View" parentSchemaName="uomschedule" parentDisplayName="Unit Group" solution="msdynce_ProductManagement (9.0.4.0066)" id="{2d013a3a-07cd-4163-8208-8e8e605492f4}">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="Unit Groups Lookup View" displayName="Unit Groups Lookup View" parentSchemaName="uomschedule" parentDisplayName="Unit Group" solution="msdynce_ProductManagement (9.0.4.0066)" id="{2d013a3a-07cd-4163-8208-8e8e605492f4}">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="Work Order Incident View - Mobile" displayName="Work Order Incident View - Mobile" parentSchemaName="msdyn_workorderincident" parentDisplayName="Work Order Incident" solution="FieldService (8.8.0.88)" id="{d96fe10b-d15f-e611-8109-000d3a146973}">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="Work Order Product View - Mobile" displayName="Work Order Product View - Mobile" parentSchemaName="msdyn_workorderproduct" parentDisplayName="Work Order Product" solution="FieldService (8.8.0.88)" id="{1a0a1153-375f-e611-8108-000d3a146973}">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="26" schemaName="Work Order Service View - Mobile" displayName="Work Order Service View - Mobile" parentSchemaName="msdyn_workorderservice" parentDisplayName="Work Order Service" solution="FieldService (8.8.0.88)" id="{c2e683ab-3d5f-e611-8108-000d3a146973}">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="59" schemaName="Incident Types by month" displayName="Incident Types by month" parentSchemaName="msdyn_workorderincident" parentDisplayName="Work Order Incident" solution="FieldService (8.8.0.88)" id="{7ccd620f-294e-e111-93b3-000c2959f9b8}">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
+        <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="60" displayName="Lam | Quick View | Tool configuration" parentDisplayName="Customer Asset" solution="Active" id="{0a42aea7-01f5-f111-a5ed-0022480b1ca1}" />
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
@@ -1967,14 +1972,38 @@
       </MissingDependency>
       <MissingDependency>
         <Required type="60" displayName="Product" parentDisplayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" solution="FieldService (8.8.0.88)" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
+        <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="hso_/html/fieldchange/notice.html" displayName="hso_/html/fieldchange/notice.html" solution="Active" />
+        <Dependent type="60" displayName="Information" parentDisplayName="Field Change" id="{5106c54c-4f44-4ca6-b460-4ae2b3892632}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="hso_/html/fieldchange/scope_customer.html" displayName="hso_/html/fieldchange/scope_customer.html" solution="Active" />
+        <Dependent type="60" displayName="Information" parentDisplayName="Field Change" id="{5106c54c-4f44-4ca6-b460-4ae2b3892632}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="hso_/html/workorder/debrief_results.html" displayName="hso_/html/workorder/debrief_results.html" solution="Active" />
+        <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="hso_/html/workorder/timelapse.html" displayName="hso_/html/workorder/timelapse.html" solution="Active" />
+        <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="hso_/scripts/fieldchange/s5x_fieldchange_form.js" displayName="hso_/scripts/fieldchange/s5x_fieldchange_form.js" solution="Active" />
+        <Dependent type="60" displayName="Information" parentDisplayName="Field Change" id="{5106c54c-4f44-4ca6-b460-4ae2b3892632}" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="hso_/scripts/workorder/s5x_workorder_form.js" displayName="hso_/scripts/workorder/s5x_workorder_form.js" solution="Active" />
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
@@ -2159,95 +2188,95 @@
       </MissingDependency>
       <MissingDependency>
         <Required type="61" schemaName="msdyn_/CFS/WorkOrder/WorkOrderForm.js" displayName="msdyn_/CFS/WorkOrder/WorkOrderForm.js" solution="ConnectedFieldService (1.8.53.0)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="61" schemaName="msdyn_/fps/Icons/Entity/SchedulerSetting.svg" displayName="msdyn_/fps/Icons/Entity/SchedulerSetting.svg" solution="MicrosoftDynamicsScheduling (3.12.0.448)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
-          <package appName="msdynce_CoreServiceScheduling" version="9.0.26103.2001">msdynce_CoreServiceSchedulingAnchor (9.0.26103.2001)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
+          <package appName="msdynce_CoreServiceScheduling" version="9.0.26113.1008">msdynce_CoreServiceSchedulingAnchor (9.0.26113.1008)</package>
         </Required>
         <Dependent type="62" schemaName="lam_demo_sitemap" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="61" schemaName="msdyn_/Icons/Entity/CustomerEquipment_16.png" displayName="msdyn_/Icons/Entity/CustomerEquipment_16.png" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="61" schemaName="msdyn_/Icons/Entity/CustomerEquipment_16.png" displayName="msdyn_/Icons/Entity/CustomerEquipment_16.png" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="1" schemaName="msdyn_customerasset" displayName="Customer Asset" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="61" schemaName="msdyn_/Icons/Entity/CustomerEquipment_32/_imgs/NavBar/Invisible.gif" displayName="msdyn_/Icons/Entity/CustomerEquipment_32/_imgs/NavBar/Invisible.gif" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="61" schemaName="msdyn_/Icons/Entity/CustomerEquipment_32/_imgs/NavBar/Invisible.gif" displayName="msdyn_/Icons/Entity/CustomerEquipment_32/_imgs/NavBar/Invisible.gif" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="1" schemaName="msdyn_customerasset" displayName="Customer Asset" />
       </MissingDependency>
       <MissingDependency>
         <Required type="61" schemaName="msdyn_/Icons/Entity/ServiceAgreement_16.png" displayName="msdyn_/Icons/Entity/ServiceAgreement_16.png" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="1" schemaName="msdyn_agreement" displayName="Agreement" />
       </MissingDependency>
       <MissingDependency>
         <Required type="61" schemaName="msdyn_/Icons/Entity/ServiceAgreement_32/_imgs/NavBar/Invisible.gif" displayName="msdyn_/Icons/Entity/ServiceAgreement_32/_imgs/NavBar/Invisible.gif" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="1" schemaName="msdyn_agreement" displayName="Agreement" />
       </MissingDependency>
       <MissingDependency>
         <Required type="61" schemaName="msdyn_/Icons/Entity/WorkOrder_16.png" displayName="msdyn_/Icons/Entity/WorkOrder_16.png" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="1" schemaName="msdyn_workorder" displayName="Work Order" />
       </MissingDependency>
       <MissingDependency>
         <Required type="61" schemaName="msdyn_/Icons/Entity/WorkOrder_32/_imgs/NavBar/Invisible.gif" displayName="msdyn_/Icons/Entity/WorkOrder_32/_imgs/NavBar/Invisible.gif" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="1" schemaName="msdyn_workorder" displayName="Work Order" />
       </MissingDependency>
       <MissingDependency>
         <Required type="61" schemaName="msdyn_/Icons/SVG/Agreement.svg" displayName="msdyn_/Icons/SVG/Agreement.svg" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="1" schemaName="msdyn_agreement" displayName="Agreement" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="61" schemaName="msdyn_/Icons/SVG/CustomerAssets.svg" displayName="msdyn_/Icons/SVG/CustomerAssets.svg" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="61" schemaName="msdyn_/Icons/SVG/CustomerAssets.svg" displayName="msdyn_/Icons/SVG/CustomerAssets.svg" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="1" schemaName="msdyn_customerasset" displayName="Customer Asset" />
       </MissingDependency>
       <MissingDependency>
         <Required type="61" schemaName="msdyn_/Icons/SVG/WorkOrders.svg" displayName="msdyn_/Icons/SVG/WorkOrders.svg" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="1" schemaName="msdyn_workorder" displayName="Work Order" />
       </MissingDependency>
       <MissingDependency>
         <Required type="61" schemaName="msdyn_/ProductsServices/ProductsServices.Library.js" displayName="msdyn_/ProductsServices/ProductsServices.Library.js" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="61" schemaName="msdyn_/Utils/FieldServiceTrial.js" displayName="msdyn_/Utils/FieldServiceTrial.js" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="61" schemaName="msdyn_/WorkOrder/WorkOrder.Library.js" displayName="msdyn_/WorkOrder/WorkOrder.Library.js" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="61" schemaName="msdyn_/WorkOrderServiceTask/WorkOrderServiceTask.js" displayName="msdyn_/WorkOrderServiceTask/WorkOrderServiceTask.js" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
@@ -2391,73 +2420,73 @@
       </MissingDependency>
       <MissingDependency>
         <Required type="61" schemaName="ProductManagement/_static/entities/product.js" displayName="ProductManagement/_static/entities/product.js" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
         <Required type="61" schemaName="ProductManagement/Product/Product_main_system_library.js" displayName="ProductManagement/Product/Product_main_system_library.js" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="66" schemaName="Microsoft.AddressInputUCI" displayName="Microsoft.AddressInputUCI" solution="BaseCustomControlsCore (9.0.2611.3005)">
-          <package appName="Base Custom Controls" version="9.0.2611.3005">BaseCustomControlsCore (9.0.2611.3005)</package>
+        <Required type="66" schemaName="Microsoft.AddressInputUCI" displayName="Microsoft.AddressInputUCI" solution="BaseCustomControlsCore (9.0.2612.2003)">
+          <package appName="Base Custom Controls" version="9.0.2612.2003">BaseCustomControlsCore (9.0.2612.2003)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="66" schemaName="MscrmControls.FieldControls.BarCodeScannerControl" displayName="MscrmControls.FieldControls.BarCodeScannerControl" solution="BaseCustomControlsCore (9.0.2611.3005)">
-          <package appName="Base Custom Controls" version="9.0.2611.3005">BaseCustomControlsCore (9.0.2611.3005)</package>
+        <Required type="66" schemaName="MscrmControls.FieldControls.BarCodeScannerControl" displayName="MscrmControls.FieldControls.BarCodeScannerControl" solution="BaseCustomControlsCore (9.0.2612.2003)">
+          <package appName="Base Custom Controls" version="9.0.2612.2003">BaseCustomControlsCore (9.0.2612.2003)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="66" schemaName="MscrmControls.FieldControls.ToggleControl" displayName="MscrmControls.FieldControls.ToggleControl" solution="BaseCustomControlsCore (9.0.2611.3005)">
-          <package appName="Base Custom Controls" version="9.0.2611.3005">BaseCustomControlsCore (9.0.2611.3005)</package>
+        <Required type="66" schemaName="MscrmControls.FieldControls.ToggleControl" displayName="MscrmControls.FieldControls.ToggleControl" solution="BaseCustomControlsCore (9.0.2612.2003)">
+          <package appName="Base Custom Controls" version="9.0.2612.2003">BaseCustomControlsCore (9.0.2612.2003)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="66" schemaName="MscrmControls.Map.MapControl" displayName="MscrmControls.Map.MapControl" solution="BaseCustomControlsCore (9.0.2611.3005)">
-          <package appName="Base Custom Controls" version="9.0.2611.3005">BaseCustomControlsCore (9.0.2611.3005)</package>
+        <Required type="66" schemaName="MscrmControls.Map.MapControl" displayName="MscrmControls.Map.MapControl" solution="BaseCustomControlsCore (9.0.2612.2003)">
+          <package appName="Base Custom Controls" version="9.0.2612.2003">BaseCustomControlsCore (9.0.2612.2003)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="66" schemaName="MscrmControls.RetrieveProperties.RetrievePropertiesControl" displayName="MscrmControls.RetrieveProperties.RetrievePropertiesControl" solution="msdynce_ProductManagementPatch (9.0.26112.10001)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+        <Required type="66" schemaName="MscrmControls.RetrieveProperties.RetrievePropertiesControl" displayName="MscrmControls.RetrieveProperties.RetrievePropertiesControl" solution="msdynce_ProductManagementPatch (9.0.26121.10001)">
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="PDS Product" parentDisplayName="Product" id="{7a91fa6b-6fff-ef11-bae2-000d3a319f57}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="66" schemaName="MscrmControls.RetrieveProperties.RetrievePropertiesControl" displayName="MscrmControls.RetrieveProperties.RetrievePropertiesControl" solution="msdynce_ProductManagementPatch (9.0.26112.10001)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+        <Required type="66" schemaName="MscrmControls.RetrieveProperties.RetrievePropertiesControl" displayName="MscrmControls.RetrieveProperties.RetrievePropertiesControl" solution="msdynce_ProductManagementPatch (9.0.26121.10001)">
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="60" displayName="Product" parentDisplayName="Product" id="{a640be62-63f6-4027-90d7-48c014a7c6f3}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="66" schemaName="msdyn_MscrmControls.FieldService.NotToExceed" displayName="msdyn_MscrmControls.FieldService.NotToExceed" solution="msdyn_FieldService_patch_update (8.8.151.223)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+        <Required type="66" schemaName="msdyn_MscrmControls.FieldService.NotToExceed" displayName="msdyn_MscrmControls.FieldService.NotToExceed" solution="msdyn_FieldService_patch_update (8.8.152.27)">
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="66" schemaName="msdyn_MscrmControls.ProductView.ProductView" displayName="msdyn_MscrmControls.ProductView.ProductView" solution="msdyn_FieldService_patch_update (8.8.151.223)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+        <Required type="66" schemaName="msdyn_MscrmControls.ProductView.ProductView" displayName="msdyn_MscrmControls.ProductView.ProductView" solution="msdyn_FieldService_patch_update (8.8.152.27)">
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="66" schemaName="msdyn_MscrmControls.ServiceTaskView.ServiceTaskView" displayName="msdyn_MscrmControls.ServiceTaskView.ServiceTaskView" solution="msdyn_FieldService_patch_update (8.8.151.223)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+        <Required type="66" schemaName="msdyn_MscrmControls.ServiceTaskView.ServiceTaskView" displayName="msdyn_MscrmControls.ServiceTaskView.ServiceTaskView" solution="msdyn_FieldService_patch_update (8.8.152.27)">
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="66" schemaName="msdyn_MscrmControls.ServiceView.ServiceView" displayName="msdyn_MscrmControls.ServiceView.ServiceView" solution="msdyn_FieldService_patch_update (8.8.151.223)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+        <Required type="66" schemaName="msdyn_MscrmControls.ServiceView.ServiceView" displayName="msdyn_MscrmControls.ServiceView.ServiceView" solution="msdyn_FieldService_patch_update (8.8.152.27)">
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="60" displayName="Work Order - Mobile" parentDisplayName="Work Order" id="{f25cecf6-2f00-4eab-aeef-d773af32e027}" />
       </MissingDependency>

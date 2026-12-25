@@ -26,9 +26,9 @@
             </column>
           </columns>
         </tab>
-        <tab name="details_tab" id="{9008acae-4b08-4be6-a5d3-aef9155a7f16}" IsUserDefined="0" ordinalvalue="3" solutionaction="Modified" />
-        <tab name="documents_sharepoint" id="{581F1058-2723-4ECA-9D4B-3EB7800EFF85}" IsUserDefined="0" locklevel="0" showlabel="true" expanded="true" ordinalvalue="4" solutionaction="Modified" />
-        <tab name="tab_communication" id="{d78572bd-8682-9d9b-382e-151817834950}" IsUserDefined="0" visible="false" locklevel="0" showlabel="true" contenttype="singleComponent" expanded="true" ordinalvalue="5" solutionaction="Modified" />
+        <tab name="details_tab" id="{9008acae-4b08-4be6-a5d3-aef9155a7f16}" IsUserDefined="0" ordinalvalue="4" solutionaction="Modified" />
+        <tab name="documents_sharepoint" id="{581F1058-2723-4ECA-9D4B-3EB7800EFF85}" IsUserDefined="0" locklevel="0" showlabel="true" expanded="true" ordinalvalue="5" solutionaction="Modified" />
+        <tab name="tab_communication" id="{d78572bd-8682-9d9b-382e-151817834950}" IsUserDefined="0" visible="false" locklevel="0" showlabel="true" contenttype="singleComponent" expanded="true" ordinalvalue="6" solutionaction="Modified" />
         <tab name="lam_ltab_story" verticallayout="true" id="{dad3c266-e6b0-5cde-bee7-d53366752d43}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="0" solutionaction="Added">
           <labels>
             <label description="Story" languagecode="1033" />
@@ -240,7 +240,116 @@
             </column>
           </columns>
         </tab>
-        <tab name="dealpkg_lead" verticallayout="true" id="{93429db9-dc08-5411-b0a8-6fa9e7590858}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="6" solutionaction="Added">
+        <tab name="lam_ltab_partners" verticallayout="true" id="{362af562-452d-5a57-b40d-772044701ae6}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="3" solutionaction="Added">
+          <labels>
+            <label description="Partner Functions" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="50%" id="0">
+              <sections>
+                <section name="lam_lsec_legalpartners" showlabel="true" showbar="false" id="{3af6d15b-e5ed-5641-8653-e612c2c32342}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Sold-To / Bill-To / Payer (MDM Request)" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{7212b8d0-b430-5db3-8027-66ea57d78aae}" showlabel="true" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Sold-To / Bill-To / Payer" languagecode="1033" />
+                        </labels>
+                        <control id="address1_name_lam" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="address1_name" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{74399442-d29c-54f9-8e15-57a3d4042a0f}" showlabel="true" locklevel="0" ordinalvalue="10001">
+                        <labels>
+                          <label description="Legal / Billing Street" languagecode="1033" />
+                        </labels>
+                        <control id="address1_line1_lam" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="address1_line1" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{e16a5d15-541e-5677-8db5-cf8170fc956e}" showlabel="true" locklevel="0" ordinalvalue="10002">
+                        <labels>
+                          <label description="Legal / Billing City" languagecode="1033" />
+                        </labels>
+                        <control id="address1_city_lam" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="address1_city" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{e9ee21e3-9fd4-539d-a5b5-f2437b5c9f79}" showlabel="true" locklevel="0" ordinalvalue="10003">
+                        <labels>
+                          <label description="Legal / Billing Postal Code" languagecode="1033" />
+                        </labels>
+                        <control id="address1_postalcode_lam" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="address1_postalcode" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8eba7e1c-ad75-545c-bf30-e4b7d8f282ca}" showlabel="true" locklevel="0" ordinalvalue="10004">
+                        <labels>
+                          <label description="Partner Functions / Request Notes" languagecode="1033" />
+                        </labels>
+                        <control id="description_lam" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="description" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="50%" id="1">
+              <sections>
+                <section name="lam_lsec_shippartner" showlabel="true" showbar="false" id="{d9931921-00b3-5e03-87ad-8fd9c965f192}" IsUserDefined="0" columns="1" labelwidth="115" celllabelalignment="Left" celllabelposition="Left" locklevel="0" ordinalvalue="0">
+                  <labels>
+                    <label description="Ship-To (MDM Request)" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{e0067b48-aa5a-54bf-a0d1-13a5673e8fdf}" showlabel="true" locklevel="0" ordinalvalue="10000">
+                        <labels>
+                          <label description="Ship-To / Fab Reference" languagecode="1033" />
+                        </labels>
+                        <control id="address2_name_lam" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="address2_name" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{7e68212b-dffc-5e9f-a0f7-0982c4054a95}" showlabel="true" locklevel="0" ordinalvalue="10001">
+                        <labels>
+                          <label description="Ship-To Street" languagecode="1033" />
+                        </labels>
+                        <control id="address2_line1_lam" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="address2_line1" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{3c9dc9f0-a367-5721-82d0-133c3134dd0b}" showlabel="true" locklevel="0" ordinalvalue="10002">
+                        <labels>
+                          <label description="Ship-To City" languagecode="1033" />
+                        </labels>
+                        <control id="address2_city_lam" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="address2_city" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{1197316a-08b9-5d3b-92f4-155ac7b12948}" showlabel="true" locklevel="0" ordinalvalue="10003">
+                        <labels>
+                          <label description="Ship-To Postal Code" languagecode="1033" />
+                        </labels>
+                        <control id="address2_postalcode_lam" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="address2_postalcode" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{2b5c9054-c4cf-50ef-be0c-135cc015f212}" showlabel="true" locklevel="0" ordinalvalue="10004">
+                        <labels>
+                          <label description="Ship-To Country" languagecode="1033" />
+                        </labels>
+                        <control id="address2_country_lam" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="address2_country" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+        <tab name="dealpkg_lead" verticallayout="true" id="{93429db9-dc08-5411-b0a8-6fa9e7590858}" IsUserDefined="0" expanded="true" locklevel="0" showlabel="true" ordinalvalue="7" solutionaction="Added">
           <labels>
             <label description="Prospect slot" languagecode="1033" />
           </labels>

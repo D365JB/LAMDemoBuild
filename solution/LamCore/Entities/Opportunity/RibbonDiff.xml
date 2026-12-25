@@ -3,7 +3,7 @@
   <CustomActions>
     <CustomAction Id="exp.Experlogix.opportunity.form.MainGroup.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Groups._children">
       <CommandUIDefinition>
-        <Group Command="Experlogix.opportunity.form.MainGroup.Command" Description="$LocLabels:Experlogix.opportunity.form.MainGroup.Title" Id="Experlogix.opportunity.form.MainGroup" Sequence="10" Template="Mscrm.Templates.Flexible2" Title="$LocLabels:Experlogix.opportunity.form.MainGroup.Title">
+        <Group Command="Experlogix.opportunity.form.MainGroup.Command" Description="$LocLabels:Experlogix.opportunity.form.MainGroup.Title" Id="Experlogix.opportunity.form.MainGroup" Sequence="20" Template="Mscrm.Templates.Flexible2" Title="$LocLabels:Experlogix.opportunity.form.MainGroup.Title">
           <Controls Id="Experlogix.opportunity.form.MainGroup.Controls">
             <Button Id="Experlogix.opportunity.form.MainGroup.ConfigureLink" Command="Experlogix.opportunity.form.ConfigureLink" Sequence="10" Alt="$LocLabels:Experlogix.opportunity.form.MainGroup.ConfigureLink.Alt" LabelText="$LocLabels:Experlogix.opportunity.form.MainGroup.ConfigureLink.LabelText" TemplateAlias="o1" Image16by16="$webresource:exp_ConfigureIcon16_2013" Image32by32="$webresource:exp_ConfigureIcon32_2013" ModernImage="$webresource:exp_ConfigureIcon.svg" ToolTipDescription="$LocLabels:Experlogix.opportunity.form.MainGroup.ConfigureLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.opportunity.form.MainGroup.ConfigureLink.ToolTipTitle" />
             <Button Id="Experlogix.opportunity.form.MainGroup.CopyLink" Command="Experlogix.opportunity.form.CopyLink" Sequence="20" Alt="$LocLabels:Experlogix.opportunity.form.MainGroup.CopyLink.Alt" LabelText="$LocLabels:Experlogix.opportunity.form.MainGroup.CopyLink.LabelText" TemplateAlias="o2" Image16by16="$webresource:exp_CopyIcon16_2013" Image32by32="$webresource:exp_CopyIcon32_2013" ModernImage="$webresource:exp_CopyIcon.svg" ToolTipDescription="$LocLabels:Experlogix.opportunity.form.MainGroup.CopyLink.ToolTipDescription" ToolTipTitle="$LocLabels:Experlogix.opportunity.form.MainGroup.CopyLink.ToolTipTitle" />
@@ -37,39 +37,44 @@
         <MaxSize Id="Experlogix.opportunity.grid.MainGroup.MaxSize.MaxSize" GroupId="Experlogix.opportunity.grid.MainGroup" Sequence="31" Size="LargeMedium" />
       </CommandUIDefinition>
     </CustomAction>
-    <CustomAction Id="lam.opportunity.CreateTransactions.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Save.Controls._children" Sequence="5">
+    <CustomAction Id="lam.opportunity.AddRecommendedServices.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Save.Controls._children" Sequence="5">
       <CommandUIDefinition>
-        <Button Id="lam.opportunity.CreateTransactions.Button" Command="lam.opportunity.CreateTransactions.Command" LabelText="$LocLabels:lam.opportunity.CreateTransactions.Label" ToolTipTitle="$LocLabels:lam.opportunity.CreateTransactions.Label" ToolTipDescription="$LocLabels:lam.opportunity.CreateTransactions.Tip" ModernImage="New" TemplateAlias="o1" Sequence="5" />
+        <Button Id="lam.opportunity.AddRecommendedServices.Button" Command="lam.opportunity.AddRecommendedServices.Command" LabelText="$LocLabels:lam.opportunity.AddRecommendedServices.Label" ToolTipTitle="$LocLabels:lam.opportunity.AddRecommendedServices.Label" ToolTipDescription="$LocLabels:lam.opportunity.AddRecommendedServices.Tip" ModernImage="Add" TemplateAlias="o1" Sequence="5" />
       </CommandUIDefinition>
     </CustomAction>
-    <CustomAction Id="lam.opportunity.GetCost.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Save.Controls._children" Sequence="7">
+    <CustomAction Id="lam.opportunity.CreateTransactions.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Save.Controls._children" Sequence="6">
       <CommandUIDefinition>
-        <Button Id="lam.opportunity.GetCost.Button" Command="lam.opportunity.GetCost.Command" LabelText="$LocLabels:lam.opportunity.GetCost.Label" ToolTipTitle="$LocLabels:lam.opportunity.GetCost.Label" ToolTipDescription="$LocLabels:lam.opportunity.GetCost.Tip" ModernImage="Refresh" TemplateAlias="o1" Sequence="7" />
+        <Button Id="lam.opportunity.CreateTransactions.Button" Command="lam.opportunity.CreateTransactions.Command" LabelText="$LocLabels:lam.opportunity.CreateTransactions.Label" ToolTipTitle="$LocLabels:lam.opportunity.CreateTransactions.Label" ToolTipDescription="$LocLabels:lam.opportunity.CreateTransactions.Tip" ModernImage="New" TemplateAlias="o1" Sequence="6" />
       </CommandUIDefinition>
     </CustomAction>
-    <CustomAction Id="lam.opportunity.RequestSlot.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Save.Controls._children" Sequence="6">
+    <CustomAction Id="lam.opportunity.GetCost.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Save.Controls._children" Sequence="8">
       <CommandUIDefinition>
-        <Button Id="lam.opportunity.RequestSlot.Button" Command="lam.opportunity.RequestSlot.Command" LabelText="$LocLabels:lam.opportunity.RequestSlot.Label" ToolTipTitle="$LocLabels:lam.opportunity.RequestSlot.Label" ToolTipDescription="$LocLabels:lam.opportunity.RequestSlot.Tip" ModernImage="CalendarDays" TemplateAlias="o1" Sequence="6" />
+        <Button Id="lam.opportunity.GetCost.Button" Command="lam.opportunity.GetCost.Command" LabelText="$LocLabels:lam.opportunity.GetCost.Label" ToolTipTitle="$LocLabels:lam.opportunity.GetCost.Label" ToolTipDescription="$LocLabels:lam.opportunity.GetCost.Tip" ModernImage="Refresh" TemplateAlias="o1" Sequence="8" />
       </CommandUIDefinition>
     </CustomAction>
-    <CustomAction Id="lam.opportunity.S2DealRules.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Save.Controls._children" Sequence="9">
+    <CustomAction Id="lam.opportunity.RequestSlot.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Save.Controls._children" Sequence="7">
       <CommandUIDefinition>
-        <Button Id="lam.opportunity.S2DealRules.Button" Command="lam.opportunity.S2DealRules.Command" LabelText="$LocLabels:lam.opportunity.S2DealRules.Label" ToolTipTitle="$LocLabels:lam.opportunity.S2DealRules.Label" ToolTipDescription="$LocLabels:lam.opportunity.S2DealRules.Tip" ModernImage="CheckList" TemplateAlias="o1" Sequence="9" />
+        <Button Id="lam.opportunity.RequestSlot.Button" Command="lam.opportunity.RequestSlot.Command" LabelText="$LocLabels:lam.opportunity.RequestSlot.Label" ToolTipTitle="$LocLabels:lam.opportunity.RequestSlot.Label" ToolTipDescription="$LocLabels:lam.opportunity.RequestSlot.Tip" ModernImage="CalendarDays" TemplateAlias="o1" Sequence="7" />
       </CommandUIDefinition>
     </CustomAction>
-    <CustomAction Id="lam.opportunity.S2Measures.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Save.Controls._children" Sequence="11">
+    <CustomAction Id="lam.opportunity.S2DealRules.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Save.Controls._children" Sequence="10">
       <CommandUIDefinition>
-        <Button Id="lam.opportunity.S2Measures.Button" Command="lam.opportunity.S2Measures.Command" LabelText="$LocLabels:lam.opportunity.S2Measures.Label" ToolTipTitle="$LocLabels:lam.opportunity.S2Measures.Label" ToolTipDescription="$LocLabels:lam.opportunity.S2Measures.Tip" ModernImage="Settings" TemplateAlias="o1" Sequence="11" />
+        <Button Id="lam.opportunity.S2DealRules.Button" Command="lam.opportunity.S2DealRules.Command" LabelText="$LocLabels:lam.opportunity.S2DealRules.Label" ToolTipTitle="$LocLabels:lam.opportunity.S2DealRules.Label" ToolTipDescription="$LocLabels:lam.opportunity.S2DealRules.Tip" ModernImage="CheckList" TemplateAlias="o1" Sequence="10" />
       </CommandUIDefinition>
     </CustomAction>
-    <CustomAction Id="lam.opportunity.S2NetToolReq.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Save.Controls._children" Sequence="10">
+    <CustomAction Id="lam.opportunity.S2Measures.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Save.Controls._children" Sequence="12">
       <CommandUIDefinition>
-        <Button Id="lam.opportunity.S2NetToolReq.Button" Command="lam.opportunity.S2NetToolReq.Command" LabelText="$LocLabels:lam.opportunity.S2NetToolReq.Label" ToolTipTitle="$LocLabels:lam.opportunity.S2NetToolReq.Label" ToolTipDescription="$LocLabels:lam.opportunity.S2NetToolReq.Tip" ModernImage="CalendarDays" TemplateAlias="o1" Sequence="10" />
+        <Button Id="lam.opportunity.S2Measures.Button" Command="lam.opportunity.S2Measures.Command" LabelText="$LocLabels:lam.opportunity.S2Measures.Label" ToolTipTitle="$LocLabels:lam.opportunity.S2Measures.Label" ToolTipDescription="$LocLabels:lam.opportunity.S2Measures.Tip" ModernImage="Settings" TemplateAlias="o1" Sequence="12" />
       </CommandUIDefinition>
     </CustomAction>
-    <CustomAction Id="lam.opportunity.SubmitDeal.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Save.Controls._children" Sequence="8">
+    <CustomAction Id="lam.opportunity.S2NetToolReq.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Save.Controls._children" Sequence="11">
       <CommandUIDefinition>
-        <Button Id="lam.opportunity.SubmitDeal.Button" Command="lam.opportunity.SubmitDeal.Command" LabelText="$LocLabels:lam.opportunity.SubmitDeal.Label" ToolTipTitle="$LocLabels:lam.opportunity.SubmitDeal.Label" ToolTipDescription="$LocLabels:lam.opportunity.SubmitDeal.Tip" ModernImage="Send" TemplateAlias="o1" Sequence="8" />
+        <Button Id="lam.opportunity.S2NetToolReq.Button" Command="lam.opportunity.S2NetToolReq.Command" LabelText="$LocLabels:lam.opportunity.S2NetToolReq.Label" ToolTipTitle="$LocLabels:lam.opportunity.S2NetToolReq.Label" ToolTipDescription="$LocLabels:lam.opportunity.S2NetToolReq.Tip" ModernImage="CalendarDays" TemplateAlias="o1" Sequence="11" />
+      </CommandUIDefinition>
+    </CustomAction>
+    <CustomAction Id="lam.opportunity.SubmitDeal.CustomAction" Location="Mscrm.Form.opportunity.MainTab.Save.Controls._children" Sequence="9">
+      <CommandUIDefinition>
+        <Button Id="lam.opportunity.SubmitDeal.Button" Command="lam.opportunity.SubmitDeal.Command" LabelText="$LocLabels:lam.opportunity.SubmitDeal.Label" ToolTipTitle="$LocLabels:lam.opportunity.SubmitDeal.Label" ToolTipDescription="$LocLabels:lam.opportunity.SubmitDeal.Tip" ModernImage="Send" TemplateAlias="o1" Sequence="9" />
       </CommandUIDefinition>
     </CustomAction>
   </CustomActions>
@@ -267,6 +272,17 @@
         </JavaScriptFunction>
       </Actions>
     </CommandDefinition>
+    <CommandDefinition Id="lam.opportunity.AddRecommendedServices.Command">
+      <EnableRules>
+        <EnableRule Id="lam.opportunity.AddRecommendedServices.EnableRule" />
+      </EnableRules>
+      <DisplayRules />
+      <Actions>
+        <JavaScriptFunction Library="$webresource:lam_/scripts/opportunity.js" FunctionName="Lam.Opportunity.openRecommendedServices">
+          <CrmParameter Value="PrimaryControl" />
+        </JavaScriptFunction>
+      </Actions>
+    </CommandDefinition>
     <CommandDefinition Id="lam.opportunity.CreateTransactions.Command">
       <EnableRules>
         <EnableRule Id="lam.opportunity.CreateTransactions.EnableRule" />
@@ -355,6 +371,11 @@
     <EnableRules>
       <EnableRule Id="Experlogix.opportunity.grid.OneSelected.EnableRule">
         <SelectionCountRule AppliesTo="SelectedEntity" Maximum="1" Minimum="1" />
+      </EnableRule>
+      <EnableRule Id="lam.opportunity.AddRecommendedServices.EnableRule">
+        <CustomRule Library="$webresource:lam_/scripts/opportunity.js" FunctionName="Lam.Opportunity.canAddRecommendedServices" Default="false">
+          <CrmParameter Value="PrimaryControl" />
+        </CustomRule>
       </EnableRule>
       <EnableRule Id="lam.opportunity.CreateTransactions.EnableRule">
         <CustomRule Library="$webresource:lam_/scripts/opportunity.js" FunctionName="Lam.Opportunity.isStrategic" Default="false">
@@ -642,6 +663,16 @@
     <LocLabel Id="Experlogix.opportunity.grid.MainGroup.Title">
       <Titles>
         <Title description="Experlogix" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.opportunity.AddRecommendedServices.Label">
+      <Titles>
+        <Title description="Add recommended services" languagecode="1033" />
+      </Titles>
+    </LocLabel>
+    <LocLabel Id="lam.opportunity.AddRecommendedServices.Tip">
+      <Titles>
+        <Title description="Open the dedicated recommended-services view for opportunity 90008." languagecode="1033" />
       </Titles>
     </LocLabel>
     <LocLabel Id="lam.opportunity.CreateTransactions.Label">

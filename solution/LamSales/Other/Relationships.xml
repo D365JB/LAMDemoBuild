@@ -1,6 +1,8 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <EntityRelationships xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <EntityRelationship Name="bpf_opportunity_lam_dealprocess" />
+  <EntityRelationship Name="bpf_opportunity_lam_servicesstrategicprocess" />
+  <EntityRelationship Name="bpf_opportunity_lam_servicestransactionprocess" />
   <EntityRelationship Name="bpf_opportunity_lam_strategicopportunityprocess" />
   <EntityRelationship Name="bpf_opportunity_lam_transactionopportunityprocess" />
   <EntityRelationship Name="business_unit_lam_agentaction" />
@@ -36,6 +38,7 @@
   <EntityRelationship Name="lam_integrationlog_slotrequest" />
   <EntityRelationship Name="lam_integrationlog_warrantyclaim" />
   <EntityRelationship Name="lam_integrationlog_workorder" />
+  <EntityRelationship Name="lam_msdyn_workorder_incident" />
   <EntityRelationship Name="lam_opportunity_package" />
   <EntityRelationship Name="lam_quote_priorquote" />
   <EntityRelationship Name="lam_quotedetail_lineopportunity" />
@@ -74,6 +77,14 @@
   <EntityRelationship Name="lk_lam_ibchangereview_modifiedby" />
   <EntityRelationship Name="lk_lam_integrationlog_createdby" />
   <EntityRelationship Name="lk_lam_integrationlog_modifiedby" />
+  <EntityRelationship Name="lk_lam_servicesstrategicprocess_activestageid" />
+  <EntityRelationship Name="lk_lam_servicesstrategicprocess_createdby" />
+  <EntityRelationship Name="lk_lam_servicesstrategicprocess_modifiedby" />
+  <EntityRelationship Name="lk_lam_servicesstrategicprocess_processid" />
+  <EntityRelationship Name="lk_lam_servicestransactionprocess_activestageid" />
+  <EntityRelationship Name="lk_lam_servicestransactionprocess_createdby" />
+  <EntityRelationship Name="lk_lam_servicestransactionprocess_modifiedby" />
+  <EntityRelationship Name="lk_lam_servicestransactionprocess_processid" />
   <EntityRelationship Name="lk_lam_shipment_createdby" />
   <EntityRelationship Name="lk_lam_shipment_modifiedby" />
   <EntityRelationship Name="lk_lam_sparesconfig_createdby" />
@@ -96,6 +107,8 @@
   <EntityRelationship Name="lk_lam_wocharge_modifiedby" />
   <EntityRelationship Name="organization_lam_dealprocess" />
   <EntityRelationship Name="organization_lam_integrationlog" />
+  <EntityRelationship Name="organization_lam_servicesstrategicprocess" />
+  <EntityRelationship Name="organization_lam_servicestransactionprocess" />
   <EntityRelationship Name="organization_lam_sparesconfig" />
   <EntityRelationship Name="organization_lam_strategicopportunityprocess" />
   <EntityRelationship Name="organization_lam_transactionopportunityprocess" />

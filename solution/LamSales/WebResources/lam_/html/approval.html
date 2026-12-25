@@ -60,7 +60,7 @@
     border-top: 1px solid var(--line); padding: 12px 24px 14px; }
   .bar textarea { min-height: 42px; height: 42px; font-size: 13px; transition: height .2s ease; }
   .bar textarea:focus { height: 72px; }
-  .bar .acts { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .bar .acts { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
   .bar .hint { flex: 1; min-width: 0; font-size: 11.5px; color: var(--ink3); display: flex; align-items: center; gap: 6px; }
   .lk-btn.reject { color: var(--bad); border-color: #f1c4c8; }
   .lk-btn.reject:hover { background: var(--bad-tint); }
@@ -86,6 +86,7 @@
     <div class="hint"><span data-icon="teams" data-size="14"></span><span id="hint">Also in Teams &amp; Outlook &middot; first answer wins</span></div>
     <button class="lk-btn reject lg" id="no"><span data-icon="x" data-size="15"></span> Reject</button>
     <button class="lk-btn approve lg" id="yes"><span data-icon="check" data-size="15"></span> Approve <kbd style="margin-left:4px;background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35);color:#fff">Ctrl&#8629;</kbd></button>
+    <button class="lk-btn lg" id="all" title="Demo shortcut: records an approval for each remaining role using the normal decision workflow">Approve all roles (Demo)</button>
   </div>
 </div>
 
@@ -118,7 +119,9 @@
         " and lam_system eq 520000013 and lam_operation eq 'RequestApproval'&$orderby=createdon desc&$top=20")
     ]).then(function (r) {
       opp = r[0]; logs = r[1]; snap = parse(opp.lam_approvalsnapshot); snap.roles = snap.roles || {};
-      pending = opp.lam_dealstatus === 520000001 ? logs.filter(function (l) { return l.lam_logstatus !== 520000004; })[0] : null;
+      pending = opp.lam_dealstatus === 520000001 ? logs.filter(function (l) {
+        return l.lam_logstatus !== 520000004 && parse(l.lam_request).role === (snap.pending || [])[0];
+      })[0] : null;
       render();
     });
   }
@@ -190,6 +193,7 @@
   }
 
   function render() {
+    if (busy) { return; }
     LK.$("#root").innerHTML = header() + route() + (pending ? ask() : history());
     LK.$("#bar").style.display = pending ? "" : "none";
     if (pending) {
@@ -198,23 +202,69 @@
     }
   }
 
+  function recordDecision(target, role, outcome, who, comments, demo) {
+    return X().WebApi.createRecord("lam_integrationlog", {
+      lam_name: demo ? "Deal approval decision (D365 Demo)" : "Deal approval decision (D365)", lam_system: 520000013, lam_operation: "Decide", lam_direction: 520000000,
+      lam_logstatus: 520000000, lam_retrycount: 0, "lam_opportunity@odata.bind": "/opportunities(" + oid + ")",
+      lam_request: JSON.stringify({ requestLogId: target, outcome: outcome, comments: comments, responder: who, role: role }),
+      lam_businessstate: (demo ? "Demo approval" : outcome) + " submitted in D365 by " + who + " (" + role + ")."
+    }).then(function (r) { return poll(r.id, Date.now()); });
+  }
+
   function decide(outcome) {
     if (busy || !pending) { return; }
+    var rq = parse(pending.lam_request), who = me(), comments = LK.$("#cmt").value || "";
     busy = true;
-    var rq = parse(pending.lam_request), who = me();
     LK.$("#bar").innerHTML = '<div class="busy"><i></i>Recording your ' + (outcome === "Approve" ? "approval" : "rejection") + " and routing the deal\u2026</div>";
-    X().WebApi.createRecord("lam_integrationlog", {
-      lam_name: "Deal approval decision (D365)", lam_system: 520000013, lam_operation: "Decide", lam_direction: 520000000,
-      lam_logstatus: 520000000, lam_retrycount: 0, "lam_opportunity@odata.bind": "/opportunities(" + oid + ")",
-      lam_request: JSON.stringify({ requestLogId: pending.lam_integrationlogid, outcome: outcome, comments: LK.$("#cmt").value || "", responder: who, role: rq.role }),
-      lam_businessstate: outcome + " submitted in D365 by " + who + " (" + rq.role + ")."
-    }).then(function (r) { return poll(r.id, Date.now()); }).then(function (log) {
+    recordDecision(pending.lam_integrationlogid, rq.role, outcome, who, comments, false).then(function (log) {
       if (log.lam_httpstatus === 409) { return load().then(function () { resetBar(); LK.toast("Already answered in Teams - the card is up to date."); }); }
-      return new Promise(function (res) { setTimeout(res, 1200); }).then(load).then(function () { done(outcome, rq.role); });
+      if (log.lam_logstatus === 520000002) { throw new Error(log.lam_businessstate || "Could not record the decision"); }
+      return load().then(function () { done(outcome, rq.role); });
     }).catch(function (e) {
       LK.toast(e.message || "Could not record the decision", 5000);
-      return load().catch(function () { /* keep the last view */ }).then(function () {
-        if (pending) { resetBar(); } else { done(outcome, rq.role); }
+      return load().then(resetBar, function (refreshError) {
+        busy = false;
+        LK.$("#bar").style.display = "none";
+        LK.$("#root").innerHTML = '<div class="lk-empty">' + esc(refreshError.message || "Could not refresh the approval. Reopen this card before trying again.") + "</div>";
+      });
+    });
+  }
+
+  function approveAll() {
+    if (busy || !pending) { return; }
+    var roles = (snap.pending || []).slice(), seen = [], who = me();
+    var comments = "[Demo: approve all roles]" + (LK.$("#cmt").value ? " " + LK.$("#cmt").value : "");
+    busy = true;
+    LK.$("#bar").innerHTML = '<div class="busy"><i></i>Demo: approving remaining roles in order\u2026</div>';
+    function advance(started) {
+      return load().then(function () {
+        if (opp.lam_dealstatus === 520000002 && !(snap.pending || []).length) { done("Approve", "All remaining roles (Demo)"); return; }
+        if (opp.lam_dealstatus !== 520000001 || (snap.pending || []).some(function (role) { return roles.indexOf(role) < 0; })) {
+          throw new Error("The approval route changed. Review the current deal before approving more roles.");
+        }
+        if (!pending || seen.indexOf(pending.lam_integrationlogid) >= 0) {
+          if (Date.now() - started > 30000) { throw new Error("The next approval is still processing. Reopen or refresh the card before continuing."); }
+          return new Promise(function (resolve) { setTimeout(resolve, 750); }).then(function () { return advance(started); });
+        }
+        var target = pending.lam_integrationlogid, role = parse(pending.lam_request).role;
+        if (seen.length >= roles.length) { throw new Error("The approval route restarted. Review the current deal before continuing."); }
+        seen.push(target);
+        LK.$("#bar").innerHTML = '<div class="busy"><i></i>Demo: approving ' + esc(role) + " (" + seen.length + " of " + roles.length + ")\u2026</div>";
+        return recordDecision(target, role, "Approve", who, comments, true).then(function (log) {
+          if (log.lam_logstatus === 520000002) { throw new Error(log.lam_businessstate || "Could not record the demo approval"); }
+          if (log.lam_httpstatus && log.lam_httpstatus !== 200 && log.lam_httpstatus !== 409) {
+            throw new Error(log.lam_businessstate || "Unexpected demo approval response");
+          }
+          return advance(Date.now());
+        });
+      });
+    }
+    return advance(Date.now()).catch(function (e) {
+      LK.toast("Demo approval stopped: " + e.message + " Earlier completed approvals are retained.", 6000);
+      return load().then(resetBar, function (refreshError) {
+        busy = false;
+        LK.$("#bar").style.display = "none";
+        LK.$("#root").innerHTML = '<div class="lk-empty">' + esc(refreshError.message || "Could not refresh the approval. Reopen this card before trying again.") + "</div>";
       });
     });
   }
@@ -232,7 +282,7 @@
     return X().WebApi.retrieveRecord("lam_integrationlog", id, "?$select=lam_logstatus,lam_httpstatus,lam_businessstate").then(function (l) {
       if (l.lam_logstatus === 520000004 || l.lam_logstatus === 520000002) { return l; }
       if (Date.now() - t0 > 30000) { throw new Error("The decision is still processing. Try again in a moment, or approve in Teams."); }
-      return new Promise(function (res) { setTimeout(res, 1500); }).then(function () { return poll(id, t0); });
+      return new Promise(function (res) { setTimeout(res, 750); }).then(function () { return poll(id, t0); });
     });
   }
 
@@ -245,7 +295,7 @@
     LK.$("#bar").style.display = "none";
     LK.$("#root").innerHTML = header() + route() + '<div class="done-view"><div class="lk-check' + (ok ? "" : " bad") + '">' + LK.icon(ok ? "check" : "x", { size: 34 }) +
       "</div><h2>" + esc(title) + "</h2><p>" + esc(line) + '</p><div class="lk-row" style="justify-content:center;margin-top:20px">' +
-      '<button class="lk-btn" id="hist">Show history</button><button class="lk-btn primary" id="close">Done</button></div></div>';
+      '<button class="lk-btn" id="hist">' + (pending ? "Review next approval" : "Show history") + '</button><button class="lk-btn primary" id="close">Done</button></div></div>';
     LK.$("#close").onclick = LK.closeDialog;
     LK.$("#hist").onclick = function () { resetBar(); };
     LK.$("#root").setAttribute("data-role", role);
@@ -256,6 +306,7 @@
   var BAR = LK.$("#bar").innerHTML;
   function bindBar() {
     LK.$("#yes").onclick = function () { decide("Approve"); };
+    LK.$("#all").onclick = approveAll;
     LK.$("#no").onclick = function () {
       if (!LK.$("#cmt").value.trim()) { LK.$("#cmt").focus(); LK.$("#cmt").placeholder = "Tell the deal team why (required to reject)"; LK.toast("Add a reason so the deal team can rework it"); return; }
       decide("Reject");

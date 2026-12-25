@@ -15,7 +15,7 @@
                   <rows>
                     <row>
                       <cell id="{b12ab246-d373-4565-ac0b-3c131bffb5d6}" showlabel="false" locklevel="0" labelid="{db12326b-8722-4570-9070-9df10cebd2b2}" ordinalvalue="10002">
-                        <control id="msdyn_mapcontrol" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="msdyn_mapcontrol" disabled="false" uniqueid="{8B67AE03-1701-54D2-09BE-35295876CA8A}" solutionaction="Modified" />
+                        <control id="msdyn_mapcontrol" classid="{F9A8A302-114E-466A-B582-6771B2AE0D92}" datafieldname="msdyn_mapcontrol" disabled="false" uniqueid="{8b67ae03-1701-54d2-09be-35295876ca8a}" />
                       </cell>
                     </row>
                   </rows>
@@ -308,7 +308,7 @@
         </tab>
       </tabs>
       <controlDescriptions>
-        <controlDescription forControl="{8B67AE03-1701-54D2-09BE-35295876CA8A}" solutionaction="Modified">
+        <controlDescription forControl="{8b67ae03-1701-54d2-09be-35295876ca8a}" solutionaction="Modified">
           <customControl id="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}">
             <parameters>
               <datafieldname>msdyn_mapcontrol</datafieldname>

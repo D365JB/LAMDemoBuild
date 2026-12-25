@@ -14,6 +14,11 @@
         <Titles>
           <Title LCID="1033" Title="Home" />
         </Titles>
+        <SubArea Id="lam_sa_presenter" VectorIcon="$webresource:msft_/icons/nav/grid_purple.svg" Icon="$webresource:msft_/icons/nav/grid_purple.svg" Url="$webresource:lam_/html/presenter.html?v=presenter-hardening-20261215-2" AvailableOffline="false" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Presenter" />
+          </Titles>
+        </SubArea>
         <SubArea Id="lam_sa_commandcenter" VectorIcon="$webresource:msft_/icons/nav/grid_purple.svg" Icon="$webresource:msft_/icons/nav/grid_purple.svg" Url="$webresource:lam_/html/commandcenter.html" AvailableOffline="false" PassParams="false">
           <Titles>
             <Title LCID="1033" Title="Command Center" />
@@ -47,16 +52,6 @@
         <SubArea Id="lam_sa_gap_cross_kpi" VectorIcon="$webresource:msft_/icons/nav/chart_bar_purple.svg" Icon="$webresource:msft_/icons/nav/chart_bar_purple.svg" Url="$webresource:lam_/html/gap_cross_kpi.html" AvailableOffline="false" PassParams="false">
           <Titles>
             <Title LCID="1033" Title="POC measures" />
-          </Titles>
-        </SubArea>
-        <SubArea Id="lam_sa_gap_fix4_measures" VectorIcon="$webresource:msft_/icons/nav/gauge_orange.svg" Icon="$webresource:msft_/icons/nav/gauge_orange.svg" Url="$webresource:lam_/html/gap_fix4_measures.html" AvailableOffline="false" PassParams="false">
-          <Titles>
-            <Title LCID="1033" Title="Spares measures (S4)" />
-          </Titles>
-        </SubArea>
-        <SubArea Id="lam_sa_gap_fix4_case" VectorIcon="$webresource:msft_/icons/nav/headset_red.svg" Icon="$webresource:msft_/icons/nav/headset_red.svg" Url="$webresource:lam_/html/gap_fix4_case.html" AvailableOffline="false" PassParams="false">
-          <Titles>
-            <Title LCID="1033" Title="Spares case lens (S4)" />
           </Titles>
         </SubArea>
       </Group>
@@ -170,6 +165,31 @@
       <Titles>
         <Title LCID="1033" Title="Service" />
       </Titles>
+      <Group Id="lam_service_dashboards" IsProfile="false">
+        <Titles>
+          <Title LCID="1033" Title="Dashboards" />
+        </Titles>
+        <SubArea Id="lam_sa_svc_presenter" VectorIcon="$webresource:msft_/icons/nav/grid_purple.svg" Icon="$webresource:msft_/icons/nav/grid_purple.svg" Url="$webresource:lam_/html/presenter.html?v=presenter-hardening-20261215-2" AvailableOffline="false" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Presenter" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_svc_s4desk" VectorIcon="$webresource:msft_/icons/nav/box_brown.svg" Icon="$webresource:msft_/icons/nav/box_brown.svg" Url="$webresource:lam_/html/gap_s4_console.html" AvailableOffline="false" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Spares Intake Desk" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_gap_fix4_measures" VectorIcon="$webresource:msft_/icons/nav/gauge_orange.svg" Icon="$webresource:msft_/icons/nav/gauge_orange.svg" Url="$webresource:lam_/html/gap_fix4_measures.html" AvailableOffline="false" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Spares measures (S4)" />
+          </Titles>
+        </SubArea>
+        <SubArea Id="lam_sa_gap_fix4_case" VectorIcon="$webresource:msft_/icons/nav/headset_red.svg" Icon="$webresource:msft_/icons/nav/headset_red.svg" Url="$webresource:lam_/html/gap_fix4_case.html" AvailableOffline="false" PassParams="false">
+          <Titles>
+            <Title LCID="1033" Title="Spares case lens (S4)" />
+          </Titles>
+        </SubArea>
+      </Group>
       <Group Id="lam_service_cases" IsProfile="false" ToolTipResourseId="SitemapDesigner.Unknown">
         <Titles>
           <Title LCID="1033" Title="Cases" />

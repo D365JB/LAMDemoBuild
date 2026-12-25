@@ -141,7 +141,7 @@ function draw(d) {
     stat("Claimed", usd(claimed), d.prods.length + " part line(s) + " + laborH + " h labor"),
     stat("Warranty credit", decided ? usd(v.credit) : "-", decided ? Math.round(v.credit / (claimed || 1) * 100) + "% of the claim" : "Decided by evidence", decided ? "ok" : ""),
     bills.length ? stat("Billed to customer", usd(billed), (brId ? brId + " \u00b7 " : "") + bills.length + " uncovered line(s) via SAP", "warn")
-      : stat("Not claimable", decided ? usd(Math.max(0, claimed - v.credit)) : "-", decided ? rej.length + " line(s) with a reason" : "PM work stays under the contract"),
+      : stat("Not claimable", decided ? usd(Math.max(0, claimed - v.credit)) : "-", decided ? rej.length + " line(s) with a reason" : "Parts and labour without premature-failure evidence (R-WAR-03)"),
     stat("Quality loop", ids.length ? ids[0] : "Not raised", ids.length > 1 ? "+ " + ids.slice(1).join(", ") : decided ? "ComplianceQuest" : "NCR raised on decision", ids.length ? "info" : "")
   ].join("");
 
@@ -213,7 +213,7 @@ function verdict(v, claimed) {
   var cov = v.credit || 0, nc = Math.max(0, claimed - cov), tot = cov + nc || 1;
   return '<div class="verdict"><div class="credit"><div class="l">Warranty credit</div><div class="v">' + usd(cov) + '</div><div class="s">of ' + usd(claimed) + ' claimed</div></div>' +
     '<div><div class="split"><i class="cv" style="width:0" data-w="' + (cov / tot * 100) + '%"></i><i class="nc" style="width:0" data-w="' + (nc / tot * 100) + '%"></i></div>' +
-    '<div class="legend"><span><i class="sw" style="background:var(--ok)"></i>Covered <b>' + usd(cov) + '</b></span><span><i class="sw" style="background:#d7dade"></i>' + (v.lines.some(function (l) { return l.bill; }) ? "Not covered: billed to the customer" : "Stays under the service contract") + ' <b>' +
+    '<div class="legend"><span><i class="sw" style="background:var(--ok)"></i>Covered <b>' + usd(cov) + '</b></span><span><i class="sw" style="background:#d7dade"></i>' + (v.lines.some(function (l) { return l.bill; }) ? "Not covered of the claim:" : "Stays under the service contract") + ' <b>' +
     usd(nc) + '</b></span></div></div></div>';
 }
 /* s5b (UC5.5-08/09): the warranty administrator closes the decided claim; SAP posts the credit memo */

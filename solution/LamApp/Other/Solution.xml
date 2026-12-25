@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<ImportExportXml version="9.2.26113.135" SolutionPackageVersion="9.2" languagecode="1033" generatedBy="CrmLive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" OrganizationVersion="9.2.26113.135" OrganizationSchemaType="Full" CRMServerServiceabilityVersion="9.2.26113.00148">
+<ImportExportXml version="9.2.26122.131" SolutionPackageVersion="9.2" languagecode="1033" generatedBy="CrmLive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" OrganizationVersion="9.2.26122.131" OrganizationSchemaType="Full" CRMServerServiceabilityVersion="9.2.26122.00131">
   <SolutionManifest>
     <UniqueName>LamApp</UniqueName>
     <LocalizedNames>
@@ -137,6 +137,14 @@
         <Dependent type="62" schemaName="lam_demo_sitemap" />
       </MissingDependency>
       <MissingDependency>
+        <Required type="1" schemaName="lam_servicesstrategicprocess" displayName="Lam Strategic Opportunity - Software and Services" solution="Active" />
+        <Dependent type="80" schemaName="lam_demo" displayName="Lam Demo" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="lam_servicestransactionprocess" displayName="Lam Transactional Opportunity - Software and Services" solution="Active" />
+        <Dependent type="80" schemaName="lam_demo" displayName="Lam Demo" />
+      </MissingDependency>
+      <MissingDependency>
         <Required type="1" schemaName="lam_shipment" displayName="Shipment" solution="Active" />
         <Dependent type="62" schemaName="lam_demo_sitemap" />
       </MissingDependency>
@@ -164,27 +172,27 @@
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="msdyn_agreement" displayName="Agreement" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="62" schemaName="lam_demo_sitemap" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="1" schemaName="msdyn_customerasset" displayName="Customer Asset" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="1" schemaName="msdyn_customerasset" displayName="Customer Asset" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="62" schemaName="lam_demo_sitemap" />
       </MissingDependency>
       <MissingDependency>
-        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3578.1)">
+        <Required type="1" schemaName="msdyn_functionallocation" displayName="Functional Location" solution="msdyn_AssetCommon (1.0.3582.1)">
           <package appName="msdynce_Service" version="9.0.26112.1004">msdynce_ServiceAnchor (9.0.26112.1004)</package>
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="62" schemaName="lam_demo_sitemap" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="msdyn_workorder" displayName="Work Order" solution="FieldService (8.8.0.88)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
         </Required>
         <Dependent type="62" schemaName="lam_demo_sitemap" />
       </MissingDependency>
@@ -196,13 +204,13 @@
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="pricelevel" displayName="Price List" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="62" schemaName="lam_demo_sitemap" />
       </MissingDependency>
       <MissingDependency>
         <Required type="1" schemaName="product" displayName="Product" solution="msdynce_ProductManagement (9.0.4.0066)">
-          <package appName="msdynce_ProductManagement" version="9.0.26112.10001">msdynce_ProductManagementAnchor (9.0.26112.10001)</package>
+          <package appName="msdynce_ProductManagement" version="9.0.26121.10001">msdynce_ProductManagementAnchor (9.0.26121.10001)</package>
         </Required>
         <Dependent type="62" schemaName="lam_demo_sitemap" />
       </MissingDependency>
@@ -219,7 +227,15 @@
         <Dependent type="62" schemaName="lam_demo_sitemap" />
       </MissingDependency>
       <MissingDependency>
+        <Required type="29" displayName="Lam Strategic Opportunity - Software and Services" solution="Active" id="{0f23b858-310d-5265-86f5-a2bd53bcd7d5}" />
+        <Dependent type="80" schemaName="lam_demo" displayName="Lam Demo" />
+      </MissingDependency>
+      <MissingDependency>
         <Required type="29" displayName="Lam Transactional Opportunity" solution="Active" id="{30913116-4fe7-5bce-b738-bba4dd214e49}" />
+        <Dependent type="80" schemaName="lam_demo" displayName="Lam Demo" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="29" displayName="Lam Transactional Opportunity - Software and Services" solution="Active" id="{775a095d-1328-54f5-baee-a31a190ecf2c}" />
         <Dependent type="80" schemaName="lam_demo" displayName="Lam Demo" />
       </MissingDependency>
       <MissingDependency>
@@ -276,8 +292,8 @@
       </MissingDependency>
       <MissingDependency>
         <Required type="61" schemaName="msdyn_/fps/Icons/Entity/SchedulerSetting.svg" displayName="msdyn_/fps/Icons/Entity/SchedulerSetting.svg" solution="MicrosoftDynamicsScheduling (3.12.0.448)">
-          <package appName="Field Service" version="8.8.151.223">FieldService_Anchor (8.8.151.223)</package>
-          <package appName="msdynce_CoreServiceScheduling" version="9.0.26103.2001">msdynce_CoreServiceSchedulingAnchor (9.0.26103.2001)</package>
+          <package appName="Field Service" version="8.8.152.27">FieldService_Anchor (8.8.152.27)</package>
+          <package appName="msdynce_CoreServiceScheduling" version="9.0.26113.1008">msdynce_CoreServiceSchedulingAnchor (9.0.26113.1008)</package>
         </Required>
         <Dependent type="62" schemaName="lam_demo_sitemap" />
       </MissingDependency>

@@ -35,13 +35,13 @@
 <script>
 var TABS = [["refurb", "Refurb (Reliant)"], ["upgrade", "Upgrade"], ["eval", "Evaluation"], ["software", "Software"], ["rules", "Rules & revisions"]];
 var LEAD = {
-  refurb: "Reliant (refurbished) tool on 70003: original vs new application, slot request to Kinaxis, SAP order at slot approval, and the net tool requirement after reused tools.",
+  refurb: "Reliant (refurbished) tool on 70004: original vs new application, slot request to Kinaxis, SAP order at slot approval, and the net tool requirement after reused tools.",
   upgrade: "Upgrade of installed tool 21345: SAP VC + installed-base check, IB data steward fix, slot / order / PO booking, IB link, entitlement and the KB-2001 install procedure.",
   eval: "Evaluation tools: release gates in any order, slotting decline -> Lost, extension and overdue clock, buy-out PO through the PO Intake Agent with ownership transfer.",
   software: "Software 23463: discount tier approval, legal review hold, SAP order 880145, license keys on the quote, entitlement and the renewal quote.",
-  rules: "Configurable rules: release by order type, guardrail tolerances and material change on revisions of the approved refurb quote 400127 (deal 70003)."
+  rules: "Configurable rules: release by order type, guardrail tolerances and material change on revisions of the approved refurb quote 400134 (deal 70004)."
 };
-var OPP = { "23460": 1, "23461": 1, "23462": 1, "23463": 1, "23464": 1, "23465": 1, "23466": 1, "70003": 1, "90001": 1, "24567": 1 };
+var OPP = { "23468": 1, "23461": 1, "23469": 1, "23463": 1, "23464": 1, "23465": 1, "23466": 1, "70004": 1, "90001": 1, "24567": 1 };
 var tab = (LK.param("data") || "refurb").replace(/[{}"]/g, ""), opps = {};
 if (!LEAD[tab]) { tab = "refurb"; }
 function E(s) { return LK.esc(s); }
@@ -159,18 +159,18 @@ function slots(oppIds) {
 }
 
 function refurb() {
-  var o = oppOf("23460"), d = oppOf("70003"), p = oppOf("90001");
-  return Promise.all([slots(["23460"]), orders(["23460"]), rules("lam_name eq 'TT-RELIANT' or lam_name eq 'REL-SYSTEM'"),
+  var o = oppOf("23468"), d = oppOf("70004"), p = oppOf("90001");
+  return Promise.all([slots(["23468"]), orders(["23468"]), rules("lam_name eq 'TT-RELIANT' or lam_name eq 'REL-SYSTEM'"),
     q("lam_toolrequirement", "?$select=lam_toolrequirementid,lam_name,lam_application,lam_node,lam_fab,lam_quarter,lam_required,lam_reused,lam_net,lam_source&$orderby=lam_quarter asc&$filter=_lam_opportunity_value eq " + (p.opportunityid || "00000000-0000-0000-0000-000000000000")),
-    logs(["23460", "90001"])]).then(function (r) {
+    logs(["23468", "90001"])]).then(function (r) {
     return '<div class="cols"><div>' +
-      card("Reliant opportunity " + link("opportunity", o.opportunityid, "23460") + " under deal " + link("opportunity", d.opportunityid, "70003"), kv([
+      card("Reliant opportunity " + link("opportunity", o.opportunityid, "23468") + " under deal " + link("opportunity", d.opportunityid, "70004"), kv([
         ["Transaction type", pill(LK.fv(o, "lam_transactiontype"))], ["Value", LK.money(o.estimatedvalue)],
         ["Original application / node / fab", E([o.lam_originalapplication, o.lam_originalnode, o.lam_originalfab].join(" / "))],
         ["New application / node / fab", "<b>" + E([o.lam_application, o.lam_node, o.lam_newfab].join(" / ")) + "</b>"],
         ["Slotting approval", pill(LK.fv(o, "lam_slottingapproval"))], ["SAP order reference", E(o.lam_orderreference)],
         ["Deal status", pill(LK.fv(d, "lam_dealstatus")) + " approved " + LK.money(d.lam_approveddealvalue)]]) +
-        bar([["Request slot for 23460 (400127_v1)", { action: "requestSlot", oppid: "23460" }, "calendar", "primary"]])) +
+        bar([["Request slot for 23468 (400134_v1)", { action: "requestSlot", oppid: "23468" }, "calendar", "primary"]])) +
       card("Slot request &rarr; Kinaxis &rarr; SAP order at slot approval", r[0] + '<div style="height:8px"></div>' + orderTable(r[1])) +
       card("Net tool requirement - strategic opportunity " + link("opportunity", p.opportunityid, "90001"), table(["Quarter", "Application", "Node", "Fab", "Required", "Reused (Reliant)", "Net new", "Source"],
         r[3].map(function (t) { return [E(t.lam_quarter), E(t.lam_application), E(t.lam_node), E(t.lam_fab), '<span class="num">' + t.lam_required + "</span>",
@@ -215,8 +215,8 @@ function upgrade() {
 }
 
 function evalTab() {
-  var ids = ["23462", "23464", "23466"];
-  return Promise.all([bookings(["4500099120", "4500099130", "4500099132"]), orders(ids), slots(["23466"]),
+  var ids = ["23469", "23464", "23466"];
+  return Promise.all([bookings(["4500099136", "4500099135", "4500099132"]), orders(ids), slots(["23466"]),
     rules("lam_ordertype eq 'Evaluation' or lam_name eq 'DEMO-CLOCK'"), logs(ids, ["lam_operation eq 'Intake'"]), quotes("23464"), quotes("23466")]).then(function (r) {
     var rows = ids.map(function (i) {
       var o = oppOf(i);
@@ -232,7 +232,7 @@ function evalTab() {
         ["PO Intake: zero-value PO 4500099132", { action: "runIntake", po: "4500099132" }, "mail"], ["Slotting approved (releases the order)", { action: "setSlotting", oppid: "23466", value: "Approved" }, "check"],
         ["Tool fails acceptance: return (RMA)", { action: "evalReturn", oppid: "23466" }, "dismiss"]])) +
       card("23464 - extension and overdue clock", bar([["Extend evaluation to 2027-07-31", { action: "extension" }, "calendar"], ["Run overdue check (demo clock)", { action: "overdueCheck" }, "clock", "primary"]])) +
-      card("23462 - buy-out PO 4500099120 through PO intake", bar([["PO Intake: buy-out PO 4500099120", { action: "runIntake", po: "4500099120" }, "mail", "primary"]]) +
+      card("23469 - buy-out PO 4500099136 through PO intake", bar([["PO Intake: buy-out PO 4500099136", { action: "runIntake", po: "4500099136" }, "mail", "primary"]]) +
         '<div style="height:8px"></div>' + r[0]) +
       card("Orders and slots", orderTable(r[1]) + '<div style="height:8px"></div>' + r[2]) +
       card("Evaluation quotes - terms and ownership", quoteTable(r[5].concat(r[6]), ["Evaluation terms / ownership", function (x) {
@@ -266,11 +266,11 @@ function software() {
 }
 
 function rulesTab() {
-  var d = oppOf("70003");
-  return Promise.all([rules(), quotes("23460"), slots(["23460"]), orders(["23460"]),
+  var d = oppOf("70004");
+  return Promise.all([rules(), quotes("23468"), slots(["23468"]), orders(["23468"]),
     q("lam_integrationlog", "?$select=lam_integrationlogid,lam_operation,lam_logstatus,lam_businessstate,createdon,lam_request&$orderby=createdon desc&$top=12&$filter=_lam_opportunity_value eq " +
       d.opportunityid + " and (lam_operation eq 'SubmitDeal' or lam_operation eq 'RequestApproval' or lam_operation eq 'Decide' or lam_operation eq 'GetCost')"),
-    logs(["23460"], ["lam_operation eq 'SubmitDeal'"])]).then(function (r) {
+    logs(["23468"], ["lam_operation eq 'SubmitDeal'"])]).then(function (r) {
     var slotT = r[2], ordT = r[3]; r.splice(2, 2);
     var all = r[0], by = function (t) { return all.filter(function (x) { return LK.fv(x, "lam_ruletype") === t; }); };
     var ap = r[2].map(function (g) {
@@ -279,14 +279,14 @@ function rulesTab() {
     });
     return card("Release rule by order type (system, upgrade, evaluation, software)", ruleTable(by("Release").concat(by("Booking Pass")))) +
       '<div class="cols"><div>' +
-      card("Revisions of the approved refurb quote 400127 (Reliant 23460, deal " + link("opportunity", d.opportunityid, "70003") + ")", kv([["Deal status", pill(LK.fv(d, "lam_dealstatus"))],
+      card("Revisions of the approved refurb quote 400134 (Reliant 23468, deal " + link("opportunity", d.opportunityid, "70004") + ")", kv([["Deal status", pill(LK.fv(d, "lam_dealstatus"))],
         ["Approved deal value", LK.money(d.lam_approveddealvalue)], ["Payment terms", E(d.lam_paymentterms)], ["Margin", E(d.lam_margin)], ["Gate status", '<span class="lk-small">' + E(d.lam_gatestatus) + "</span>"]]) +
         quoteTable(r[1], ["Change", function (x) { return '<span class="lk-small">' + E(x.lam_changesfromprevious) + "</span>"; }]) +
-        bar([["Revision inside guardrails: 400127_v2 (Net 45, -50K)", { action: "revInside" }, "edit"], ["Second round outside guardrails: 400127_v3 (5.7M)", { action: "revRound2" }, "edit"],
+        bar([["Revision inside guardrails: 400134_v2 (Net 45, -50K)", { action: "revInside" }, "edit"], ["Second round outside guardrails: 400134_v3 (5.7M)", { action: "revRound2" }, "edit"],
           ["Approve next pending role", { action: "approvePending" }, "check"], ["SAP cost check (cost change re-opens)", { action: "costCheck" }, "money"],
           ["Configuration change on a revision (carried to the slot)", { action: "revConfig" }, "edit"]])) +
-      card("Configuration change carried to the slot request and SAP order (23460)", slotT + '<div style="height:8px"></div>' + orderTable(ordT)) +
-      card("Approval trail on 70003", table(["When", "Step", "Role", "Status", "Detail"], ap)) +
+      card("Configuration change carried to the slot request and SAP order (23468)", slotT + '<div style="height:8px"></div>' + orderTable(ordT)) +
+      card("Approval trail on 70004", table(["When", "Step", "Role", "Status", "Detail"], ap)) +
       "</div><div>" + card("Guardrail tolerances (configurable)", ruleTable(by("Guardrail"), true)) + card("Material change rules", ruleTable(by("Material Change"), true)) + r[3] + "</div></div>" +
       '<div class="cols"><div>' + card("Transaction types and required fields", ruleTable(by("Transaction Type"))) + "</div><div>" +
       card("Other configurable rules", ruleTable(by("Entitlement Check").concat(by("Eval Auto-Category"), by("Automated Check"), by("Booking Threshold"), by("Demo Clock"), by("Software Tier")), true)) + "</div></div>";
